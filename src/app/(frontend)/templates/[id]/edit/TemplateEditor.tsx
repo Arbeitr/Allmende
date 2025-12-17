@@ -65,6 +65,7 @@ export function TemplateEditor({
   const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null)
   const [saving, setSaving] = useState(false)
   const [creationName, setCreationName] = useState(`${template.name} - Copy`)
+  const [textContent, setTextContent] = useState('')
 
   // Build editable elements map
   const editableMap = new Map<string, EditableElement>()
@@ -126,15 +127,32 @@ export function TemplateEditor({
 
     // Selection events
     canvas.on('selection:created', (e) => {
-      setSelectedObject(e.selected?.[0] || null)
+      const obj = e.selected?.[0] || null
+      setSelectedObject(obj)
+      if (obj instanceof Textbox) {
+        setTextContent(obj.text || '')
+      }
     })
 
     canvas.on('selection:updated', (e) => {
-      setSelectedObject(e.selected?.[0] || null)
+      const obj = e.selected?.[0] || null
+      setSelectedObject(obj)
+      if (obj instanceof Textbox) {
+        setTextContent(obj.text || '')
+      }
     })
 
     canvas.on('selection:cleared', () => {
       setSelectedObject(null)
+      setTextContent('')
+    })
+
+    // Listen for text changes from direct canvas editing
+    canvas.on('text:changed', (e) => {
+      const target = e.target
+      if (target instanceof Textbox) {
+        setTextContent(target.text || '')
+      }
     })
 
     return () => {
@@ -184,6 +202,7 @@ export function TemplateEditor({
       return // Don't allow exceeding max characters
     }
 
+    setTextContent(value)
     selectedObject.set('text', value)
     fabricRef.current?.renderAll()
   }
@@ -362,14 +381,14 @@ export function TemplateEditor({
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Text Content</label>
                   <textarea
-                    value={(selectedObject as Textbox).text || ''}
+                    value={textContent}
                     onChange={(e) => handleTextChange(e.target.value)}
                     className="w-full rounded-md border p-2 text-sm"
                     rows={3}
                   />
                   {editableInfo.constraints.maxCharacters && (
                     <p className="text-xs text-muted-foreground">
-                      {(selectedObject as Textbox).text?.length || 0} / {editableInfo.constraints.maxCharacters}
+                      {textContent.length} / {editableInfo.constraints.maxCharacters}
                     </p>
                   )}
                 </div>
