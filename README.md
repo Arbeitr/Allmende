@@ -1,67 +1,301 @@
-# Payload Blank Template
+# Brand Platform
 
-This template comes configured with the bare minimum to get started on anything you need.
+A comprehensive brand management platform built with Payload CMS and Next.js for creating on-brand marketing materials with ease. This platform enables teams to maintain brand consistency across all marketing touchpoints through centralized brand guidelines, assets, and customizable templates.
 
-## Quick start
+## 🎯 Overview
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+Brand Platform provides a centralized hub for managing brand identity and creating marketing materials that stay on-brand. It features:
 
-## Quick Start - local setup
+- **Brand Identity Management** - Centralized storage for logos, color palettes, typography specifications, and brand guidelines
+- **Template Library** - Pre-configured marketing templates with editable elements and brand constraints
+- **Visual Editor** - Canvas-based editor powered by Fabric.js for customizing templates
+- **Access Control** - Role-based permissions (Admin, Editor, User) to control who can create and modify content
+- **Multi-Format Support** - Templates for social media, print materials, presentations, emails, web banners, and more
 
-To spin up this template locally, follow these steps:
+## ✨ Key Features
 
-### Clone
+### Brand Management
+- **Brands Collection** - Store brand name, tagline, mission, values, and multiple logo variations
+- **Color Palettes** - Define and enforce brand color schemes across templates
+- **Typography Specs** - Manage approved fonts and typography guidelines
+- **Logo Sets** - Organize primary, secondary, icon, and logomark versions
+- **Brand Guidelines** - Rich text guidelines with searchable documentation
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+### Template System
+- **Pre-built Templates** - Ready-to-use designs for common marketing needs
+- **Editable Elements** - Fine-grained control over what users can edit in each template
+- **Brand Constraints** - Enforce color palettes, fonts, and sizing restrictions
+- **Category Organization** - Templates organized by type (social media, print, email, etc.)
+- **Status Workflow** - Draft, published, and archived states for content management
 
-### Development
+### User Experience
+- **Template Browser** - Search and filter templates by category, tags, and format
+- **Visual Canvas Editor** - Intuitive editor for customizing templates
+- **User Creations** - Track and manage user-generated content from templates
+- **Quick Search** - Command palette (⌘K) for rapid template and guideline discovery
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URI` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+## 🛠️ Technology Stack
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+### Core Framework
+- **[Payload CMS](https://payloadcms.com/)** v3.68.5 - Headless CMS with powerful admin UI
+- **[Next.js](https://nextjs.org/)** v15.4.10 - React framework for production
+- **[React](https://react.dev/)** v19.2.1 - UI library
+- **[TypeScript](https://www.typescriptlang.org/)** v5.7.3 - Type safety
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+### Database & Storage
+- **PostgreSQL** - Primary database (via @payloadcms/db-postgres)
+- **Sharp** - High-performance image processing
 
-#### Docker (Optional)
+### UI Components
+- **[Radix UI](https://www.radix-ui.com/)** - Accessible component primitives
+- **[Tailwind CSS](https://tailwindcss.com/)** v4.1.18 - Utility-first styling
+- **[Lucide Icons](https://lucide.dev/)** & [Tabler Icons](https://tabler.io/icons) - Icon libraries
+- **[cmdk](https://cmdk.paco.me/)** - Command palette interface
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+### Canvas Editor
+- **[Fabric.js](http://fabricjs.com/)** v6.9.1 - HTML5 canvas library for template editing
 
-To do so, follow these steps:
+### Testing
+- **[Vitest](https://vitest.dev/)** v3.2.3 - Unit and integration testing
+- **[Playwright](https://playwright.dev/)** v1.56.1 - End-to-end testing
+- **[Testing Library](https://testing-library.com/)** - React component testing
 
-- Modify the `MONGODB_URI` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URI` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+## 🚀 Getting Started
 
-## How it works
+### Prerequisites
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+- **Node.js** v18.20.2+ or v20.9.0+
+- **pnpm** v9+ or v10+
+- **PostgreSQL** database
 
-### Collections
+### Installation
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Arbeitr/Brand-Platform.git
+   cd Brand-Platform
+   ```
 
-- #### Users (Authentication)
+2. **Install dependencies**
+   ```bash
+   pnpm install
+   ```
 
-  Users are auth-enabled collections that have access to the admin panel.
+3. **Set up environment variables**
+   ```bash
+   cp .env.example .env
+   ```
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/main/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+   Edit `.env` and configure:
+   ```env
+   DATABASE_URI=postgresql://user:password@localhost:5432/brand_platform
+   PAYLOAD_SECRET=your-secret-key-here
+   ```
 
-- #### Media
+   > **Note:** Generate a secure `PAYLOAD_SECRET` with: `openssl rand -base64 32`
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+4. **Start development server**
+   ```bash
+   pnpm dev
+   ```
 
-### Docker
+5. **Access the application**
+   - Frontend: http://localhost:3000
+   - Admin Panel: http://localhost:3000/admin
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+6. **Create your first admin user**
+   - Navigate to the admin panel
+   - Follow the on-screen instructions to create an admin account
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+### Docker Setup (Optional)
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+For containerized PostgreSQL:
 
-## Questions
+1. **Start PostgreSQL with Docker Compose**
+   ```bash
+   docker-compose up -d
+   ```
 
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+2. **Update `.env`**
+   ```env
+   DATABASE_URI=postgresql://postgres:postgres@localhost:5432/brand_platform
+   ```
+
+3. **Run development server**
+   ```bash
+   pnpm dev
+   ```
+
+## 📁 Project Structure
+
+```
+src/
+├── app/
+│   ├── (frontend)/          # Public-facing Next.js routes
+│   │   ├── page.tsx         # Homepage
+│   │   ├── templates/       # Template browser and editor
+│   │   ├── brand/           # Brand guidelines viewer
+│   │   └── assets/          # Asset downloads
+│   ├── (payload)/           # Payload admin panel routes
+│   ├── api/                 # Custom API endpoints
+│   └── my-route/            # Additional custom routes
+├── collections/             # Payload collection configurations
+│   ├── Users.ts             # User authentication
+│   ├── Media.ts             # File uploads
+│   ├── Brands.ts            # Brand identity
+│   ├── ColorPalettes.ts     # Color schemes
+│   ├── TypographySpecs.ts   # Typography settings
+│   ├── LogoSets.ts          # Logo assets
+│   ├── Templates.ts         # Marketing templates
+│   ├── Guidelines.ts        # Brand guidelines
+│   └── UserCreations.ts     # User-generated content
+├── components/              # React components
+│   ├── ui/                  # Reusable UI components
+│   └── ...                  # Feature-specific components
+├── lib/                     # Utility functions and helpers
+├── payload.config.ts        # Payload CMS configuration
+└── payload-types.ts         # Generated TypeScript types
+```
+
+## 📦 Collections Overview
+
+### Core Collections
+
+- **Users** - Authentication-enabled users with role-based access (admin, editor, user)
+- **Media** - Upload management with image optimization and variants
+- **Brands** - Core brand identity including logos, mission, values
+- **ColorPalettes** - Brand color schemes with hex codes and usage guidelines
+- **TypographySpecs** - Typography definitions with font families, sizes, and line heights
+- **LogoSets** - Organized logo assets (primary, secondary, icon, logomark)
+- **Guidelines** - Rich text brand guidelines with categories and search
+- **Templates** - Marketing templates with canvas data and edit permissions
+- **UserCreations** - User-generated content based on templates
+
+### Access Control
+
+The platform implements role-based access control:
+
+- **Admin** - Full access to create, read, update, and delete all content
+- **Editor** - Can create and modify templates and guidelines
+- **User** - Can read published content and create personal content from templates
+
+## 🧪 Development
+
+### Available Scripts
+
+```bash
+# Development
+pnpm dev              # Start development server
+pnpm devsafe          # Clean build and start dev server
+
+# Building
+pnpm build            # Build for production
+pnpm start            # Start production server
+
+# Code Quality
+pnpm lint             # Run ESLint
+pnpm generate:types   # Generate TypeScript types from collections
+pnpm generate:importmap  # Generate component import map
+
+# Testing
+pnpm test             # Run all tests
+pnpm test:int         # Run integration tests (Vitest)
+pnpm test:e2e         # Run end-to-end tests (Playwright)
+
+# Database
+pnpm seed             # Seed database with sample data
+pnpm payload          # Access Payload CLI
+```
+
+### Type Generation
+
+After modifying collections, regenerate TypeScript types:
+
+```bash
+pnpm generate:types
+```
+
+This updates `src/payload-types.ts` with the latest collection schemas.
+
+### Seeding Data
+
+Populate the database with sample brand data:
+
+```bash
+pnpm seed
+```
+
+## 🧪 Testing
+
+The project includes comprehensive test coverage:
+
+### Integration Tests (Vitest)
+```bash
+pnpm test:int
+```
+
+Tests collection schemas, hooks, access control, and business logic.
+
+### End-to-End Tests (Playwright)
+```bash
+pnpm test:e2e
+```
+
+Tests user workflows, template editing, and cross-browser compatibility.
+
+### Test Configuration
+- Integration: `vitest.config.mts`
+- E2E: `playwright.config.ts`
+- Setup: `vitest.setup.ts`
+
+## 🚢 Deployment
+
+### Production Build
+
+```bash
+pnpm build
+pnpm start
+```
+
+### Environment Variables
+
+Required for production:
+
+```env
+DATABASE_URI=postgresql://user:password@host:5432/database
+PAYLOAD_SECRET=your-production-secret
+NODE_ENV=production
+```
+
+### Docker Deployment
+
+Build and run with Docker:
+
+```bash
+docker build -t brand-platform .
+docker run -p 3000:3000 --env-file .env brand-platform
+```
+
+### Platform Recommendations
+
+This application can be deployed to:
+- **Vercel** - Optimal for Next.js applications
+- **Railway** - Easy PostgreSQL + app deployment
+- **Fly.io** - Global edge deployment
+- **DigitalOcean** - App Platform or Droplets
+- **AWS** - ECS, Elastic Beanstalk, or Amplify
+
+## 📝 License
+
+MIT
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📞 Support
+
+For issues or questions:
+- Open an [issue](https://github.com/Arbeitr/Brand-Platform/issues)
+- Check [Payload CMS documentation](https://payloadcms.com/docs)
+- Join [Payload Discord](https://discord.com/invite/payload) for framework support
