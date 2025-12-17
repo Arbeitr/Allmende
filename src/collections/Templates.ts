@@ -1,0 +1,353 @@
+import type { CollectionConfig, Where } from 'payload'
+
+export const Templates: CollectionConfig = {
+  slug: 'templates',
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'category', 'format', 'status', 'updatedAt'],
+    description: 'Marketing templates for brand-compliant content creation',
+  },
+  access: {
+    read: ({ req }) => {
+      // Admin can see all
+      if (req.user?.role === 'admin') return true
+      // Authenticated users see published or their own
+      if (req.user) {
+        return {
+          or: [
+            { status: { equals: 'published' } },
+            { createdBy: { equals: req.user.id } },
+          ],
+        } as Where
+      }
+      // Public sees only published
+      return { status: { equals: 'published' } } as Where
+    },
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+      label: 'Template Name',
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      label: 'Description',
+      admin: {
+        description: 'Brief description of the template purpose',
+      },
+    },
+    {
+      name: 'thumbnail',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Thumbnail Preview',
+      admin: {
+        description: 'Preview image shown in template library',
+      },
+    },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Social Media', value: 'social-media' },
+        { label: 'Print', value: 'print' },
+        { label: 'Presentation', value: 'presentation' },
+        { label: 'Email', value: 'email' },
+        { label: 'Web Banner', value: 'web-banner' },
+        { label: 'Document', value: 'document' },
+        { label: 'Signage', value: 'signage' },
+        { label: 'Other', value: 'other' },
+      ],
+    },
+    {
+      name: 'subcategory',
+      type: 'text',
+      label: 'Subcategory',
+      admin: {
+        description: 'e.g., "Instagram Post", "LinkedIn Banner", "Business Card"',
+      },
+    },
+    {
+      name: 'tags',
+      type: 'array',
+      label: 'Tags',
+      admin: {
+        description: 'Keywords for search',
+      },
+      fields: [
+        {
+          name: 'tag',
+          type: 'text',
+          required: true,
+        },
+      ],
+    },
+    {
+      name: 'format',
+      type: 'group',
+      label: 'Canvas Format',
+      fields: [
+        {
+          name: 'width',
+          type: 'number',
+          required: true,
+          label: 'Width (px)',
+          admin: {
+            description: 'Canvas width in pixels',
+          },
+        },
+        {
+          name: 'height',
+          type: 'number',
+          required: true,
+          label: 'Height (px)',
+          admin: {
+            description: 'Canvas height in pixels',
+          },
+        },
+        {
+          name: 'preset',
+          type: 'select',
+          label: 'Size Preset',
+          options: [
+            { label: 'Instagram Post (1080×1080)', value: 'instagram-post' },
+            { label: 'Instagram Story (1080×1920)', value: 'instagram-story' },
+            { label: 'Facebook Post (1200×630)', value: 'facebook-post' },
+            { label: 'LinkedIn Post (1200×627)', value: 'linkedin-post' },
+            { label: 'LinkedIn Banner (1584×396)', value: 'linkedin-banner' },
+            { label: 'Twitter Post (1200×675)', value: 'twitter-post' },
+            { label: 'YouTube Thumbnail (1280×720)', value: 'youtube-thumbnail' },
+            { label: 'A4 Portrait (2480×3508)', value: 'a4-portrait' },
+            { label: 'A4 Landscape (3508×2480)', value: 'a4-landscape' },
+            { label: 'US Letter (2550×3300)', value: 'us-letter' },
+            { label: 'Business Card (1050×600)', value: 'business-card' },
+            { label: 'Custom', value: 'custom' },
+          ],
+        },
+        {
+          name: 'dpi',
+          type: 'number',
+          label: 'DPI',
+          defaultValue: 72,
+          admin: {
+            description: 'Dots per inch (72 for web, 300 for print)',
+          },
+        },
+      ],
+    },
+    {
+      name: 'canvasData',
+      type: 'json',
+      required: true,
+      label: 'Fabric.js Canvas JSON',
+      admin: {
+        description: 'The Fabric.js canvas serialization data',
+      },
+    },
+    {
+      name: 'editableElements',
+      type: 'array',
+      label: 'Editable Elements Configuration',
+      admin: {
+        description: 'Define which elements users can edit and how',
+      },
+      fields: [
+        {
+          name: 'elementId',
+          type: 'text',
+          required: true,
+          label: 'Element ID',
+          admin: {
+            description: 'The Fabric.js object name/id',
+          },
+        },
+        {
+          name: 'elementType',
+          type: 'select',
+          required: true,
+          options: [
+            { label: 'Text', value: 'text' },
+            { label: 'Image', value: 'image' },
+            { label: 'Shape', value: 'shape' },
+            { label: 'Group', value: 'group' },
+          ],
+        },
+        {
+          name: 'label',
+          type: 'text',
+          label: 'Display Label',
+          admin: {
+            description: 'Friendly name shown to users',
+          },
+        },
+        {
+          name: 'permissions',
+          type: 'group',
+          label: 'Edit Permissions',
+          fields: [
+            {
+              name: 'canEditContent',
+              type: 'checkbox',
+              label: 'Can Edit Content',
+              defaultValue: true,
+              admin: {
+                description: 'Text content or image replacement',
+              },
+            },
+            {
+              name: 'canMove',
+              type: 'checkbox',
+              label: 'Can Move',
+              defaultValue: false,
+            },
+            {
+              name: 'canResize',
+              type: 'checkbox',
+              label: 'Can Resize',
+              defaultValue: false,
+            },
+            {
+              name: 'canRotate',
+              type: 'checkbox',
+              label: 'Can Rotate',
+              defaultValue: false,
+            },
+            {
+              name: 'canChangeColor',
+              type: 'checkbox',
+              label: 'Can Change Color',
+              defaultValue: false,
+            },
+            {
+              name: 'canChangeFont',
+              type: 'checkbox',
+              label: 'Can Change Font',
+              defaultValue: false,
+            },
+          ],
+        },
+        {
+          name: 'constraints',
+          type: 'group',
+          label: 'Constraints',
+          fields: [
+            {
+              name: 'allowedColors',
+              type: 'relationship',
+              relationTo: 'color-palettes',
+              hasMany: true,
+              label: 'Allowed Color Palettes',
+              admin: {
+                description: 'Restrict to specific brand colors',
+              },
+            },
+            {
+              name: 'allowedFonts',
+              type: 'relationship',
+              relationTo: 'typography-specs',
+              hasMany: true,
+              label: 'Allowed Typography',
+              admin: {
+                description: 'Restrict to specific brand fonts',
+              },
+            },
+            {
+              name: 'maxCharacters',
+              type: 'number',
+              label: 'Max Characters',
+              admin: {
+                description: 'Character limit for text elements',
+              },
+            },
+            {
+              name: 'minFontSize',
+              type: 'number',
+              label: 'Min Font Size',
+            },
+            {
+              name: 'maxFontSize',
+              type: 'number',
+              label: 'Max Font Size',
+            },
+            {
+              name: 'aspectRatioLocked',
+              type: 'checkbox',
+              label: 'Lock Aspect Ratio',
+              defaultValue: true,
+              admin: {
+                description: 'For images: maintain proportions when resizing',
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'lockedElements',
+      type: 'array',
+      label: 'Locked Elements',
+      admin: {
+        description: 'Elements that cannot be edited by users',
+      },
+      fields: [
+        {
+          name: 'elementId',
+          type: 'text',
+          required: true,
+          label: 'Element ID',
+        },
+        {
+          name: 'reason',
+          type: 'text',
+          label: 'Lock Reason',
+          admin: {
+            description: 'Why this element is locked (shown to users)',
+          },
+        },
+      ],
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Published', value: 'published' },
+        { label: 'Archived', value: 'archived' },
+      ],
+    },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      label: 'Brand',
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: {
+        readOnly: true,
+      },
+    },
+  ],
+  hooks: {
+    beforeChange: [
+      ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) {
+          data.createdBy = req.user.id
+        }
+        return data
+      },
+    ],
+  },
+}

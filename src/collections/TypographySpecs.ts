@@ -1,0 +1,150 @@
+import type { CollectionConfig } from 'payload'
+
+export const TypographySpecs: CollectionConfig = {
+  slug: 'typography-specs',
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'category', 'fontFamily'],
+    description: 'Brand typography definitions',
+  },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+      label: 'Typography Style Name',
+      admin: {
+        description: 'e.g., "Heading 1", "Body Text", "Caption"',
+      },
+    },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Heading', value: 'heading' },
+        { label: 'Body', value: 'body' },
+        { label: 'Display', value: 'display' },
+        { label: 'UI', value: 'ui' },
+        { label: 'Caption', value: 'caption' },
+      ],
+    },
+    {
+      name: 'fontFamily',
+      type: 'text',
+      required: true,
+      label: 'Font Family',
+      admin: {
+        description: 'e.g., "Inter", "Playfair Display"',
+      },
+    },
+    {
+      name: 'fontFile',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Font File',
+      admin: {
+        description: 'Upload the font file (WOFF2, WOFF, TTF, OTF)',
+      },
+    },
+    {
+      name: 'googleFontUrl',
+      type: 'text',
+      label: 'Google Fonts URL',
+      admin: {
+        description: 'Alternative: Link to Google Fonts embed URL',
+      },
+    },
+    {
+      name: 'weights',
+      type: 'array',
+      label: 'Font Weights',
+      fields: [
+        {
+          name: 'weight',
+          type: 'select',
+          required: true,
+          options: [
+            { label: 'Thin (100)', value: '100' },
+            { label: 'Extra Light (200)', value: '200' },
+            { label: 'Light (300)', value: '300' },
+            { label: 'Regular (400)', value: '400' },
+            { label: 'Medium (500)', value: '500' },
+            { label: 'Semi Bold (600)', value: '600' },
+            { label: 'Bold (700)', value: '700' },
+            { label: 'Extra Bold (800)', value: '800' },
+            { label: 'Black (900)', value: '900' },
+          ],
+        },
+        {
+          name: 'fontFile',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Weight-Specific Font File',
+        },
+      ],
+    },
+    {
+      name: 'styles',
+      type: 'group',
+      label: 'Style Specifications',
+      fields: [
+        {
+          name: 'fontSize',
+          type: 'text',
+          label: 'Font Size',
+          admin: {
+            description: 'e.g., "16px", "1.5rem", "clamp(1rem, 2vw, 2rem)"',
+          },
+        },
+        {
+          name: 'lineHeight',
+          type: 'text',
+          label: 'Line Height',
+          admin: {
+            description: 'e.g., "1.5", "24px"',
+          },
+        },
+        {
+          name: 'letterSpacing',
+          type: 'text',
+          label: 'Letter Spacing',
+          admin: {
+            description: 'e.g., "0.02em", "1px"',
+          },
+        },
+        {
+          name: 'textTransform',
+          type: 'select',
+          label: 'Text Transform',
+          options: [
+            { label: 'None', value: 'none' },
+            { label: 'Uppercase', value: 'uppercase' },
+            { label: 'Lowercase', value: 'lowercase' },
+            { label: 'Capitalize', value: 'capitalize' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'usage',
+      type: 'richText',
+      label: 'Usage Guidelines',
+      admin: {
+        description: 'When and how to use this typography style',
+      },
+    },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      label: 'Brand',
+    },
+  ],
+}
