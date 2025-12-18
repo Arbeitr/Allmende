@@ -66,6 +66,7 @@ export function TemplateEditor({
   const [saving, setSaving] = useState(false)
   const [creationName, setCreationName] = useState(`${template.name} - Copy`)
   const [textContent, setTextContent] = useState('')
+  const [selectedFont, setSelectedFont] = useState('')
 
   // Build editable elements map
   const editableMap = new Map<string, EditableElement>()
@@ -75,6 +76,46 @@ export function TemplateEditor({
 
   // Locked elements set
   const lockedSet = new Set(template.lockedElements?.map((el) => el.elementId) || [])
+
+  // Load fonts from typography specs
+  useEffect(() => {
+    const loadFonts = async () => {
+      const fontPromises: Promise<void>[] = []
+      
+      typographySpecs.forEach((spec) => {
+        if (spec.googleFontUrl) {
+          // Load Google Font stylesheet
+          const linkId = `font-${spec.id}`
+          if (!document.getElementById(linkId)) {
+            const link = document.createElement('link')
+            link.id = linkId
+            link.rel = 'stylesheet'
+            link.href = spec.googleFontUrl
+            document.head.appendChild(link)
+          }
+          
+          // Wait for the font to be ready
+          fontPromises.push(
+            document.fonts.load(`16px "${spec.fontFamily}"`).then(() => {})
+          )
+        }
+      })
+      
+      // Wait for all fonts to load, then re-render canvas if it exists
+      await Promise.allSettled(fontPromises)
+      if (fabricRef.current) {
+        // Re-initialize text dimensions for all text objects
+        fabricRef.current.getObjects().forEach((obj) => {
+          if (obj instanceof Textbox) {
+            obj.initDimensions()
+          }
+        })
+        fabricRef.current.renderAll()
+      }
+    }
+    
+    loadFonts()
+  }, [typographySpecs])
 
   // Initialize Fabric.js canvas
   useEffect(() => {
@@ -131,6 +172,7 @@ export function TemplateEditor({
       setSelectedObject(obj)
       if (obj instanceof Textbox) {
         setTextContent(obj.text || '')
+        setSelectedFont(obj.fontFamily || '')
       }
     })
 
@@ -139,12 +181,14 @@ export function TemplateEditor({
       setSelectedObject(obj)
       if (obj instanceof Textbox) {
         setTextContent(obj.text || '')
+        setSelectedFont(obj.fontFamily || '')
       }
     })
 
     canvas.on('selection:cleared', () => {
       setSelectedObject(null)
       setTextContent('')
+      setSelectedFont('')
     })
 
     // Listen for text changes from direct canvas editing
@@ -204,6 +248,26 @@ export function TemplateEditor({
 
     setTextContent(value)
     selectedObject.set('text', value)
+    fabricRef.current?.renderAll()
+  }
+
+  // Handle font change
+  const handleFontChange = async (fontFamily: string) => {
+    if (!selectedObject || !(selectedObject instanceof Textbox)) return
+    if (!fontFamily) return // Don't process empty selection
+
+    setSelectedFont(fontFamily)
+    
+    // Wait for font to be loaded before applying
+    try {
+      await document.fonts.load(`16px "${fontFamily}"`)
+    } catch {
+      // Font might not be available, continue anyway
+    }
+    
+    selectedObject.set('fontFamily', fontFamily)
+    // Force Fabric to recalculate text dimensions
+    selectedObject.initDimensions()
     fabricRef.current?.renderAll()
   }
 
@@ -281,7 +345,7 @@ export function TemplateEditor({
 
       if (response.ok) {
         const data = await response.json()
-        router.push(`/my-creations/${data.doc.id}`)
+        router.push(`/my-creations/${data.doc.id}/edit`)
       }
     } catch (error) {
       console.error('Failed to save:', error)
@@ -356,7 +420,7 @@ export function TemplateEditor({
         </div>
 
         {/* Sidebar */}
-        <aside className="w-80 overflow-y-auto border-l bg-background p-4">
+        <aside className="w-80 border-l bg-background p-4 overflow-y-auto overflow-x-visible">
           {selectedObject ? (
             <div className="space-y-6">
               <div>
@@ -444,16 +508,19 @@ export function TemplateEditor({
                     Font
                   </label>
                   <select
-                    className="w-full rounded-md border p-2 text-sm"
-                    value={(selectedObject as Textbox).fontFamily || ''}
+                    className="w-full cursor-pointer rounded-md border bg-background p-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    value={selectedFont}
                     onChange={(e) => {
-                      (selectedObject as Textbox).set('fontFamily', e.target.value)
-                      fabricRef.current?.renderAll()
+                      const value = e.target.value
+                      if (value) {
+                        handleFontChange(value)
+                      }
                     }}
                   >
+                    <option value="">Select a font...</option>
                     {typographySpecs.map((spec) => (
-                      <option key={spec.id} value={spec.fontFamily}>
-                        {spec.name} ({spec.fontFamily})
+                      <option key={spec.id} value={spec.fontFamily || ''}>
+                        {spec.name} {spec.fontFamily ? `(${spec.fontFamily})` : ''}
                       </option>
                     ))}
                   </select>

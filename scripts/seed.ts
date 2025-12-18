@@ -70,8 +70,8 @@ async function seed() {
     data: {
       name: 'Display',
       category: 'display',
-      fontFamily: 'Inter',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+      fontFamily: 'Playfair Display',
+      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap',
       weights: [
         { weight: '700' },
         { weight: '600' },
@@ -89,8 +89,8 @@ async function seed() {
     data: {
       name: 'Heading',
       category: 'heading',
-      fontFamily: 'Inter',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+      fontFamily: 'Poppins',
+      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap',
       weights: [
         { weight: '600' },
         { weight: '500' },
@@ -127,8 +127,8 @@ async function seed() {
     data: {
       name: 'Caption',
       category: 'caption',
-      fontFamily: 'Inter',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+      fontFamily: 'Roboto Mono',
+      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap',
       weights: [
         { weight: '400' },
       ],
