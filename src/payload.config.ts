@@ -48,6 +48,8 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URI || '',
     },
+    // Don't drop tables that Payload doesn't manage (e.g., better-auth tables)
+    push: false,
   }),
   sharp,
   plugins: [],

@@ -139,6 +139,10 @@ export interface User {
   name?: string | null;
   role: 'admin' | 'creator' | 'viewer';
   avatar?: (number | null) | Media;
+  /**
+   * ID from better-auth (auto-synced)
+   */
+  betterAuthId?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -858,6 +862,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   avatar?: T;
+  betterAuthId?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

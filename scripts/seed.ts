@@ -2,23 +2,51 @@ import 'dotenv/config'
 import { getPayload } from 'payload'
 import { Pool } from 'pg'
 import config from '../src/payload.config'
-
-// Crypto for password hashing (better-auth uses scrypt)
-import { scrypt, randomBytes } from 'crypto'
-import { promisify } from 'util'
-
-const scryptAsync = promisify(scrypt)
+import { auth } from '../src/lib/auth'
 
 /**
- * Hash password using better-auth's format
- * Format: scrypt:N:r:p:salt:hash
+ * Create admin user using better-auth's API
  */
-async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString('hex')
-  const derivedKey = await scryptAsync(password, salt, 64) as Buffer
-  const hash = derivedKey.toString('hex')
-  // better-auth format: scrypt:N:r:p:salt:hash
-  return `scrypt:16384:8:1:${salt}:${hash}`
+async function createAdminUser() {
+  console.log('Checking admin user in better-auth...')
+  
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URI,
+  })
+
+  try {
+    // Check if admin user already exists
+    const existingUser = await pool.query(
+      'SELECT id FROM "user" WHERE email = $1',
+      ['admin@example.com']
+    )
+
+    if (existingUser.rows.length === 0) {
+      // Use better-auth's API to create the user with proper password hashing
+      const result = await auth.api.signUpEmail({
+        body: {
+          email: 'admin@example.com',
+          password: 'admin123',
+          name: 'Admin User',
+        },
+      })
+
+      if (result.user) {
+        // Update the user's role to admin
+        await pool.query(
+          'UPDATE "user" SET role = $1 WHERE email = $2',
+          ['admin', 'admin@example.com']
+        )
+        console.log('✅ Admin user created: admin@example.com / admin123')
+      } else {
+        console.error('❌ Failed to create admin user')
+      }
+    } else {
+      console.log('ℹ️  Admin user already exists')
+    }
+  } finally {
+    await pool.end()
+  }
 }
 
 async function seed() {
@@ -26,10 +54,16 @@ async function seed() {
   
   const payload = await getPayload({ config: await config })
 
+  // Always try to create admin user first (even if other data exists)
+  await createAdminUser()
+
   // Check if data already exists
   const existingPalettes = await payload.find({ collection: 'color-palettes', limit: 1 })
   if (existingPalettes.docs.length > 0) {
-    console.log('⚠️  Data already exists. Skipping seed.')
+    console.log('⚠️  Seed data already exists. Skipping content creation.')
+    console.log('✅ Admin user check completed.')
+    console.log('')
+    console.log('Login with: admin@example.com / admin123')
     process.exit(0)
   }
 
@@ -594,48 +628,6 @@ async function seed() {
       ],
     },
   })
-
-  // 6. Create Admin User in better-auth
-  console.log('Creating admin user in better-auth...')
-  
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URI,
-  })
-
-  try {
-    // Check if admin user already exists
-    const existingUser = await pool.query(
-      'SELECT id FROM "user" WHERE email = $1',
-      ['admin@example.com']
-    )
-
-    if (existingUser.rows.length === 0) {
-      // Hash the password
-      const hashedPassword = await hashPassword('admin123')
-      const userId = crypto.randomUUID()
-      const now = new Date().toISOString()
-
-      // Create user in better-auth table
-      await pool.query(
-        `INSERT INTO "user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [userId, 'Admin User', 'admin@example.com', true, 'admin', now, now]
-      )
-
-      // Create account (credential type) for password auth
-      await pool.query(
-        `INSERT INTO "account" (id, "userId", "accountId", "providerId", password, "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [crypto.randomUUID(), userId, userId, 'credential', hashedPassword, now, now]
-      )
-
-      console.log('✅ Admin user created: admin@example.com / admin123')
-    } else {
-      console.log('ℹ️  Admin user already exists')
-    }
-  } finally {
-    await pool.end()
-  }
 
   console.log('✅ Seed completed successfully!')
   console.log('')

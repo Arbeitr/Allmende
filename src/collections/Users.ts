@@ -6,12 +6,15 @@ import type { CollectionConfig } from 'payload'
  * This collection is used by Payload CMS for admin panel authentication.
  * The primary user management is done via better-auth (see src/lib/auth.ts).
  * 
- * Role mapping between better-auth and Payload:
- * - admin → admin (full access)
- * - creator → creator (can create/edit content)
- * - viewer → viewer (read-only access)
+ * Authentication Flow:
+ * 1. Users authenticate via better-auth on the frontend
+ * 2. better-auth session is validated via custom strategies
+ * 3. Payload users are auto-synced from better-auth
  * 
- * Users are synced from better-auth via the payload-bridge endpoint.
+ * Role mapping (unified across better-auth, Payload, WordPress):
+ * - admin → full access to everything
+ * - creator → can create/edit content
+ * - viewer → read-only access
  */
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -19,7 +22,41 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'createdAt'],
   },
-  auth: true,
+  auth: {
+    // Keep local strategy for admin panel fallback
+    // Custom authentication strategies
+    strategies: [
+      {
+        name: 'better-auth',
+        authenticate: async ({ payload, headers }) => {
+          // Import dynamically to avoid circular dependency
+          const { authenticateWithBetterAuth } = await import('../lib/payload-auth-strategy')
+          
+          const authResult = await authenticateWithBetterAuth(payload, headers)
+          
+          if (authResult) {
+            // Fetch the full user from database to satisfy type requirements
+            const fullUser = await payload.findByID({
+              collection: 'users',
+              id: authResult.id,
+            })
+            
+            if (fullUser) {
+              return {
+                user: {
+                  ...fullUser,
+                  collection: 'users' as const,
+                  _strategy: 'better-auth',
+                },
+              }
+            }
+          }
+          
+          return { user: null }
+        },
+      },
+    ],
+  },
   fields: [
     {
       name: 'name',
@@ -45,6 +82,16 @@ export const Users: CollectionConfig = {
       name: 'avatar',
       type: 'upload',
       relationTo: 'media',
+    },
+    {
+      name: 'betterAuthId',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'ID from better-auth (auto-synced)',
+      },
+      index: true,
     },
   ],
 }
