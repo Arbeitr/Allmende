@@ -290,27 +290,12 @@ class Brand_Platform_SSO {
         
         ?>
         <style type="text/css">
-            /* Hide the default WordPress login form fields */
-            #loginform p:not(.brand-platform-sso-container):not(.brand-platform-fallback),
-            #loginform .user-pass-wrap,
-            #loginform .forgetmenot,
-            #loginform .submit {
-                display: none;
-            }
-            
-            /* Show form fields when fallback is active */
-            #loginform.show-wp-form p,
-            #loginform.show-wp-form .user-pass-wrap,
-            #loginform.show-wp-form .forgetmenot,
-            #loginform.show-wp-form .submit {
-                display: block;
-            }
-            
             /* Style the SSO container */
             .brand-platform-sso-container {
                 text-align: center;
                 margin: 0 0 20px 0;
                 padding: 0;
+                display: block !important;
             }
             
             .brand-platform-sso-button {
@@ -351,6 +336,7 @@ class Brand_Platform_SSO {
                 margin-top: 15px;
                 padding-top: 15px;
                 border-top: 1px solid #ddd;
+                display: block !important;
             }
             
             .brand-platform-fallback a {
@@ -364,9 +350,9 @@ class Brand_Platform_SSO {
                 text-decoration: underline;
             }
             
-            /* Hide fallback link when form is shown */
-            #loginform.show-wp-form .brand-platform-fallback {
-                display: none;
+            /* Elements hidden by JS will have this class */
+            .brand-platform-hidden {
+                display: none !important;
             }
             
             /* Divider when form is visible */
@@ -375,16 +361,42 @@ class Brand_Platform_SSO {
                 border-bottom: 1px solid #ddd;
                 margin-bottom: 20px;
             }
+            
+            /* Hide fallback when form is shown */
+            #loginform.show-wp-form .brand-platform-fallback {
+                display: none !important;
+            }
         </style>
         <script type="text/javascript">
             document.addEventListener('DOMContentLoaded', function() {
-                var fallbackLink = document.querySelector('.brand-platform-fallback-link');
                 var loginForm = document.getElementById('loginform');
+                if (!loginForm) return;
                 
-                if (fallbackLink && loginForm) {
+                // Hide all children except our SSO elements
+                var children = loginForm.children;
+                for (var i = 0; i < children.length; i++) {
+                    var child = children[i];
+                    if (!child.classList.contains('brand-platform-sso-container') && 
+                        !child.classList.contains('brand-platform-fallback')) {
+                        child.classList.add('brand-platform-hidden');
+                    }
+                }
+                
+                // Handle fallback link click
+                var fallbackLink = document.querySelector('.brand-platform-fallback-link');
+                if (fallbackLink) {
                     fallbackLink.addEventListener('click', function(e) {
                         e.preventDefault();
+                        
+                        // Show all hidden elements
+                        var hiddenElements = loginForm.querySelectorAll('.brand-platform-hidden');
+                        for (var i = 0; i < hiddenElements.length; i++) {
+                            hiddenElements[i].classList.remove('brand-platform-hidden');
+                        }
+                        
+                        // Mark form as showing WP form
                         loginForm.classList.add('show-wp-form');
+                        
                         // Focus the username field
                         var userLogin = document.getElementById('user_login');
                         if (userLogin) {
