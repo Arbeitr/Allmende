@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { setBrandCookie, clearBrandCookie, getBrandCookie } from '@/lib/brand-cookie'
 
 interface Brand {
   id: number
@@ -18,7 +19,9 @@ interface Brand {
 interface BrandContextType {
   brands: Brand[]
   selectedBrand: Brand | null
+  selectedBrandSlug: string | null
   selectBrand: (slug: string | null) => void
+  clearBrand: () => void
   isLoading: boolean
   isSingleBrand: boolean
 }
@@ -46,7 +49,19 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
   const [isLoading, setIsLoading] = useState(initialBrands.length === 0)
   const hasFetched = useRef(false)
 
-  const brandParam = searchParams.get('brand')
+  // Get brand from URL param first, then fall back to cookie
+  // This handles the case where middleware rewrites don't update client-side searchParams
+  const brandParamFromUrl = searchParams.get('brand')
+  const [brandFromCookie, setBrandFromCookie] = useState<string | null>(null)
+  
+  // Read cookie on mount (client-side only)
+  useEffect(() => {
+    const cookieValue = getBrandCookie()
+    setBrandFromCookie(cookieValue)
+  }, [])
+
+  // The effective brand slug - URL param takes precedence, then cookie
+  const brandParam = brandParamFromUrl || brandFromCookie
   const isSingleBrand = brands.length === 1
 
   // Fetch brands if not provided - only once
@@ -72,12 +87,22 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
   // Auto-select single brand - only when brands change
   useEffect(() => {
     if (brands.length === 1 && !brandParam && brands[0]?.slug) {
+      const slug = brands[0].slug
+      setBrandCookie(slug)
       const params = new URLSearchParams(searchParams.toString())
-      params.set('brand', brands[0].slug)
+      params.set('brand', slug)
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brands.length, brandParam, pathname])
+
+  // Sync cookie with URL param when it changes (and update local state)
+  useEffect(() => {
+    if (brandParamFromUrl) {
+      setBrandCookie(brandParamFromUrl)
+      setBrandFromCookie(brandParamFromUrl)
+    }
+  }, [brandParamFromUrl])
 
   // Determine selected brand
   const selectedBrand = brandParam
@@ -90,9 +115,21 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     const params = new URLSearchParams(searchParams.toString())
     if (slug) {
       params.set('brand', slug)
+      setBrandCookie(slug)
+      setBrandFromCookie(slug)
     } else {
       params.delete('brand')
+      clearBrandCookie()
+      setBrandFromCookie(null)
     }
+    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [pathname, router, searchParams])
+
+  const clearBrand = useCallback(() => {
+    clearBrandCookie()
+    setBrandFromCookie(null)
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('brand')
     router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }, [pathname, router, searchParams])
 
@@ -101,7 +138,9 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
       value={{
         brands,
         selectedBrand,
+        selectedBrandSlug: brandParam,
         selectBrand,
+        clearBrand,
         isLoading,
         isSingleBrand,
       }}

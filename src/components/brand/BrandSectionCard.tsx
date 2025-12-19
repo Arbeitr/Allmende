@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import Image from 'next/image'
 import { type ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
+import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
 
 interface BrandSectionCardProps {
@@ -43,7 +43,7 @@ export function BrandSectionCard({
   const imageUrl = image?.sizes?.card?.url || image?.sizes?.thumbnail?.url || image?.url
 
   return (
-    <Link
+    <BrandLink
       href={href}
       className={cn(
         'group relative flex flex-col overflow-hidden rounded-lg border bg-card transition-all hover:border-primary/50 hover:shadow-md',
@@ -93,6 +93,6 @@ export function BrandSectionCard({
           </p>
         )}
       </div>
-    </Link>
+    </BrandLink>
   )
 }

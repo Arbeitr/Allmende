@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
+import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
 
 export function Header() {
@@ -48,7 +49,7 @@ export function Header() {
             const Icon = item.icon
             const isActive = pathname.startsWith(item.href)
             return (
-              <Link
+              <BrandLink
                 key={item.name}
                 href={item.href}
                 className={cn(
@@ -58,7 +59,7 @@ export function Header() {
               >
                 <Icon className="h-4 w-4" />
                 {item.name}
-              </Link>
+              </BrandLink>
             )
           })}
         </nav>
@@ -105,7 +106,7 @@ export function Header() {
               const Icon = item.icon
               const isActive = pathname.startsWith(item.href)
               return (
-                <Link
+                <BrandLink
                   key={item.name}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
@@ -116,7 +117,7 @@ export function Header() {
                 >
                   <Icon className="h-4 w-4" />
                   {item.name}
-                </Link>
+                </BrandLink>
               )
             })}
           </nav>

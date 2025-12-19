@@ -1,10 +1,9 @@
 import { getPayload } from 'payload'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconX } from '@tabler/icons-react'
 import { TemplateGrid } from './TemplateGrid'
 import { TemplateFilters } from './TemplateFilters'
+import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
 import type { Where } from 'payload'
 
 export const metadata = {
@@ -85,17 +84,11 @@ export default async function TemplatesPage({
         
         {/* Brand filter indicator */}
         {brandName && (
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
-            <span>
-              {t('filteringBy')} <strong>{brandName}</strong>
-            </span>
-            <Link
-              href={clearBrandUrl}
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
-            >
-              <IconX className="h-3 w-3" />
-            </Link>
-          </div>
+          <ClearBrandFilter
+            brandName={brandName}
+            clearUrl={clearBrandUrl}
+            filteringByLabel={t('filteringBy')}
+          />
         )}
       </div>
 

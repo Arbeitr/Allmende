@@ -1,0 +1,58 @@
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
+
+/**
+ * Middleware to persist brand selection across navigation
+ * Uses URL rewriting (not redirect) for seamless UX without flashing
+ */
+export function middleware(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl
+
+  // Skip if already has brand param or explicitly clearing brand
+  if (searchParams.has('brand') || searchParams.has('clearBrand')) {
+    // If clearBrand param exists, remove the cookie and redirect without it
+    if (searchParams.has('clearBrand')) {
+      const url = request.nextUrl.clone()
+      url.searchParams.delete('clearBrand')
+      url.searchParams.delete('brand')
+      const response = NextResponse.redirect(url)
+      response.cookies.delete(BRAND_COOKIE_NAME)
+      return response
+    }
+    return NextResponse.next()
+  }
+
+  // Read brand from cookie
+  const brandSlug = request.cookies.get(BRAND_COOKIE_NAME)?.value
+
+  // No brand cookie - continue normally
+  if (!brandSlug) {
+    return NextResponse.next()
+  }
+
+  // Rewrite URL to include brand param (seamless, no redirect flash)
+  const url = request.nextUrl.clone()
+  url.searchParams.set('brand', brandSlug)
+  
+  return NextResponse.rewrite(url)
+}
+
+/**
+ * Configure which routes the middleware applies to
+ * Only frontend routes - exclude API, admin, static files
+ */
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - admin (Payload admin)
+     * - _next/static (static files)
+     * - _next/image (image optimization)
+     * - favicon.ico
+     * - public files (images, etc.)
+     */
+    '/((?!api|admin|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
+}

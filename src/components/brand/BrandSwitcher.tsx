@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export function BrandSwitcher() {
-  const { brands, selectedBrand, selectBrand, isLoading, isSingleBrand } = useBrand()
+  const { brands, selectedBrand, selectedBrandSlug, selectBrand, isLoading, isSingleBrand } = useBrand()
   const t = useTranslations('brand')
 
   // Hide switcher if only one brand exists
@@ -21,11 +21,21 @@ export function BrandSwitcher() {
     return null
   }
 
+  // Show loading state with slug name if available
   if (isLoading) {
     return (
-      <div className="h-9 w-32 animate-pulse rounded-md bg-muted" />
+      <Button variant="outline" className="h-9 gap-2 px-3" disabled>
+        <IconBuilding className="h-4 w-4 text-muted-foreground" />
+        <span className="max-w-[120px] truncate text-sm">
+          {selectedBrandSlug || t('selectBrand')}
+        </span>
+        <IconChevronDown className="h-4 w-4 text-muted-foreground" />
+      </Button>
     )
   }
+
+  // Determine display name - use selected brand or fall back to slug
+  const displayName = selectedBrand?.name || selectedBrandSlug || t('selectBrand')
 
   return (
     <DropdownMenu>
@@ -45,7 +55,7 @@ export function BrandSwitcher() {
             <IconBuilding className="h-4 w-4 text-muted-foreground" />
           )}
           <span className="max-w-[120px] truncate text-sm">
-            {selectedBrand?.name || t('selectBrand')}
+            {displayName}
           </span>
           <IconChevronDown className="h-4 w-4 text-muted-foreground" />
         </Button>

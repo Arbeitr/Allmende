@@ -2,9 +2,10 @@ import { getPayload } from 'payload'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconDownload, IconPalette, IconTypography, IconPhoto, IconX } from '@tabler/icons-react'
+import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
 import type { Where } from 'payload'
 
 export const metadata = {
@@ -59,17 +60,11 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
         
         {/* Brand filter indicator */}
         {brandName && (
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
-            <span>
-              {t('filteringBy')} <strong>{brandName}</strong>
-            </span>
-            <Link
-              href="/assets"
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
-            >
-              <IconX className="h-3 w-3" />
-            </Link>
-          </div>
+          <ClearBrandFilter
+            brandName={brandName}
+            clearUrl="/assets"
+            filteringByLabel={t('filteringBy')}
+          />
         )}
       </div>
 
@@ -218,13 +213,13 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
         <h3 className="mb-4 font-semibold">{t('needMoreDetails')}</h3>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" asChild>
-            <Link href="/brand/logos">{t('logoGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/logos` : '/brand'}>{t('logoGuidelines')}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/brand/colors">{t('colorGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/colors` : '/brand'}>{t('colorGuidelines')}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/brand/typography">{t('typographyGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/typography` : '/brand'}>{t('typographyGuidelines')}</Link>
           </Button>
         </div>
       </section>

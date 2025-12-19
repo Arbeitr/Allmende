@@ -1,5 +1,7 @@
-import Link from 'next/link'
+'use client'
+
 import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { BrandLink } from '@/components/brand/BrandLink'
 
 interface BrandDetailLayoutProps {
   brandSlug: string
@@ -26,15 +28,15 @@ export function BrandDetailLayout({
       <nav className="mb-6" aria-label="Breadcrumb">
         <ol className="flex items-center gap-2 text-sm text-muted-foreground">
           <li>
-            <Link href="/brand" className="hover:text-foreground">
+            <BrandLink href="/brand" className="hover:text-foreground">
               Brand Portal
-            </Link>
+            </BrandLink>
           </li>
           <li>/</li>
           <li>
-            <Link href={`/brand/${brandSlug}`} className="hover:text-foreground">
+            <BrandLink href={`/brand/${brandSlug}`} className="hover:text-foreground">
               {brandName}
-            </Link>
+            </BrandLink>
           </li>
           <li>/</li>
           <li className="text-foreground font-medium">{pageTitle}</li>
@@ -42,13 +44,13 @@ export function BrandDetailLayout({
       </nav>
 
       {/* Back link */}
-      <Link
+      <BrandLink
         href={`/brand/${brandSlug}`}
         className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
       >
         <IconArrowLeft className="mr-1 h-4 w-4" />
         {backLabel}
-      </Link>
+      </BrandLink>
 
       {/* Page title */}
       <h1 className="text-3xl font-bold mb-8">{pageTitle}</h1>
@@ -60,7 +62,7 @@ export function BrandDetailLayout({
       {(prevPage || nextPage) && (
         <nav className="mt-16 pt-8 border-t flex items-center justify-between" aria-label="Page navigation">
           {prevPage ? (
-            <Link
+            <BrandLink
               href={prevPage.href}
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
             >
@@ -69,12 +71,12 @@ export function BrandDetailLayout({
                 <div className="text-xs uppercase tracking-wide">Zurück</div>
                 <div className="font-medium text-foreground">{prevPage.label}</div>
               </div>
-            </Link>
+            </BrandLink>
           ) : (
             <div />
           )}
           {nextPage ? (
-            <Link
+            <BrandLink
               href={nextPage.href}
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-right"
             >
@@ -83,7 +85,7 @@ export function BrandDetailLayout({
                 <div className="font-medium text-foreground">{nextPage.label}</div>
               </div>
               <IconChevronRight className="h-4 w-4" />
-            </Link>
+            </BrandLink>
           ) : (
             <div />
           )}
