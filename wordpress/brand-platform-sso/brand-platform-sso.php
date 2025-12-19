@@ -47,6 +47,7 @@ class Brand_Platform_SSO {
         add_action('admin_init', array($this, 'register_settings'));
         add_action('login_form', array($this, 'add_sso_button'));
         add_filter('login_message', array($this, 'show_sso_message'));
+        add_action('login_enqueue_scripts', array($this, 'enqueue_login_styles'));
         
         // Cleanup old tokens periodically
         add_action('wp_scheduled_delete', array($this, 'cleanup_used_tokens'));
@@ -278,6 +279,139 @@ class Brand_Platform_SSO {
     }
     
     /**
+     * Enqueue login page styles and scripts for hiding WP form
+     */
+    public function enqueue_login_styles() {
+        $hide_form = $this->should_hide_wp_login_form();
+        
+        if (!$hide_form) {
+            return;
+        }
+        
+        ?>
+        <style type="text/css">
+            /* Hide the default WordPress login form fields */
+            #loginform p:not(.brand-platform-sso-container):not(.brand-platform-fallback),
+            #loginform .user-pass-wrap,
+            #loginform .forgetmenot,
+            #loginform .submit {
+                display: none;
+            }
+            
+            /* Show form fields when fallback is active */
+            #loginform.show-wp-form p,
+            #loginform.show-wp-form .user-pass-wrap,
+            #loginform.show-wp-form .forgetmenot,
+            #loginform.show-wp-form .submit {
+                display: block;
+            }
+            
+            /* Style the SSO container */
+            .brand-platform-sso-container {
+                text-align: center;
+                margin: 0 0 20px 0;
+                padding: 0;
+            }
+            
+            .brand-platform-sso-button {
+                display: block;
+                width: 100%;
+                padding: 12px 20px;
+                background: #2271b1;
+                color: #fff;
+                text-decoration: none;
+                border-radius: 4px;
+                font-size: 14px;
+                font-weight: 500;
+                transition: background 0.2s ease;
+                box-sizing: border-box;
+            }
+            
+            .brand-platform-sso-button:hover {
+                background: #135e96;
+                color: #fff;
+            }
+            
+            .brand-platform-sso-button:focus {
+                background: #135e96;
+                color: #fff;
+                outline: 2px solid #2271b1;
+                outline-offset: 2px;
+            }
+            
+            .brand-platform-sso-desc {
+                margin-top: 10px;
+                color: #50575e;
+                font-size: 12px;
+            }
+            
+            /* Fallback link styles */
+            .brand-platform-fallback {
+                text-align: center;
+                margin-top: 15px;
+                padding-top: 15px;
+                border-top: 1px solid #ddd;
+            }
+            
+            .brand-platform-fallback a {
+                color: #72777c;
+                font-size: 12px;
+                text-decoration: none;
+            }
+            
+            .brand-platform-fallback a:hover {
+                color: #2271b1;
+                text-decoration: underline;
+            }
+            
+            /* Hide fallback link when form is shown */
+            #loginform.show-wp-form .brand-platform-fallback {
+                display: none;
+            }
+            
+            /* Divider when form is visible */
+            #loginform.show-wp-form .brand-platform-sso-container {
+                padding-bottom: 20px;
+                border-bottom: 1px solid #ddd;
+                margin-bottom: 20px;
+            }
+        </style>
+        <script type="text/javascript">
+            document.addEventListener('DOMContentLoaded', function() {
+                var fallbackLink = document.querySelector('.brand-platform-fallback-link');
+                var loginForm = document.getElementById('loginform');
+                
+                if (fallbackLink && loginForm) {
+                    fallbackLink.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        loginForm.classList.add('show-wp-form');
+                        // Focus the username field
+                        var userLogin = document.getElementById('user_login');
+                        if (userLogin) {
+                            userLogin.focus();
+                        }
+                    });
+                }
+            });
+        </script>
+        <?php
+    }
+    
+    /**
+     * Check if WP login form should be hidden
+     */
+    private function should_hide_wp_login_form() {
+        // Check for URL parameter to force show form
+        if (isset($_GET['show_wp_form']) && $_GET['show_wp_form'] === '1') {
+            return false;
+        }
+        
+        // Check setting (default to true - hide the form)
+        $hide_form = get_option('brand_platform_hide_wp_form', '1');
+        return $hide_form === '1';
+    }
+
+    /**
      * Add SSO button to login form
      */
     public function add_sso_button() {
@@ -290,11 +424,19 @@ class Brand_Platform_SSO {
         }
         
         $login_url = trailingslashit($platform_url) . 'login?redirect=wordpress';
+        $hide_form = $this->should_hide_wp_login_form();
         
-        echo '<div style="text-align: center; margin: 20px 0; padding: 20px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd;">';
-        echo '<a href="' . esc_url($login_url) . '" class="button button-primary button-large" style="width: 100%;">Login with Brand Platform</a>';
-        echo '<p style="margin-top: 10px; color: #666; font-size: 12px;">Use your Brand Platform account</p>';
-        echo '</div>';
+        echo '<p class="brand-platform-sso-container">';
+        echo '<a href="' . esc_url($login_url) . '" class="brand-platform-sso-button">Continue with Brand Platform</a>';
+        echo '<span class="brand-platform-sso-desc">Use your Brand Platform account</span>';
+        echo '</p>';
+        
+        // Add fallback link only when form is hidden
+        if ($hide_form) {
+            echo '<p class="brand-platform-fallback">';
+            echo '<a href="#" class="brand-platform-fallback-link">Login with WordPress credentials instead</a>';
+            echo '</p>';
+        }
     }
     
     /**
@@ -326,6 +468,7 @@ class Brand_Platform_SSO {
     public function register_settings() {
         register_setting('brand_platform_sso_settings', 'brand_platform_url');
         register_setting('brand_platform_sso_settings', 'brand_platform_sso_secret');
+        register_setting('brand_platform_sso_settings', 'brand_platform_hide_wp_form');
         
         add_settings_section(
             'brand_platform_sso_main',
@@ -346,6 +489,14 @@ class Brand_Platform_SSO {
             'brand_platform_sso_secret',
             'SSO Secret',
             array($this, 'render_secret_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_main'
+        );
+        
+        add_settings_field(
+            'brand_platform_hide_wp_form',
+            'Hide WordPress Login Form',
+            array($this, 'render_hide_form_field'),
             'brand-platform-sso',
             'brand_platform_sso_main'
         );
@@ -416,6 +567,21 @@ define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
         } else {
             echo '<p class="description">Must match the WORDPRESS_SSO_SECRET in Brand Platform</p>';
         }
+    }
+    
+    /**
+     * Render hide form field
+     */
+    public function render_hide_form_field() {
+        $value = get_option('brand_platform_hide_wp_form', '1');
+        $checked = $value === '1' ? 'checked' : '';
+        
+        echo '<label>';
+        echo '<input type="checkbox" name="brand_platform_hide_wp_form" value="1" ' . $checked . '>';
+        echo ' Hide the default WordPress username/password form on the login page';
+        echo '</label>';
+        echo '<p class="description">When enabled, only the "Continue with Brand Platform" button is shown. Users can click "Login with WordPress credentials instead" to reveal the form if needed.</p>';
+        echo '<p class="description">You can also add <code>?show_wp_form=1</code> to the login URL to force show the WordPress form.</p>';
     }
     
     /**

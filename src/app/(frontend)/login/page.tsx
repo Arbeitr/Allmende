@@ -1,23 +1,68 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { IconMail, IconLock, IconLoader2 } from '@tabler/icons-react'
+import { IconMail, IconLock, IconLoader2, IconBrandWordpress, IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { signIn } from '@/lib/auth-client'
+import { signIn, useSession } from '@/lib/auth-client'
+
+type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
 export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirect = searchParams.get('redirect') || '/'
+  const isWordPressRedirect = redirect === 'wordpress'
+
+  const { data: session, isPending: isSessionLoading } = useSession()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [wordpressRedirectState, setWordpressRedirectState] = useState<RedirectState>(
+    isWordPressRedirect ? 'checking' : 'none'
+  )
+
+  // Function to handle WordPress token generation and redirect
+  const handleWordPressRedirect = useCallback(async () => {
+    setWordpressRedirectState('redirecting')
+    try {
+      const tokenRes = await fetch('/api/auth/wordpress-token', {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (tokenRes.ok) {
+        const { redirectUrl } = await tokenRes.json()
+        window.location.href = redirectUrl
+        return true
+      } else {
+        setWordpressRedirectState('error')
+        setError('Failed to generate authentication token. Please try again.')
+        return false
+      }
+    } catch {
+      setWordpressRedirectState('error')
+      setError('Failed to connect to authentication service. Please try again.')
+      return false
+    }
+  }, [])
+
+  // Auto-redirect for WordPress SSO if already authenticated
+  useEffect(() => {
+    if (!isWordPressRedirect || isSessionLoading) return
+
+    if (session?.user) {
+      // User is already logged in, auto-redirect to WordPress
+      handleWordPressRedirect()
+    } else {
+      // No session, show login form
+      setWordpressRedirectState('none')
+    }
+  }, [session, isSessionLoading, isWordPressRedirect, handleWordPressRedirect])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,27 +83,78 @@ export default function LoginPage() {
 
       if (data) {
         // Handle WordPress SSO redirect
-        if (redirect === 'wordpress') {
-          const tokenRes = await fetch('/api/auth/wordpress-token', {
-            method: 'POST',
-            credentials: 'include',
-          })
-          if (tokenRes.ok) {
-            const { redirectUrl } = await tokenRes.json()
-            window.location.href = redirectUrl
-            return
-          }
+        if (isWordPressRedirect) {
+          await handleWordPressRedirect()
+          return
         }
         
         // Normal redirect
         router.push(redirect)
         router.refresh()
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred. Please try again.')
     } finally {
       setLoading(false)
     }
+  }
+
+  // Show redirecting state for WordPress SSO
+  if (wordpressRedirectState === 'checking' || wordpressRedirectState === 'redirecting') {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+              <IconBrandWordpress className="h-8 w-8 text-primary" />
+            </div>
+            <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
+            <h2 className="mb-2 text-xl font-semibold">
+              {wordpressRedirectState === 'checking' 
+                ? 'Checking authentication...' 
+                : 'Redirecting you back to WordPress...'}
+            </h2>
+            <p className="text-center text-sm text-muted-foreground">
+              Please wait while we securely log you in.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // Show error state with retry for WordPress SSO
+  if (wordpressRedirectState === 'error') {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
+              <IconBrandWordpress className="h-8 w-8 text-destructive" />
+            </div>
+            <h2 className="mb-2 text-xl font-semibold">Redirect Failed</h2>
+            <p className="mb-6 text-center text-sm text-muted-foreground">
+              {error || 'Something went wrong while redirecting you to WordPress.'}
+            </p>
+            <div className="flex gap-3">
+              <Button onClick={() => handleWordPressRedirect()} variant="default">
+                <IconRefresh className="mr-2 h-4 w-4" />
+                Try Again
+              </Button>
+              <Button 
+                onClick={() => {
+                  setWordpressRedirectState('none')
+                  setError('')
+                }} 
+                variant="outline"
+              >
+                Sign in manually
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -67,7 +163,9 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription>
-            Sign in to your account to continue
+            {isWordPressRedirect 
+              ? 'Sign in to continue to WordPress'
+              : 'Sign in to your account to continue'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -116,7 +214,7 @@ export default function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Sign in
+              {isWordPressRedirect ? 'Sign in & Continue to WordPress' : 'Sign in'}
             </Button>
           </form>
 
