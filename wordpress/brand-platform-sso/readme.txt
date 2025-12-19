@@ -7,23 +7,23 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Single Sign-On integration with Brand Platform using better-auth.
+Single Sign-On Integration mit Brand Platform über better-auth.
 
-== Description ==
+== Beschreibung ==
 
-This plugin enables Single Sign-On (SSO) between WordPress and Brand Platform.
-Users can log in once to Brand Platform and automatically access WordPress
-without entering credentials again.
+Dieses Plugin ermöglicht Single Sign-On (SSO) zwischen WordPress und Brand Platform.
+Benutzer können sich einmal bei Brand Platform anmelden und automatisch auf WordPress
+zugreifen, ohne erneut Anmeldedaten einzugeben.
 
-**Features:**
+**Funktionen:**
 
-* Secure JWT-based authentication
-* Automatic user creation and role mapping
-* Single-use tokens prevent replay attacks
-* "Login with Brand Platform" button on wp-login.php
-* Admin settings page for configuration
+* Sichere JWT-basierte Authentifizierung
+* Automatische Benutzererstellung und Rollenzuordnung
+* Einmal-Token verhindern Replay-Angriffe
+* "Mit Brand Platform fortfahren"-Schaltfläche auf wp-login.php
+* Admin-Einstellungsseite zur Konfiguration
 
-**Role Mapping:**
+**Rollenzuordnung:**
 
 * admin → administrator
 * creator → editor
@@ -31,55 +31,55 @@ without entering credentials again.
 
 == Installation ==
 
-1. Upload the `brand-platform-sso` folder to `/wp-content/plugins/`
-2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Configure via Settings > Brand Platform SSO or wp-config.php
+1. Laden Sie den Ordner `brand-platform-sso` nach `/wp-content/plugins/` hoch
+2. Aktivieren Sie das Plugin über das 'Plugins'-Menü in WordPress
+3. Konfigurieren Sie über Einstellungen > Brand Platform SSO oder wp-config.php
 
-**Recommended: Configure via wp-config.php**
+**Empfohlen: Konfiguration über wp-config.php**
 
-Add these lines to your wp-config.php (before "That's all, stop editing!"):
+Fügen Sie diese Zeilen zu Ihrer wp-config.php hinzu (vor "Das war's, Schluss mit dem Bearbeiten!"):
 
 ```php
 define('BRAND_PLATFORM_URL', 'http://localhost:3000');
-define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
+define('BRAND_PLATFORM_SSO_SECRET', 'ihr-gemeinsames-geheimnis-hier');
 ```
 
-**Important:** The SSO secret must match the `WORDPRESS_SSO_SECRET` 
-environment variable in your Brand Platform configuration.
+**Wichtig:** Das SSO-Geheimnis muss mit der Umgebungsvariable `WORDPRESS_SSO_SECRET` 
+in Ihrer Brand Platform Konfiguration übereinstimmen.
 
-== Frequently Asked Questions ==
+== Häufig gestellte Fragen ==
 
-= How does the SSO work? =
+= Wie funktioniert das SSO? =
 
-1. User logs into Brand Platform
-2. User clicks "Login to WordPress" or is redirected
-3. Brand Platform generates a short-lived JWT token
-4. WordPress validates the token and creates a session
-5. User is logged in automatically
+1. Benutzer meldet sich bei Brand Platform an
+2. Benutzer klickt "Bei WordPress anmelden" oder wird weitergeleitet
+3. Brand Platform generiert einen kurzlebigen JWT-Token
+4. WordPress validiert den Token und erstellt eine Sitzung
+5. Benutzer wird automatisch angemeldet
 
-= Is it secure? =
+= Ist es sicher? =
 
-Yes. The plugin uses:
-- HS256-signed JWT tokens
-- 60-second token expiry
-- Single-use tokens (replay attack prevention)
-- Shared secret authentication
+Ja. Das Plugin verwendet:
+- HS256-signierte JWT-Token
+- 60-Sekunden Token-Ablauf
+- Einmal-Token (Replay-Angriff-Prävention)
+- Shared-Secret-Authentifizierung
 
-= Can users still log in directly to WordPress? =
+= Können Benutzer sich noch direkt bei WordPress anmelden? =
 
-Yes, the standard WordPress login form is still available.
-The SSO button is added alongside the regular login form.
+Ja, das Standard-WordPress-Anmeldeformular ist weiterhin verfügbar.
+Die SSO-Schaltfläche wird neben dem regulären Anmeldeformular hinzugefügt.
 
 == Changelog ==
 
 = 1.0.0 =
-* Initial release
-* JWT token validation
-* User creation and role mapping
-* Admin settings page
-* Login form integration
+* Erste Veröffentlichung
+* JWT-Token-Validierung
+* Benutzererstellung und Rollenzuordnung
+* Admin-Einstellungsseite
+* Login-Formular-Integration
 
 == Upgrade Notice ==
 
 = 1.0.0 =
-Initial release of Brand Platform SSO plugin.
+Erste Veröffentlichung des Brand Platform SSO Plugins.

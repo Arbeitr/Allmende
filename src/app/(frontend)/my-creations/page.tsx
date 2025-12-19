@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import { redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { CreationsGrid } from './CreationsGrid'
 
@@ -12,6 +13,7 @@ export const metadata = {
 export default async function MyCreationsPage() {
   const headers = await getHeaders()
   const payload = await getPayload({ config: await config })
+  const t = await getTranslations('creations')
 
   // Check if user is authenticated
   const { user } = await payload.auth({ headers })
@@ -33,9 +35,9 @@ export default async function MyCreationsPage() {
   return (
     <div className="container py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">My Creations</h1>
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
         <p className="mt-2 text-muted-foreground">
-          Your saved designs and customizations.
+          {t('description')}
         </p>
       </div>
 
@@ -43,13 +45,15 @@ export default async function MyCreationsPage() {
         <CreationsGrid creations={creations.docs} />
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-lg font-medium">No creations yet</p>
+          <p className="text-lg font-medium">{t('noCreations')}</p>
           <p className="mt-1 text-muted-foreground">
-            Start by customizing a template from the{' '}
-            <a href="/templates" className="text-primary underline">
-              Template Library
-            </a>
-            .
+            {t.rich('noCreationsDesc', {
+              link: (chunks) => (
+                <a href="/templates" className="text-primary underline">
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
         </div>
       )}

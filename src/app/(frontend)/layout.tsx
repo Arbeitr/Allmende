@@ -1,4 +1,7 @@
 import React from 'react'
+import { cookies } from 'next/headers'
+import { NextIntlClientProvider } from 'next-intl'
+import { getMessages, getLocale } from 'next-intl/server'
 import './globals.css'
 import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
@@ -10,13 +13,17 @@ export const metadata = {
 
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
+  const locale = await getLocale()
+  const messages = await getMessages()
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <CommandPalette />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <CommandPalette />
+        </NextIntlClientProvider>
       </body>
     </html>
   )

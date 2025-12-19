@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useTranslations, useFormatter } from "next-intl"
 import { authClient } from "@/lib/auth-client"
 import {
   Table,
@@ -40,6 +41,8 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showCreateForm, setShowCreateForm] = useState(false)
+  const t = useTranslations('dashboard.usersPage')
+  const tc = useTranslations('common')
 
   // Fetch users on mount
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function AdminUsersPage() {
         setUsers(response.data.users as User[])
       }
     } catch (err) {
-      setError("Failed to fetch users")
+      setError(t('fetchError'))
       console.error(err)
     } finally {
       setLoading(false)
@@ -76,12 +79,12 @@ export default function AdminUsersPage() {
       fetchUsers()
     } catch (err) {
       console.error("Failed to update role:", err)
-      alert("Failed to update role")
+      alert(t('updateRoleError'))
     }
   }
 
   async function handleBanUser(userId: string) {
-    if (!confirm("Are you sure you want to ban this user?")) return
+    if (!confirm(t('confirmBan'))) return
     
     try {
       await authClient.admin.banUser({
@@ -90,7 +93,7 @@ export default function AdminUsersPage() {
       fetchUsers()
     } catch (err) {
       console.error("Failed to ban user:", err)
-      alert("Failed to ban user")
+      alert(t('banError'))
     }
   }
 
@@ -102,7 +105,7 @@ export default function AdminUsersPage() {
       fetchUsers()
     } catch (err) {
       console.error("Failed to unban user:", err)
-      alert("Failed to unban user")
+      alert(t('unbanError'))
     }
   }
 
@@ -119,7 +122,7 @@ export default function AdminUsersPage() {
       <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
         <p className="text-destructive">{error}</p>
         <Button onClick={fetchUsers} variant="outline" className="mt-2">
-          Retry
+          {tc('retry')}
         </Button>
       </div>
     )
@@ -129,13 +132,13 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Users</h2>
+          <h2 className="text-2xl font-bold">{t('title')}</h2>
           <p className="text-muted-foreground">
-            {users.length} user{users.length !== 1 ? "s" : ""} total
+            {t('totalUsers', { count: users.length })}
           </p>
         </div>
         <Button onClick={() => setShowCreateForm(true)}>
-          Create User
+          {t('createUser')}
         </Button>
       </div>
 
@@ -148,56 +151,80 @@ export default function AdminUsersPage() {
       )}
 
       {/* Users Table */}
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+      <UsersTable 
+        users={users} 
+        onRoleChange={handleRoleChange} 
+        onBanUser={handleBanUser} 
+      />
+    </div>
+  )
+}
+
+/**
+ * Users Table Component
+ */
+function UsersTable({ 
+  users, 
+  onRoleChange, 
+  onBanUser 
+}: { 
+  users: User[]
+  onRoleChange: (userId: string, role: string) => void
+  onBanUser: (userId: string) => void
+}) {
+  const t = useTranslations('dashboard.usersPage')
+  const format = useFormatter()
+
+  return (
+    <div className="rounded-lg border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('name')}</TableHead>
+            <TableHead>{t('email')}</TableHead>
+            <TableHead>{t('role')}</TableHead>
+            <TableHead>{t('status')}</TableHead>
+            <TableHead>{t('created')}</TableHead>
+            <TableHead className="text-right">{t('actions')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id}>
+              <TableCell className="font-medium">
+                {user.name || "—"}
+              </TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>
+                <RoleSelect 
+                  currentRole={user.role} 
+                  onChange={(role) => onRoleChange(user.id, role)}
+                />
+              </TableCell>
+              <TableCell>
+                {user.emailVerified ? (
+                  <Badge variant="default">{t('verified')}</Badge>
+                ) : (
+                  <Badge variant="secondary">{t('unverified')}</Badge>
+                )}
+              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">
+                {format.dateTime(new Date(user.createdAt), { dateStyle: 'medium' })}
+              </TableCell>
+              <TableCell className="text-right">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onBanUser(user.id)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  {t('ban')}
+                </Button>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
-                  {user.name || "—"}
-                </TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <RoleSelect 
-                    currentRole={user.role} 
-                    onChange={(role) => handleRoleChange(user.id, role)}
-                  />
-                </TableCell>
-                <TableCell>
-                  {user.emailVerified ? (
-                    <Badge variant="default">Verified</Badge>
-                  ) : (
-                    <Badge variant="secondary">Unverified</Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleBanUser(user.id)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    Ban
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }
@@ -212,15 +239,17 @@ function RoleSelect({
   currentRole: string
   onChange: (role: string) => void 
 }) {
+  const t = useTranslations('dashboard.usersPage.roles')
+  
   return (
     <select
       value={currentRole}
       onChange={(e) => onChange(e.target.value)}
       className="rounded-md border bg-background px-2 py-1 text-sm"
     >
-      <option value="admin">Admin</option>
-      <option value="creator">Creator</option>
-      <option value="viewer">Viewer</option>
+      <option value="admin">{t('admin')}</option>
+      <option value="creator">{t('creator')}</option>
+      <option value="viewer">{t('viewer')}</option>
     </select>
   )
 }
@@ -240,6 +269,9 @@ function CreateUserForm({
   const [password, setPassword] = useState("")
   const [role, setRole] = useState("viewer")
   const [submitting, setSubmitting] = useState(false)
+  const t = useTranslations('dashboard.usersPage')
+  const tr = useTranslations('dashboard.usersPage.roles')
+  const tc = useTranslations('common')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -256,7 +288,7 @@ function CreateUserForm({
       onClose()
     } catch (err) {
       console.error("Failed to create user:", err)
-      alert("Failed to create user")
+      alert(t('createError'))
     } finally {
       setSubmitting(false)
     }
@@ -264,10 +296,10 @@ function CreateUserForm({
 
   return (
     <div className="rounded-lg border bg-card p-6">
-      <h3 className="mb-4 text-lg font-semibold">Create New User</h3>
+      <h3 className="mb-4 text-lg font-semibold">{t('createNewUser')}</h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium">Name</label>
+          <label className="mb-1 block text-sm font-medium">{t('name')}</label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -276,7 +308,7 @@ function CreateUserForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Email</label>
+          <label className="mb-1 block text-sm font-medium">{t('email')}</label>
           <Input
             type="email"
             value={email}
@@ -286,7 +318,7 @@ function CreateUserForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Password</label>
+          <label className="mb-1 block text-sm font-medium">{t('password')}</label>
           <Input
             type="password"
             value={password}
@@ -297,23 +329,23 @@ function CreateUserForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Role</label>
+          <label className="mb-1 block text-sm font-medium">{t('role')}</label>
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
             className="w-full rounded-md border bg-background px-3 py-2"
           >
-            <option value="admin">Admin</option>
-            <option value="creator">Creator</option>
-            <option value="viewer">Viewer</option>
+            <option value="admin">{tr('admin')}</option>
+            <option value="creator">{tr('creator')}</option>
+            <option value="viewer">{tr('viewer')}</option>
           </select>
         </div>
         <div className="flex gap-2">
           <Button type="submit" disabled={submitting}>
-            {submitting ? "Creating..." : "Create User"}
+            {submitting ? t('creating') : t('createUser')}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {tc('cancel')}
           </Button>
         </div>
       </form>

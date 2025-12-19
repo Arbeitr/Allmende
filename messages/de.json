@@ -1,0 +1,182 @@
+{
+  "common": {
+    "brandPlatform": "Brand Platform",
+    "templates": "Vorlagen",
+    "brandPortal": "Markenportal",
+    "assets": "Assets",
+    "search": "Suchen...",
+    "searchPlaceholder": "Vorlagen, Richtlinien, Assets durchsuchen...",
+    "toggleMenu": "Menü umschalten",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "myCreations": "Meine Kreationen",
+    "dashboard": "Dashboard",
+    "loading": "Wird geladen...",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "create": "Erstellen",
+    "retry": "Erneut versuchen",
+    "noPreview": "Keine Vorschau",
+    "from": "Von",
+    "updated": "Aktualisiert",
+    "export": "Export",
+    "exports": "Exporte"
+  },
+  "home": {
+    "heroTitle": "Markenkonformen Content erstellen",
+    "heroTitleHighlight": "Jedes Mal",
+    "heroDescription": "Ihre zentrale Anlaufstelle für markenkonforme Marketingmaterialien. Greifen Sie auf Vorlagen, Richtlinien und Assets an einem Ort zu.",
+    "browseTemplates": "Vorlagen durchsuchen",
+    "viewGuidelines": "Markenrichtlinien ansehen",
+    "templateLibrary": "Vorlagenbibliothek",
+    "templateLibraryDesc": "Fertige Marketingvorlagen für Social Media, Print, Präsentationen und mehr.",
+    "browseTemplatesLink": "Vorlagen durchsuchen",
+    "brandGuidelines": "Markenrichtlinien",
+    "brandGuidelinesDesc": "Alles was Sie wissen müssen, um unsere Marke korrekt und konsistent zu verwenden.",
+    "viewGuidelinesLink": "Richtlinien ansehen",
+    "brandAssets": "Marken-Assets",
+    "brandAssetsDesc": "Laden Sie Logos, Farben, Schriften und andere Marken-Assets für Ihre Projekte herunter.",
+    "getAssets": "Assets herunterladen",
+    "readyToCreate": "Bereit loszulegen?",
+    "pressToSearch": "Drücken Sie <shortcut>⌘K</shortcut> um schnell Vorlagen und Richtlinien zu suchen."
+  },
+  "templates": {
+    "title": "Vorlagenbibliothek",
+    "description": "Wählen Sie eine Vorlage aus und passen Sie sie mit Ihrem Inhalt an – immer markenkonform.",
+    "noTemplates": "Keine Vorlagen gefunden",
+    "noTemplatesInCategory": "Noch keine Vorlagen in der Kategorie \"{category}\".",
+    "noTemplatesYet": "Vorlagen werden hier angezeigt, sobald sie im Admin-Panel erstellt wurden.",
+    "categories": {
+      "all": "Alle",
+      "socialMedia": "Social Media",
+      "print": "Print",
+      "presentation": "Präsentation",
+      "email": "E-Mail",
+      "webBanner": "Web-Banner",
+      "document": "Dokument",
+      "signage": "Beschilderung"
+    }
+  },
+  "brand": {
+    "title": "Markenportal",
+    "description": "Alles was Sie brauchen, um konsistente, markenkonforme Erlebnisse zu schaffen.",
+    "noGuidelines": "Noch keine Richtlinien",
+    "noGuidelinesDesc": "Markenrichtlinien werden hier angezeigt, sobald sie im Admin-Panel erstellt wurden.",
+    "backToPortal": "Zurück zum Markenportal",
+    "notFound": "Nicht gefunden",
+    "categories": {
+      "overview": "Markenübersicht",
+      "logo": "Logo",
+      "colors": "Farben",
+      "typography": "Typografie",
+      "imagery": "Bildsprache",
+      "voiceTone": "Stimme & Tonalität",
+      "templates": "Vorlagen",
+      "resources": "Ressourcen",
+      "contact": "Kontakt"
+    }
+  },
+  "assets": {
+    "title": "Marken-Assets",
+    "description": "Laden Sie offizielle Marken-Assets für Ihre Projekte herunter.",
+    "logos": "Logos",
+    "noLogos": "Noch keine Logos verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
+    "colorPalettes": "Farbpaletten",
+    "noColors": "Noch keine Farbpaletten verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
+    "typography": "Typografie",
+    "noTypography": "Noch keine Typografie-Spezifikationen verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
+    "googleFontsUrl": "Google Fonts URL:",
+    "sampleText": "The quick brown fox",
+    "needMoreDetails": "Mehr Details benötigt?",
+    "logoGuidelines": "Logo-Nutzungsrichtlinien",
+    "colorGuidelines": "Farbrichtlinien",
+    "typographyGuidelines": "Typografie-Richtlinien"
+  },
+  "creations": {
+    "title": "Meine Kreationen",
+    "description": "Ihre gespeicherten Designs und Anpassungen.",
+    "noCreations": "Noch keine Kreationen",
+    "noCreationsDesc": "Beginnen Sie mit der Anpassung einer Vorlage aus der <link>Vorlagenbibliothek</link>.",
+    "templateLibraryLink": "Vorlagenbibliothek",
+    "confirmDelete": "Sind Sie sicher, dass Sie diese Kreation löschen möchten?",
+    "status": {
+      "draft": "Entwurf",
+      "final": "Fertig",
+      "exported": "Exportiert"
+    }
+  },
+  "dashboard": {
+    "title": "Admin-Dashboard",
+    "description": "Benutzer, Rollen und Systemeinstellungen verwalten",
+    "checkingPermissions": "Berechtigungen werden geprüft...",
+    "overview": "Übersicht",
+    "users": "Benutzer",
+    "userManagement": "Benutzerverwaltung",
+    "userManagementDesc": "Benutzerkonten erstellen, bearbeiten und verwalten",
+    "contentManagement": "Inhaltsverwaltung",
+    "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
+    "wordpressSso": "WordPress SSO",
+    "wordpressSsoDesc": "Single Sign-On aktiviert für qupils.local",
+    "usersPage": {
+      "title": "Benutzer",
+      "totalUsers": "{count} Benutzer insgesamt",
+      "createUser": "Benutzer erstellen",
+      "createNewUser": "Neuen Benutzer erstellen",
+      "name": "Name",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "role": "Rolle",
+      "status": "Status",
+      "created": "Erstellt",
+      "actions": "Aktionen",
+      "verified": "Verifiziert",
+      "unverified": "Nicht verifiziert",
+      "ban": "Sperren",
+      "confirmBan": "Sind Sie sicher, dass Sie diesen Benutzer sperren möchten?",
+      "creating": "Wird erstellt...",
+      "fetchError": "Benutzer konnten nicht geladen werden",
+      "updateRoleError": "Rolle konnte nicht aktualisiert werden",
+      "banError": "Benutzer konnte nicht gesperrt werden",
+      "unbanError": "Sperrung konnte nicht aufgehoben werden",
+      "createError": "Benutzer konnte nicht erstellt werden",
+      "roles": {
+        "admin": "Admin",
+        "creator": "Ersteller",
+        "viewer": "Betrachter"
+      },
+      "createForm": {
+        "title": "Neuen Benutzer erstellen",
+        "namePlaceholder": "Max Mustermann",
+        "emailPlaceholder": "max@beispiel.de",
+        "passwordPlaceholder": "••••••••",
+        "creating": "Wird erstellt...",
+        "create": "Benutzer erstellen"
+      }
+    }
+  },
+  "search": {
+    "noResults": "Keine Ergebnisse gefunden.",
+    "groups": {
+      "pages": "Seiten",
+      "templates": "Vorlagen",
+      "guidelines": "Richtlinien",
+      "colors": "Farben",
+      "typography": "Typografie",
+      "logos": "Logos"
+    }
+  },
+  "errors": {
+    "notFound": "Seite nicht gefunden",
+    "notFoundDesc": "Die angeforderte Seite konnte nicht gefunden werden.",
+    "goHome": "Zur Startseite",
+    "somethingWentWrong": "Etwas ist schief gelaufen",
+    "tryAgain": "Erneut versuchen",
+    "failedToLoad": "Laden fehlgeschlagen",
+    "unauthorized": "Nicht autorisiert"
+  },
+  "dates": {
+    "updated": "Aktualisiert {date}"
+  }
+}

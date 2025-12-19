@@ -1,4 +1,5 @@
 import { getPayload } from 'payload'
+import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { TemplateGrid } from './TemplateGrid'
 import { TemplateFilters } from './TemplateFilters'
@@ -15,6 +16,7 @@ export default async function TemplatesPage({
 }) {
   const { category, search } = await searchParams
   const payload = await getPayload({ config: await config })
+  const t = await getTranslations('templates')
 
   // Fetch templates
   const templates = await payload.find({
@@ -31,22 +33,22 @@ export default async function TemplatesPage({
 
   // Get unique categories for filters
   const categories = [
-    { label: 'All', value: 'all' },
-    { label: 'Social Media', value: 'social-media' },
-    { label: 'Print', value: 'print' },
-    { label: 'Presentation', value: 'presentation' },
-    { label: 'Email', value: 'email' },
-    { label: 'Web Banner', value: 'web-banner' },
-    { label: 'Document', value: 'document' },
-    { label: 'Signage', value: 'signage' },
+    { label: t('categories.all'), value: 'all' },
+    { label: t('categories.socialMedia'), value: 'social-media' },
+    { label: t('categories.print'), value: 'print' },
+    { label: t('categories.presentation'), value: 'presentation' },
+    { label: t('categories.email'), value: 'email' },
+    { label: t('categories.webBanner'), value: 'web-banner' },
+    { label: t('categories.document'), value: 'document' },
+    { label: t('categories.signage'), value: 'signage' },
   ]
 
   return (
     <div className="container py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Template Library</h1>
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
         <p className="mt-2 text-muted-foreground">
-          Choose a template to customize with your content while staying on brand.
+          {t('description')}
         </p>
       </div>
 
@@ -59,11 +61,11 @@ export default async function TemplatesPage({
 
       {templates.docs.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-lg font-medium">No templates found</p>
+          <p className="text-lg font-medium">{t('noTemplates')}</p>
           <p className="mt-1 text-muted-foreground">
             {category && category !== 'all' 
-              ? `No templates in the "${category}" category yet.`
-              : 'Templates will appear here once created in the admin panel.'}
+              ? t('noTemplatesInCategory', { category })
+              : t('noTemplatesYet')}
           </p>
         </div>
       )}

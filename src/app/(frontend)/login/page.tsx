@@ -41,12 +41,12 @@ export default function LoginPage() {
         return true
       } else {
         setWordpressRedirectState('error')
-        setError('Failed to generate authentication token. Please try again.')
+        setError('Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.')
         return false
       }
     } catch {
       setWordpressRedirectState('error')
-      setError('Failed to connect to authentication service. Please try again.')
+      setError('Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.')
       return false
     }
   }, [])
@@ -77,7 +77,7 @@ export default function LoginPage() {
       })
 
       if (authError) {
-        setError(authError.message || 'Invalid credentials')
+        setError(authError.message || 'Ungültige Anmeldedaten')
         return
       }
 
@@ -93,7 +93,7 @@ export default function LoginPage() {
         router.refresh()
       }
     } catch {
-      setError('An error occurred. Please try again.')
+      setError('Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.')
     } finally {
       setLoading(false)
     }
@@ -111,11 +111,11 @@ export default function LoginPage() {
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
             <h2 className="mb-2 text-xl font-semibold">
               {wordpressRedirectState === 'checking' 
-                ? 'Checking authentication...' 
-                : 'Redirecting you back to WordPress...'}
+                ? 'Authentifizierung wird geprüft...' 
+                : 'Sie werden zu WordPress weitergeleitet...'}
             </h2>
             <p className="text-center text-sm text-muted-foreground">
-              Please wait while we securely log you in.
+              Bitte warten Sie, während wir Sie sicher anmelden.
             </p>
           </CardContent>
         </Card>
@@ -132,14 +132,14 @@ export default function LoginPage() {
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
               <IconBrandWordpress className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="mb-2 text-xl font-semibold">Redirect Failed</h2>
+            <h2 className="mb-2 text-xl font-semibold">Weiterleitung fehlgeschlagen</h2>
             <p className="mb-6 text-center text-sm text-muted-foreground">
-              {error || 'Something went wrong while redirecting you to WordPress.'}
+              {error || 'Bei der Weiterleitung zu WordPress ist ein Fehler aufgetreten.'}
             </p>
             <div className="flex gap-3">
               <Button onClick={() => handleWordPressRedirect()} variant="default">
                 <IconRefresh className="mr-2 h-4 w-4" />
-                Try Again
+                Erneut versuchen
               </Button>
               <Button 
                 onClick={() => {
@@ -148,7 +148,7 @@ export default function LoginPage() {
                 }} 
                 variant="outline"
               >
-                Sign in manually
+                Manuell anmelden
               </Button>
             </div>
           </CardContent>
@@ -161,11 +161,11 @@ export default function LoginPage() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Welcome back</CardTitle>
+          <CardTitle className="text-2xl">Willkommen zurück</CardTitle>
           <CardDescription>
             {isWordPressRedirect 
-              ? 'Sign in to continue to WordPress'
-              : 'Sign in to your account to continue'}
+              ? 'Melden Sie sich an, um zu WordPress weiterzugehen'
+              : 'Melden Sie sich an, um fortzufahren'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -178,7 +178,7 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium">
-                Email
+                E-Mail
               </label>
               <div className="relative">
                 <IconMail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -196,7 +196,7 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <label htmlFor="password" className="text-sm font-medium">
-                Password
+                Passwort
               </label>
               <div className="relative">
                 <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -214,14 +214,14 @@ export default function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isWordPressRedirect ? 'Sign in & Continue to WordPress' : 'Sign in'}
+              {isWordPressRedirect ? 'Anmelden & zu WordPress weiter' : 'Anmelden'}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm text-muted-foreground">
-            Don't have an account?{' '}
+            Noch kein Konto?{' '}
             <Link href="/register" className="text-primary hover:underline">
-              Create one
+              Jetzt registrieren
             </Link>
           </div>
         </CardContent>

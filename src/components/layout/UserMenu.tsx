@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { IconLogin, IconLogout, IconPalette, IconSettings, IconUser } from '@tabler/icons-react'
 import { useSession, signOut } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ import {
 export function UserMenu() {
   const { data: session, isPending } = useSession()
   const router = useRouter()
+  const t = useTranslations('common')
 
   const handleSignOut = async () => {
     await signOut()
@@ -40,7 +42,7 @@ export function UserMenu() {
       <Button variant="ghost" size="sm" asChild>
         <Link href="/login" className="flex items-center gap-2">
           <IconLogin className="h-4 w-4" />
-          <span className="hidden sm:inline">Login</span>
+          <span className="hidden sm:inline">{t('login')}</span>
         </Link>
       </Button>
     )
@@ -80,14 +82,14 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/my-creations" className="flex w-full cursor-pointer items-center">
             <IconPalette className="mr-2 h-4 w-4" />
-            My Creations
+            {t('myCreations')}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/dashboard" className="flex w-full cursor-pointer items-center">
               <IconSettings className="mr-2 h-4 w-4" />
-              Dashboard
+              {t('dashboard')}
             </Link>
           </DropdownMenuItem>
         )}
@@ -97,7 +99,7 @@ export function UserMenu() {
           className="cursor-pointer text-destructive focus:text-destructive"
         >
           <IconLogout className="mr-2 h-4 w-4" />
-          Log out
+          {t('logout')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

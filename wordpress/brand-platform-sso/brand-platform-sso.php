@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
- * Description: Single Sign-On integration with Brand Platform using better-auth
+ * Description: Single Sign-On Integration mit Brand Platform über better-auth
  * Version: 1.0.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
@@ -68,13 +68,13 @@ class Brand_Platform_SSO {
         $payload = $this->validate_token($token);
         
         if (is_wp_error($payload)) {
-            wp_die($payload->get_error_message(), 'SSO Error', array('response' => 403));
+            wp_die($payload->get_error_message(), 'SSO-Fehler', array('response' => 403));
             return;
         }
         
         // Check if token was already used
         if ($this->is_token_used($payload['jti'])) {
-            wp_die('This login token has already been used.', 'SSO Error', array('response' => 403));
+            wp_die('Dieser Anmelde-Token wurde bereits verwendet.', 'SSO-Fehler', array('response' => 403));
             return;
         }
         
@@ -85,7 +85,7 @@ class Brand_Platform_SSO {
         $user = $this->get_or_create_user($payload);
         
         if (is_wp_error($user)) {
-            wp_die($user->get_error_message(), 'SSO Error', array('response' => 500));
+            wp_die($user->get_error_message(), 'SSO-Fehler', array('response' => 500));
             return;
         }
         
@@ -108,13 +108,13 @@ class Brand_Platform_SSO {
             : get_option('brand_platform_sso_secret', '');
         
         if (empty($secret)) {
-            return new WP_Error('config_error', 'SSO secret not configured');
+            return new WP_Error('config_error', 'SSO-Geheimnis nicht konfiguriert');
         }
         
         // Split the token
         $parts = explode('.', $token);
         if (count($parts) !== 3) {
-            return new WP_Error('invalid_token', 'Invalid token format');
+            return new WP_Error('invalid_token', 'Ungültiges Token-Format');
         }
         
         list($header_b64, $payload_b64, $signature_b64) = $parts;
@@ -129,26 +129,26 @@ class Brand_Platform_SSO {
         $expected_signature_b64 = $this->base64url_encode($expected_signature);
         
         if (!hash_equals($expected_signature_b64, $signature_b64)) {
-            return new WP_Error('invalid_signature', 'Invalid token signature');
+            return new WP_Error('invalid_signature', 'Ungültige Token-Signatur');
         }
         
         // Decode payload
         $payload = json_decode($this->base64url_decode($payload_b64), true);
         
         if (!$payload) {
-            return new WP_Error('invalid_payload', 'Invalid token payload');
+            return new WP_Error('invalid_payload', 'Ungültige Token-Daten');
         }
         
         // Check expiration
         if (isset($payload['exp']) && $payload['exp'] < time()) {
-            return new WP_Error('token_expired', 'Token has expired');
+            return new WP_Error('token_expired', 'Token ist abgelaufen');
         }
         
         // Validate required claims
         $required_claims = array('sub', 'email', 'role', 'jti');
         foreach ($required_claims as $claim) {
             if (!isset($payload[$claim])) {
-                return new WP_Error('missing_claim', "Missing required claim: $claim");
+                return new WP_Error('missing_claim', "Erforderliches Feld fehlt: $claim");
             }
         }
         
@@ -439,14 +439,14 @@ class Brand_Platform_SSO {
         $hide_form = $this->should_hide_wp_login_form();
         
         echo '<p class="brand-platform-sso-container">';
-        echo '<a href="' . esc_url($login_url) . '" class="brand-platform-sso-button">Continue with Brand Platform</a>';
-        echo '<span class="brand-platform-sso-desc">Use your Brand Platform account</span>';
+        echo '<a href="' . esc_url($login_url) . '" class="brand-platform-sso-button">Mit Brand Platform fortfahren</a>';
+        echo '<span class="brand-platform-sso-desc">Mit Ihrem Brand Platform Konto anmelden</span>';
         echo '</p>';
         
         // Add fallback link only when form is hidden
         if ($hide_form) {
             echo '<p class="brand-platform-fallback">';
-            echo '<a href="#" class="brand-platform-fallback-link">Login with WordPress credentials instead</a>';
+            echo '<a href="#" class="brand-platform-fallback-link">Stattdessen mit WordPress-Zugangsdaten anmelden</a>';
             echo '</p>';
         }
     }
@@ -456,7 +456,7 @@ class Brand_Platform_SSO {
      */
     public function show_sso_message($message) {
         if (isset($_GET['sso_logout'])) {
-            $message .= '<p class="message">You have been logged out from Brand Platform.</p>';
+            $message .= '<p class="message">Sie wurden von Brand Platform abgemeldet.</p>';
         }
         return $message;
     }
@@ -484,7 +484,7 @@ class Brand_Platform_SSO {
         
         add_settings_section(
             'brand_platform_sso_main',
-            'SSO Configuration',
+            'SSO-Konfiguration',
             array($this, 'render_settings_section'),
             'brand-platform-sso'
         );
@@ -499,7 +499,7 @@ class Brand_Platform_SSO {
         
         add_settings_field(
             'brand_platform_sso_secret',
-            'SSO Secret',
+            'SSO-Geheimnis',
             array($this, 'render_secret_field'),
             'brand-platform-sso',
             'brand_platform_sso_main'
@@ -507,7 +507,7 @@ class Brand_Platform_SSO {
         
         add_settings_field(
             'brand_platform_hide_wp_form',
-            'Hide WordPress Login Form',
+            'WordPress-Anmeldeformular ausblenden',
             array($this, 'render_hide_form_field'),
             'brand-platform-sso',
             'brand_platform_sso_main'
@@ -520,24 +520,24 @@ class Brand_Platform_SSO {
     public function render_settings_page() {
         ?>
         <div class="wrap">
-            <h1>Brand Platform SSO Settings</h1>
+            <h1>Brand Platform SSO Einstellungen</h1>
             <form method="post" action="options.php">
                 <?php
                 settings_fields('brand_platform_sso_settings');
                 do_settings_sections('brand-platform-sso');
-                submit_button();
+                submit_button('Einstellungen speichern');
                 ?>
             </form>
             
             <hr>
             
-            <h2>Configuration via wp-config.php (Recommended)</h2>
-            <p>For better security, you can define these constants in your <code>wp-config.php</code> file:</p>
+            <h2>Konfiguration über wp-config.php (Empfohlen)</h2>
+            <p>Für mehr Sicherheit können Sie diese Konstanten in Ihrer <code>wp-config.php</code>-Datei definieren:</p>
             <pre style="background: #f0f0f0; padding: 15px; border-radius: 4px;">
 define('BRAND_PLATFORM_URL', 'http://localhost:3000');
-define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
+define('BRAND_PLATFORM_SSO_SECRET', 'ihr-geheimnis-hier');
             </pre>
-            <p>When defined in wp-config.php, these values will override the settings above.</p>
+            <p>Wenn in wp-config.php definiert, überschreiben diese Werte die obigen Einstellungen.</p>
         </div>
         <?php
     }
@@ -546,7 +546,7 @@ define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
      * Render settings section description
      */
     public function render_settings_section() {
-        echo '<p>Configure the connection to your Brand Platform instance.</p>';
+        echo '<p>Konfigurieren Sie die Verbindung zu Ihrer Brand Platform Instanz.</p>';
     }
     
     /**
@@ -560,7 +560,7 @@ define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
         
         echo '<input type="url" name="brand_platform_url" value="' . esc_attr($value) . '" class="regular-text" ' . $disabled . '>';
         if (defined('BRAND_PLATFORM_URL')) {
-            echo '<p class="description">Defined in wp-config.php</p>';
+            echo '<p class="description">In wp-config.php definiert</p>';
         }
     }
     
@@ -575,9 +575,9 @@ define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
         
         echo '<input type="password" name="brand_platform_sso_secret" value="' . esc_attr($value) . '" class="regular-text" ' . $disabled . '>';
         if (defined('BRAND_PLATFORM_SSO_SECRET')) {
-            echo '<p class="description">Defined in wp-config.php (recommended)</p>';
+            echo '<p class="description">In wp-config.php definiert (empfohlen)</p>';
         } else {
-            echo '<p class="description">Must match the WORDPRESS_SSO_SECRET in Brand Platform</p>';
+            echo '<p class="description">Muss mit dem WORDPRESS_SSO_SECRET in Brand Platform übereinstimmen</p>';
         }
     }
     
@@ -590,10 +590,10 @@ define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
         
         echo '<label>';
         echo '<input type="checkbox" name="brand_platform_hide_wp_form" value="1" ' . $checked . '>';
-        echo ' Hide the default WordPress username/password form on the login page';
+        echo ' Das Standard-WordPress-Anmeldeformular auf der Login-Seite ausblenden';
         echo '</label>';
-        echo '<p class="description">When enabled, only the "Continue with Brand Platform" button is shown. Users can click "Login with WordPress credentials instead" to reveal the form if needed.</p>';
-        echo '<p class="description">You can also add <code>?show_wp_form=1</code> to the login URL to force show the WordPress form.</p>';
+        echo '<p class="description">Wenn aktiviert, wird nur die Schaltfläche "Mit Brand Platform fortfahren" angezeigt. Benutzer können auf "Stattdessen mit WordPress-Zugangsdaten anmelden" klicken, um das Formular anzuzeigen.</p>';
+        echo '<p class="description">Sie können auch <code>?show_wp_form=1</code> an die Login-URL anhängen, um das WordPress-Formular anzuzeigen.</p>';
     }
     
     /**

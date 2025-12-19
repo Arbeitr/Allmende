@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations, useFormatter } from 'next-intl'
 import { IconEdit, IconTrash, IconDownload, IconClock } from '@tabler/icons-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,24 +25,24 @@ export function CreationsGrid({ creations }: CreationsGridProps) {
 function CreationCard({ creation }: { creation: UserCreation }) {
   const thumbnail = creation.thumbnail as Media | null
   const template = creation.template as Template | null
-  
+  const t = useTranslations('creations')
+  const tc = useTranslations('common')
+  const format = useFormatter()
+
   const statusColors = {
     draft: 'bg-yellow-100 text-yellow-800',
     final: 'bg-green-100 text-green-800',
     exported: 'bg-blue-100 text-blue-800',
   }
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
+  const statusLabels = {
+    draft: t('status.draft'),
+    final: t('status.final'),
+    exported: t('status.exported'),
   }
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this creation?')) return
+    if (!confirm(t('confirmDelete'))) return
     
     try {
       const response = await fetch(`/api/user-creations/${creation.id}`, {
@@ -67,14 +68,14 @@ function CreationCard({ creation }: { creation: UserCreation }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
-            <span className="text-sm">No preview</span>
+            <span className="text-sm">{tc('noPreview')}</span>
           </div>
         )}
         
         {/* Status badge */}
         {creation.status && (
           <span className={`absolute left-2 top-2 rounded px-2 py-0.5 text-xs font-medium ${statusColors[creation.status]}`}>
-            {creation.status.charAt(0).toUpperCase() + creation.status.slice(1)}
+            {statusLabels[creation.status]}
           </span>
         )}
         
@@ -83,7 +84,7 @@ function CreationCard({ creation }: { creation: UserCreation }) {
           <Button size="sm" asChild>
             <Link href={`/my-creations/${creation.id}/edit`}>
               <IconEdit className="mr-1 h-4 w-4" />
-              Edit
+              {tc('edit')}
             </Link>
           </Button>
           <Button size="sm" variant="secondary" onClick={handleDelete}>
@@ -97,18 +98,18 @@ function CreationCard({ creation }: { creation: UserCreation }) {
         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
           {template && (
             <span className="rounded bg-muted px-2 py-0.5">
-              From: {template.name}
+              {tc('from')}: {template.name}
             </span>
           )}
         </div>
         <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
           <IconClock className="h-3 w-3" />
-          <span>Updated {formatDate(creation.updatedAt)}</span>
+          <span>{tc('updated')} {format.dateTime(new Date(creation.updatedAt), { dateStyle: 'medium' })}</span>
         </div>
         {creation.exports && creation.exports.length > 0 && (
           <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
             <IconDownload className="h-3 w-3" />
-            <span>{creation.exports.length} export{creation.exports.length !== 1 ? 's' : ''}</span>
+            <span>{creation.exports.length} {creation.exports.length !== 1 ? tc('exports') : tc('export')}</span>
           </div>
         )}
       </CardContent>

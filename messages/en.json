@@ -1,0 +1,182 @@
+{
+  "common": {
+    "brandPlatform": "Brand Platform",
+    "templates": "Templates",
+    "brandPortal": "Brand Portal",
+    "assets": "Assets",
+    "search": "Search...",
+    "searchPlaceholder": "Search templates, guidelines, assets...",
+    "toggleMenu": "Toggle menu",
+    "login": "Login",
+    "logout": "Log out",
+    "myCreations": "My Creations",
+    "dashboard": "Dashboard",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "retry": "Retry",
+    "noPreview": "No preview",
+    "from": "From",
+    "updated": "Updated",
+    "export": "export",
+    "exports": "exports"
+  },
+  "home": {
+    "heroTitle": "Create On-Brand Content",
+    "heroTitleHighlight": "Every Time",
+    "heroDescription": "Your central hub for brand-compliant marketing materials. Access templates, guidelines, and assets all in one place.",
+    "browseTemplates": "Browse Templates",
+    "viewGuidelines": "View Brand Guidelines",
+    "templateLibrary": "Template Library",
+    "templateLibraryDesc": "Ready-to-use marketing templates for social media, print, presentations, and more.",
+    "browseTemplatesLink": "Browse templates",
+    "brandGuidelines": "Brand Guidelines",
+    "brandGuidelinesDesc": "Everything you need to know about using our brand correctly and consistently.",
+    "viewGuidelinesLink": "View guidelines",
+    "brandAssets": "Brand Assets",
+    "brandAssetsDesc": "Download logos, colors, fonts, and other brand assets for your projects.",
+    "getAssets": "Get assets",
+    "readyToCreate": "Ready to create?",
+    "pressToSearch": "Press <shortcut>⌘K</shortcut> anytime to quickly search templates and guidelines."
+  },
+  "templates": {
+    "title": "Template Library",
+    "description": "Choose a template to customize with your content while staying on brand.",
+    "noTemplates": "No templates found",
+    "noTemplatesInCategory": "No templates in the \"{category}\" category yet.",
+    "noTemplatesYet": "Templates will appear here once created in the admin panel.",
+    "categories": {
+      "all": "All",
+      "socialMedia": "Social Media",
+      "print": "Print",
+      "presentation": "Presentation",
+      "email": "Email",
+      "webBanner": "Web Banner",
+      "document": "Document",
+      "signage": "Signage"
+    }
+  },
+  "brand": {
+    "title": "Brand Portal",
+    "description": "Everything you need to create consistent, on-brand experiences.",
+    "noGuidelines": "No guidelines yet",
+    "noGuidelinesDesc": "Brand guidelines will appear here once created in the admin panel.",
+    "backToPortal": "Back to Brand Portal",
+    "notFound": "Not Found",
+    "categories": {
+      "overview": "Brand Overview",
+      "logo": "Logo",
+      "colors": "Colors",
+      "typography": "Typography",
+      "imagery": "Imagery",
+      "voiceTone": "Voice & Tone",
+      "templates": "Templates",
+      "resources": "Resources",
+      "contact": "Contact"
+    }
+  },
+  "assets": {
+    "title": "Brand Assets",
+    "description": "Download official brand assets for your projects.",
+    "logos": "Logos",
+    "noLogos": "No logos available yet. Add them in the admin panel.",
+    "colorPalettes": "Color Palettes",
+    "noColors": "No color palettes available yet. Add them in the admin panel.",
+    "typography": "Typography",
+    "noTypography": "No typography specs available yet. Add them in the admin panel.",
+    "googleFontsUrl": "Google Fonts URL:",
+    "sampleText": "The quick brown fox",
+    "needMoreDetails": "Need more details?",
+    "logoGuidelines": "Logo Usage Guidelines",
+    "colorGuidelines": "Color Guidelines",
+    "typographyGuidelines": "Typography Guidelines"
+  },
+  "creations": {
+    "title": "My Creations",
+    "description": "Your saved designs and customizations.",
+    "noCreations": "No creations yet",
+    "noCreationsDesc": "Start by customizing a template from the <link>Template Library</link>.",
+    "templateLibraryLink": "Template Library",
+    "confirmDelete": "Are you sure you want to delete this creation?",
+    "status": {
+      "draft": "Draft",
+      "final": "Final",
+      "exported": "Exported"
+    }
+  },
+  "dashboard": {
+    "title": "Admin Dashboard",
+    "description": "Manage users, roles, and system settings",
+    "checkingPermissions": "Checking permissions...",
+    "overview": "Overview",
+    "users": "Users",
+    "userManagement": "User Management",
+    "userManagementDesc": "Create, edit, and manage user accounts",
+    "contentManagement": "Content Management",
+    "contentManagementDesc": "Manage brands, templates, and media",
+    "wordpressSso": "WordPress SSO",
+    "wordpressSsoDesc": "Single sign-on enabled for qupils.local",
+    "usersPage": {
+      "title": "Users",
+      "totalUsers": "{count} user(s) total",
+      "createUser": "Create User",
+      "createNewUser": "Create New User",
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "role": "Role",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "ban": "Ban",
+      "confirmBan": "Are you sure you want to ban this user?",
+      "creating": "Creating...",
+      "fetchError": "Failed to fetch users",
+      "updateRoleError": "Failed to update role",
+      "banError": "Failed to ban user",
+      "unbanError": "Failed to unban user",
+      "createError": "Failed to create user",
+      "roles": {
+        "admin": "Admin",
+        "creator": "Creator",
+        "viewer": "Viewer"
+      },
+      "createForm": {
+        "title": "Create New User",
+        "namePlaceholder": "John Doe",
+        "emailPlaceholder": "john@example.com",
+        "passwordPlaceholder": "••••••••",
+        "creating": "Creating...",
+        "create": "Create User"
+      }
+    }
+  },
+  "search": {
+    "noResults": "No results found.",
+    "groups": {
+      "pages": "Pages",
+      "templates": "Templates",
+      "guidelines": "Guidelines",
+      "colors": "Colors",
+      "typography": "Typography",
+      "logos": "Logos"
+    }
+  },
+  "errors": {
+    "notFound": "Page not found",
+    "notFoundDesc": "The requested page could not be found.",
+    "goHome": "Go to Homepage",
+    "somethingWentWrong": "Something went wrong",
+    "tryAgain": "Try again",
+    "failedToLoad": "Failed to load",
+    "unauthorized": "Unauthorized"
+  },
+  "dates": {
+    "updated": "Updated {date}"
+  }
+}

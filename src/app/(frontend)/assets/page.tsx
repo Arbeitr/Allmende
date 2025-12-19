@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ export const metadata = {
 
 export default async function AssetsPage() {
   const payload = await getPayload({ config: await config })
+  const t = await getTranslations('assets')
 
   // Fetch all assets
   const [logos, colorPalettes, typography] = await Promise.all([
@@ -23,9 +25,9 @@ export default async function AssetsPage() {
   return (
     <div className="container py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Brand Assets</h1>
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
         <p className="mt-2 text-muted-foreground">
-          Download official brand assets for your projects.
+          {t('description')}
         </p>
       </div>
 
@@ -33,13 +35,13 @@ export default async function AssetsPage() {
       <section className="mb-12">
         <div className="mb-4 flex items-center gap-2">
           <IconPhoto className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">Logos</h2>
+          <h2 className="text-xl font-semibold">{t('logos')}</h2>
         </div>
         
         {logos.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              No logos available yet. Add them in the admin panel.
+              {t('noLogos')}
             </CardContent>
           </Card>
         ) : (
@@ -87,13 +89,13 @@ export default async function AssetsPage() {
       <section className="mb-12">
         <div className="mb-4 flex items-center gap-2">
           <IconPalette className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">Color Palettes</h2>
+          <h2 className="text-xl font-semibold">{t('colorPalettes')}</h2>
         </div>
         
         {colorPalettes.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              No color palettes available yet. Add them in the admin panel.
+              {t('noColors')}
             </CardContent>
           </Card>
         ) : (
@@ -130,13 +132,13 @@ export default async function AssetsPage() {
       <section className="mb-12">
         <div className="mb-4 flex items-center gap-2">
           <IconTypography className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">Typography</h2>
+          <h2 className="text-xl font-semibold">{t('typography')}</h2>
         </div>
         
         {typography.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              No typography specs available yet. Add them in the admin panel.
+              {t('noTypography')}
             </CardContent>
           </Card>
         ) : (
@@ -152,11 +154,11 @@ export default async function AssetsPage() {
                     className="text-2xl"
                     style={{ fontFamily: spec.fontFamily }}
                   >
-                    The quick brown fox
+                    {t('sampleText')}
                   </p>
                   {spec.googleFontUrl && (
                     <div className="mt-4">
-                      <p className="mb-1 text-xs text-muted-foreground">Google Fonts URL:</p>
+                      <p className="mb-1 text-xs text-muted-foreground">{t('googleFontsUrl')}</p>
                       <code className="block rounded bg-muted p-2 text-xs break-all">
                         {spec.googleFontUrl}
                       </code>
@@ -171,16 +173,16 @@ export default async function AssetsPage() {
 
       {/* Quick Links */}
       <section className="rounded-lg border bg-muted/50 p-6">
-        <h3 className="mb-4 font-semibold">Need more details?</h3>
+        <h3 className="mb-4 font-semibold">{t('needMoreDetails')}</h3>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" asChild>
-            <Link href="/brand/logos">Logo Usage Guidelines</Link>
+            <Link href="/brand/logos">{t('logoGuidelines')}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/brand/colors">Color Guidelines</Link>
+            <Link href="/brand/colors">{t('colorGuidelines')}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/brand/typography">Typography Guidelines</Link>
+            <Link href="/brand/typography">{t('typographyGuidelines')}</Link>
           </Button>
         </div>
       </section>

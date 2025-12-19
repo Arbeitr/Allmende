@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import { getTranslations } from 'next-intl/server'
 
 export const metadata: Metadata = {
   title: "Admin Dashboard | Brand Platform",
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
  * Shows quick stats and links to admin functions.
  * The actual role checking is done in the layout.
  */
-export default function AdminPage() {
+export default async function AdminPage() {
+  const t = await getTranslations('dashboard')
+  
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {/* Users Card */}
@@ -40,9 +43,9 @@ export default function AdminPage() {
             </svg>
           </div>
           <div>
-            <h3 className="font-semibold">User Management</h3>
+            <h3 className="font-semibold">{t('userManagement')}</h3>
             <p className="text-sm text-muted-foreground">
-              Create, edit, and manage user accounts
+              {t('userManagementDesc')}
             </p>
           </div>
         </div>
@@ -75,9 +78,9 @@ export default function AdminPage() {
             </svg>
           </div>
           <div>
-            <h3 className="font-semibold">Content Management</h3>
+            <h3 className="font-semibold">{t('contentManagement')}</h3>
             <p className="text-sm text-muted-foreground">
-              Manage brands, templates, and media
+              {t('contentManagementDesc')}
             </p>
           </div>
         </div>
@@ -105,9 +108,9 @@ export default function AdminPage() {
             </svg>
           </div>
           <div>
-            <h3 className="font-semibold">WordPress SSO</h3>
+            <h3 className="font-semibold">{t('wordpressSso')}</h3>
             <p className="text-sm text-muted-foreground">
-              Single sign-on enabled for qupils.local
+              {t('wordpressSsoDesc')}
             </p>
           </div>
         </div>

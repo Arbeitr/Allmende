@@ -1,6 +1,7 @@
 "use client"
 
 import { useSession } from "@/lib/auth-client"
+import { useTranslations } from "next-intl"
 import { redirect } from "next/navigation"
 import { useEffect } from "react"
 
@@ -21,6 +22,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const { data: session, isPending } = useSession()
+  const t = useTranslations('dashboard')
 
   useEffect(() => {
     if (!isPending) {
@@ -40,7 +42,7 @@ export default function DashboardLayout({
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Checking permissions...</p>
+          <p className="text-sm text-muted-foreground">{t('checkingPermissions')}</p>
         </div>
       </div>
     )
@@ -54,9 +56,9 @@ export default function DashboardLayout({
   return (
     <div className="container mx-auto py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
         <p className="text-muted-foreground">
-          Manage users, roles, and system settings
+          {t('description')}
         </p>
       </div>
       
@@ -66,13 +68,13 @@ export default function DashboardLayout({
           href="/dashboard" 
           className="text-sm font-medium hover:text-primary"
         >
-          Overview
+          {t('overview')}
         </a>
         <a 
           href="/dashboard/users" 
           className="text-sm font-medium hover:text-primary"
         >
-          Users
+          {t('users')}
         </a>
       </nav>
 

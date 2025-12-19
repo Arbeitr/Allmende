@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   IconSearch,
   IconTemplate,
@@ -12,17 +13,19 @@ import {
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { cn } from '@/lib/utils'
-
-const navigation = [
-  { name: 'Templates', href: '/templates', icon: IconTemplate },
-  { name: 'Brand Portal', href: '/brand', icon: IconBook2 },
-  { name: 'Assets', href: '/assets', icon: IconPalette },
-]
 
 export function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const t = useTranslations('common')
+
+  const navigation = [
+    { name: t('templates'), href: '/templates', icon: IconTemplate },
+    { name: t('brandPortal'), href: '/brand', icon: IconBook2 },
+    { name: t('assets'), href: '/assets', icon: IconPalette },
+  ]
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -30,7 +33,7 @@ export function Header() {
         {/* Logo */}
         <Link href="/" className="mr-6 flex items-center space-x-2">
           <IconPalette className="h-6 w-6 text-primary" />
-          <span className="hidden font-bold sm:inline-block">Brand Platform</span>
+          <span className="hidden font-bold sm:inline-block">{t('brandPlatform')}</span>
         </Link>
 
         {/* Desktop Navigation */}
@@ -65,11 +68,13 @@ export function Header() {
             }}
           >
             <IconSearch className="h-4 w-4 xl:mr-2" />
-            <span className="hidden xl:inline-flex">Search...</span>
+            <span className="hidden xl:inline-flex">{t('search')}</span>
             <kbd className="pointer-events-none absolute right-1.5 top-2 hidden h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-xs font-medium opacity-100 xl:flex">
               <span className="text-xs">⌘</span>K
             </kbd>
           </Button>
+
+          <LanguageToggle />
 
           <UserMenu />
 
@@ -81,7 +86,7 @@ export function Header() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             <IconMenu2 className="h-4 w-4" />
-            <span className="sr-only">Toggle menu</span>
+            <span className="sr-only">{t('toggleMenu')}</span>
           </Button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Fuse from 'fuse.js'
 import {
   IconTemplate,
@@ -30,16 +31,6 @@ interface SearchItem {
   keywords?: string[]
 }
 
-// Static navigation items
-const staticItems: SearchItem[] = [
-  { id: 'nav-templates', title: 'Template Library', type: 'page', href: '/templates', keywords: ['templates', 'designs', 'marketing'] },
-  { id: 'nav-brand', title: 'Brand Portal', type: 'page', href: '/brand', keywords: ['brand', 'guidelines', 'portal'] },
-  { id: 'nav-assets', title: 'Brand Assets', type: 'page', href: '/assets', keywords: ['assets', 'downloads', 'files'] },
-  { id: 'nav-colors', title: 'Color Palettes', type: 'page', href: '/brand/colors', keywords: ['colors', 'palette', 'hex'] },
-  { id: 'nav-typography', title: 'Typography', type: 'page', href: '/brand/typography', keywords: ['fonts', 'typography', 'text'] },
-  { id: 'nav-logos', title: 'Logo Usage', type: 'page', href: '/brand/logos', keywords: ['logo', 'brand', 'identity'] },
-]
-
 const iconMap = {
   template: IconTemplate,
   guideline: IconBook2,
@@ -57,6 +48,18 @@ export function CommandPalette({ items = [] }: CommandPaletteProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const router = useRouter()
+  const t = useTranslations('search')
+  const tc = useTranslations('common')
+
+  // Static navigation items - use translations for titles
+  const staticItems: SearchItem[] = [
+    { id: 'nav-templates', title: tc('templates'), type: 'page', href: '/templates', keywords: ['templates', 'designs', 'marketing', 'vorlagen'] },
+    { id: 'nav-brand', title: tc('brandPortal'), type: 'page', href: '/brand', keywords: ['brand', 'guidelines', 'portal', 'marke', 'richtlinien'] },
+    { id: 'nav-assets', title: tc('assets'), type: 'page', href: '/assets', keywords: ['assets', 'downloads', 'files', 'dateien'] },
+    { id: 'nav-colors', title: t('groups.colors'), type: 'page', href: '/brand/colors', keywords: ['colors', 'palette', 'hex', 'farben'] },
+    { id: 'nav-typography', title: t('groups.typography'), type: 'page', href: '/brand/typography', keywords: ['fonts', 'typography', 'text', 'schriften', 'typografie'] },
+    { id: 'nav-logos', title: t('groups.logos'), type: 'page', href: '/brand/logos', keywords: ['logo', 'brand', 'identity', 'marke'] },
+  ]
 
   // Combine static and dynamic items
   const allItems = [...staticItems, ...items]
@@ -100,23 +103,23 @@ export function CommandPalette({ items = [] }: CommandPaletteProps) {
   }, [])
 
   const groupLabels: Record<string, string> = {
-    page: 'Pages',
-    template: 'Templates',
-    guideline: 'Guidelines',
-    color: 'Colors',
-    typography: 'Typography',
-    logo: 'Logos',
+    page: t('groups.pages'),
+    template: t('groups.templates'),
+    guideline: t('groups.guidelines'),
+    color: t('groups.colors'),
+    typography: t('groups.typography'),
+    logo: t('groups.logos'),
   }
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput 
-        placeholder="Search templates, guidelines, assets..." 
+        placeholder={tc('searchPlaceholder')} 
         value={query}
         onValueChange={setQuery}
       />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        <CommandEmpty>{t('noResults')}</CommandEmpty>
         
         {Object.entries(groupedResults).map(([type, items], index) => {
           const Icon = iconMap[type as keyof typeof iconMap] || IconFileText

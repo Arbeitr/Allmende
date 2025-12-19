@@ -28,14 +28,14 @@ export default function RegisterPage() {
 
     // Validate passwords match
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError('Passwörter stimmen nicht überein')
       setLoading(false)
       return
     }
 
     // Validate password length
     if (password.length < 8) {
-      setError('Password must be at least 8 characters')
+      setError('Passwort muss mindestens 8 Zeichen haben')
       setLoading(false)
       return
     }
@@ -49,7 +49,7 @@ export default function RegisterPage() {
       })
 
       if (authError) {
-        setError(authError.message || 'Registration failed')
+        setError(authError.message || 'Registrierung fehlgeschlagen')
         return
       }
 
@@ -59,7 +59,7 @@ export default function RegisterPage() {
         router.refresh()
       }
     } catch (err) {
-      setError('An error occurred. Please try again.')
+      setError('Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.')
     } finally {
       setLoading(false)
     }
@@ -69,9 +69,9 @@ export default function RegisterPage() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Create an account</CardTitle>
+          <CardTitle className="text-2xl">Konto erstellen</CardTitle>
           <CardDescription>
-            Sign up to start using Brand Platform
+            Registrieren Sie sich, um Brand Platform zu nutzen
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,14 +84,14 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <label htmlFor="name" className="text-sm font-medium">
-                Full Name
+                Vollständiger Name
               </label>
               <div className="relative">
                 <IconUser className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="name"
                   type="text"
-                  placeholder="John Doe"
+                  placeholder="Max Mustermann"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="pl-10"
@@ -102,7 +102,7 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium">
-                Email
+                E-Mail
               </label>
               <div className="relative">
                 <IconMail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -120,7 +120,7 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <label htmlFor="password" className="text-sm font-medium">
-                Password
+                Passwort
               </label>
               <div className="relative">
                 <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -136,13 +136,13 @@ export default function RegisterPage() {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Must be at least 8 characters
+                Mindestens 8 Zeichen
               </p>
             </div>
 
             <div className="space-y-2">
               <label htmlFor="confirmPassword" className="text-sm font-medium">
-                Confirm Password
+                Passwort bestätigen
               </label>
               <div className="relative">
                 <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -160,14 +160,14 @@ export default function RegisterPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Account
+              Konto erstellen
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
+            Bereits ein Konto?{' '}
             <Link href="/login" className="text-primary hover:underline">
-              Sign in
+              Anmelden
             </Link>
           </div>
         </CardContent>

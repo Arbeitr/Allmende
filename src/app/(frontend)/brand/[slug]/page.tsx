@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { IconArrowLeft, IconChevronRight } from '@tabler/icons-react'
 import { RichText } from '@/components/RichText'
@@ -12,6 +13,7 @@ import type { Guideline } from '@/payload-types'
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
+  const t = await getTranslations('brand')
 
   const guidelines = await payload.find({
     collection: 'guidelines',
@@ -20,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 
   const guideline = guidelines.docs[0]
-  if (!guideline) return { title: 'Not Found' }
+  if (!guideline) return { title: t('notFound') }
 
   return {
     title: `${guideline.title} - Brand Portal`,
@@ -35,6 +37,7 @@ export default async function GuidelinePage({
 }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
+  const t = await getTranslations('brand')
 
   const guidelines = await payload.find({
     collection: 'guidelines',
@@ -63,7 +66,7 @@ export default async function GuidelinePage({
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
         >
           <IconArrowLeft className="mr-1 h-4 w-4" />
-          Back to Brand Portal
+          {t('backToPortal')}
         </Link>
       </nav>
 
@@ -139,25 +142,31 @@ export default async function GuidelinePage({
                 {section.sectionType === 'do-dont' && section.doDontItems && (
                   <div className="grid gap-6 md:grid-cols-2">
                     <div>
-                      <h3 className="mb-3 font-medium text-green-600">Do</h3>
-                      <div className="space-y-2">
+                      <h3 className="mb-4 font-semibold text-emerald-600">Do</h3>
+                      <div className="space-y-3">
                         {section.doDontItems
                           .filter((item) => item.type === 'do')
                           .map((item, i) => (
-                            <div key={i} className="rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950">
-                              <p className="text-sm">{item.description}</p>
+                            <div
+                              key={i}
+                              className="rounded-lg border-l-4 border-l-emerald-400 bg-emerald-600 p-4"
+                            >
+                              <p className="text-sm font-medium text-white">{item.description}</p>
                             </div>
                           ))}
                       </div>
                     </div>
                     <div>
-                      <h3 className="mb-3 font-medium text-red-600">Don't</h3>
-                      <div className="space-y-2">
+                      <h3 className="mb-4 font-semibold text-rose-600">Don&apos;t</h3>
+                      <div className="space-y-3">
                         {section.doDontItems
                           .filter((item) => item.type === 'dont')
                           .map((item, i) => (
-                            <div key={i} className="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-                              <p className="text-sm">{item.description}</p>
+                            <div
+                              key={i}
+                              className="rounded-lg border-l-4 border-l-rose-400 bg-rose-600 p-4"
+                            >
+                              <p className="text-sm font-medium text-white">{item.description}</p>
                             </div>
                           ))}
                       </div>
