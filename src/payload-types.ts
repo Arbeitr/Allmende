@@ -238,6 +238,10 @@ export interface Media {
 export interface Brand {
   id: number;
   name: string;
+  /**
+   * Auto-generated from name. Used in URLs like /brand/[slug]
+   */
+  slug?: string | null;
   tagline?: string | null;
   description?: string | null;
   logo?: {
@@ -2439,6 +2443,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface BrandsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
   tagline?: T;
   description?: T;
   logo?:

@@ -2,24 +2,51 @@ import { getPayload } from 'payload'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
+import { IconDownload, IconPalette, IconTypography, IconPhoto, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { Where } from 'payload'
 
 export const metadata = {
   title: 'Brand Assets - Brand Platform',
   description: 'Download brand assets including logos, colors, and fonts',
 }
 
-export default async function AssetsPage() {
+interface AssetsPageProps {
+  searchParams: Promise<{ brand?: string }>
+}
+
+export default async function AssetsPage({ searchParams }: AssetsPageProps) {
+  const { brand: brandSlug } = await searchParams
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('assets')
 
-  // Fetch all assets
+  // If brand slug provided, get the brand ID for filtering
+  let brandId: number | null = null
+  let brandName: string | null = null
+  
+  if (brandSlug) {
+    const brands = await payload.find({
+      collection: 'brands',
+      where: { slug: { equals: brandSlug } },
+      limit: 1,
+    })
+    if (brands.docs[0]) {
+      brandId = brands.docs[0].id
+      brandName = brands.docs[0].name
+    }
+  }
+
+  // Build filter for brand-scoped queries
+  const brandFilter: Where = brandId 
+    ? { brand: { equals: brandId } }
+    : {}
+
+  // Fetch all assets (filtered by brand if provided)
   const [logos, colorPalettes, typography] = await Promise.all([
-    payload.find({ collection: 'logo-sets', limit: 100, depth: 2 }),
-    payload.find({ collection: 'color-palettes', limit: 100 }),
-    payload.find({ collection: 'typography-specs', limit: 100, depth: 1 }),
+    payload.find({ collection: 'logo-sets', where: brandFilter, limit: 100, depth: 2 }),
+    payload.find({ collection: 'color-palettes', where: brandFilter, limit: 100 }),
+    payload.find({ collection: 'typography-specs', where: brandFilter, limit: 100, depth: 1 }),
   ])
 
   return (
@@ -29,6 +56,21 @@ export default async function AssetsPage() {
         <p className="mt-2 text-muted-foreground">
           {t('description')}
         </p>
+        
+        {/* Brand filter indicator */}
+        {brandName && (
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
+            <span>
+              {t('filteringBy')} <strong>{brandName}</strong>
+            </span>
+            <Link
+              href="/assets"
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
+            >
+              <IconX className="h-3 w-3" />
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Logos Section */}

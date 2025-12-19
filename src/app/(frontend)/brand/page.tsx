@@ -1,8 +1,12 @@
 import { getPayload } from 'payload'
 import Link from 'next/link'
+import Image from 'next/image'
+import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconChevronRight } from '@tabler/icons-react'
+import { IconChevronRight, IconBuilding } from '@tabler/icons-react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { Brand, Media } from '@/payload-types'
 
 export const metadata = {
   title: 'Brand Portal - Brand Platform',
@@ -13,87 +17,88 @@ export default async function BrandPortalPage() {
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  // Fetch published guidelines
-  const guidelines = await payload.find({
-    collection: 'guidelines',
-    where: {
-      showInNav: { equals: true },
-    },
-    sort: 'order',
+  // Fetch all brands
+  const brands = await payload.find({
+    collection: 'brands',
     limit: 100,
+    depth: 1,
   })
 
-  // Group by category
-  const groupedGuidelines = guidelines.docs.reduce((acc, guide) => {
-    const category = guide.category || 'other'
-    if (!acc[category]) acc[category] = []
-    acc[category].push(guide)
-    return acc
-  }, {} as Record<string, typeof guidelines.docs>)
-
-  const categoryLabels: Record<string, string> = {
-    overview: t('categories.overview'),
-    logo: t('categories.logo'),
-    colors: t('categories.colors'),
-    typography: t('categories.typography'),
-    imagery: t('categories.imagery'),
-    'voice-tone': t('categories.voiceTone'),
-    templates: t('categories.templates'),
-    resources: t('categories.resources'),
-    contact: t('categories.contact'),
+  // If only one brand exists, redirect directly to that brand's page
+  if (brands.docs.length === 1 && brands.docs[0].slug) {
+    redirect(`/brand/${brands.docs[0].slug}`)
   }
 
-  const categoryOrder = ['overview', 'logo', 'colors', 'typography', 'imagery', 'voice-tone', 'templates', 'resources', 'contact']
+  // If no brands exist, show empty state
+  if (brands.docs.length === 0) {
+    return (
+      <div className="container py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold">{t('title')}</h1>
+          <p className="mt-2 text-muted-foreground">
+            {t('description')}
+          </p>
+        </div>
+        <div className="rounded-lg border border-dashed p-12 text-center">
+          <h3 className="text-lg font-medium">{t('noBrands')}</h3>
+          <p className="mt-1 text-muted-foreground">
+            {t('noBrandsDesc')}
+          </p>
+        </div>
+      </div>
+    )
+  }
 
+  // Multiple brands: show brand selector grid
   return (
     <div className="container py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t('description')}
+      <div className="mb-8 text-center">
+        <h1 className="text-3xl font-bold">{t('selectBrandTitle')}</h1>
+        <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
+          {t('selectBrandDescription')}
         </p>
       </div>
 
-      {guidelines.docs.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
-          <h3 className="text-lg font-medium">{t('noGuidelines')}</h3>
-          <p className="mt-1 text-muted-foreground">
-            {t('noGuidelinesDesc')}
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {categoryOrder.map((category) => {
-            const guides = groupedGuidelines[category]
-            if (!guides || guides.length === 0) return null
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        {brands.docs.map((brand) => {
+          const primaryLogo = brand.logo?.primary as Media | null
 
-            return (
-              <div key={category} className="space-y-3">
-                <h2 className="font-semibold text-lg">{categoryLabels[category] || category}</h2>
-                <div className="space-y-1">
-                  {guides.map((guide) => (
-                    <Link
-                      key={guide.id}
-                      href={`/brand/${guide.slug}`}
-                      className="group flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted"
-                    >
-                      <div>
-                        <span className="font-medium">{guide.title}</span>
-                        {guide.excerpt && (
-                          <p className="mt-0.5 text-sm text-muted-foreground line-clamp-1">
-                            {guide.excerpt}
-                          </p>
-                        )}
-                      </div>
-                      <IconChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+          return (
+            <Link key={brand.id} href={`/brand/${brand.slug}`}>
+              <Card className="group h-full transition-all hover:shadow-lg hover:border-primary/50">
+                <CardHeader className="text-center">
+                  {/* Logo */}
+                  <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-lg border bg-white p-4">
+                    {primaryLogo?.url ? (
+                      <Image
+                        src={primaryLogo.url}
+                        alt={brand.name}
+                        width={64}
+                        height={64}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <IconBuilding className="h-10 w-10 text-muted-foreground" />
+                    )}
+                  </div>
+                  <CardTitle className="text-xl">{brand.name}</CardTitle>
+                  {brand.tagline && (
+                    <CardDescription className="mt-1">
+                      {brand.tagline}
+                    </CardDescription>
+                  )}
+                </CardHeader>
+                <CardContent className="text-center">
+                  <span className="inline-flex items-center text-sm font-medium text-primary group-hover:underline">
+                    {t('exploreBrand')}
+                    <IconChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </CardContent>
+              </Card>
+            </Link>
+          )
+        })}
+      </div>
     </div>
   )
 }

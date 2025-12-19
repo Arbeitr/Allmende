@@ -45,6 +45,7 @@
   "templates": {
     "title": "Template Library",
     "description": "Choose a template to customize with your content while staying on brand.",
+    "filteringBy": "Showing templates for",
     "noTemplates": "No templates found",
     "noTemplatesInCategory": "No templates in the \"{category}\" category yet.",
     "noTemplatesYet": "Templates will appear here once created in the admin panel.",
@@ -64,8 +65,53 @@
     "description": "Everything you need to create consistent, on-brand experiences.",
     "noGuidelines": "No guidelines yet",
     "noGuidelinesDesc": "Brand guidelines will appear here once created in the admin panel.",
+    "noBrands": "No brands configured",
+    "noBrandsDesc": "Brands will appear here once created in the admin panel.",
+    "selectBrandTitle": "Select a Brand",
+    "selectBrandDescription": "Choose a brand to explore its identity, guidelines, and assets.",
+    "exploreBrand": "Explore brand",
+    "switchBrand": "Switch brand",
+    "selectBrand": "Select brand",
     "backToPortal": "Back to Brand Portal",
     "notFound": "Not Found",
+    "sections": {
+      "overview": "Overview",
+      "identity": "Brand Identity",
+      "visual": "Visual System",
+      "voice": "Voice & Tone",
+      "guidelines": "Guidelines",
+      "accessibility": "Accessibility",
+      "governance": "Governance"
+    },
+    "identity": {
+      "vision": "Vision",
+      "values": "Brand Values",
+      "personality": "Personality",
+      "targetAudience": "Target Audience",
+      "brandStory": "Brand Story",
+      "positioning": "Positioning"
+    },
+    "visual": {
+      "colors": "Color Palettes",
+      "typography": "Typography",
+      "logos": "Logo System"
+    },
+    "voice": {
+      "tonality": "Tonality Matrix",
+      "attributes": "Voice Attributes",
+      "languageGuidelines": "Language Guidelines"
+    },
+    "accessibility": {
+      "vision": "Accessibility Vision",
+      "principles": "Accessibility Principles"
+    },
+    "governance": {
+      "owner": "Brand Owner",
+      "name": "Name",
+      "email": "Email",
+      "department": "Department",
+      "updateProcess": "Update Process"
+    },
     "categories": {
       "overview": "Brand Overview",
       "logo": "Logo",
@@ -76,11 +122,31 @@
       "templates": "Templates",
       "resources": "Resources",
       "contact": "Contact"
-    }
+    },
+    "hub": {
+      "colorsDescription": "Brand color palettes and usage guidelines",
+      "typographyDescription": "Fonts, type scales, and text styling",
+      "logosDescription": "Logo variants and usage rules",
+      "identityDescription": "Vision, values, and brand personality",
+      "voiceDescription": "Tone of voice and communication guidelines",
+      "accessibilityDescription": "Inclusive design principles",
+      "governanceDescription": "Brand ownership and processes",
+      "guidelinesDescription": "Detailed brand documentation",
+      "assetsDescription": "Download brand files and resources",
+      "brandContent": "Brand Content",
+      "resources": "Resources",
+      "brandAssets": "Brand Assets",
+      "viewAll": "View all",
+      "colors": "colors",
+      "fonts": "fonts",
+      "sets": "sets"
+    },
+    "backToOverview": "Back to overview"
   },
   "assets": {
     "title": "Brand Assets",
     "description": "Download official brand assets for your projects.",
+    "filteringBy": "Showing assets for",
     "logos": "Logos",
     "noLogos": "No logos available yet. Add them in the admin panel.",
     "colorPalettes": "Color Palettes",

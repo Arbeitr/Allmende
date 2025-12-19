@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
+import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
 import { cn } from '@/lib/utils'
 
 export function Header() {
@@ -31,10 +32,15 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 max-w-screen-2xl items-center">
         {/* Logo */}
-        <Link href="/" className="mr-6 flex items-center space-x-2">
+        <Link href="/" className="mr-4 flex items-center space-x-2">
           <IconPalette className="h-6 w-6 text-primary" />
           <span className="hidden font-bold sm:inline-block">{t('brandPlatform')}</span>
         </Link>
+
+        {/* Brand Switcher - Shows when multiple brands exist */}
+        <div className="mr-4 hidden md:block">
+          <BrandSwitcher />
+        </div>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex md:flex-1 md:items-center md:gap-6">

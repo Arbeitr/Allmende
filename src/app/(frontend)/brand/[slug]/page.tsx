@@ -1,36 +1,47 @@
 import { getPayload } from 'payload'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconArrowLeft, IconChevronRight } from '@tabler/icons-react'
-import { RichText } from '@/components/RichText'
-import { ColorPaletteDisplay } from '@/components/brand/ColorPaletteDisplay'
-import { TypographyDisplay } from '@/components/brand/TypographyDisplay'
-import { LogoGallery } from '@/components/brand/LogoGallery'
-import type { Guideline } from '@/payload-types'
+import {
+  IconArrowLeft,
+  IconPalette,
+  IconTypography,
+  IconPhoto,
+  IconMessage,
+  IconTarget,
+  IconBook,
+  IconAccessible,
+  IconShield,
+  IconFolder,
+} from '@tabler/icons-react'
+import { BrandHero } from '@/components/brand/BrandHero'
+import { BrandSectionCard } from '@/components/brand/BrandSectionCard'
+import { ColorSwatchThumbnail } from '@/components/brand/ColorSwatchThumbnail'
+import { SidebarNav, type NavSection } from '@/components/brand/SidebarNav'
+import type { Media, Guideline } from '@/payload-types'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const guidelines = await payload.find({
-    collection: 'guidelines',
+  const brands = await payload.find({
+    collection: 'brands',
     where: { slug: { equals: slug } },
     limit: 1,
   })
 
-  const guideline = guidelines.docs[0]
-  if (!guideline) return { title: t('notFound') }
+  const brand = brands.docs[0]
+  if (!brand) return { title: t('notFound') }
 
   return {
-    title: `${guideline.title} - Brand Portal`,
-    description: guideline.excerpt || '',
+    title: `${brand.name} - Brand Portal`,
+    description: brand.tagline || brand.description || '',
   }
 }
 
-export default async function GuidelinePage({
+export default async function BrandHubPage({
   params,
 }: {
   params: Promise<{ slug: string }>
@@ -39,23 +50,111 @@ export default async function GuidelinePage({
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const guidelines = await payload.find({
-    collection: 'guidelines',
+  // Fetch brand by slug
+  const brands = await payload.find({
+    collection: 'brands',
     where: { slug: { equals: slug } },
     limit: 1,
-    depth: 3,
+    depth: 2,
   })
 
-  const guideline = guidelines.docs[0]
-  if (!guideline) {
+  const brand = brands.docs[0]
+
+  // If no brand found, try to find a guideline with this slug (backward compatibility)
+  if (!brand) {
+    const guidelines = await payload.find({
+      collection: 'guidelines',
+      where: { slug: { equals: slug } },
+      limit: 1,
+    })
+
+    if (guidelines.docs[0]) {
+      redirect(`/brand/guidelines/${slug}`)
+    }
+
     notFound()
   }
 
-  // Get related guidelines - filter out number IDs (unpopulated)
-  const relatedGuidelines = (guideline.relatedGuidelines || [])
-    .filter((item): item is Guideline => 
-      typeof item === 'object' && item !== null && 'title' in item
-    )
+  // Fetch related data counts and preview data
+  const [colorPalettes, typographySpecs, logoSets, guidelines] = await Promise.all([
+    payload.find({
+      collection: 'color-palettes',
+      where: { brand: { equals: brand.id } },
+      limit: 50,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'typography-specs',
+      where: { brand: { equals: brand.id } },
+      limit: 50,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'logo-sets',
+      where: { brand: { equals: brand.id } },
+      limit: 10,
+      depth: 2,
+    }),
+    payload.find({
+      collection: 'guidelines',
+      where: {
+        and: [
+          { brand: { equals: brand.id } },
+          { showInNav: { equals: true } },
+        ],
+      },
+      sort: 'order',
+      limit: 100,
+      depth: 1,
+    }),
+  ])
+
+  // Extract first few colors for thumbnail preview
+  const previewColors: Array<{ hex: string; name?: string }> = []
+  for (const palette of colorPalettes.docs) {
+    if (palette.colors) {
+      for (const color of palette.colors) {
+        if (previewColors.length < 10) {
+          previewColors.push({ hex: color.hex, name: color.name })
+        }
+      }
+    }
+  }
+
+  // Get primary logo for logo thumbnail - use SVG or PNG from first logo set
+  const firstLogoSet = logoSets.docs[0]
+  const primaryLogoMedia = (firstLogoSet?.files?.svg || firstLogoSet?.files?.png) as Media | undefined
+
+  // Check what content exists
+  const hasIdentityContent = brand.vision || brand.values?.length || brand.personality?.length || brand.targetAudience
+  const hasVoiceContent = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+  const hasAccessibilityContent = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
+  const hasGovernanceContent = brand.brandContact || brand.usageRights
+
+  // Define navigation sections with hrefs for link mode
+  const navSections: NavSection[] = [
+    { id: 'overview', label: t('sections.overview'), icon: <IconTarget className="h-4 w-4" />, href: `/brand/${slug}` },
+    ...(hasIdentityContent ? [{ id: 'identity', label: t('sections.identity'), icon: <IconTarget className="h-4 w-4" />, href: `/brand/${slug}/identity` }] : []),
+    ...(colorPalettes.docs.length > 0 ? [{ id: 'colors', label: t('visual.colors'), icon: <IconPalette className="h-4 w-4" />, href: `/brand/${slug}/colors` }] : []),
+    ...(typographySpecs.docs.length > 0 ? [{ id: 'typography', label: t('visual.typography'), icon: <IconTypography className="h-4 w-4" />, href: `/brand/${slug}/typography` }] : []),
+    ...(logoSets.docs.length > 0 ? [{ id: 'logos', label: t('visual.logos'), icon: <IconPhoto className="h-4 w-4" />, href: `/brand/${slug}/logos` }] : []),
+    ...(hasVoiceContent ? [{ id: 'voice', label: t('sections.voice'), icon: <IconMessage className="h-4 w-4" />, href: `/brand/${slug}/voice` }] : []),
+    ...(guidelines.docs.length > 0 ? [{ id: 'guidelines', label: t('sections.guidelines'), icon: <IconBook className="h-4 w-4" />, href: `/brand/${slug}/guidelines` }] : []),
+    ...(hasAccessibilityContent ? [{ id: 'accessibility', label: t('sections.accessibility'), icon: <IconAccessible className="h-4 w-4" />, href: `/brand/${slug}/accessibility` }] : []),
+    ...(hasGovernanceContent ? [{ id: 'governance', label: t('sections.governance'), icon: <IconShield className="h-4 w-4" />, href: `/brand/${slug}/governance` }] : []),
+  ]
+
+  const categoryIcons: Record<string, React.ReactNode> = {
+    overview: <IconTarget className="h-12 w-12" />,
+    logo: <IconPhoto className="h-12 w-12" />,
+    colors: <IconPalette className="h-12 w-12" />,
+    typography: <IconTypography className="h-12 w-12" />,
+    imagery: <IconPhoto className="h-12 w-12" />,
+    'voice-tone': <IconMessage className="h-12 w-12" />,
+    templates: <IconFolder className="h-12 w-12" />,
+    resources: <IconFolder className="h-12 w-12" />,
+    contact: <IconBook className="h-12 w-12" />,
+  }
 
   return (
     <div className="container py-8">
@@ -70,133 +169,167 @@ export default async function GuidelinePage({
         </Link>
       </nav>
 
-      <article className="mx-auto max-w-4xl">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold">{guideline.title}</h1>
-          {guideline.excerpt && (
-            <p className="mt-2 text-lg text-muted-foreground">{guideline.excerpt}</p>
+      <div className="flex gap-8">
+        {/* Sidebar Navigation */}
+        <SidebarNav sections={navSections} brandName={brand.name} />
+
+        {/* Main Content */}
+        <main className="flex-1 min-w-0">
+          {/* Hero Section */}
+          <section id="overview">
+            <BrandHero brand={brand} />
+          </section>
+
+          {/* Visual System Cards */}
+          {(colorPalettes.docs.length > 0 || typographySpecs.docs.length > 0 || logoSets.docs.length > 0) && (
+            <section className="mt-12">
+              <h2 className="mb-6 text-2xl font-semibold">
+                {t('sections.visual')}
+              </h2>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Colors Card */}
+                {colorPalettes.docs.length > 0 && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/colors`}
+                    title={t('visual.colors')}
+                    description={t('hub.colorsDescription')}
+                    badge={`${previewColors.length} ${t('hub.colors')}`}
+                    thumbnail={<ColorSwatchThumbnail colors={previewColors} maxColors={10} />}
+                  />
+                )}
+
+                {/* Typography Card */}
+                {typographySpecs.docs.length > 0 && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/typography`}
+                    title={t('visual.typography')}
+                    description={t('hub.typographyDescription')}
+                    badge={`${typographySpecs.docs.length} ${t('hub.fonts')}`}
+                    icon={<IconTypography className="h-12 w-12" />}
+                  />
+                )}
+
+                {/* Logos Card */}
+                {logoSets.docs.length > 0 && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/logos`}
+                    title={t('visual.logos')}
+                    description={t('hub.logosDescription')}
+                    badge={`${logoSets.docs.length} ${t('hub.sets')}`}
+                    image={primaryLogoMedia ? {
+                      url: primaryLogoMedia.url,
+                      sizes: primaryLogoMedia.sizes,
+                      alt: primaryLogoMedia.alt || brand.name,
+                    } : undefined}
+                    icon={<IconPhoto className="h-12 w-12" />}
+                  />
+                )}
+              </div>
+            </section>
           )}
-        </header>
 
-        {/* Main content */}
-        {guideline.content && (
-          <div className="prose prose-neutral dark:prose-invert max-w-none">
-            <RichText content={guideline.content} />
-          </div>
-        )}
-
-        {/* Sections */}
-        {guideline.sections && guideline.sections.length > 0 && (
-          <div className="mt-12 space-y-12">
-            {guideline.sections.map((section, index) => (
-              <section
-                key={index}
-                id={section.sectionId || section.sectionTitle?.toLowerCase().replace(/\s+/g, '-')}
-                className="scroll-mt-20"
-              >
-                <h2 className="mb-4 text-2xl font-semibold">{section.sectionTitle}</h2>
-                
-                {section.sectionContent && (
-                  <div className="prose prose-neutral dark:prose-invert max-w-none mb-6">
-                    <RichText content={section.sectionContent} />
-                  </div>
+          {/* Brand Content Cards */}
+          {(hasIdentityContent || hasVoiceContent) && (
+            <section className="mt-12">
+              <h2 className="mb-6 text-2xl font-semibold">
+                {t('hub.brandContent')}
+              </h2>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Identity Card */}
+                {hasIdentityContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/identity`}
+                    title={t('sections.identity')}
+                    description={t('hub.identityDescription')}
+                    icon={<IconTarget className="h-12 w-12" />}
+                  />
                 )}
 
-                {/* Color Palette Section */}
-                {section.sectionType === 'color-palette' && section.colorPaletteRef && (
-                  <ColorPaletteDisplay palettes={section.colorPaletteRef as any[]} />
+                {/* Voice & Tone Card */}
+                {hasVoiceContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/voice`}
+                    title={t('sections.voice')}
+                    description={t('hub.voiceDescription')}
+                    icon={<IconMessage className="h-12 w-12" />}
+                  />
                 )}
 
-                {/* Typography Section */}
-                {section.sectionType === 'typography' && section.typographyRef && (
-                  <TypographyDisplay specs={section.typographyRef as any[]} />
+                {/* Accessibility Card */}
+                {hasAccessibilityContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/accessibility`}
+                    title={t('sections.accessibility')}
+                    description={t('hub.accessibilityDescription')}
+                    icon={<IconAccessible className="h-12 w-12" />}
+                  />
                 )}
 
-                {/* Logo Gallery Section */}
-                {section.sectionType === 'logo-gallery' && section.logoRef && (
-                  <LogoGallery logos={section.logoRef as any[]} />
+                {/* Governance Card */}
+                {hasGovernanceContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/governance`}
+                    title={t('sections.governance')}
+                    description={t('hub.governanceDescription')}
+                    icon={<IconShield className="h-12 w-12" />}
+                  />
                 )}
+              </div>
+            </section>
+          )}
 
-                {/* Downloads Section */}
-                {section.sectionType === 'downloads' && section.downloads && (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {section.downloads.map((download, i) => (
-                      <a
-                        key={i}
-                        href={(download.file as any)?.url}
-                        download
-                        className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted"
-                      >
-                        <div>
-                          <span className="font-medium">{download.name}</span>
-                          {download.description && (
-                            <p className="text-sm text-muted-foreground">{download.description}</p>
-                          )}
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                )}
-
-                {/* Do & Don't Section */}
-                {section.sectionType === 'do-dont' && section.doDontItems && (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div>
-                      <h3 className="mb-4 font-semibold text-emerald-600">Do</h3>
-                      <div className="space-y-3">
-                        {section.doDontItems
-                          .filter((item) => item.type === 'do')
-                          .map((item, i) => (
-                            <div
-                              key={i}
-                              className="rounded-lg border-l-4 border-l-emerald-400 bg-emerald-600 p-4"
-                            >
-                              <p className="text-sm font-medium text-white">{item.description}</p>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h3 className="mb-4 font-semibold text-rose-600">Don&apos;t</h3>
-                      <div className="space-y-3">
-                        {section.doDontItems
-                          .filter((item) => item.type === 'dont')
-                          .map((item, i) => (
-                            <div
-                              key={i}
-                              className="rounded-lg border-l-4 border-l-rose-400 bg-rose-600 p-4"
-                            >
-                              <p className="text-sm font-medium text-white">{item.description}</p>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </section>
-            ))}
-          </div>
-        )}
-
-        {/* Related Guidelines */}
-        {relatedGuidelines.length > 0 && (
-          <aside className="mt-12 border-t pt-8">
-            <h3 className="mb-4 font-semibold">Related Guidelines</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {relatedGuidelines.map((related) => (
+          {/* Guidelines Cards */}
+          {guidelines.docs.length > 0 && (
+            <section className="mt-12">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-semibold">
+                  {t('sections.guidelines')}
+                </h2>
                 <Link
-                  key={related.id}
-                  href={`/brand/${related.slug}`}
-                  className="group flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted"
+                  href={`/brand/${slug}/guidelines`}
+                  className="text-sm text-primary hover:underline"
                 >
-                  <span>{related.title}</span>
-                  <IconChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                  {t('hub.viewAll')} →
                 </Link>
-              ))}
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {guidelines.docs.slice(0, 6).map((guide) => {
+                  const featuredImage = guide.featuredImage as Media | undefined
+                  return (
+                    <BrandSectionCard
+                      key={guide.id}
+                      href={`/brand/guidelines/${guide.slug}?brand=${slug}`}
+                      title={guide.title}
+                      description={guide.excerpt || undefined}
+                      image={featuredImage ? {
+                        url: featuredImage.url,
+                        sizes: featuredImage.sizes,
+                        alt: featuredImage.alt || guide.title,
+                      } : undefined}
+                      icon={categoryIcons[guide.category] || <IconBook className="h-12 w-12" />}
+                    />
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Assets Link */}
+          <section className="mt-12">
+            <h2 className="mb-6 text-2xl font-semibold">
+              {t('hub.resources')}
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <BrandSectionCard
+                href={`/assets?brand=${slug}`}
+                title={t('hub.brandAssets')}
+                description={t('hub.assetsDescription')}
+                icon={<IconFolder className="h-12 w-12" />}
+              />
             </div>
-          </aside>
-        )}
-      </article>
+          </section>
+        </main>
+      </div>
     </div>
   )
 }

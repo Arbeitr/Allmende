@@ -1,0 +1,86 @@
+import { getPayload } from 'payload'
+import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import config from '@/payload.config'
+import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
+import { LogoGallery } from '@/components/brand/LogoGallery'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const payload = await getPayload({ config: await config })
+  const t = await getTranslations('brand')
+
+  const brands = await payload.find({
+    collection: 'brands',
+    where: { slug: { equals: slug } },
+    limit: 1,
+  })
+
+  const brand = brands.docs[0]
+  if (!brand) return { title: t('notFound') }
+
+  return {
+    title: `${t('visual.logos')} - ${brand.name}`,
+    description: `${t('hub.logosDescription')} - ${brand.name}`,
+  }
+}
+
+export default async function LogosPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const payload = await getPayload({ config: await config })
+  const t = await getTranslations('brand')
+
+  // Fetch brand
+  const brands = await payload.find({
+    collection: 'brands',
+    where: { slug: { equals: slug } },
+    limit: 1,
+  })
+
+  const brand = brands.docs[0]
+  if (!brand) notFound()
+
+  // Fetch logo sets for this brand
+  const logoSets = await payload.find({
+    collection: 'logo-sets',
+    where: { brand: { equals: brand.id } },
+    limit: 50,
+    depth: 2,
+  })
+
+  if (logoSets.docs.length === 0) notFound()
+
+  // Check what other pages exist for prev/next navigation
+  const [typographyExists] = await Promise.all([
+    payload.find({
+      collection: 'typography-specs',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+    }),
+  ])
+
+  const hasVoice = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+
+  return (
+    <BrandDetailLayout
+      brandSlug={slug}
+      brandName={brand.name}
+      pageTitle={t('visual.logos')}
+      backLabel={t('backToOverview')}
+      prevPage={typographyExists.docs.length > 0 
+        ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
+        : null
+      }
+      nextPage={hasVoice 
+        ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
+        : null
+      }
+    >
+      <LogoGallery logos={logoSets.docs} />
+    </BrandDetailLayout>
+  )
+}

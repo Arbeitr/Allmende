@@ -45,6 +45,7 @@
   "templates": {
     "title": "Vorlagenbibliothek",
     "description": "Wählen Sie eine Vorlage aus und passen Sie sie mit Ihrem Inhalt an – immer markenkonform.",
+    "filteringBy": "Vorlagen anzeigen für",
     "noTemplates": "Keine Vorlagen gefunden",
     "noTemplatesInCategory": "Noch keine Vorlagen in der Kategorie \"{category}\".",
     "noTemplatesYet": "Vorlagen werden hier angezeigt, sobald sie im Admin-Panel erstellt wurden.",
@@ -64,8 +65,53 @@
     "description": "Alles was Sie brauchen, um konsistente, markenkonforme Erlebnisse zu schaffen.",
     "noGuidelines": "Noch keine Richtlinien",
     "noGuidelinesDesc": "Markenrichtlinien werden hier angezeigt, sobald sie im Admin-Panel erstellt wurden.",
+    "noBrands": "Keine Marken konfiguriert",
+    "noBrandsDesc": "Marken werden hier angezeigt, sobald sie im Admin-Panel erstellt wurden.",
+    "selectBrandTitle": "Marke auswählen",
+    "selectBrandDescription": "Wählen Sie eine Marke, um ihre Identität, Richtlinien und Assets zu erkunden.",
+    "exploreBrand": "Marke erkunden",
+    "switchBrand": "Marke wechseln",
+    "selectBrand": "Marke auswählen",
     "backToPortal": "Zurück zum Markenportal",
     "notFound": "Nicht gefunden",
+    "sections": {
+      "overview": "Übersicht",
+      "identity": "Markenidentität",
+      "visual": "Visuelles System",
+      "voice": "Stimme & Tonalität",
+      "guidelines": "Richtlinien",
+      "accessibility": "Barrierefreiheit",
+      "governance": "Governance"
+    },
+    "identity": {
+      "vision": "Vision",
+      "values": "Markenwerte",
+      "personality": "Persönlichkeit",
+      "targetAudience": "Zielgruppe",
+      "brandStory": "Markengeschichte",
+      "positioning": "Positionierung"
+    },
+    "visual": {
+      "colors": "Farbpaletten",
+      "typography": "Typografie",
+      "logos": "Logo-System"
+    },
+    "voice": {
+      "tonality": "Tonalitätsmatrix",
+      "attributes": "Stimmenattribute",
+      "languageGuidelines": "Sprachrichtlinien"
+    },
+    "accessibility": {
+      "vision": "Barrierefreiheits-Vision",
+      "principles": "Barrierefreiheits-Prinzipien"
+    },
+    "governance": {
+      "owner": "Markenverantwortlicher",
+      "name": "Name",
+      "email": "E-Mail",
+      "department": "Abteilung",
+      "updateProcess": "Aktualisierungsprozess"
+    },
     "categories": {
       "overview": "Markenübersicht",
       "logo": "Logo",
@@ -76,11 +122,31 @@
       "templates": "Vorlagen",
       "resources": "Ressourcen",
       "contact": "Kontakt"
-    }
+    },
+    "hub": {
+      "colorsDescription": "Marken-Farbpaletten und Nutzungsrichtlinien",
+      "typographyDescription": "Schriften, Typografie-Skalen und Textgestaltung",
+      "logosDescription": "Logo-Varianten und Nutzungsregeln",
+      "identityDescription": "Vision, Werte und Markenpersönlichkeit",
+      "voiceDescription": "Tonalität und Kommunikationsrichtlinien",
+      "accessibilityDescription": "Prinzipien für inklusives Design",
+      "governanceDescription": "Markenverantwortung und Prozesse",
+      "guidelinesDescription": "Detaillierte Markendokumentation",
+      "assetsDescription": "Markendateien und Ressourcen herunterladen",
+      "brandContent": "Markeninhalte",
+      "resources": "Ressourcen",
+      "brandAssets": "Marken-Assets",
+      "viewAll": "Alle anzeigen",
+      "colors": "Farben",
+      "fonts": "Schriften",
+      "sets": "Sets"
+    },
+    "backToOverview": "Zurück zur Übersicht"
   },
   "assets": {
     "title": "Marken-Assets",
     "description": "Laden Sie offizielle Marken-Assets für Ihre Projekte herunter.",
+    "filteringBy": "Assets anzeigen für",
     "logos": "Logos",
     "noLogos": "Noch keine Logos verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
     "colorPalettes": "Farbpaletten",

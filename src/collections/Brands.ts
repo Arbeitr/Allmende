@@ -1,5 +1,19 @@
 import type { CollectionConfig } from 'payload'
 
+// Helper function to generate URL-friendly slugs
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[äöüß]/g, (char) => {
+      const map: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
+      return map[char] || char
+    })
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export const Brands: CollectionConfig = {
   slug: 'brands',
   admin: {
@@ -12,12 +26,36 @@ export const Brands: CollectionConfig = {
     update: ({ req }) => req.user?.role === 'admin',
     delete: ({ req }) => req.user?.role === 'admin',
   },
+  hooks: {
+    beforeChange: [
+      ({ data, operation }) => {
+        // Auto-generate slug from name if not provided
+        if (data && (operation === 'create' || (operation === 'update' && data.name && !data.slug))) {
+          if (data.name && !data.slug) {
+            data.slug = slugify(data.name)
+          }
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
       label: 'Brand Name',
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      label: 'URL Slug',
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Auto-generated from name. Used in URLs like /brand/[slug]',
+      },
     },
     {
       name: 'tagline',
