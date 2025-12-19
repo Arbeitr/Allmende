@@ -73,6 +73,10 @@ export interface Config {
     'color-palettes': ColorPalette;
     'typography-specs': TypographySpec;
     'logo-sets': LogoSet;
+    'iconography-guidelines': IconographyGuideline;
+    'layout-systems': LayoutSystem;
+    'imagery-guidelines': ImageryGuideline;
+    'application-templates': ApplicationTemplate;
     templates: Template;
     guidelines: Guideline;
     'user-creations': UserCreation;
@@ -89,6 +93,10 @@ export interface Config {
     'color-palettes': ColorPalettesSelect<false> | ColorPalettesSelect<true>;
     'typography-specs': TypographySpecsSelect<false> | TypographySpecsSelect<true>;
     'logo-sets': LogoSetsSelect<false> | LogoSetsSelect<true>;
+    'iconography-guidelines': IconographyGuidelinesSelect<false> | IconographyGuidelinesSelect<true>;
+    'layout-systems': LayoutSystemsSelect<false> | LayoutSystemsSelect<true>;
+    'imagery-guidelines': ImageryGuidelinesSelect<false> | ImageryGuidelinesSelect<true>;
+    'application-templates': ApplicationTemplatesSelect<false> | ApplicationTemplatesSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     guidelines: GuidelinesSelect<false> | GuidelinesSelect<true>;
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
@@ -264,6 +272,408 @@ export interface Brand {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Langfristige, inspirierende Zukunftsvision der Marke
+   */
+  vision?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Wie die Marke sich selbst definiert und versteht
+   */
+  selfUnderstanding?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Detaillierte Beschreibung der Kernzielgruppen
+   */
+  targetAudience?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Strategische Markenziele
+   */
+  goals?:
+    | {
+        title: string;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Das zentrale Versprechen an die Zielgruppe
+   */
+  brandPromise?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Wie die Marke im Vergleich zu anderen wahrgenommen werden soll
+   */
+  positioningStatement?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Was die Marke einzigartig und besser macht
+   */
+  uniqueValueProposition?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Herkunft, Entwicklung und Purpose-Narrativ
+   */
+  brandStory?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Ein einzelnes Wort oder kurzer Satz, der den Markenkern erfasst
+   */
+  brandEssence?: string | null;
+  taglines?:
+    | {
+        tagline: string;
+        context?: ('primary' | 'secondary' | 'campaign') | null;
+        usage?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Kontextabhängige Kommunikationsregeln
+   */
+  tonalityMatrix?:
+    | {
+        context: 'behoerdlich' | 'intern' | 'public-outreach';
+        addressForm: 'sie' | 'du' | 'hybrid';
+        genderingApproach: 'gender-star' | 'gender-colon' | 'neutral' | 'avoid';
+        rules?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Charaktereigenschaften der Marke (und was sie NICHT ist)
+   */
+  personality?:
+    | {
+        /**
+         * z.B. "seriös", "dynamisch", "elegant"
+         */
+        trait: string;
+        description?: string | null;
+        /**
+         * Aktivieren für "Anti-Eigenschaften"
+         */
+        isNot?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 3-5 Adjektive, die die Markenstimme definieren
+   */
+  voiceAttributes?:
+    | {
+        /**
+         * z.B. "selbstbewusst", "warm", "kompetent"
+         */
+        attribute: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Allgemeine Schreibstil- und Wortwahl-Richtlinien
+   */
+  languageGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Regeln für die Kommunikation innerhalb des Netzwerks
+   */
+  internalCommunication?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Regeln für die öffentliche Kommunikation
+   */
+  externalCommunication?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Markenspezifische Begriffe und Definitionen
+   */
+  terminologyGlossary?:
+    | {
+        term: string;
+        definition: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")
+   */
+  nameUsage?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Standard-"Über uns"-Absätze und offizielle Beschreibungen
+   */
+  boilerplateCopy?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * WCAG-konforme Kontrastanforderungen
+   */
+  colorContrastNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Mindestgrößen, lesbare Schriftarten
+   */
+  fontAccessibility?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Standards für Bildbeschreibungen
+   */
+  altTextGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Richtlinien für diverse Repräsentation
+   */
+  inclusiveImageryNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  brandContact?: {
+    name?: string | null;
+    email?: string | null;
+    department?: string | null;
+  };
+  /**
+   * Lizenzierung und Copyright-Informationen
+   */
+  usageRights?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Datum der letzten Guideline-Überprüfung
+   */
+  lastReviewed?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -284,11 +694,51 @@ export interface ColorPalette {
    * When and how to use this palette
    */
   description?: string | null;
+  /**
+   * Recommended proportions (e.g., 60-30-10 rule)
+   */
+  colorRatioGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Guidelines for overlays, tints, and filters on images
+   */
+  colorOnPhotography?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   colors: {
     /**
-     * e.g., "Brand Blue", "Primary 500"
+     * e.g., "Brand Blue", "Hessen-Blau 500"
      */
     name: string;
+    /**
+     * Position in shade scale (100=lightest, 900=darkest)
+     */
+    shade?: ('100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900') | null;
     /**
      * e.g., #0066CC
      */
@@ -297,6 +747,18 @@ export interface ColorPalette {
      * e.g., rgb(0, 102, 204)
      */
     rgb?: string | null;
+    /**
+     * For print: e.g., cmyk(100, 50, 0, 20)
+     */
+    cmyk?: string | null;
+    /**
+     * e.g., Pantone 2728 C
+     */
+    pantone?: string | null;
+    /**
+     * Recommended percentage of this color in designs
+     */
+    colorRatio?: number | null;
     /**
      * When to use this color
      */
@@ -307,6 +769,31 @@ export interface ColorPalette {
     contrastColor?: string | null;
     id?: string | null;
   }[];
+  /**
+   * Pre-approved color combinations that meet WCAG requirements
+   */
+  accessiblePairs?:
+    | {
+        /**
+         * Hex value for text/icon color
+         */
+        foregroundColor: string;
+        /**
+         * Hex value for background
+         */
+        backgroundColor: string;
+        /**
+         * Calculated contrast ratio (e.g., 4.5, 7.0)
+         */
+        contrastRatio?: number | null;
+        wcagLevel?: ('AA' | 'AA-large' | 'AAA') | null;
+        /**
+         * e.g., "Headings on light backgrounds", "Button text"
+         */
+        useCase?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   brand?: (number | null) | Brand;
   updatedAt: string;
   createdAt: string;
@@ -328,6 +815,18 @@ export interface TypographySpec {
    * e.g., "Inter", "Playfair Display"
    */
   fontFamily: string;
+  /**
+   * System fonts to use if primary font is unavailable
+   */
+  fallbackFonts?:
+    | {
+        /**
+         * e.g., "Arial", "Helvetica", "sans-serif"
+         */
+        fontName: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Upload the font file (WOFF2, WOFF, TTF, OTF)
    */
@@ -358,6 +857,42 @@ export interface TypographySpec {
     letterSpacing?: string | null;
     textTransform?: ('none' | 'uppercase' | 'lowercase' | 'capitalize') | null;
   };
+  /**
+   * Guidelines for combining this font with others
+   */
+  pairingRules?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Minimum sizes, readability considerations, and WCAG guidance
+   */
+  accessibilityNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   /**
    * When and how to use this typography style
    */
@@ -407,13 +942,37 @@ export interface LogoSet {
     eps?: (number | null) | Media;
     pdf?: (number | null) | Media;
   };
-  dimensions?: {
+  /**
+   * Technical specifications for logo construction
+   */
+  construction?: {
     /**
-     * Smallest size the logo should be displayed (e.g., "100px")
+     * Image showing logo grid, proportions, and construction
      */
-    minWidth?: string | null;
+    constructionImage?: (number | null) | Media;
     /**
-     * Minimum space around logo (e.g., "1x logo height")
+     * Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)
+     */
+    clearSpaceRatio?: number | null;
+    /**
+     * Visual showing clear space requirements
+     */
+    clearSpaceImage?: (number | null) | Media;
+  };
+  dimensions?: {
+    minimumSize?: {
+      /**
+       * Smallest width the logo should be displayed
+       */
+      width?: number | null;
+      /**
+       * Smallest height the logo should be displayed
+       */
+      height?: number | null;
+      unit?: ('px' | 'mm' | 'in') | null;
+    };
+    /**
+     * Text description of minimum space around logo
      */
     clearSpace?: string | null;
     /**
@@ -421,6 +980,24 @@ export interface LogoSet {
      */
     aspectRatio?: string | null;
   };
+  /**
+   * Size-specific logo variants for different contexts
+   */
+  responsiveVersions?:
+    | {
+        /**
+         * e.g., "Mobile", "Favicon", "Large Print"
+         */
+        name: string;
+        file: number | Media;
+        minWidth?: number | null;
+        maxWidth?: number | null;
+        context?:
+          | ('web-desktop' | 'web-mobile' | 'app-icon' | 'social' | 'print-small' | 'print-large' | 'signage')
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   usage?: {
     description?: {
       root: {
@@ -437,6 +1014,19 @@ export interface LogoSet {
       };
       [k: string]: unknown;
     } | null;
+    /**
+     * Correct ways to use this logo
+     */
+    dos?:
+      | {
+          /**
+           * e.g., "Use on plain, uncluttered backgrounds"
+           */
+          rule: string;
+          example?: (number | null) | Media;
+          id?: string | null;
+        }[]
+      | null;
     /**
      * What NOT to do with this logo
      */
@@ -457,6 +1047,868 @@ export interface LogoSet {
           id?: string | null;
         }[]
       | null;
+  };
+  /**
+   * Rules for placing this logo alongside partner logos
+   */
+  cobrandingGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  brand?: (number | null) | Brand;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand icon system specifications
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "iconography-guidelines".
+ */
+export interface IconographyGuideline {
+  id: number;
+  /**
+   * z.B. "Primäre Icons", "UI Icons", "Social Icons"
+   */
+  name: string;
+  style: 'outline' | 'filled' | 'duotone' | 'mixed';
+  /**
+   * Allgemeine Beschreibung des Icon-Stils und seiner Anwendung
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  specifications?: {
+    /**
+     * Standard-Strichstärke für Outline-Icons
+     */
+    strokeWidth?: number | null;
+    /**
+     * Eckenradius für abgerundete Elemente
+     */
+    cornerRadius?: number | null;
+    /**
+     * Basis-Rastergröße für Icon-Design (z.B. 24, 32)
+     */
+    gridSize?: number | null;
+    /**
+     * Mindestabstand innerhalb des Icon-Containers
+     */
+    padding?: number | null;
+    /**
+     * Hinweise zur optischen Ausrichtung
+     */
+    opticalAlignment?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
+  /**
+   * Verfügbare Icon-Größen
+   */
+  sizingScale?:
+    | {
+        /**
+         * z.B. "xs", "sm", "md", "lg", "xl"
+         */
+        name: string;
+        size: number;
+        /**
+         * Angepasste Strichstärke für diese Größe
+         */
+        strokeWidth?: number | null;
+        /**
+         * z.B. "Inline text", "Buttons", "Navigation"
+         */
+        useCase?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Regeln für Icon-Farben in verschiedenen Kontexten
+   */
+  colorGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Beispiel-Icons zur Veranschaulichung des Stils
+   */
+  examples?:
+    | {
+        name: string;
+        file: number | Media;
+        category?: ('navigation' | 'action' | 'communication' | 'status' | 'social' | 'other') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Richtige Verwendung von Icons
+   */
+  dos?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Was bei Icons zu vermeiden ist
+   */
+  donts?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Falls ein externes Icon-Set verwendet wird
+   */
+  iconLibrary?: {
+    /**
+     * z.B. "Tabler Icons", "Heroicons", "Lucide"
+     */
+    name?: string | null;
+    url?: string | null;
+    version?: string | null;
+    license?: string | null;
+  };
+  brand?: (number | null) | Brand;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand grid systems and layout principles
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "layout-systems".
+ */
+export interface LayoutSystem {
+  id: number;
+  /**
+   * z.B. "Web Grid", "Print Grid", "Mobile Layout"
+   */
+  name: string;
+  /**
+   * Übersicht über das Layoutsystem und seine Anwendung
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  gridSpecifications?: {
+    /**
+     * Anzahl der Spalten (z.B. 12 für Web)
+     */
+    columns?: number | null;
+    /**
+     * Abstand zwischen Spalten (z.B. "24px", "1.5rem")
+     */
+    gutterSize?: string | null;
+    /**
+     * Seitenrand (z.B. "48px", "5%")
+     */
+    marginSize?: string | null;
+    /**
+     * Maximale Inhaltsbreite (z.B. "1440px")
+     */
+    maxWidth?: string | null;
+    /**
+     * Bild zur Visualisierung des Grids
+     */
+    gridImage?: (number | null) | Media;
+  };
+  /**
+   * Responsive Breakpoints für verschiedene Bildschirmgrößen
+   */
+  breakpoints?:
+    | {
+        /**
+         * z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"
+         */
+        name: string;
+        minWidth?: number | null;
+        maxWidth?: number | null;
+        columns?: number | null;
+        gutterSize?: string | null;
+        marginSize?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Konsistente Abstände für das Design
+   */
+  spacingScale?:
+    | {
+        /**
+         * z.B. "xs", "sm", "md", "lg", "xl", "2xl"
+         */
+        name: string;
+        /**
+         * z.B. "4px", "0.5rem"
+         */
+        value: string;
+        useCase?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Regeln für visuelle Komposition und Hierarchie
+   */
+  compositionRules?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Richtlinien für den Einsatz von Weißraum
+   */
+  whiteSpaceGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Regeln für Text- und Elementausrichtung
+   */
+  alignmentRules?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Beispiele für korrekte Layout-Anwendung
+   */
+  examples?:
+    | {
+        name: string;
+        image: number | Media;
+        description?: string | null;
+        context?: ('website' | 'mobile' | 'print-a4' | 'print-a5' | 'presentation' | 'social' | 'email') | null;
+        id?: string | null;
+      }[]
+    | null;
+  brand?: (number | null) | Brand;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand photography and illustration guidelines
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imagery-guidelines".
+ */
+export interface ImageryGuideline {
+  id: number;
+  /**
+   * z.B. "Bildsprache", "Photography Guidelines"
+   */
+  name: string;
+  /**
+   * Allgemeine Einführung in die Bildsprache der Marke
+   */
+  overview?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Spezifische Richtlinien für Fotografie
+   */
+  photographyDirection?: {
+    /**
+     * Allgemeiner Stil (z.B. authentisch, inszeniert, dokumentarisch)
+     */
+    style?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Beleuchtungsrichtlinien (z.B. natürliches Licht, weiche Schatten)
+     */
+    lighting?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Farbbearbeitung und Filter-Richtlinien
+     */
+    colorGrading?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Bildkomposition, Blickwinkel, Schnitt
+     */
+    composition?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Geeignete Motive und Themen
+     */
+    subjectGuidelines?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
+  /**
+   * Richtlinien für inklusive Bildsprache
+   */
+  diversityGuidelines?: {
+    principles?:
+      | {
+          title: string;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Detaillierte Richtlinien für diverse Repräsentation
+     */
+    guidelines?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Stereotypen und problematische Darstellungen
+     */
+    avoidList?:
+      | {
+          item: string;
+          reason?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Richtlinien für Illustrationen (falls verwendet)
+   */
+  illustrationStyle?: {
+    /**
+     * Art und Stil der Illustrationen
+     */
+    style?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    colorUsage?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Standard-Linienstärke für Illustrationen
+     */
+    lineWeight?: string | null;
+    examples?:
+      | {
+          image: number | Media;
+          caption?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Richtlinien für Diagramme und Datenvisualisierung
+   */
+  dataVisualization?: {
+    /**
+     * Stil für Balken-, Linien-, Kreisdiagramme etc.
+     */
+    chartStyles?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Welche Farben für Datenvisualisierung verwenden
+     */
+    colorUsage?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Barrierefreiheit bei Datenvisualisierung
+     */
+    accessibilityNotes?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    examples?:
+      | {
+          image: number | Media;
+          chartType?: ('bar' | 'line' | 'pie' | 'donut' | 'area' | 'scatter' | 'table' | 'infographic') | null;
+          caption?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Muster und Texturen der Marke
+   */
+  patternsTextures?: {
+    /**
+     * Wann und wie Muster/Texturen einsetzen
+     */
+    guidelines?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    library?:
+      | {
+          name: string;
+          file: number | Media;
+          usage?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Beispiele für korrekte Bildsprache
+   */
+  goodExamples?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        whyGood?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Beispiele für zu vermeidende Bildsprache
+   */
+  badExamples?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        whyBad?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Praktische Tipps für die Bildauswahl und -erstellung
+   */
+  practicalTips?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Empfohlene Suchbegriffe für Bilddatenbanken
+   */
+  imageSearchKeywords?:
+    | {
+        keyword: string;
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  brand?: (number | null) | Brand;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand application templates (stationery, digital, etc.)
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-templates".
+ */
+export interface ApplicationTemplate {
+  id: number;
+  /**
+   * z.B. "Visitenkarte", "Briefbogen", "PowerPoint Vorlage"
+   */
+  name: string;
+  type:
+    | 'business-card'
+    | 'letterhead'
+    | 'envelope'
+    | 'email-signature'
+    | 'presentation'
+    | 'social-media'
+    | 'document'
+    | 'poster'
+    | 'flyer'
+    | 'banner'
+    | 'name-badge'
+    | 'other';
+  /**
+   * Beschreibung und Anwendungshinweise
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Vorschaubild der Vorlage
+   */
+  previewImage?: (number | null) | Media;
+  /**
+   * Herunterladbare Vorlagendateien
+   */
+  templateFiles?:
+    | {
+        file: number | Media;
+        format:
+          | 'indesign'
+          | 'illustrator'
+          | 'photoshop'
+          | 'pdf'
+          | 'word'
+          | 'powerpoint'
+          | 'google-docs'
+          | 'google-slides'
+          | 'figma'
+          | 'canva'
+          | 'html'
+          | 'png'
+          | 'svg';
+        /**
+         * z.B. "Editierbare Version", "Druckfertig"
+         */
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  specifications?: {
+    dimensions?: {
+      width?: number | null;
+      height?: number | null;
+      unit?: ('mm' | 'cm' | 'px' | 'in') | null;
+    };
+    /**
+     * Beschnittzugabe (z.B. "3mm")
+     */
+    bleed?: string | null;
+    /**
+     * Sicherheitsbereich für wichtige Inhalte
+     */
+    safeZone?: string | null;
+    colorMode?: ('cmyk' | 'rgb' | 'both') | null;
+    /**
+     * z.B. "300 DPI" für Print, "72 DPI" für Web
+     */
+    resolution?: string | null;
+  };
+  /**
+   * Welche Elemente bearbeitet werden dürfen
+   */
+  editableElements?:
+    | {
+        /**
+         * z.B. "Name", "Titel", "E-Mail", "Telefon"
+         */
+        element: string;
+        /**
+         * Hinweise zur Bearbeitung
+         */
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Elemente, die NICHT verändert werden dürfen
+   */
+  lockedElements?:
+    | {
+        /**
+         * z.B. "Logo", "Markenfarben", "Schriftart"
+         */
+        element: string;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Detaillierte Anleitung zur Verwendung der Vorlage
+   */
+  usageGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Spezifische Angaben für Social-Media-Vorlagen
+   */
+  socialMediaSpecs?: {
+    platform?:
+      | (
+          | 'instagram-post'
+          | 'instagram-story'
+          | 'instagram-reel'
+          | 'facebook-post'
+          | 'facebook-cover'
+          | 'linkedin-post'
+          | 'linkedin-banner'
+          | 'twitter-post'
+          | 'twitter-header'
+          | 'youtube-thumbnail'
+          | 'tiktok'
+        )[]
+      | null;
+    /**
+     * z.B. "1:1", "9:16", "16:9"
+     */
+    aspectRatio?: string | null;
   };
   brand?: (number | null) | Brand;
   updatedAt: string;
@@ -674,10 +2126,34 @@ export interface Guideline {
           };
           [k: string]: unknown;
         } | null;
-        sectionType?: ('text' | 'color-palette' | 'typography' | 'logo-gallery' | 'downloads' | 'do-dont') | null;
+        sectionType?:
+          | (
+              | 'text'
+              | 'color-palette'
+              | 'typography'
+              | 'logo-gallery'
+              | 'downloads'
+              | 'do-dont'
+              | 'personality-traits'
+              | 'tonality-matrix'
+              | 'imagery-reference'
+              | 'iconography-reference'
+              | 'layout-reference'
+              | 'template-gallery'
+              | 'accessibility-info'
+            )
+          | null;
         colorPaletteRef?: (number | ColorPalette)[] | null;
         typographyRef?: (number | TypographySpec)[] | null;
         logoRef?: (number | LogoSet)[] | null;
+        imageryRef?: (number | null) | ImageryGuideline;
+        iconographyRef?: (number | null) | IconographyGuideline;
+        layoutRef?: (number | null) | LayoutSystem;
+        templateRef?: (number | ApplicationTemplate)[] | null;
+        /**
+         * Select the brand to display personality traits, tonality matrix, or accessibility info from
+         */
+        brandRef?: (number | null) | Brand;
         downloads?:
           | {
               name: string;
@@ -799,6 +2275,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'logo-sets';
         value: number | LogoSet;
+      } | null)
+    | ({
+        relationTo: 'iconography-guidelines';
+        value: number | IconographyGuideline;
+      } | null)
+    | ({
+        relationTo: 'layout-systems';
+        value: number | LayoutSystem;
+      } | null)
+    | ({
+        relationTo: 'imagery-guidelines';
+        value: number | ImageryGuideline;
+      } | null)
+    | ({
+        relationTo: 'application-templates';
+        value: number | ApplicationTemplate;
       } | null)
     | ({
         relationTo: 'templates';
@@ -966,6 +2458,77 @@ export interface BrandsSelect<T extends boolean = true> {
         icon?: T;
         id?: T;
       };
+  vision?: T;
+  selfUnderstanding?: T;
+  targetAudience?: T;
+  goals?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  brandPromise?: T;
+  positioningStatement?: T;
+  uniqueValueProposition?: T;
+  brandStory?: T;
+  brandEssence?: T;
+  taglines?:
+    | T
+    | {
+        tagline?: T;
+        context?: T;
+        usage?: T;
+        id?: T;
+      };
+  tonalityMatrix?:
+    | T
+    | {
+        context?: T;
+        addressForm?: T;
+        genderingApproach?: T;
+        rules?: T;
+        id?: T;
+      };
+  personality?:
+    | T
+    | {
+        trait?: T;
+        description?: T;
+        isNot?: T;
+        id?: T;
+      };
+  voiceAttributes?:
+    | T
+    | {
+        attribute?: T;
+        id?: T;
+      };
+  languageGuidelines?: T;
+  internalCommunication?: T;
+  externalCommunication?: T;
+  terminologyGlossary?:
+    | T
+    | {
+        term?: T;
+        definition?: T;
+        id?: T;
+      };
+  nameUsage?: T;
+  boilerplateCopy?: T;
+  colorContrastNotes?: T;
+  fontAccessibility?: T;
+  altTextGuidelines?: T;
+  inclusiveImageryNotes?: T;
+  brandContact?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        department?: T;
+      };
+  usageRights?: T;
+  lastReviewed?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -977,14 +2540,30 @@ export interface ColorPalettesSelect<T extends boolean = true> {
   name?: T;
   type?: T;
   description?: T;
+  colorRatioGuidelines?: T;
+  colorOnPhotography?: T;
   colors?:
     | T
     | {
         name?: T;
+        shade?: T;
         hex?: T;
         rgb?: T;
+        cmyk?: T;
+        pantone?: T;
+        colorRatio?: T;
         usage?: T;
         contrastColor?: T;
+        id?: T;
+      };
+  accessiblePairs?:
+    | T
+    | {
+        foregroundColor?: T;
+        backgroundColor?: T;
+        contrastRatio?: T;
+        wcagLevel?: T;
+        useCase?: T;
         id?: T;
       };
   brand?: T;
@@ -999,6 +2578,12 @@ export interface TypographySpecsSelect<T extends boolean = true> {
   name?: T;
   category?: T;
   fontFamily?: T;
+  fallbackFonts?:
+    | T
+    | {
+        fontName?: T;
+        id?: T;
+      };
   fontFile?: T;
   googleFontUrl?: T;
   weights?:
@@ -1016,6 +2601,8 @@ export interface TypographySpecsSelect<T extends boolean = true> {
         letterSpacing?: T;
         textTransform?: T;
       };
+  pairingRules?: T;
+  accessibilityNotes?: T;
   usage?: T;
   brand?: T;
   updatedAt?: T;
@@ -1038,17 +2625,47 @@ export interface LogoSetsSelect<T extends boolean = true> {
         eps?: T;
         pdf?: T;
       };
+  construction?:
+    | T
+    | {
+        constructionImage?: T;
+        clearSpaceRatio?: T;
+        clearSpaceImage?: T;
+      };
   dimensions?:
     | T
     | {
-        minWidth?: T;
+        minimumSize?:
+          | T
+          | {
+              width?: T;
+              height?: T;
+              unit?: T;
+            };
         clearSpace?: T;
         aspectRatio?: T;
+      };
+  responsiveVersions?:
+    | T
+    | {
+        name?: T;
+        file?: T;
+        minWidth?: T;
+        maxWidth?: T;
+        context?: T;
+        id?: T;
       };
   usage?:
     | T
     | {
         description?: T;
+        dos?:
+          | T
+          | {
+              rule?: T;
+              example?: T;
+              id?: T;
+            };
         donts?:
           | T
           | {
@@ -1063,6 +2680,281 @@ export interface LogoSetsSelect<T extends boolean = true> {
               name?: T;
               id?: T;
             };
+      };
+  cobrandingGuidelines?: T;
+  brand?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "iconography-guidelines_select".
+ */
+export interface IconographyGuidelinesSelect<T extends boolean = true> {
+  name?: T;
+  style?: T;
+  description?: T;
+  specifications?:
+    | T
+    | {
+        strokeWidth?: T;
+        cornerRadius?: T;
+        gridSize?: T;
+        padding?: T;
+        opticalAlignment?: T;
+      };
+  sizingScale?:
+    | T
+    | {
+        name?: T;
+        size?: T;
+        strokeWidth?: T;
+        useCase?: T;
+        id?: T;
+      };
+  colorGuidelines?: T;
+  examples?:
+    | T
+    | {
+        name?: T;
+        file?: T;
+        category?: T;
+        id?: T;
+      };
+  dos?:
+    | T
+    | {
+        rule?: T;
+        example?: T;
+        id?: T;
+      };
+  donts?:
+    | T
+    | {
+        rule?: T;
+        example?: T;
+        id?: T;
+      };
+  iconLibrary?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        version?: T;
+        license?: T;
+      };
+  brand?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "layout-systems_select".
+ */
+export interface LayoutSystemsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  gridSpecifications?:
+    | T
+    | {
+        columns?: T;
+        gutterSize?: T;
+        marginSize?: T;
+        maxWidth?: T;
+        gridImage?: T;
+      };
+  breakpoints?:
+    | T
+    | {
+        name?: T;
+        minWidth?: T;
+        maxWidth?: T;
+        columns?: T;
+        gutterSize?: T;
+        marginSize?: T;
+        id?: T;
+      };
+  spacingScale?:
+    | T
+    | {
+        name?: T;
+        value?: T;
+        useCase?: T;
+        id?: T;
+      };
+  compositionRules?: T;
+  whiteSpaceGuidelines?: T;
+  alignmentRules?: T;
+  examples?:
+    | T
+    | {
+        name?: T;
+        image?: T;
+        description?: T;
+        context?: T;
+        id?: T;
+      };
+  brand?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imagery-guidelines_select".
+ */
+export interface ImageryGuidelinesSelect<T extends boolean = true> {
+  name?: T;
+  overview?: T;
+  photographyDirection?:
+    | T
+    | {
+        style?: T;
+        lighting?: T;
+        colorGrading?: T;
+        composition?: T;
+        subjectGuidelines?: T;
+      };
+  diversityGuidelines?:
+    | T
+    | {
+        principles?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              id?: T;
+            };
+        guidelines?: T;
+        avoidList?:
+          | T
+          | {
+              item?: T;
+              reason?: T;
+              id?: T;
+            };
+      };
+  illustrationStyle?:
+    | T
+    | {
+        style?: T;
+        colorUsage?: T;
+        lineWeight?: T;
+        examples?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+            };
+      };
+  dataVisualization?:
+    | T
+    | {
+        chartStyles?: T;
+        colorUsage?: T;
+        accessibilityNotes?: T;
+        examples?:
+          | T
+          | {
+              image?: T;
+              chartType?: T;
+              caption?: T;
+              id?: T;
+            };
+      };
+  patternsTextures?:
+    | T
+    | {
+        guidelines?: T;
+        library?:
+          | T
+          | {
+              name?: T;
+              file?: T;
+              usage?: T;
+              id?: T;
+            };
+      };
+  goodExamples?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        whyGood?: T;
+        id?: T;
+      };
+  badExamples?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        whyBad?: T;
+        id?: T;
+      };
+  practicalTips?: T;
+  imageSearchKeywords?:
+    | T
+    | {
+        keyword?: T;
+        notes?: T;
+        id?: T;
+      };
+  brand?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-templates_select".
+ */
+export interface ApplicationTemplatesSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  description?: T;
+  previewImage?: T;
+  templateFiles?:
+    | T
+    | {
+        file?: T;
+        format?: T;
+        description?: T;
+        id?: T;
+      };
+  specifications?:
+    | T
+    | {
+        dimensions?:
+          | T
+          | {
+              width?: T;
+              height?: T;
+              unit?: T;
+            };
+        bleed?: T;
+        safeZone?: T;
+        colorMode?: T;
+        resolution?: T;
+      };
+  editableElements?:
+    | T
+    | {
+        element?: T;
+        notes?: T;
+        id?: T;
+      };
+  lockedElements?:
+    | T
+    | {
+        element?: T;
+        reason?: T;
+        id?: T;
+      };
+  usageGuidelines?: T;
+  socialMediaSpecs?:
+    | T
+    | {
+        platform?: T;
+        aspectRatio?: T;
       };
   brand?: T;
   updatedAt?: T;
@@ -1156,6 +3048,11 @@ export interface GuidelinesSelect<T extends boolean = true> {
         colorPaletteRef?: T;
         typographyRef?: T;
         logoRef?: T;
+        imageryRef?: T;
+        iconographyRef?: T;
+        layoutRef?: T;
+        templateRef?: T;
+        brandRef?: T;
         downloads?:
           | T
           | {

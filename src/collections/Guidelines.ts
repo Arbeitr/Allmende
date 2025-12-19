@@ -140,6 +140,13 @@ export const Guidelines: CollectionConfig = {
             { label: 'Logo Gallery', value: 'logo-gallery' },
             { label: 'Download Section', value: 'downloads' },
             { label: 'Do & Don\'t', value: 'do-dont' },
+            { label: 'Personality Traits', value: 'personality-traits' },
+            { label: 'Tonality Matrix', value: 'tonality-matrix' },
+            { label: 'Imagery Guidelines', value: 'imagery-reference' },
+            { label: 'Iconography Reference', value: 'iconography-reference' },
+            { label: 'Layout System', value: 'layout-reference' },
+            { label: 'Application Templates', value: 'template-gallery' },
+            { label: 'Accessibility Info', value: 'accessibility-info' },
           ],
         },
         {
@@ -170,6 +177,54 @@ export const Guidelines: CollectionConfig = {
           label: 'Logo Sets',
           admin: {
             condition: (data, siblingData) => siblingData?.sectionType === 'logo-gallery',
+          },
+        },
+        {
+          name: 'imageryRef',
+          type: 'relationship',
+          relationTo: 'imagery-guidelines',
+          label: 'Imagery Guidelines',
+          admin: {
+            condition: (data, siblingData) => siblingData?.sectionType === 'imagery-reference',
+          },
+        },
+        {
+          name: 'iconographyRef',
+          type: 'relationship',
+          relationTo: 'iconography-guidelines',
+          label: 'Iconography Guidelines',
+          admin: {
+            condition: (data, siblingData) => siblingData?.sectionType === 'iconography-reference',
+          },
+        },
+        {
+          name: 'layoutRef',
+          type: 'relationship',
+          relationTo: 'layout-systems',
+          label: 'Layout System',
+          admin: {
+            condition: (data, siblingData) => siblingData?.sectionType === 'layout-reference',
+          },
+        },
+        {
+          name: 'templateRef',
+          type: 'relationship',
+          relationTo: 'application-templates',
+          hasMany: true,
+          label: 'Application Templates',
+          admin: {
+            condition: (data, siblingData) => siblingData?.sectionType === 'template-gallery',
+          },
+        },
+        {
+          name: 'brandRef',
+          type: 'relationship',
+          relationTo: 'brands',
+          label: 'Brand (for personality/tonality/accessibility)',
+          admin: {
+            condition: (data, siblingData) => 
+              ['personality-traits', 'tonality-matrix', 'accessibility-info'].includes(siblingData?.sectionType || ''),
+            description: 'Select the brand to display personality traits, tonality matrix, or accessibility info from',
           },
         },
         {

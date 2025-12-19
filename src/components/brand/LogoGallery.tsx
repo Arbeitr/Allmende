@@ -42,9 +42,10 @@ export function LogoGallery({ logos }: LogoGalleryProps) {
               </div>
 
               {/* Dimensions */}
-              {logo.dimensions?.minWidth && (
+              {logo.dimensions?.minimumSize?.width && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Min width: {logo.dimensions.minWidth}
+                  Min size: {logo.dimensions.minimumSize.width}{logo.dimensions.minimumSize.unit || 'px'}
+                  {logo.dimensions.minimumSize.height && ` × ${logo.dimensions.minimumSize.height}${logo.dimensions.minimumSize.unit || 'px'}`}
                 </p>
               )}
 

@@ -44,6 +44,22 @@ export const ColorPalettes: CollectionConfig = {
       },
     },
     {
+      name: 'colorRatioGuidelines',
+      type: 'richText',
+      label: 'Color Ratio Guidelines',
+      admin: {
+        description: 'Recommended proportions (e.g., 60-30-10 rule)',
+      },
+    },
+    {
+      name: 'colorOnPhotography',
+      type: 'richText',
+      label: 'Color on Photography',
+      admin: {
+        description: 'Guidelines for overlays, tints, and filters on images',
+      },
+    },
+    {
       name: 'colors',
       type: 'array',
       required: true,
@@ -56,8 +72,27 @@ export const ColorPalettes: CollectionConfig = {
           required: true,
           label: 'Color Name',
           admin: {
-            description: 'e.g., "Brand Blue", "Primary 500"',
+            description: 'e.g., "Brand Blue", "Hessen-Blau 500"',
           },
+        },
+        {
+          name: 'shade',
+          type: 'select',
+          label: 'Shade Level',
+          admin: {
+            description: 'Position in shade scale (100=lightest, 900=darkest)',
+          },
+          options: [
+            { label: '100 (Lightest)', value: '100' },
+            { label: '200', value: '200' },
+            { label: '300', value: '300' },
+            { label: '400', value: '400' },
+            { label: '500 (Base)', value: '500' },
+            { label: '600', value: '600' },
+            { label: '700', value: '700' },
+            { label: '800', value: '800' },
+            { label: '900 (Darkest)', value: '900' },
+          ],
         },
         {
           name: 'hex',
@@ -85,6 +120,32 @@ export const ColorPalettes: CollectionConfig = {
           },
         },
         {
+          name: 'cmyk',
+          type: 'text',
+          label: 'CMYK Value',
+          admin: {
+            description: 'For print: e.g., cmyk(100, 50, 0, 20)',
+          },
+        },
+        {
+          name: 'pantone',
+          type: 'text',
+          label: 'Pantone Code',
+          admin: {
+            description: 'e.g., Pantone 2728 C',
+          },
+        },
+        {
+          name: 'colorRatio',
+          type: 'number',
+          label: 'Suggested Usage %',
+          min: 0,
+          max: 100,
+          admin: {
+            description: 'Recommended percentage of this color in designs',
+          },
+        },
+        {
           name: 'usage',
           type: 'textarea',
           label: 'Usage Guidelines',
@@ -98,6 +159,61 @@ export const ColorPalettes: CollectionConfig = {
           label: 'Contrast Color',
           admin: {
             description: 'Recommended text color for accessibility (e.g., #FFFFFF)',
+          },
+        },
+      ],
+    },
+    {
+      name: 'accessiblePairs',
+      type: 'array',
+      label: 'Accessible Color Pairs',
+      admin: {
+        description: 'Pre-approved color combinations that meet WCAG requirements',
+      },
+      fields: [
+        {
+          name: 'foregroundColor',
+          type: 'text',
+          required: true,
+          label: 'Foreground (Text) Color',
+          admin: {
+            description: 'Hex value for text/icon color',
+          },
+        },
+        {
+          name: 'backgroundColor',
+          type: 'text',
+          required: true,
+          label: 'Background Color',
+          admin: {
+            description: 'Hex value for background',
+          },
+        },
+        {
+          name: 'contrastRatio',
+          type: 'number',
+          label: 'Contrast Ratio',
+          admin: {
+            description: 'Calculated contrast ratio (e.g., 4.5, 7.0)',
+            step: 0.1,
+          },
+        },
+        {
+          name: 'wcagLevel',
+          type: 'select',
+          label: 'WCAG Compliance Level',
+          options: [
+            { label: 'AA (4.5:1 normal text)', value: 'AA' },
+            { label: 'AA Large (3:1 large text)', value: 'AA-large' },
+            { label: 'AAA (7:1 enhanced)', value: 'AAA' },
+          ],
+        },
+        {
+          name: 'useCase',
+          type: 'text',
+          label: 'Use Case',
+          admin: {
+            description: 'e.g., "Headings on light backgrounds", "Button text"',
           },
         },
       ],

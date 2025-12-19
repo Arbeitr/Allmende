@@ -45,6 +45,25 @@ export const TypographySpecs: CollectionConfig = {
       },
     },
     {
+      name: 'fallbackFonts',
+      type: 'array',
+      label: 'Fallback Fonts',
+      admin: {
+        description: 'System fonts to use if primary font is unavailable',
+      },
+      fields: [
+        {
+          name: 'fontName',
+          type: 'text',
+          required: true,
+          label: 'Font Name',
+          admin: {
+            description: 'e.g., "Arial", "Helvetica", "sans-serif"',
+          },
+        },
+      ],
+    },
+    {
       name: 'fontFile',
       type: 'upload',
       relationTo: 'media',
@@ -131,6 +150,22 @@ export const TypographySpecs: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'pairingRules',
+      type: 'richText',
+      label: 'Font Pairing Rules',
+      admin: {
+        description: 'Guidelines for combining this font with others',
+      },
+    },
+    {
+      name: 'accessibilityNotes',
+      type: 'richText',
+      label: 'Accessibility Notes',
+      admin: {
+        description: 'Minimum sizes, readability considerations, and WCAG guidance',
+      },
     },
     {
       name: 'usage',

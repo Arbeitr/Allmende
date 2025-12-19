@@ -14,6 +14,10 @@ import { LogoSets } from './collections/LogoSets'
 import { Templates } from './collections/Templates'
 import { Guidelines } from './collections/Guidelines'
 import { UserCreations } from './collections/UserCreations'
+import { IconographyGuidelines } from './collections/IconographyGuidelines'
+import { LayoutSystems } from './collections/LayoutSystems'
+import { ImageryGuidelines } from './collections/ImageryGuidelines'
+import { ApplicationTemplates } from './collections/ApplicationTemplates'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -35,6 +39,10 @@ export default buildConfig({
     ColorPalettes,
     TypographySpecs,
     LogoSets,
+    IconographyGuidelines,
+    LayoutSystems,
+    ImageryGuidelines,
+    ApplicationTemplates,
     Templates,
     Guidelines,
     UserCreations,

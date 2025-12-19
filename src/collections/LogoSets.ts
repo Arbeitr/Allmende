@@ -93,24 +93,87 @@ export const LogoSets: CollectionConfig = {
       ],
     },
     {
+      name: 'construction',
+      type: 'group',
+      label: 'Logo Construction',
+      admin: {
+        description: 'Technical specifications for logo construction',
+      },
+      fields: [
+        {
+          name: 'constructionImage',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Construction Grid Image',
+          admin: {
+            description: 'Image showing logo grid, proportions, and construction',
+          },
+        },
+        {
+          name: 'clearSpaceRatio',
+          type: 'number',
+          label: 'Clear Space Ratio',
+          admin: {
+            description: 'Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)',
+            step: 0.1,
+          },
+        },
+        {
+          name: 'clearSpaceImage',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Clear Space Diagram',
+          admin: {
+            description: 'Visual showing clear space requirements',
+          },
+        },
+      ],
+    },
+    {
       name: 'dimensions',
       type: 'group',
       label: 'Dimensions & Specifications',
       fields: [
         {
-          name: 'minWidth',
-          type: 'text',
-          label: 'Minimum Width',
-          admin: {
-            description: 'Smallest size the logo should be displayed (e.g., "100px")',
-          },
+          name: 'minimumSize',
+          type: 'group',
+          label: 'Minimum Size',
+          fields: [
+            {
+              name: 'width',
+              type: 'number',
+              label: 'Minimum Width',
+              admin: {
+                description: 'Smallest width the logo should be displayed',
+              },
+            },
+            {
+              name: 'height',
+              type: 'number',
+              label: 'Minimum Height',
+              admin: {
+                description: 'Smallest height the logo should be displayed',
+              },
+            },
+            {
+              name: 'unit',
+              type: 'select',
+              label: 'Unit',
+              defaultValue: 'px',
+              options: [
+                { label: 'Pixels (px)', value: 'px' },
+                { label: 'Millimeters (mm)', value: 'mm' },
+                { label: 'Inches (in)', value: 'in' },
+              ],
+            },
+          ],
         },
         {
           name: 'clearSpace',
           type: 'text',
-          label: 'Clear Space',
+          label: 'Clear Space (Legacy)',
           admin: {
-            description: 'Minimum space around logo (e.g., "1x logo height")',
+            description: 'Text description of minimum space around logo',
           },
         },
         {
@@ -124,6 +187,56 @@ export const LogoSets: CollectionConfig = {
       ],
     },
     {
+      name: 'responsiveVersions',
+      type: 'array',
+      label: 'Responsive Versions',
+      admin: {
+        description: 'Size-specific logo variants for different contexts',
+      },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          label: 'Version Name',
+          admin: {
+            description: 'e.g., "Mobile", "Favicon", "Large Print"',
+          },
+        },
+        {
+          name: 'file',
+          type: 'upload',
+          relationTo: 'media',
+          required: true,
+          label: 'Logo File',
+        },
+        {
+          name: 'minWidth',
+          type: 'number',
+          label: 'Min Viewport/Size (px)',
+        },
+        {
+          name: 'maxWidth',
+          type: 'number',
+          label: 'Max Viewport/Size (px)',
+        },
+        {
+          name: 'context',
+          type: 'select',
+          label: 'Use Context',
+          options: [
+            { label: 'Web - Desktop', value: 'web-desktop' },
+            { label: 'Web - Mobile', value: 'web-mobile' },
+            { label: 'App Icon', value: 'app-icon' },
+            { label: 'Social Media', value: 'social' },
+            { label: 'Print - Small', value: 'print-small' },
+            { label: 'Print - Large', value: 'print-large' },
+            { label: 'Signage', value: 'signage' },
+          ],
+        },
+      ],
+    },
+    {
       name: 'usage',
       type: 'group',
       label: 'Usage Guidelines',
@@ -132,6 +245,30 @@ export const LogoSets: CollectionConfig = {
           name: 'description',
           type: 'richText',
           label: 'When to Use',
+        },
+        {
+          name: 'dos',
+          type: 'array',
+          label: 'Dos',
+          admin: {
+            description: 'Correct ways to use this logo',
+          },
+          fields: [
+            {
+              name: 'rule',
+              type: 'text',
+              required: true,
+              admin: {
+                description: 'e.g., "Use on plain, uncluttered backgrounds"',
+              },
+            },
+            {
+              name: 'example',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Good Example Image',
+            },
+          ],
         },
         {
           name: 'donts',
@@ -176,6 +313,14 @@ export const LogoSets: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'cobrandingGuidelines',
+      type: 'richText',
+      label: 'Co-Branding Guidelines',
+      admin: {
+        description: 'Rules for placing this logo alongside partner logos',
+      },
     },
     {
       name: 'brand',
