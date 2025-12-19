@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth"
+import { admin } from "better-auth/plugins"
 import { Pool } from "pg"
 
 export const auth = betterAuth({
@@ -43,12 +44,23 @@ export const auth = betterAuth({
     },
   },
   
-  // Advanced configuration for SSO (to be configured later)
-  // This will allow WordPress and other systems to authenticate
+  // Plugins
+  plugins: [
+    // Admin plugin for user management
+    // Enables: createUser, listUsers, setRole, banUser, etc.
+    admin({
+      defaultRole: "viewer",
+      adminRoles: ["admin"],
+    }),
+  ],
+  
+  // Advanced configuration for SSO
+  // This allows WordPress and other systems to authenticate
   advanced: {
-    // Enable cross-subdomain cookies for SSO
+    // Enable cross-subdomain cookies for SSO in production
     crossSubDomainCookies: {
-      enabled: false, // Enable when deploying to production with subdomains
+      enabled: process.env.NODE_ENV === "production",
+      domain: process.env.SSO_COOKIE_DOMAIN, // e.g., ".yourdomain.com"
     },
   },
 })

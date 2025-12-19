@@ -7,6 +7,7 @@ import { IconMail, IconLock, IconLoader2 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { signIn } from '@/lib/auth-client'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -24,18 +25,34 @@ export default function LoginPage() {
     setError('')
 
     try {
-      const response = await fetch('/api/users/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+      // Use better-auth signIn instead of Payload API
+      const { data, error: authError } = await signIn.email({
+        email,
+        password,
       })
 
-      if (response.ok) {
+      if (authError) {
+        setError(authError.message || 'Invalid credentials')
+        return
+      }
+
+      if (data) {
+        // Handle WordPress SSO redirect
+        if (redirect === 'wordpress') {
+          const tokenRes = await fetch('/api/auth/wordpress-token', {
+            method: 'POST',
+            credentials: 'include',
+          })
+          if (tokenRes.ok) {
+            const { redirectUrl } = await tokenRes.json()
+            window.location.href = redirectUrl
+            return
+          }
+        }
+        
+        // Normal redirect
         router.push(redirect)
         router.refresh()
-      } else {
-        const data = await response.json()
-        setError(data.errors?.[0]?.message || 'Invalid credentials')
       }
     } catch (err) {
       setError('An error occurred. Please try again.')

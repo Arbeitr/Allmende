@@ -7,11 +7,11 @@ import {
   IconTemplate,
   IconBook2,
   IconPalette,
-  IconUser,
   IconMenu2,
 } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { UserMenu } from '@/components/layout/UserMenu'
 import { cn } from '@/lib/utils'
 
 const navigation = [
@@ -71,10 +71,7 @@ export function Header() {
             </kbd>
           </Button>
 
-          <Button variant="ghost" size="icon" className="h-9 w-9">
-            <IconUser className="h-4 w-4" />
-            <span className="sr-only">User menu</span>
-          </Button>
+          <UserMenu />
 
           {/* Mobile menu button */}
           <Button

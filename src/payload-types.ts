@@ -137,7 +137,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'editor' | 'viewer';
+  role: 'admin' | 'creator' | 'viewer';
   avatar?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;

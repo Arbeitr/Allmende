@@ -1,0 +1,437 @@
+<?php
+/**
+ * Plugin Name: Brand Platform SSO
+ * Plugin URI: https://github.com/your-org/brand-platform
+ * Description: Single Sign-On integration with Brand Platform using better-auth
+ * Version: 1.0.0
+ * Author: Brand Platform Team
+ * License: GPL v2 or later
+ * 
+ * Installation:
+ * 1. Copy this folder to wp-content/plugins/brand-platform-sso/
+ * 2. Activate the plugin in WordPress admin
+ * 3. Configure the settings under Settings > Brand Platform SSO
+ * 
+ * Required Constants (wp-config.php):
+ * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
+ * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+ */
+
+if (!defined('ABSPATH')) {
+    exit; // Exit if accessed directly
+}
+
+// Plugin constants
+define('BRAND_PLATFORM_SSO_VERSION', '1.0.0');
+define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
+
+/**
+ * Main plugin class
+ */
+class Brand_Platform_SSO {
+    
+    private static $instance = null;
+    private $used_tokens_option = 'brand_platform_used_tokens';
+    
+    public static function get_instance() {
+        if (null === self::$instance) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
+    
+    private function __construct() {
+        // Initialize hooks
+        add_action('init', array($this, 'handle_sso_login'));
+        add_action('admin_menu', array($this, 'add_admin_menu'));
+        add_action('admin_init', array($this, 'register_settings'));
+        add_action('login_form', array($this, 'add_sso_button'));
+        add_filter('login_message', array($this, 'show_sso_message'));
+        
+        // Cleanup old tokens periodically
+        add_action('wp_scheduled_delete', array($this, 'cleanup_used_tokens'));
+    }
+    
+    /**
+     * Handle SSO login from Brand Platform
+     */
+    public function handle_sso_login() {
+        // Check if this is an SSO login request
+        if (!isset($_GET['sso_token'])) {
+            return;
+        }
+        
+        $token = sanitize_text_field($_GET['sso_token']);
+        
+        // Validate the token
+        $payload = $this->validate_token($token);
+        
+        if (is_wp_error($payload)) {
+            wp_die($payload->get_error_message(), 'SSO Error', array('response' => 403));
+            return;
+        }
+        
+        // Check if token was already used
+        if ($this->is_token_used($payload['jti'])) {
+            wp_die('This login token has already been used.', 'SSO Error', array('response' => 403));
+            return;
+        }
+        
+        // Mark token as used
+        $this->mark_token_used($payload['jti'], $payload['exp']);
+        
+        // Find or create WordPress user
+        $user = $this->get_or_create_user($payload);
+        
+        if (is_wp_error($user)) {
+            wp_die($user->get_error_message(), 'SSO Error', array('response' => 500));
+            return;
+        }
+        
+        // Log the user in
+        wp_set_current_user($user->ID);
+        wp_set_auth_cookie($user->ID, true);
+        
+        // Redirect to admin dashboard
+        $redirect_to = isset($_GET['redirect_to']) ? esc_url($_GET['redirect_to']) : admin_url();
+        wp_safe_redirect($redirect_to);
+        exit;
+    }
+    
+    /**
+     * Validate JWT token from Brand Platform
+     */
+    private function validate_token($token) {
+        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
+            ? BRAND_PLATFORM_SSO_SECRET 
+            : get_option('brand_platform_sso_secret', '');
+        
+        if (empty($secret)) {
+            return new WP_Error('config_error', 'SSO secret not configured');
+        }
+        
+        // Split the token
+        $parts = explode('.', $token);
+        if (count($parts) !== 3) {
+            return new WP_Error('invalid_token', 'Invalid token format');
+        }
+        
+        list($header_b64, $payload_b64, $signature_b64) = $parts;
+        
+        // Verify signature
+        $expected_signature = hash_hmac(
+            'sha256',
+            $header_b64 . '.' . $payload_b64,
+            $secret,
+            true
+        );
+        $expected_signature_b64 = $this->base64url_encode($expected_signature);
+        
+        if (!hash_equals($expected_signature_b64, $signature_b64)) {
+            return new WP_Error('invalid_signature', 'Invalid token signature');
+        }
+        
+        // Decode payload
+        $payload = json_decode($this->base64url_decode($payload_b64), true);
+        
+        if (!$payload) {
+            return new WP_Error('invalid_payload', 'Invalid token payload');
+        }
+        
+        // Check expiration
+        if (isset($payload['exp']) && $payload['exp'] < time()) {
+            return new WP_Error('token_expired', 'Token has expired');
+        }
+        
+        // Validate required claims
+        $required_claims = array('sub', 'email', 'role', 'jti');
+        foreach ($required_claims as $claim) {
+            if (!isset($payload[$claim])) {
+                return new WP_Error('missing_claim', "Missing required claim: $claim");
+            }
+        }
+        
+        return $payload;
+    }
+    
+    /**
+     * Get or create WordPress user from SSO payload
+     */
+    private function get_or_create_user($payload) {
+        $email = sanitize_email($payload['email']);
+        $name = sanitize_text_field($payload['name'] ?? '');
+        $role = $this->map_role($payload['role']);
+        
+        // Check if user exists
+        $user = get_user_by('email', $email);
+        
+        if ($user) {
+            // Update existing user's role if changed
+            $user->set_role($role);
+            
+            // Update name if provided
+            if (!empty($name) && $user->display_name !== $name) {
+                wp_update_user(array(
+                    'ID' => $user->ID,
+                    'display_name' => $name,
+                ));
+            }
+            
+            return $user;
+        }
+        
+        // Create new user
+        $username = $this->generate_username($email);
+        $password = wp_generate_password(24, true, true);
+        
+        $user_id = wp_create_user($username, $password, $email);
+        
+        if (is_wp_error($user_id)) {
+            return $user_id;
+        }
+        
+        // Set user meta
+        $user = get_user_by('id', $user_id);
+        $user->set_role($role);
+        
+        if (!empty($name)) {
+            wp_update_user(array(
+                'ID' => $user_id,
+                'display_name' => $name,
+                'first_name' => explode(' ', $name)[0],
+            ));
+        }
+        
+        // Mark user as SSO user
+        update_user_meta($user_id, '_brand_platform_sso', true);
+        update_user_meta($user_id, '_brand_platform_user_id', $payload['sub']);
+        
+        return $user;
+    }
+    
+    /**
+     * Map Brand Platform role to WordPress role
+     */
+    private function map_role($brand_platform_role) {
+        $role_map = array(
+            'administrator' => 'administrator',
+            'editor' => 'editor',
+            'subscriber' => 'subscriber',
+            // Fallback for direct role names
+            'admin' => 'administrator',
+            'creator' => 'editor',
+            'viewer' => 'subscriber',
+        );
+        
+        return isset($role_map[$brand_platform_role]) 
+            ? $role_map[$brand_platform_role] 
+            : 'subscriber';
+    }
+    
+    /**
+     * Generate username from email
+     */
+    private function generate_username($email) {
+        $base_username = sanitize_user(explode('@', $email)[0], true);
+        $username = $base_username;
+        $counter = 1;
+        
+        while (username_exists($username)) {
+            $username = $base_username . $counter;
+            $counter++;
+        }
+        
+        return $username;
+    }
+    
+    /**
+     * Check if token has been used
+     */
+    private function is_token_used($jti) {
+        $used_tokens = get_option($this->used_tokens_option, array());
+        return isset($used_tokens[$jti]);
+    }
+    
+    /**
+     * Mark token as used
+     */
+    private function mark_token_used($jti, $exp) {
+        $used_tokens = get_option($this->used_tokens_option, array());
+        $used_tokens[$jti] = $exp;
+        update_option($this->used_tokens_option, $used_tokens);
+    }
+    
+    /**
+     * Cleanup expired token records
+     */
+    public function cleanup_used_tokens() {
+        $used_tokens = get_option($this->used_tokens_option, array());
+        $current_time = time();
+        
+        foreach ($used_tokens as $jti => $exp) {
+            if ($exp < $current_time - 300) { // Keep for 5 minutes after expiry
+                unset($used_tokens[$jti]);
+            }
+        }
+        
+        update_option($this->used_tokens_option, $used_tokens);
+    }
+    
+    /**
+     * Add SSO button to login form
+     */
+    public function add_sso_button() {
+        $platform_url = defined('BRAND_PLATFORM_URL') 
+            ? BRAND_PLATFORM_URL 
+            : get_option('brand_platform_url', 'http://localhost:3000');
+        
+        if (empty($platform_url)) {
+            return;
+        }
+        
+        $login_url = trailingslashit($platform_url) . 'login?redirect=wordpress';
+        
+        echo '<div style="text-align: center; margin: 20px 0; padding: 20px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd;">';
+        echo '<a href="' . esc_url($login_url) . '" class="button button-primary button-large" style="width: 100%;">Login with Brand Platform</a>';
+        echo '<p style="margin-top: 10px; color: #666; font-size: 12px;">Use your Brand Platform account</p>';
+        echo '</div>';
+    }
+    
+    /**
+     * Show SSO message on login page
+     */
+    public function show_sso_message($message) {
+        if (isset($_GET['sso_logout'])) {
+            $message .= '<p class="message">You have been logged out from Brand Platform.</p>';
+        }
+        return $message;
+    }
+    
+    /**
+     * Add admin menu
+     */
+    public function add_admin_menu() {
+        add_options_page(
+            'Brand Platform SSO',
+            'Brand Platform SSO',
+            'manage_options',
+            'brand-platform-sso',
+            array($this, 'render_settings_page')
+        );
+    }
+    
+    /**
+     * Register settings
+     */
+    public function register_settings() {
+        register_setting('brand_platform_sso_settings', 'brand_platform_url');
+        register_setting('brand_platform_sso_settings', 'brand_platform_sso_secret');
+        
+        add_settings_section(
+            'brand_platform_sso_main',
+            'SSO Configuration',
+            array($this, 'render_settings_section'),
+            'brand-platform-sso'
+        );
+        
+        add_settings_field(
+            'brand_platform_url',
+            'Brand Platform URL',
+            array($this, 'render_url_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_main'
+        );
+        
+        add_settings_field(
+            'brand_platform_sso_secret',
+            'SSO Secret',
+            array($this, 'render_secret_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_main'
+        );
+    }
+    
+    /**
+     * Render settings page
+     */
+    public function render_settings_page() {
+        ?>
+        <div class="wrap">
+            <h1>Brand Platform SSO Settings</h1>
+            <form method="post" action="options.php">
+                <?php
+                settings_fields('brand_platform_sso_settings');
+                do_settings_sections('brand-platform-sso');
+                submit_button();
+                ?>
+            </form>
+            
+            <hr>
+            
+            <h2>Configuration via wp-config.php (Recommended)</h2>
+            <p>For better security, you can define these constants in your <code>wp-config.php</code> file:</p>
+            <pre style="background: #f0f0f0; padding: 15px; border-radius: 4px;">
+define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+define('BRAND_PLATFORM_SSO_SECRET', 'your-secret-here');
+            </pre>
+            <p>When defined in wp-config.php, these values will override the settings above.</p>
+        </div>
+        <?php
+    }
+    
+    /**
+     * Render settings section description
+     */
+    public function render_settings_section() {
+        echo '<p>Configure the connection to your Brand Platform instance.</p>';
+    }
+    
+    /**
+     * Render URL field
+     */
+    public function render_url_field() {
+        $value = defined('BRAND_PLATFORM_URL') 
+            ? BRAND_PLATFORM_URL 
+            : get_option('brand_platform_url', 'http://localhost:3000');
+        $disabled = defined('BRAND_PLATFORM_URL') ? 'disabled' : '';
+        
+        echo '<input type="url" name="brand_platform_url" value="' . esc_attr($value) . '" class="regular-text" ' . $disabled . '>';
+        if (defined('BRAND_PLATFORM_URL')) {
+            echo '<p class="description">Defined in wp-config.php</p>';
+        }
+    }
+    
+    /**
+     * Render secret field
+     */
+    public function render_secret_field() {
+        $value = defined('BRAND_PLATFORM_SSO_SECRET') 
+            ? '********' 
+            : get_option('brand_platform_sso_secret', '');
+        $disabled = defined('BRAND_PLATFORM_SSO_SECRET') ? 'disabled' : '';
+        
+        echo '<input type="password" name="brand_platform_sso_secret" value="' . esc_attr($value) . '" class="regular-text" ' . $disabled . '>';
+        if (defined('BRAND_PLATFORM_SSO_SECRET')) {
+            echo '<p class="description">Defined in wp-config.php (recommended)</p>';
+        } else {
+            echo '<p class="description">Must match the WORDPRESS_SSO_SECRET in Brand Platform</p>';
+        }
+    }
+    
+    /**
+     * Base64 URL encode
+     */
+    private function base64url_encode($data) {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+    
+    /**
+     * Base64 URL decode
+     */
+    private function base64url_decode($data) {
+        return base64_decode(strtr($data, '-_', '+/'));
+    }
+}
+
+// Initialize plugin
+Brand_Platform_SSO::get_instance();

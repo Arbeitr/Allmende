@@ -1,6 +1,25 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
+import { Pool } from 'pg'
 import config from '../src/payload.config'
+
+// Crypto for password hashing (better-auth uses scrypt)
+import { scrypt, randomBytes } from 'crypto'
+import { promisify } from 'util'
+
+const scryptAsync = promisify(scrypt)
+
+/**
+ * Hash password using better-auth's format
+ * Format: scrypt:N:r:p:salt:hash
+ */
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString('hex')
+  const derivedKey = await scryptAsync(password, salt, 64) as Buffer
+  const hash = derivedKey.toString('hex')
+  // better-auth format: scrypt:N:r:p:salt:hash
+  return `scrypt:16384:8:1:${salt}:${hash}`
+}
 
 async function seed() {
   console.log('🌱 Starting seed...')
@@ -576,6 +595,48 @@ async function seed() {
     },
   })
 
+  // 6. Create Admin User in better-auth
+  console.log('Creating admin user in better-auth...')
+  
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URI,
+  })
+
+  try {
+    // Check if admin user already exists
+    const existingUser = await pool.query(
+      'SELECT id FROM "user" WHERE email = $1',
+      ['admin@example.com']
+    )
+
+    if (existingUser.rows.length === 0) {
+      // Hash the password
+      const hashedPassword = await hashPassword('admin123')
+      const userId = crypto.randomUUID()
+      const now = new Date().toISOString()
+
+      // Create user in better-auth table
+      await pool.query(
+        `INSERT INTO "user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [userId, 'Admin User', 'admin@example.com', true, 'admin', now, now]
+      )
+
+      // Create account (credential type) for password auth
+      await pool.query(
+        `INSERT INTO "account" (id, "userId", "accountId", "providerId", password, "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [crypto.randomUUID(), userId, userId, 'credential', hashedPassword, now, now]
+      )
+
+      console.log('✅ Admin user created: admin@example.com / admin123')
+    } else {
+      console.log('ℹ️  Admin user already exists')
+    }
+  } finally {
+    await pool.end()
+  }
+
   console.log('✅ Seed completed successfully!')
   console.log('')
   console.log('Created:')
@@ -583,6 +644,7 @@ async function seed() {
   console.log('  - 4 Typography Specs')
   console.log('  - 4 Guidelines')
   console.log('  - 2 Templates')
+  console.log('  - 1 Admin User (admin@example.com / admin123)')
   console.log('')
   console.log('You can now browse the platform at http://localhost:3000')
   

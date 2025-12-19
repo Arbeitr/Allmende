@@ -1,0 +1,221 @@
+# Admin User Management UI
+
+A frontend admin interface for managing users at `/admin/users`.
+
+## Features
+
+- **User List**: Paginated table with search and filtering
+- **Create User**: Admin can create users with specific roles
+- **Edit User**: Update name, email
+- **Role Management**: Change user roles inline
+- **Ban/Unban**: Temporarily or permanently ban users
+- **Delete User**: Permanently remove users
+
+## Access Control
+
+Only users with `role: "admin"` can access `/admin/*` routes.
+
+```typescript
+// src/app/(frontend)/admin/layout.tsx
+export default async function AdminLayout({ children }) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  
+  if (!session?.user || session.user.role !== 'admin') {
+    redirect('/')
+  }
+  
+  return <AdminShell>{children}</AdminShell>
+}
+```
+
+## UI Components
+
+### User Table
+
+| Column | Description | Sortable |
+|--------|-------------|----------|
+| Avatar | User initials or image | No |
+| Name | Display name | Yes |
+| Email | Email address | Yes |
+| Role | Badge (Admin/Creator/Viewer) | Yes |
+| Status | Active/Banned | Yes |
+| Created | Registration date | Yes |
+| Actions | Dropdown menu | No |
+
+### Role Badges
+
+```typescript
+const roleBadgeColors = {
+  admin: 'bg-red-100 text-red-800',
+  creator: 'bg-blue-100 text-blue-800', 
+  viewer: 'bg-gray-100 text-gray-800',
+}
+```
+
+### Actions Dropdown
+
+- **Edit** - Opens edit dialog
+- **Set Role** - Submenu with role options
+- **Reset Password** - Send password reset email
+- **Ban User** - Opens ban dialog with reason/expiry
+- **Unban User** - (shown if user is banned)
+- **Delete User** - Confirmation dialog
+
+## Page Structure
+
+```
+src/app/(frontend)/admin/
+├── layout.tsx              # Admin role guard, sidebar
+├── page.tsx                # Redirects to /admin/users
+└── users/
+    ├── page.tsx            # Server component, auth check
+    ├── UsersTable.tsx      # Client component, data table
+    ├── UserActions.tsx     # Dropdown actions per row
+    ├── CreateUserDialog.tsx
+    ├── EditUserDialog.tsx
+    └── BanUserDialog.tsx
+```
+
+## API Usage
+
+### Fetching Users
+
+```typescript
+'use client'
+import { authClient } from '@/lib/auth-client'
+
+const [users, setUsers] = useState([])
+const [total, setTotal] = useState(0)
+
+const fetchUsers = async (page = 1, search = '') => {
+  const { data } = await authClient.admin.listUsers({
+    query: {
+      limit: 10,
+      offset: (page - 1) * 10,
+      sortBy: 'createdAt',
+      sortDirection: 'desc',
+      ...(search && {
+        searchField: 'email',
+        searchValue: search,
+        searchOperator: 'contains',
+      }),
+    },
+  })
+  setUsers(data?.users || [])
+  setTotal(data?.total || 0)
+}
+```
+
+### Creating User
+
+```typescript
+const handleCreateUser = async (formData: FormData) => {
+  const { data, error } = await authClient.admin.createUser({
+    name: formData.get('name'),
+    email: formData.get('email'),
+    password: formData.get('password'),
+    role: formData.get('role'),
+  })
+  
+  if (error) {
+    toast.error(error.message)
+    return
+  }
+  
+  toast.success('User created')
+  fetchUsers()
+}
+```
+
+### Changing Role
+
+```typescript
+const handleRoleChange = async (userId: string, newRole: string) => {
+  const { error } = await authClient.admin.setRole({
+    userId,
+    role: newRole,
+  })
+  
+  if (!error) {
+    // Update local state
+    setUsers(users.map(u => 
+      u.id === userId ? { ...u, role: newRole } : u
+    ))
+  }
+}
+```
+
+### Banning User
+
+```typescript
+const handleBanUser = async (userId: string, reason: string, days?: number) => {
+  await authClient.admin.banUser({
+    userId,
+    banReason: reason,
+    banExpiresIn: days ? days * 24 * 60 * 60 : undefined,
+  })
+}
+```
+
+## Screenshots
+
+### User List
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  User Management                                                │
+│  Manage platform users and their roles                          │
+│                                                                 │
+│  ┌────────────────────────────────┬─────────────────────────┐   │
+│  │ 🔍 Search users...             │ [+ Create User]         │   │
+│  └────────────────────────────────┴─────────────────────────┘   │
+│                                                                 │
+│  ┌──────┬─────────────────┬──────────────────┬────────┬─────┐   │
+│  │      │ Name          ▲ │ Email            │ Role   │     │   │
+│  ├──────┼─────────────────┼──────────────────┼────────┼─────┤   │
+│  │  JD  │ John Doe        │ john@example.com │ Admin  │  ⋮  │   │
+│  │  JS  │ Jane Smith      │ jane@example.com │ Creator│  ⋮  │   │
+│  │  BW  │ Bob Wilson      │ bob@example.com  │ Viewer │  ⋮  │   │
+│  └──────┴─────────────────┴──────────────────┴────────┴─────┘   │
+│                                                                 │
+│  ◀ Previous    Page 1 of 5    Next ▶     10 per page ▼         │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Create User Dialog
+```
+┌─────────────────────────────────────┐
+│  Create New User                    │
+├─────────────────────────────────────┤
+│                                     │
+│  Name                               │
+│  ┌─────────────────────────────┐    │
+│  │ John Doe                    │    │
+│  └─────────────────────────────┘    │
+│                                     │
+│  Email                              │
+│  ┌─────────────────────────────┐    │
+│  │ john@example.com            │    │
+│  └─────────────────────────────┘    │
+│                                     │
+│  Password                           │
+│  ┌─────────────────────────────┐    │
+│  │ ••••••••••••                │    │
+│  └─────────────────────────────┘    │
+│                                     │
+│  Role                               │
+│  ┌─────────────────────────────┐    │
+│  │ Creator                   ▼ │    │
+│  └─────────────────────────────┘    │
+│                                     │
+│         [Cancel]  [Create User]     │
+└─────────────────────────────────────┘
+```
+
+## Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `n` | Open create user dialog |
+| `/` | Focus search input |
+| `Escape` | Close dialogs |
+| `←` `→` | Navigate pages |

@@ -1,0 +1,84 @@
+# Environment Variables
+
+This document describes all environment variables needed for the Brand Platform with SSO integration.
+
+## Required Variables
+
+```bash
+# Database
+DATABASE_URI=postgresql://user:password@localhost:5432/brand_platform
+
+# Payload CMS
+PAYLOAD_SECRET=your-payload-secret-key-min-32-chars
+
+# Better Auth
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=your-better-auth-secret-key-min-32-chars
+
+# WordPress SSO (optional)
+WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
+WORDPRESS_URL=http://qupils.local
+
+# SSO Cookie Domain (production only)
+# Set this to your root domain to enable cross-subdomain cookies
+# SSO_COOKIE_DOMAIN=.yourdomain.com
+```
+
+## Development Setup
+
+Create a `.env.local` file in the project root:
+
+```bash
+# Database (local PostgreSQL)
+DATABASE_URI=postgresql://postgres:postgres@localhost:5432/brand_platform
+
+# Payload CMS
+PAYLOAD_SECRET=development-secret-key-for-local-dev-only
+
+# Better Auth
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=development-auth-secret-for-local-dev
+
+# WordPress SSO (for local WordPress development)
+WORDPRESS_SSO_SECRET=local-dev-sso-secret
+WORDPRESS_URL=http://qupils.local
+```
+
+## Production Setup
+
+For production, ensure:
+
+1. **Strong Secrets**: Use cryptographically random strings (min 32 characters)
+   ```bash
+   openssl rand -base64 32
+   ```
+
+2. **HTTPS**: All URLs should use HTTPS in production
+
+3. **Cookie Domain**: Set `SSO_COOKIE_DOMAIN` for cross-subdomain SSO
+   ```bash
+   SSO_COOKIE_DOMAIN=.yourdomain.com
+   ```
+
+## WordPress Configuration
+
+Add these to your WordPress `wp-config.php`:
+
+```php
+// Brand Platform SSO
+define('BRAND_PLATFORM_URL', 'https://brand.yourdomain.com');
+define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
+```
+
+## Variable Reference
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URI` | Yes | PostgreSQL connection string |
+| `PAYLOAD_SECRET` | Yes | Encryption key for Payload CMS |
+| `BETTER_AUTH_URL` | Yes | Base URL for better-auth |
+| `BETTER_AUTH_SECRET` | Yes | Encryption key for better-auth sessions |
+| `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO |
+| `WORDPRESS_URL` | No | WordPress site URL |
+| `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies |
+| `NEXT_PUBLIC_APP_URL` | No | Public URL (defaults to `http://localhost:3000`) |
