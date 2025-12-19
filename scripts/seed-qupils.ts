@@ -696,43 +696,81 @@ async function seedQuPiLs() {
   console.log(`✅ Created layout system`)
 
   // ==========================================
-  // 7. CREATE APPLICATION TEMPLATES
+  // 7. CREATE DOWNLOADABLE ASSETS
   // ==========================================
-  console.log('Creating QuPiLs application templates...')
+  console.log('Creating QuPiLs downloadable assets...')
 
-  const emailSignatureTemplate = await payload.create({
-    collection: 'application-templates',
+  const emailSignatureAsset = await payload.create({
+    collection: 'downloadable-assets',
     data: {
       name: 'E-Mail-Signatur',
       type: 'email-signature',
       description: createRichText([
         'Standard E-Mail-Signatur für QuPiLs-Mitglieder.',
-        'Enthält Name, Funktion und Kontaktdaten.',
+        'Enthält Name, Funktion und Kontaktdaten im einheitlichen Design.',
       ]),
+      outputType: ['digital-screen'],
       specifications: {
         dimensions: { width: 600, height: 150, unit: 'px' },
         colorMode: 'rgb',
       },
-      editableElements: [
-        { element: 'Name', notes: 'Voller Name des Mitglieds' },
-        { element: 'Funktion', notes: 'Rolle im Netzwerk (optional)' },
-        { element: 'E-Mail', notes: 'Kontakt-E-Mail' },
-      ],
-      lockedElements: [
-        { element: 'Logo', reason: 'Markenidentität' },
-        { element: 'Farbgebung', reason: 'Corporate Design' },
-        { element: 'Schriftart', reason: 'Typografie-Richtlinien' },
-      ],
       usageGuidelines: createRichText([
         'Für alle offiziellen E-Mails im Namen von QuPiLs verwenden.',
         'Private E-Mail-Adressen können, müssen aber nicht verwendet werden.',
+        'Name und Funktion sind anpassbar, Logo und Farbgebung bleiben fest.',
       ]),
+      versioning: {
+        version: '1.0',
+        lastUpdated: new Date().toISOString(),
+        changelog: 'Initiale Version der E-Mail-Signatur',
+      },
+      license: {
+        usageScope: 'internal-only',
+        approvalRequired: false,
+        restrictions: 'Nur für offizielle QuPiLs-Kommunikation',
+      },
       brand: brand.id,
     },
   })
 
-  const socialMediaTemplate = await payload.create({
-    collection: 'application-templates',
+  const businessCardAsset = await payload.create({
+    collection: 'downloadable-assets',
+    data: {
+      name: 'Visitenkarte Standard',
+      type: 'business-card',
+      description: createRichText([
+        'Offizielle Visitenkarte für QuPiLs-Mitglieder.',
+        'Zweiseitiges Design mit Logo auf der Vorderseite und Kontaktdaten auf der Rückseite.',
+      ]),
+      outputType: ['print-professional'],
+      specifications: {
+        dimensions: { width: 85, height: 55, unit: 'mm' },
+        bleed: '3mm',
+        safeZone: '5mm',
+        colorMode: 'cmyk',
+        resolution: '300 DPI',
+      },
+      usageGuidelines: createRichText([
+        'Bei einer professionellen Druckerei in Auftrag geben.',
+        'Nur die Kontaktdaten-Felder anpassen.',
+        'Logo, Farben und Schriften nicht verändern.',
+      ]),
+      versioning: {
+        version: '2.1',
+        lastUpdated: new Date().toISOString(),
+        changelog: 'Aktualisiertes Logo und neue Farbpalette',
+      },
+      license: {
+        usageScope: 'internal-only',
+        approvalRequired: false,
+        restrictions: 'Nur für aktive QuPiLs-Mitglieder',
+      },
+      brand: brand.id,
+    },
+  })
+
+  const socialMediaAsset = await payload.create({
+    collection: 'downloadable-assets',
     data: {
       name: 'Instagram Post – Quadrat',
       type: 'social-media',
@@ -740,29 +778,105 @@ async function seedQuPiLs() {
         'Standard-Template für Instagram-Posts.',
         'Quadratisches Format für optimale Darstellung im Feed.',
       ]),
+      outputType: ['digital-screen', 'web'],
       specifications: {
         dimensions: { width: 1080, height: 1080, unit: 'px' },
         colorMode: 'rgb',
         resolution: '72 DPI',
       },
-      editableElements: [
-        { element: 'Headline', notes: 'Hauptüberschrift, max. 50 Zeichen' },
-        { element: 'Subline', notes: 'Unterstützende Zeile, max. 100 Zeichen' },
-        { element: 'Bild', notes: 'Hintergrundbild (optional)' },
-      ],
-      lockedElements: [
-        { element: 'Logo-Position', reason: 'Immer unten rechts' },
-        { element: 'Schriftarten', reason: 'Corporate Design' },
-      ],
       socialMediaSpecs: {
         platform: ['instagram-post'],
         aspectRatio: '1:1',
+      },
+      usageGuidelines: createRichText([
+        'Headline und Subline können angepasst werden.',
+        'Logo-Position (unten rechts) nicht verändern.',
+        'Hintergrundbilder müssen diverse Personen zeigen.',
+      ]),
+      versioning: {
+        version: '1.2',
+        lastUpdated: new Date().toISOString(),
+        changelog: 'Neue Schriftgrößen für bessere Lesbarkeit',
+      },
+      license: {
+        usageScope: 'public',
+        approvalRequired: true,
+        restrictions: 'Inhalt vor Veröffentlichung prüfen lassen',
       },
       brand: brand.id,
     },
   })
 
-  console.log(`✅ Created ${2} application templates`)
+  const presentationAsset = await payload.create({
+    collection: 'downloadable-assets',
+    data: {
+      name: 'PowerPoint Präsentation – Standard',
+      type: 'presentation',
+      description: createRichText([
+        'Offizielle Präsentationsvorlage für QuPiLs.',
+        'Enthält Titelfolie, Inhaltsfolien und Abschlussfolie im Corporate Design.',
+      ]),
+      outputType: ['digital-screen'],
+      specifications: {
+        dimensions: { width: 1920, height: 1080, unit: 'px' },
+        colorMode: 'rgb',
+      },
+      usageGuidelines: createRichText([
+        'Für Vorträge, Workshops und offizielle Präsentationen.',
+        'Folien-Master nicht verändern.',
+        'Neue Inhaltsfolien aus den vorgegebenen Layouts erstellen.',
+      ]),
+      versioning: {
+        version: '3.0',
+        lastUpdated: new Date().toISOString(),
+        changelog: 'Komplett überarbeitetes Design mit neuen Folien-Layouts',
+      },
+      license: {
+        usageScope: 'partners',
+        approvalRequired: false,
+        territories: ['dach'],
+        restrictions: 'Externe Nutzung nur mit QuPiLs-Bezug',
+      },
+      brand: brand.id,
+    },
+  })
+
+  const letterheadAsset = await payload.create({
+    collection: 'downloadable-assets',
+    data: {
+      name: 'Briefbogen A4',
+      type: 'letterhead',
+      description: createRichText([
+        'Offizieller Briefbogen für schriftliche Korrespondenz.',
+        'Enthält Logo-Platzierung, Kopf- und Fußzeile.',
+      ]),
+      outputType: ['print-professional', 'print-office'],
+      specifications: {
+        dimensions: { width: 210, height: 297, unit: 'mm' },
+        bleed: '0mm',
+        safeZone: '15mm',
+        colorMode: 'cmyk',
+        resolution: '300 DPI',
+      },
+      usageGuidelines: createRichText([
+        'Für offizielle Briefe und Dokumente.',
+        'Absender und Empfänger in den vorgesehenen Bereichen eintragen.',
+        'Kann auch auf normalem Bürodrucker verwendet werden.',
+      ]),
+      versioning: {
+        version: '1.5',
+        lastUpdated: new Date().toISOString(),
+        changelog: 'Fußzeile mit aktualisierten Kontaktdaten',
+      },
+      license: {
+        usageScope: 'internal-only',
+        approvalRequired: false,
+      },
+      brand: brand.id,
+    },
+  })
+
+  console.log(`✅ Created ${5} downloadable assets`)
 
   // ==========================================
   // SUMMARY
@@ -776,7 +890,7 @@ async function seedQuPiLs() {
   console.log(`Imagery Guidelines: 1`)
   console.log(`Iconography Guidelines: 1`)
   console.log(`Layout System: 1`)
-  console.log(`Application Templates: 2`)
+  console.log(`Downloadable Assets: 5 (Visitenkarte, Briefbogen, Signatur, Präsentation, Social Media)`)
   console.log('================================================')
 
   process.exit(0)
