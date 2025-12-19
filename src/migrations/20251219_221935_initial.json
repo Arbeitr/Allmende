@@ -1337,6 +1337,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "slug": {
+          "name": "slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "tagline": {
           "name": "tagline",
           "type": "varchar",
@@ -1527,6 +1533,21 @@
         }
       },
       "indexes": {
+        "brands_slug_idx": {
+          "name": "brands_slug_idx",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "brands_logo_logo_primary_idx": {
           "name": "brands_logo_logo_primary_idx",
           "columns": [
@@ -5527,8 +5548,186 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.application_templates_template_files": {
-      "name": "application_templates_template_files",
+    "public.downloadable_assets_output_type": {
+      "name": "downloadable_assets_output_type",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_downloadable_assets_output_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "downloadable_assets_output_type_order_idx": {
+          "name": "downloadable_assets_output_type_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_output_type_parent_idx": {
+          "name": "downloadable_assets_output_type_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "downloadable_assets_output_type_parent_fk": {
+          "name": "downloadable_assets_output_type_parent_fk",
+          "tableFrom": "downloadable_assets_output_type",
+          "tableTo": "downloadable_assets",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dl_fonts": {
+      "name": "dl_fonts",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "font_name": {
+          "name": "font_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "font_source": {
+          "name": "font_source",
+          "type": "font_src",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "download_url": {
+          "name": "download_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "dl_fonts_order_idx": {
+          "name": "dl_fonts_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dl_fonts_parent_id_idx": {
+          "name": "dl_fonts_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dl_fonts_parent_id_fk": {
+          "name": "dl_fonts_parent_id_fk",
+          "tableFrom": "dl_fonts",
+          "tableTo": "dl_files",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dl_files": {
+      "name": "dl_files",
       "schema": "",
       "columns": {
         "_order": {
@@ -5557,7 +5756,7 @@
         },
         "format": {
           "name": "format",
-          "type": "enum_application_templates_template_files_format",
+          "type": "enum_dl_files_format",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
@@ -5567,11 +5766,24 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
+        },
+        "file_metadata_software_version": {
+          "name": "file_metadata_software_version",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_metadata_linked_assets": {
+          "name": "file_metadata_linked_assets",
+          "type": "linked_ast",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "application_templates_template_files_order_idx": {
-          "name": "application_templates_template_files_order_idx",
+        "dl_files_order_idx": {
+          "name": "dl_files_order_idx",
           "columns": [
             {
               "expression": "_order",
@@ -5585,8 +5797,8 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_template_files_parent_id_idx": {
-          "name": "application_templates_template_files_parent_id_idx",
+        "dl_files_parent_id_idx": {
+          "name": "dl_files_parent_id_idx",
           "columns": [
             {
               "expression": "_parent_id",
@@ -5600,8 +5812,8 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_template_files_file_idx": {
-          "name": "application_templates_template_files_file_idx",
+        "dl_files_file_idx": {
+          "name": "dl_files_file_idx",
           "columns": [
             {
               "expression": "file_id",
@@ -5617,9 +5829,9 @@
         }
       },
       "foreignKeys": {
-        "application_templates_template_files_file_id_media_id_fk": {
-          "name": "application_templates_template_files_file_id_media_id_fk",
-          "tableFrom": "application_templates_template_files",
+        "dl_files_file_id_media_id_fk": {
+          "name": "dl_files_file_id_media_id_fk",
+          "tableFrom": "dl_files",
           "tableTo": "media",
           "columnsFrom": [
             "file_id"
@@ -5630,10 +5842,10 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "application_templates_template_files_parent_id_fk": {
-          "name": "application_templates_template_files_parent_id_fk",
-          "tableFrom": "application_templates_template_files",
-          "tableTo": "application_templates",
+        "dl_files_parent_id_fk": {
+          "name": "dl_files_parent_id_fk",
+          "tableFrom": "dl_files",
+          "tableTo": "downloadable_assets",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -5650,184 +5862,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.application_templates_editable_elements": {
-      "name": "application_templates_editable_elements",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "element": {
-          "name": "element",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notes": {
-          "name": "notes",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "application_templates_editable_elements_order_idx": {
-          "name": "application_templates_editable_elements_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "application_templates_editable_elements_parent_id_idx": {
-          "name": "application_templates_editable_elements_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "application_templates_editable_elements_parent_id_fk": {
-          "name": "application_templates_editable_elements_parent_id_fk",
-          "tableFrom": "application_templates_editable_elements",
-          "tableTo": "application_templates",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.application_templates_locked_elements": {
-      "name": "application_templates_locked_elements",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "element": {
-          "name": "element",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "application_templates_locked_elements_order_idx": {
-          "name": "application_templates_locked_elements_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "application_templates_locked_elements_parent_id_idx": {
-          "name": "application_templates_locked_elements_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "application_templates_locked_elements_parent_id_fk": {
-          "name": "application_templates_locked_elements_parent_id_fk",
-          "tableFrom": "application_templates_locked_elements",
-          "tableTo": "application_templates",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.application_templates_social_media_specs_platform": {
-      "name": "application_templates_social_media_specs_platform",
+    "public.downloadable_assets_social_media_specs_platform": {
+      "name": "downloadable_assets_social_media_specs_platform",
       "schema": "",
       "columns": {
         "order": {
@@ -5844,7 +5880,7 @@
         },
         "value": {
           "name": "value",
-          "type": "enum_application_templates_social_media_specs_platform",
+          "type": "enum_downloadable_assets_social_media_specs_platform",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -5857,8 +5893,8 @@
         }
       },
       "indexes": {
-        "application_templates_social_media_specs_platform_order_idx": {
-          "name": "application_templates_social_media_specs_platform_order_idx",
+        "downloadable_assets_social_media_specs_platform_order_idx": {
+          "name": "downloadable_assets_social_media_specs_platform_order_idx",
           "columns": [
             {
               "expression": "order",
@@ -5872,8 +5908,8 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_social_media_specs_platform_parent_idx": {
-          "name": "application_templates_social_media_specs_platform_parent_idx",
+        "downloadable_assets_social_media_specs_platform_parent_idx": {
+          "name": "downloadable_assets_social_media_specs_platform_parent_idx",
           "columns": [
             {
               "expression": "parent_id",
@@ -5889,10 +5925,10 @@
         }
       },
       "foreignKeys": {
-        "application_templates_social_media_specs_platform_parent_fk": {
-          "name": "application_templates_social_media_specs_platform_parent_fk",
-          "tableFrom": "application_templates_social_media_specs_platform",
-          "tableTo": "application_templates",
+        "downloadable_assets_social_media_specs_platform_parent_fk": {
+          "name": "downloadable_assets_social_media_specs_platform_parent_fk",
+          "tableFrom": "downloadable_assets_social_media_specs_platform",
+          "tableTo": "downloadable_assets",
           "columnsFrom": [
             "parent_id"
           ],
@@ -5909,8 +5945,91 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.application_templates": {
-      "name": "application_templates",
+    "public.downloadable_assets_license_territories": {
+      "name": "downloadable_assets_license_territories",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_downloadable_assets_license_territories",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "downloadable_assets_license_territories_order_idx": {
+          "name": "downloadable_assets_license_territories_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_license_territories_parent_idx": {
+          "name": "downloadable_assets_license_territories_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "downloadable_assets_license_territories_parent_fk": {
+          "name": "downloadable_assets_license_territories_parent_fk",
+          "tableFrom": "downloadable_assets_license_territories",
+          "tableTo": "downloadable_assets",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.downloadable_assets": {
+      "name": "downloadable_assets",
       "schema": "",
       "columns": {
         "id": {
@@ -5927,7 +6046,7 @@
         },
         "type": {
           "name": "type",
-          "type": "enum_application_templates_type",
+          "type": "enum_downloadable_assets_type",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
@@ -5940,6 +6059,12 @@
         },
         "preview_image_id": {
           "name": "preview_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brand_id": {
+          "name": "brand_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -5958,7 +6083,7 @@
         },
         "specifications_dimensions_unit": {
           "name": "specifications_dimensions_unit",
-          "type": "enum_application_templates_specifications_dimensions_unit",
+          "type": "enum_downloadable_assets_specifications_dimensions_unit",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false,
@@ -5978,7 +6103,7 @@
         },
         "specifications_color_mode": {
           "name": "specifications_color_mode",
-          "type": "enum_application_templates_specifications_color_mode",
+          "type": "enum_downloadable_assets_specifications_color_mode",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -5989,21 +6114,72 @@
           "primaryKey": false,
           "notNull": false
         },
-        "usage_guidelines": {
-          "name": "usage_guidelines",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "social_media_specs_aspect_ratio": {
           "name": "social_media_specs_aspect_ratio",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "brand_id": {
-          "name": "brand_id",
+        "usage_guidelines": {
+          "name": "usage_guidelines",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versioning_version": {
+          "name": "versioning_version",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versioning_last_updated": {
+          "name": "versioning_last_updated",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versioning_changelog": {
+          "name": "versioning_changelog",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_usage_scope": {
+          "name": "license_usage_scope",
+          "type": "enum_downloadable_assets_license_usage_scope",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'internal-only'"
+        },
+        "license_approval_required": {
+          "name": "license_approval_required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "license_approver_id": {
+          "name": "license_approver_id",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_expiration_date": {
+          "name": "license_expiration_date",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_restrictions": {
+          "name": "license_restrictions",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_legal_notes": {
+          "name": "license_legal_notes",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -6023,8 +6199,8 @@
         }
       },
       "indexes": {
-        "application_templates_preview_image_idx": {
-          "name": "application_templates_preview_image_idx",
+        "downloadable_assets_preview_image_idx": {
+          "name": "downloadable_assets_preview_image_idx",
           "columns": [
             {
               "expression": "preview_image_id",
@@ -6038,8 +6214,8 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_brand_idx": {
-          "name": "application_templates_brand_idx",
+        "downloadable_assets_brand_idx": {
+          "name": "downloadable_assets_brand_idx",
           "columns": [
             {
               "expression": "brand_id",
@@ -6053,8 +6229,23 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_updated_at_idx": {
-          "name": "application_templates_updated_at_idx",
+        "downloadable_assets_license_license_approver_idx": {
+          "name": "downloadable_assets_license_license_approver_idx",
+          "columns": [
+            {
+              "expression": "license_approver_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_updated_at_idx": {
+          "name": "downloadable_assets_updated_at_idx",
           "columns": [
             {
               "expression": "updated_at",
@@ -6068,8 +6259,8 @@
           "method": "btree",
           "with": {}
         },
-        "application_templates_created_at_idx": {
-          "name": "application_templates_created_at_idx",
+        "downloadable_assets_created_at_idx": {
+          "name": "downloadable_assets_created_at_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -6085,9 +6276,9 @@
         }
       },
       "foreignKeys": {
-        "application_templates_preview_image_id_media_id_fk": {
-          "name": "application_templates_preview_image_id_media_id_fk",
-          "tableFrom": "application_templates",
+        "downloadable_assets_preview_image_id_media_id_fk": {
+          "name": "downloadable_assets_preview_image_id_media_id_fk",
+          "tableFrom": "downloadable_assets",
           "tableTo": "media",
           "columnsFrom": [
             "preview_image_id"
@@ -6098,9 +6289,9 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "application_templates_brand_id_brands_id_fk": {
-          "name": "application_templates_brand_id_brands_id_fk",
-          "tableFrom": "application_templates",
+        "downloadable_assets_brand_id_brands_id_fk": {
+          "name": "downloadable_assets_brand_id_brands_id_fk",
+          "tableFrom": "downloadable_assets",
           "tableTo": "brands",
           "columnsFrom": [
             "brand_id"
@@ -6109,6 +6300,150 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "downloadable_assets_license_approver_id_users_id_fk": {
+          "name": "downloadable_assets_license_approver_id_users_id_fk",
+          "tableFrom": "downloadable_assets",
+          "tableTo": "users",
+          "columnsFrom": [
+            "license_approver_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.downloadable_assets_rels": {
+      "name": "downloadable_assets_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "downloadable_assets_id": {
+          "name": "downloadable_assets_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "downloadable_assets_rels_order_idx": {
+          "name": "downloadable_assets_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_rels_parent_idx": {
+          "name": "downloadable_assets_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_rels_path_idx": {
+          "name": "downloadable_assets_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "downloadable_assets_rels_downloadable_assets_id_idx": {
+          "name": "downloadable_assets_rels_downloadable_assets_id_idx",
+          "columns": [
+            {
+              "expression": "downloadable_assets_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "downloadable_assets_rels_parent_fk": {
+          "name": "downloadable_assets_rels_parent_fk",
+          "tableFrom": "downloadable_assets_rels",
+          "tableTo": "downloadable_assets",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "downloadable_assets_rels_downloadable_assets_fk": {
+          "name": "downloadable_assets_rels_downloadable_assets_fk",
+          "tableFrom": "downloadable_assets_rels",
+          "tableTo": "downloadable_assets",
+          "columnsFrom": [
+            "downloadable_assets_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -7577,8 +7912,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "application_templates_id": {
-          "name": "application_templates_id",
+        "downloadable_assets_id": {
+          "name": "downloadable_assets_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -7681,11 +8016,11 @@
           "method": "btree",
           "with": {}
         },
-        "guidelines_rels_application_templates_id_idx": {
-          "name": "guidelines_rels_application_templates_id_idx",
+        "guidelines_rels_downloadable_assets_id_idx": {
+          "name": "guidelines_rels_downloadable_assets_id_idx",
           "columns": [
             {
-              "expression": "application_templates_id",
+              "expression": "downloadable_assets_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7765,12 +8100,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "guidelines_rels_application_templates_fk": {
-          "name": "guidelines_rels_application_templates_fk",
+        "guidelines_rels_downloadable_assets_fk": {
+          "name": "guidelines_rels_downloadable_assets_fk",
           "tableFrom": "guidelines_rels",
-          "tableTo": "application_templates",
+          "tableTo": "downloadable_assets",
           "columnsFrom": [
-            "application_templates_id"
+            "downloadable_assets_id"
           ],
           "columnsTo": [
             "id"
@@ -8322,8 +8657,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "application_templates_id": {
-          "name": "application_templates_id",
+        "downloadable_assets_id": {
+          "name": "downloadable_assets_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -8528,11 +8863,11 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_application_templates_id_idx": {
-          "name": "payload_locked_documents_rels_application_templates_id_idx",
+        "payload_locked_documents_rels_downloadable_assets_id_idx": {
+          "name": "payload_locked_documents_rels_downloadable_assets_id_idx",
           "columns": [
             {
-              "expression": "application_templates_id",
+              "expression": "downloadable_assets_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -8720,12 +9055,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_application_templates_fk": {
-          "name": "payload_locked_documents_rels_application_templates_fk",
+        "payload_locked_documents_rels_downloadable_assets_fk": {
+          "name": "payload_locked_documents_rels_downloadable_assets_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "application_templates",
+          "tableTo": "downloadable_assets",
           "columnsFrom": [
-            "application_templates_id"
+            "downloadable_assets_id"
           ],
           "columnsTo": [
             "id"
@@ -9300,8 +9635,30 @@
         "infographic"
       ]
     },
-    "public.enum_application_templates_template_files_format": {
-      "name": "enum_application_templates_template_files_format",
+    "public.enum_downloadable_assets_output_type": {
+      "name": "enum_downloadable_assets_output_type",
+      "schema": "public",
+      "values": [
+        "print-professional",
+        "print-office",
+        "digital-screen",
+        "web",
+        "video"
+      ]
+    },
+    "public.font_src": {
+      "name": "font_src",
+      "schema": "public",
+      "values": [
+        "embedded",
+        "google",
+        "adobe",
+        "system",
+        "custom"
+      ]
+    },
+    "public.enum_dl_files_format": {
+      "name": "enum_dl_files_format",
       "schema": "public",
       "values": [
         "indesign",
@@ -9310,17 +9667,29 @@
         "pdf",
         "word",
         "powerpoint",
+        "excel",
         "google-docs",
         "google-slides",
         "figma",
         "canva",
+        "sketch",
         "html",
         "png",
-        "svg"
+        "svg",
+        "zip"
       ]
     },
-    "public.enum_application_templates_social_media_specs_platform": {
-      "name": "enum_application_templates_social_media_specs_platform",
+    "public.linked_ast": {
+      "name": "linked_ast",
+      "schema": "public",
+      "values": [
+        "embedded",
+        "linked-included",
+        "linked-separate"
+      ]
+    },
+    "public.enum_downloadable_assets_social_media_specs_platform": {
+      "name": "enum_downloadable_assets_social_media_specs_platform",
       "schema": "public",
       "values": [
         "instagram-post",
@@ -9336,8 +9705,20 @@
         "tiktok"
       ]
     },
-    "public.enum_application_templates_type": {
-      "name": "enum_application_templates_type",
+    "public.enum_downloadable_assets_license_territories": {
+      "name": "enum_downloadable_assets_license_territories",
+      "schema": "public",
+      "values": [
+        "global",
+        "dach",
+        "eu",
+        "na",
+        "apac",
+        "latam"
+      ]
+    },
+    "public.enum_downloadable_assets_type": {
+      "name": "enum_downloadable_assets_type",
       "schema": "public",
       "values": [
         "business-card",
@@ -9354,8 +9735,8 @@
         "other"
       ]
     },
-    "public.enum_application_templates_specifications_dimensions_unit": {
-      "name": "enum_application_templates_specifications_dimensions_unit",
+    "public.enum_downloadable_assets_specifications_dimensions_unit": {
+      "name": "enum_downloadable_assets_specifications_dimensions_unit",
       "schema": "public",
       "values": [
         "mm",
@@ -9364,13 +9745,23 @@
         "in"
       ]
     },
-    "public.enum_application_templates_specifications_color_mode": {
-      "name": "enum_application_templates_specifications_color_mode",
+    "public.enum_downloadable_assets_specifications_color_mode": {
+      "name": "enum_downloadable_assets_specifications_color_mode",
       "schema": "public",
       "values": [
         "cmyk",
         "rgb",
         "both"
+      ]
+    },
+    "public.enum_downloadable_assets_license_usage_scope": {
+      "name": "enum_downloadable_assets_license_usage_scope",
+      "schema": "public",
+      "values": [
+        "internal-only",
+        "partners",
+        "public",
+        "restricted"
       ]
     },
     "public.enum_templates_editable_elements_element_type": {
@@ -9505,6 +9896,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3d729451-cf84-4026-a6ab-219b721d3985",
+  "id": "0aad8eb9-d23c-4e16-8304-f5ab11942cce",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

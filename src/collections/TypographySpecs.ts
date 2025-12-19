@@ -6,6 +6,7 @@ export const TypographySpecs: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'fontFamily'],
     description: 'Brand typography definitions',
+    group: 'Assets',
   },
   access: {
     read: () => true,

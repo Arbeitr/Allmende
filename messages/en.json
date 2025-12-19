@@ -158,7 +158,101 @@
     "needMoreDetails": "Need more details?",
     "logoGuidelines": "Logo Usage Guidelines",
     "colorGuidelines": "Color Guidelines",
-    "typographyGuidelines": "Typography Guidelines"
+    "typographyGuidelines": "Typography Guidelines",
+    "downloadableTemplates": "Downloadable Templates",
+    "noDownloadableAssets": "No downloadable templates available yet.",
+    "download": "Download",
+    "viewDetails": "View Details",
+    "files": "Files",
+    "specifications": "Specifications",
+    "dimensions": "Dimensions",
+    "colorMode": "Color Mode",
+    "resolution": "Resolution",
+    "bleed": "Bleed",
+    "safeZone": "Safe Zone",
+    "fontsUsed": "Fonts Used",
+    "softwareVersion": "Software Version",
+    "linkedAssets": "Linked Assets",
+    "usageGuidelines": "Usage Guidelines",
+    "relatedAssets": "Related Assets",
+    "closeModal": "Close"
+  },
+  "downloadableAssets": {
+    "title": "Downloadable Templates",
+    "description": "Professional brand templates for download and editing in external tools.",
+    "type": {
+      "business-card": "Business Card",
+      "letterhead": "Letterhead",
+      "envelope": "Envelope",
+      "email-signature": "Email Signature",
+      "presentation": "Presentation",
+      "social-media": "Social Media",
+      "document": "Document",
+      "poster": "Poster",
+      "flyer": "Flyer",
+      "banner": "Banner",
+      "name-badge": "Name Badge",
+      "other": "Other"
+    },
+    "outputType": {
+      "print-professional": "Professional Print",
+      "print-office": "Office Print",
+      "digital-screen": "Digital / Screen",
+      "web": "Web",
+      "video": "Video"
+    },
+    "versioning": {
+      "title": "Versioning",
+      "version": "Version",
+      "lastUpdated": "Last Updated",
+      "changelog": "Changelog"
+    },
+    "license": {
+      "title": "License & Rights",
+      "usageScope": "Usage Scope",
+      "usageScopeOptions": {
+        "internal-only": "Internal Only (Employees)",
+        "partners": "Partners (Agencies, Vendors)",
+        "public": "Public (Marketing Use)",
+        "restricted": "Restricted (Specific Approval)"
+      },
+      "approvalRequired": "Approval Required",
+      "approver": "Approver",
+      "territories": "Territories",
+      "territoryOptions": {
+        "global": "Global",
+        "dach": "DACH (Germany, Austria, Switzerland)",
+        "eu": "European Union",
+        "na": "North America",
+        "apac": "Asia Pacific",
+        "latam": "Latin America"
+      },
+      "restrictions": "Restrictions",
+      "legalNotes": "Legal Notes"
+    },
+    "expiration": {
+      "warning": "Expires in {days} days",
+      "warningTomorrow": "Expires tomorrow",
+      "warningToday": "Expires today",
+      "expired": "Expired"
+    },
+    "fileMetadata": {
+      "title": "File Metadata",
+      "softwareVersion": "Software Version",
+      "fontsUsed": "Fonts Used",
+      "fontSource": {
+        "embedded": "Embedded in file",
+        "google": "Google Fonts",
+        "adobe": "Adobe Fonts",
+        "system": "System Font",
+        "custom": "Custom (purchase required)"
+      },
+      "linkedAssets": {
+        "embedded": "All embedded (ready to use)",
+        "linked-included": "Linked (files included in package)",
+        "linked-separate": "Linked (download separately)"
+      }
+    }
   },
   "creations": {
     "title": "My Creations",

@@ -6,6 +6,7 @@ export const ColorPalettes: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'type', 'createdAt'],
     description: 'Brand color definitions',
+    group: 'Assets',
   },
   access: {
     read: () => true,

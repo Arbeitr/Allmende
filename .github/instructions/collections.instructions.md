@@ -10,6 +10,7 @@ Brands (core identity)
 ├── TypographySpecs (brand → brands)
 ├── LogoSets (brand → brands)
 ├── Templates (brand → brands)
+├── DownloadableAssets (brand → brands)
 └── Guidelines (brand → brands)
 
 Templates
@@ -18,6 +19,13 @@ Templates
 ├── createdBy → Users
 ├── editableElements.constraints.allowedColors → ColorPalettes
 └── editableElements.constraints.allowedFonts → TypographySpecs
+
+DownloadableAssets
+├── brand → Brands
+├── previewImage → Media
+├── templateFiles[].file → Media
+├── license.approver → Users
+└── versioning.relatedAssets → DownloadableAssets (self-reference)
 
 UserCreations
 ├── template → Templates
@@ -30,6 +38,7 @@ Guidelines
 ├── sections[].colorPaletteRef → ColorPalettes
 ├── sections[].typographyRef → TypographySpecs
 ├── sections[].logoRef → LogoSets
+├── sections[].downloadableAssetsRef → DownloadableAssets
 └── sections[].downloads[].file → Media
 ```
 
@@ -44,6 +53,7 @@ Guidelines
 | TypographySpecs | `typography-specs` | Font configs | Public read, editor+ write |
 | LogoSets | `logo-sets` | Logo variants | Public read, admin write |
 | Templates | `templates` | Marketing templates | Published=public, draft=owner |
+| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, editor+ write |
 | Guidelines | `guidelines` | Brand usage docs | Visibility-based |
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
 

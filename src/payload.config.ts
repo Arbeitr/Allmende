@@ -17,7 +17,7 @@ import { UserCreations } from './collections/UserCreations'
 import { IconographyGuidelines } from './collections/IconographyGuidelines'
 import { LayoutSystems } from './collections/LayoutSystems'
 import { ImageryGuidelines } from './collections/ImageryGuidelines'
-import { ApplicationTemplates } from './collections/ApplicationTemplates'
+import { DownloadableAssets } from './collections/DownloadableAssets'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -42,7 +42,7 @@ export default buildConfig({
     IconographyGuidelines,
     LayoutSystems,
     ImageryGuidelines,
-    ApplicationTemplates,
+    DownloadableAssets,
     Templates,
     Guidelines,
     UserCreations,

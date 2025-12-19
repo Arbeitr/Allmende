@@ -2,10 +2,11 @@ import { getPayload } from 'payload'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
+import { IconDownload, IconPalette, IconTypography, IconPhoto, IconFileDownload } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
+import { DownloadableAssetsSection } from '@/components/assets/DownloadableAssetsSection'
 import type { Where } from 'payload'
 
 export const metadata = {
@@ -44,10 +45,11 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
     : {}
 
   // Fetch all assets (filtered by brand if provided)
-  const [logos, colorPalettes, typography] = await Promise.all([
+  const [logos, colorPalettes, typography, downloadableAssets] = await Promise.all([
     payload.find({ collection: 'logo-sets', where: brandFilter, limit: 100, depth: 2 }),
     payload.find({ collection: 'color-palettes', where: brandFilter, limit: 100 }),
     payload.find({ collection: 'typography-specs', where: brandFilter, limit: 100, depth: 1 }),
+    payload.find({ collection: 'downloadable-assets', where: brandFilter, limit: 100, depth: 2 }),
   ])
 
   return (
@@ -207,6 +209,9 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
           </div>
         )}
       </section>
+
+      {/* Downloadable Templates Section */}
+      <DownloadableAssetsSection assets={downloadableAssets.docs} />
 
       {/* Quick Links */}
       <section className="rounded-lg border bg-muted/50 p-6">

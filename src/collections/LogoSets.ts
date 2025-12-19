@@ -6,6 +6,7 @@ export const LogoSets: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'variant', 'format'],
     description: 'Brand logo variations and usage',
+    group: 'Assets',
   },
   access: {
     read: () => true,

@@ -207,11 +207,11 @@ export const Guidelines: CollectionConfig = {
           },
         },
         {
-          name: 'templateRef',
+          name: 'downloadableAssetsRef',
           type: 'relationship',
-          relationTo: 'application-templates',
+          relationTo: 'downloadable-assets',
           hasMany: true,
-          label: 'Application Templates',
+          label: 'Downloadable Assets',
           admin: {
             condition: (data, siblingData) => siblingData?.sectionType === 'template-gallery',
           },

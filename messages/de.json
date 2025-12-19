@@ -158,7 +158,101 @@
     "needMoreDetails": "Mehr Details benötigt?",
     "logoGuidelines": "Logo-Nutzungsrichtlinien",
     "colorGuidelines": "Farbrichtlinien",
-    "typographyGuidelines": "Typografie-Richtlinien"
+    "typographyGuidelines": "Typografie-Richtlinien",
+    "downloadableTemplates": "Herunterladbare Vorlagen",
+    "noDownloadableAssets": "Noch keine herunterladbaren Vorlagen verfügbar.",
+    "download": "Herunterladen",
+    "viewDetails": "Details anzeigen",
+    "files": "Dateien",
+    "specifications": "Spezifikationen",
+    "dimensions": "Abmessungen",
+    "colorMode": "Farbmodus",
+    "resolution": "Auflösung",
+    "bleed": "Beschnittzugabe",
+    "safeZone": "Sicherheitsbereich",
+    "fontsUsed": "Verwendete Schriften",
+    "softwareVersion": "Software-Version",
+    "linkedAssets": "Verknüpfte Assets",
+    "usageGuidelines": "Nutzungshinweise",
+    "relatedAssets": "Verwandte Assets",
+    "closeModal": "Schließen"
+  },
+  "downloadableAssets": {
+    "title": "Herunterladbare Vorlagen",
+    "description": "Professionelle Markenvorlagen zum Download und Bearbeiten in externen Tools.",
+    "type": {
+      "business-card": "Visitenkarte",
+      "letterhead": "Briefbogen",
+      "envelope": "Briefumschlag",
+      "email-signature": "E-Mail-Signatur",
+      "presentation": "Präsentation",
+      "social-media": "Social Media",
+      "document": "Dokument",
+      "poster": "Poster / Plakat",
+      "flyer": "Flyer",
+      "banner": "Banner",
+      "name-badge": "Namensschild",
+      "other": "Sonstiges"
+    },
+    "outputType": {
+      "print-professional": "Professioneller Druck",
+      "print-office": "Bürodruck",
+      "digital-screen": "Digital / Bildschirm",
+      "web": "Web",
+      "video": "Video"
+    },
+    "versioning": {
+      "title": "Versionierung",
+      "version": "Version",
+      "lastUpdated": "Zuletzt aktualisiert",
+      "changelog": "Änderungsprotokoll"
+    },
+    "license": {
+      "title": "Lizenz & Nutzungsrechte",
+      "usageScope": "Nutzungsbereich",
+      "usageScopeOptions": {
+        "internal-only": "Nur intern (Mitarbeiter)",
+        "partners": "Partner (Agenturen, Lieferanten)",
+        "public": "Öffentlich (Marketing)",
+        "restricted": "Eingeschränkt (Genehmigung erforderlich)"
+      },
+      "approvalRequired": "Genehmigung erforderlich",
+      "approver": "Genehmiger",
+      "territories": "Gebiete",
+      "territoryOptions": {
+        "global": "Global",
+        "dach": "DACH (Deutschland, Österreich, Schweiz)",
+        "eu": "Europäische Union",
+        "na": "Nordamerika",
+        "apac": "Asien-Pazifik",
+        "latam": "Lateinamerika"
+      },
+      "restrictions": "Einschränkungen",
+      "legalNotes": "Rechtliche Hinweise"
+    },
+    "expiration": {
+      "warning": "Läuft ab in {days} Tagen",
+      "warningTomorrow": "Läuft morgen ab",
+      "warningToday": "Läuft heute ab",
+      "expired": "Abgelaufen"
+    },
+    "fileMetadata": {
+      "title": "Datei-Metadaten",
+      "softwareVersion": "Software-Version",
+      "fontsUsed": "Verwendete Schriften",
+      "fontSource": {
+        "embedded": "Eingebettet",
+        "google": "Google Fonts",
+        "adobe": "Adobe Fonts",
+        "system": "System-Schrift",
+        "custom": "Benutzerdefiniert (Kauf erforderlich)"
+      },
+      "linkedAssets": {
+        "embedded": "Alle eingebettet (sofort verwendbar)",
+        "linked-included": "Verknüpft (Dateien im Paket enthalten)",
+        "linked-separate": "Verknüpft (separat herunterladen)"
+      }
+    }
   },
   "creations": {
     "title": "Meine Kreationen",

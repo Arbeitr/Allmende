@@ -76,7 +76,7 @@ export interface Config {
     'iconography-guidelines': IconographyGuideline;
     'layout-systems': LayoutSystem;
     'imagery-guidelines': ImageryGuideline;
-    'application-templates': ApplicationTemplate;
+    'downloadable-assets': DownloadableAsset;
     templates: Template;
     guidelines: Guideline;
     'user-creations': UserCreation;
@@ -96,7 +96,7 @@ export interface Config {
     'iconography-guidelines': IconographyGuidelinesSelect<false> | IconographyGuidelinesSelect<true>;
     'layout-systems': LayoutSystemsSelect<false> | LayoutSystemsSelect<true>;
     'imagery-guidelines': ImageryGuidelinesSelect<false> | ImageryGuidelinesSelect<true>;
-    'application-templates': ApplicationTemplatesSelect<false> | ApplicationTemplatesSelect<true>;
+    'downloadable-assets': DownloadableAssetsSelect<false> | DownloadableAssetsSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     guidelines: GuidelinesSelect<false> | GuidelinesSelect<true>;
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
@@ -1750,12 +1750,12 @@ export interface ImageryGuideline {
   createdAt: string;
 }
 /**
- * Brand application templates (stationery, digital, etc.)
+ * Downloadable brand templates and collateral files
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "application-templates".
+ * via the `definition` "downloadable-assets".
  */
-export interface ApplicationTemplate {
+export interface DownloadableAsset {
   id: number;
   /**
    * z.B. "Visitenkarte", "Briefbogen", "PowerPoint Vorlage"
@@ -1796,6 +1796,11 @@ export interface ApplicationTemplate {
    * Vorschaubild der Vorlage
    */
   previewImage?: (number | null) | Media;
+  brand?: (number | null) | Brand;
+  /**
+   * Intended output/usage context
+   */
+  outputType?: ('print-professional' | 'print-office' | 'digital-screen' | 'web' | 'video')[] | null;
   /**
    * Herunterladbare Vorlagendateien
    */
@@ -1809,17 +1814,44 @@ export interface ApplicationTemplate {
           | 'pdf'
           | 'word'
           | 'powerpoint'
+          | 'excel'
           | 'google-docs'
           | 'google-slides'
           | 'figma'
           | 'canva'
+          | 'sketch'
           | 'html'
           | 'png'
-          | 'svg';
+          | 'svg'
+          | 'zip';
         /**
          * z.B. "Editierbare Version", "Druckfertig"
          */
         description?: string | null;
+        /**
+         * Technical details for this specific file
+         */
+        fileMetadata?: {
+          /**
+           * Minimum version required (e.g., "InDesign CC 2023+", "Word 2019+")
+           */
+          softwareVersion?: string | null;
+          /**
+           * List fonts required to edit this file
+           */
+          fontsUsed?:
+            | {
+                fontName: string;
+                fontSource?: ('embedded' | 'google' | 'adobe' | 'system' | 'custom') | null;
+                downloadUrl?: string | null;
+                id?: string | null;
+              }[]
+            | null;
+          /**
+           * Are images/assets embedded or linked?
+           */
+          linkedAssets?: ('embedded' | 'linked-included' | 'linked-separate') | null;
+        };
         id?: string | null;
       }[]
     | null;
@@ -1844,53 +1876,6 @@ export interface ApplicationTemplate {
     resolution?: string | null;
   };
   /**
-   * Welche Elemente bearbeitet werden dürfen
-   */
-  editableElements?:
-    | {
-        /**
-         * z.B. "Name", "Titel", "E-Mail", "Telefon"
-         */
-        element: string;
-        /**
-         * Hinweise zur Bearbeitung
-         */
-        notes?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Elemente, die NICHT verändert werden dürfen
-   */
-  lockedElements?:
-    | {
-        /**
-         * z.B. "Logo", "Markenfarben", "Schriftart"
-         */
-        element: string;
-        reason?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Detaillierte Anleitung zur Verwendung der Vorlage
-   */
-  usageGuidelines?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
    * Spezifische Angaben für Social-Media-Vorlagen
    */
   socialMediaSpecs?: {
@@ -1914,7 +1899,72 @@ export interface ApplicationTemplate {
      */
     aspectRatio?: string | null;
   };
-  brand?: (number | null) | Brand;
+  /**
+   * Detaillierte Anleitung zur Verwendung der Vorlage
+   */
+  usageGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  versioning?: {
+    /**
+     * e.g., "1.0", "2.3", "2024-Q4"
+     */
+    version?: string | null;
+    /**
+     * When was this template last revised?
+     */
+    lastUpdated?: string | null;
+    /**
+     * What changed in this version?
+     */
+    changelog?: string | null;
+    /**
+     * Other templates in this set (e.g., business card + letterhead)
+     */
+    relatedAssets?: (number | DownloadableAsset)[] | null;
+  };
+  license?: {
+    /**
+     * Who can use this asset?
+     */
+    usageScope?: ('internal-only' | 'partners' | 'public' | 'restricted') | null;
+    /**
+     * Requires sign-off before use
+     */
+    approvalRequired?: boolean | null;
+    /**
+     * Who needs to approve usage?
+     */
+    approver?: (number | null) | User;
+    /**
+     * Asset expires/needs review after this date
+     */
+    expirationDate?: string | null;
+    /**
+     * Where can this asset be used?
+     */
+    territories?: ('global' | 'dach' | 'eu' | 'na' | 'apac' | 'latam')[] | null;
+    /**
+     * Any specific limitations on use
+     */
+    restrictions?: string | null;
+    /**
+     * Copyright notices, attribution requirements
+     */
+    legalNotes?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -2153,7 +2203,7 @@ export interface Guideline {
         imageryRef?: (number | null) | ImageryGuideline;
         iconographyRef?: (number | null) | IconographyGuideline;
         layoutRef?: (number | null) | LayoutSystem;
-        templateRef?: (number | ApplicationTemplate)[] | null;
+        downloadableAssetsRef?: (number | DownloadableAsset)[] | null;
         /**
          * Select the brand to display personality traits, tonality matrix, or accessibility info from
          */
@@ -2293,8 +2343,8 @@ export interface PayloadLockedDocument {
         value: number | ImageryGuideline;
       } | null)
     | ({
-        relationTo: 'application-templates';
-        value: number | ApplicationTemplate;
+        relationTo: 'downloadable-assets';
+        value: number | DownloadableAsset;
       } | null)
     | ({
         relationTo: 'templates';
@@ -2910,19 +2960,35 @@ export interface ImageryGuidelinesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "application-templates_select".
+ * via the `definition` "downloadable-assets_select".
  */
-export interface ApplicationTemplatesSelect<T extends boolean = true> {
+export interface DownloadableAssetsSelect<T extends boolean = true> {
   name?: T;
   type?: T;
   description?: T;
   previewImage?: T;
+  brand?: T;
+  outputType?: T;
   templateFiles?:
     | T
     | {
         file?: T;
         format?: T;
         description?: T;
+        fileMetadata?:
+          | T
+          | {
+              softwareVersion?: T;
+              fontsUsed?:
+                | T
+                | {
+                    fontName?: T;
+                    fontSource?: T;
+                    downloadUrl?: T;
+                    id?: T;
+                  };
+              linkedAssets?: T;
+            };
         id?: T;
       };
   specifications?:
@@ -2940,28 +3006,32 @@ export interface ApplicationTemplatesSelect<T extends boolean = true> {
         colorMode?: T;
         resolution?: T;
       };
-  editableElements?:
-    | T
-    | {
-        element?: T;
-        notes?: T;
-        id?: T;
-      };
-  lockedElements?:
-    | T
-    | {
-        element?: T;
-        reason?: T;
-        id?: T;
-      };
-  usageGuidelines?: T;
   socialMediaSpecs?:
     | T
     | {
         platform?: T;
         aspectRatio?: T;
       };
-  brand?: T;
+  usageGuidelines?: T;
+  versioning?:
+    | T
+    | {
+        version?: T;
+        lastUpdated?: T;
+        changelog?: T;
+        relatedAssets?: T;
+      };
+  license?:
+    | T
+    | {
+        usageScope?: T;
+        approvalRequired?: T;
+        approver?: T;
+        expirationDate?: T;
+        territories?: T;
+        restrictions?: T;
+        legalNotes?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3056,7 +3126,7 @@ export interface GuidelinesSelect<T extends boolean = true> {
         imageryRef?: T;
         iconographyRef?: T;
         layoutRef?: T;
-        templateRef?: T;
+        downloadableAssetsRef?: T;
         brandRef?: T;
         downloads?:
           | T

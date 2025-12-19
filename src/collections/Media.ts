@@ -4,6 +4,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   admin: {
     defaultColumns: ['filename', 'alt', 'folder', 'createdAt'],
+    group: 'Assets',
   },
   access: {
     read: ({ req: { user } }) => {
