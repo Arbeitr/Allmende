@@ -1,0 +1,415 @@
+import Image from 'next/image'
+import { useTranslations } from 'next-intl'
+import { RichText } from '@/components/RichText'
+import { IconCheck, IconX } from '@tabler/icons-react'
+import type { ImageryGuideline, Media } from '@/payload-types'
+
+interface ImageryDisplayProps {
+  guidelines: ImageryGuideline[]
+}
+
+export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
+  const t = useTranslations('imagery')
+  
+  // Combine all guidelines into one view (usually there's only one per brand)
+  const guideline = guidelines[0]
+  if (!guideline) return null
+
+  const hasPhotography = guideline.photographyDirection?.style || 
+    guideline.photographyDirection?.lighting || 
+    guideline.photographyDirection?.colorGrading ||
+    guideline.photographyDirection?.composition ||
+    guideline.photographyDirection?.subjectGuidelines
+
+  const hasDiversity = guideline.diversityGuidelines?.principles?.length || 
+    guideline.diversityGuidelines?.guidelines ||
+    guideline.diversityGuidelines?.avoidList?.length
+
+  const hasIllustration = guideline.illustrationStyle?.style ||
+    guideline.illustrationStyle?.colorUsage ||
+    guideline.illustrationStyle?.lineWeight ||
+    guideline.illustrationStyle?.examples?.length
+
+  const hasDataViz = guideline.dataVisualization?.chartStyles ||
+    guideline.dataVisualization?.colorUsage ||
+    guideline.dataVisualization?.accessibilityNotes ||
+    guideline.dataVisualization?.examples?.length
+
+  const hasPatterns = guideline.patternsTextures?.guidelines ||
+    guideline.patternsTextures?.library?.length
+
+  const hasExamples = guideline.goodExamples?.length || guideline.badExamples?.length
+
+  const hasTips = guideline.practicalTips || guideline.imageSearchKeywords?.length
+
+  return (
+    <div className="space-y-16">
+      {/* Overview */}
+      {guideline.overview && (
+        <section>
+          <h2 className="text-xl font-semibold mb-4">{t('overview')}</h2>
+          <div className="prose prose-neutral dark:prose-invert max-w-none">
+            <RichText content={guideline.overview} />
+          </div>
+        </section>
+      )}
+
+      {/* Photography Direction */}
+      {hasPhotography && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('photography')}</h2>
+          <div className="space-y-8">
+            {guideline.photographyDirection?.style && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('style')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.photographyDirection.style} />
+                </div>
+              </div>
+            )}
+            {guideline.photographyDirection?.lighting && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('lighting')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.photographyDirection.lighting} />
+                </div>
+              </div>
+            )}
+            {guideline.photographyDirection?.colorGrading && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('colorGrading')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.photographyDirection.colorGrading} />
+                </div>
+              </div>
+            )}
+            {guideline.photographyDirection?.composition && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('composition')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.photographyDirection.composition} />
+                </div>
+              </div>
+            )}
+            {guideline.photographyDirection?.subjectGuidelines && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('subjects')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.photographyDirection.subjectGuidelines} />
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Diversity & Inclusion */}
+      {hasDiversity && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('diversity')}</h2>
+          <div className="space-y-6">
+            {guideline.diversityGuidelines?.principles && guideline.diversityGuidelines.principles.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {guideline.diversityGuidelines.principles.map((principle, idx) => (
+                  <div key={idx} className="rounded-lg border bg-card p-4">
+                    <h4 className="font-medium">{principle.title}</h4>
+                    {principle.description && (
+                      <p className="mt-2 text-sm text-muted-foreground">{principle.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {guideline.diversityGuidelines?.guidelines && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none">
+                <RichText content={guideline.diversityGuidelines.guidelines} />
+              </div>
+            )}
+            {guideline.diversityGuidelines?.avoidList && guideline.diversityGuidelines.avoidList.length > 0 && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('badExamples')}</h3>
+                <ul className="space-y-2">
+                  {guideline.diversityGuidelines.avoidList.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+                      <IconX className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-medium">{item.item}</span>
+                        {item.reason && (
+                          <p className="mt-1 text-sm text-muted-foreground">{item.reason}</p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Illustration Style */}
+      {hasIllustration && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('illustrations')}</h2>
+          <div className="space-y-6">
+            {guideline.illustrationStyle?.style && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none">
+                <RichText content={guideline.illustrationStyle.style} />
+              </div>
+            )}
+            {guideline.illustrationStyle?.colorUsage && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('colorGrading')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.illustrationStyle.colorUsage} />
+                </div>
+              </div>
+            )}
+            {guideline.illustrationStyle?.lineWeight && (
+              <div className="rounded-lg border bg-card p-4">
+                <span className="text-sm text-muted-foreground">Line Weight:</span>
+                <span className="ml-2 font-mono">{guideline.illustrationStyle.lineWeight}</span>
+              </div>
+            )}
+            {guideline.illustrationStyle?.examples && guideline.illustrationStyle.examples.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {guideline.illustrationStyle.examples.map((example, idx) => {
+                  const media = example.image as Media
+                  return (
+                    <figure key={idx} className="rounded-lg border overflow-hidden">
+                      {media?.url && (
+                        <div className="relative aspect-video bg-muted">
+                          <Image
+                            src={media.url}
+                            alt={example.caption || 'Illustration example'}
+                            fill
+                            className="object-contain p-2"
+                          />
+                        </div>
+                      )}
+                      {example.caption && (
+                        <figcaption className="p-3 text-sm text-muted-foreground">
+                          {example.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Data Visualization */}
+      {hasDataViz && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('dataVisualization')}</h2>
+          <div className="space-y-6">
+            {guideline.dataVisualization?.chartStyles && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none">
+                <RichText content={guideline.dataVisualization.chartStyles} />
+              </div>
+            )}
+            {guideline.dataVisualization?.colorUsage && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('colorGrading')}</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.dataVisualization.colorUsage} />
+                </div>
+              </div>
+            )}
+            {guideline.dataVisualization?.accessibilityNotes && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+                <h3 className="text-lg font-medium mb-3">Accessibility</h3>
+                <div className="prose prose-neutral dark:prose-invert max-w-none">
+                  <RichText content={guideline.dataVisualization.accessibilityNotes} />
+                </div>
+              </div>
+            )}
+            {guideline.dataVisualization?.examples && guideline.dataVisualization.examples.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {guideline.dataVisualization.examples.map((example, idx) => {
+                  const media = example.image as Media
+                  return (
+                    <figure key={idx} className="rounded-lg border overflow-hidden">
+                      {media?.url && (
+                        <div className="relative aspect-video bg-muted">
+                          <Image
+                            src={media.url}
+                            alt={example.caption || 'Chart example'}
+                            fill
+                            className="object-contain p-2"
+                          />
+                        </div>
+                      )}
+                      <figcaption className="p-3">
+                        {example.chartType && (
+                          <span className="inline-block rounded bg-muted px-2 py-0.5 text-xs mb-2">
+                            {example.chartType}
+                          </span>
+                        )}
+                        {example.caption && (
+                          <p className="text-sm text-muted-foreground">{example.caption}</p>
+                        )}
+                      </figcaption>
+                    </figure>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Patterns & Textures */}
+      {hasPatterns && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('patterns')}</h2>
+          <div className="space-y-6">
+            {guideline.patternsTextures?.guidelines && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none">
+                <RichText content={guideline.patternsTextures.guidelines} />
+              </div>
+            )}
+            {guideline.patternsTextures?.library && guideline.patternsTextures.library.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {guideline.patternsTextures.library.map((pattern, idx) => {
+                  const media = pattern.file as Media
+                  return (
+                    <div key={idx} className="rounded-lg border overflow-hidden">
+                      {media?.url && (
+                        <div className="relative aspect-square bg-muted">
+                          <Image
+                            src={media.url}
+                            alt={pattern.name}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="p-3">
+                        <h4 className="font-medium">{pattern.name}</h4>
+                        {pattern.usage && (
+                          <p className="mt-1 text-sm text-muted-foreground">{pattern.usage}</p>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Good & Bad Examples */}
+      {hasExamples && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('goodExamples')} & {t('badExamples')}</h2>
+          <div className="grid gap-8 lg:grid-cols-2">
+            {/* Good Examples */}
+            {guideline.goodExamples && guideline.goodExamples.length > 0 && (
+              <div>
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400">
+                  <IconCheck className="h-5 w-5" />
+                  {t('goodExamples')}
+                </h3>
+                <div className="space-y-4">
+                  {guideline.goodExamples.map((example, idx) => {
+                    const media = example.image as Media
+                    return (
+                      <figure key={idx} className="rounded-lg border border-green-200 dark:border-green-800 overflow-hidden">
+                        {media?.url && (
+                          <div className="relative aspect-video bg-muted">
+                            <Image
+                              src={media.url}
+                              alt={example.caption || 'Good example'}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        )}
+                        <figcaption className="p-3 bg-green-50 dark:bg-green-950/30">
+                          {example.caption && <p className="font-medium">{example.caption}</p>}
+                          {example.whyGood && (
+                            <p className="mt-1 text-sm text-muted-foreground">{example.whyGood}</p>
+                          )}
+                        </figcaption>
+                      </figure>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Bad Examples */}
+            {guideline.badExamples && guideline.badExamples.length > 0 && (
+              <div>
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400">
+                  <IconX className="h-5 w-5" />
+                  {t('badExamples')}
+                </h3>
+                <div className="space-y-4">
+                  {guideline.badExamples.map((example, idx) => {
+                    const media = example.image as Media
+                    return (
+                      <figure key={idx} className="rounded-lg border border-red-200 dark:border-red-800 overflow-hidden">
+                        {media?.url && (
+                          <div className="relative aspect-video bg-muted">
+                            <Image
+                              src={media.url}
+                              alt={example.caption || 'Bad example'}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        )}
+                        <figcaption className="p-3 bg-red-50 dark:bg-red-950/30">
+                          {example.caption && <p className="font-medium">{example.caption}</p>}
+                          {example.whyBad && (
+                            <p className="mt-1 text-sm text-muted-foreground">{example.whyBad}</p>
+                          )}
+                        </figcaption>
+                      </figure>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Practical Tips */}
+      {hasTips && (
+        <section>
+          <h2 className="text-xl font-semibold mb-6">{t('tips')}</h2>
+          <div className="space-y-6">
+            {guideline.practicalTips && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none">
+                <RichText content={guideline.practicalTips} />
+              </div>
+            )}
+            {guideline.imageSearchKeywords && guideline.imageSearchKeywords.length > 0 && (
+              <div>
+                <h3 className="text-lg font-medium mb-3">{t('searchKeywords')}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {guideline.imageSearchKeywords.map((kw, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm"
+                      title={kw.notes || undefined}
+                    >
+                      {kw.keyword}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

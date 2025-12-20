@@ -14,6 +14,9 @@ import {
   IconAccessible,
   IconShield,
   IconFolder,
+  IconCamera,
+  IconIcons,
+  IconLayout,
 } from '@tabler/icons-react'
 import { BrandHero } from '@/components/brand/BrandHero'
 import { BrandSectionCard } from '@/components/brand/BrandSectionCard'
@@ -76,7 +79,7 @@ export default async function BrandHubPage({
   }
 
   // Fetch related data counts and preview data
-  const [colorPalettes, typographySpecs, logoSets, guidelines] = await Promise.all([
+  const [colorPalettes, typographySpecs, logoSets, imageryGuidelines, iconographyGuidelines, layoutSystems, guidelines] = await Promise.all([
     payload.find({
       collection: 'color-palettes',
       where: { brand: { equals: brand.id } },
@@ -94,6 +97,24 @@ export default async function BrandHubPage({
       where: { brand: { equals: brand.id } },
       limit: 10,
       depth: 2,
+    }),
+    payload.find({
+      collection: 'imagery-guidelines',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'iconography-guidelines',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'layout-systems',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+      depth: 0,
     }),
     payload.find({
       collection: 'guidelines',
@@ -130,6 +151,9 @@ export default async function BrandHubPage({
   const hasVoiceContent = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
   const hasAccessibilityContent = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
   const hasGovernanceContent = brand.brandContact || brand.usageRights
+  const hasImageryContent = imageryGuidelines.docs.length > 0
+  const hasIconographyContent = iconographyGuidelines.docs.length > 0
+  const hasLayoutsContent = layoutSystems.docs.length > 0
 
   // Define navigation sections with hrefs for link mode
   const navSections: NavSection[] = [
@@ -138,6 +162,9 @@ export default async function BrandHubPage({
     ...(colorPalettes.docs.length > 0 ? [{ id: 'colors', label: t('visual.colors'), icon: <IconPalette className="h-4 w-4" />, href: `/brand/${slug}/colors` }] : []),
     ...(typographySpecs.docs.length > 0 ? [{ id: 'typography', label: t('visual.typography'), icon: <IconTypography className="h-4 w-4" />, href: `/brand/${slug}/typography` }] : []),
     ...(logoSets.docs.length > 0 ? [{ id: 'logos', label: t('visual.logos'), icon: <IconPhoto className="h-4 w-4" />, href: `/brand/${slug}/logos` }] : []),
+    ...(hasImageryContent ? [{ id: 'imagery', label: t('visual.imagery'), icon: <IconCamera className="h-4 w-4" />, href: `/brand/${slug}/imagery` }] : []),
+    ...(hasIconographyContent ? [{ id: 'iconography', label: t('visual.iconography'), icon: <IconIcons className="h-4 w-4" />, href: `/brand/${slug}/iconography` }] : []),
+    ...(hasLayoutsContent ? [{ id: 'layouts', label: t('visual.layouts'), icon: <IconLayout className="h-4 w-4" />, href: `/brand/${slug}/layouts` }] : []),
     ...(hasVoiceContent ? [{ id: 'voice', label: t('sections.voice'), icon: <IconMessage className="h-4 w-4" />, href: `/brand/${slug}/voice` }] : []),
     ...(guidelines.docs.length > 0 ? [{ id: 'guidelines', label: t('sections.guidelines'), icon: <IconBook className="h-4 w-4" />, href: `/brand/${slug}/guidelines` }] : []),
     ...(hasAccessibilityContent ? [{ id: 'accessibility', label: t('sections.accessibility'), icon: <IconAccessible className="h-4 w-4" />, href: `/brand/${slug}/accessibility` }] : []),
@@ -181,7 +208,7 @@ export default async function BrandHubPage({
           </section>
 
           {/* Visual System Cards */}
-          {(colorPalettes.docs.length > 0 || typographySpecs.docs.length > 0 || logoSets.docs.length > 0) && (
+          {(colorPalettes.docs.length > 0 || typographySpecs.docs.length > 0 || logoSets.docs.length > 0 || hasImageryContent || hasIconographyContent || hasLayoutsContent) && (
             <section className="mt-12">
               <h2 className="mb-6 text-2xl font-semibold">
                 {t('sections.visual')}
@@ -222,6 +249,36 @@ export default async function BrandHubPage({
                       alt: primaryLogoMedia.alt || brand.name,
                     } : undefined}
                     icon={<IconPhoto className="h-12 w-12" />}
+                  />
+                )}
+
+                {/* Imagery Card */}
+                {hasImageryContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/imagery`}
+                    title={t('visual.imagery')}
+                    description={t('hub.imageryDescription')}
+                    icon={<IconCamera className="h-12 w-12" />}
+                  />
+                )}
+
+                {/* Iconography Card */}
+                {hasIconographyContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/iconography`}
+                    title={t('visual.iconography')}
+                    description={t('hub.iconographyDescription')}
+                    icon={<IconIcons className="h-12 w-12" />}
+                  />
+                )}
+
+                {/* Layouts Card */}
+                {hasLayoutsContent && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/layouts`}
+                    title={t('visual.layouts')}
+                    description={t('hub.layoutsDescription')}
+                    icon={<IconLayout className="h-12 w-12" />}
                   />
                 )}
               </div>

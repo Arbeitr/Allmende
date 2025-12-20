@@ -50,9 +50,14 @@ export default async function VoicePage({
   if (!hasVoiceContent) notFound()
 
   // Check what other pages exist for prev/next navigation
-  const [logosExist, guidelines] = await Promise.all([
+  const [logosExist, layoutsExist, guidelines] = await Promise.all([
     payload.find({
       collection: 'logo-sets',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+    }),
+    payload.find({
+      collection: 'layout-systems',
       where: { brand: { equals: brand.id } },
       limit: 1,
     }),
@@ -77,9 +82,11 @@ export default async function VoicePage({
       brandName={brand.name}
       pageTitle={t('sections.voice')}
       backLabel={t('backToOverview')}
-      prevPage={logosExist.docs.length > 0 
-        ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
-        : null
+      prevPage={layoutsExist.docs.length > 0 
+        ? { href: `/brand/${slug}/layouts`, label: t('visual.layouts') }
+        : logosExist.docs.length > 0
+          ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
+          : null
       }
       nextPage={guidelines.docs.length > 0
         ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }

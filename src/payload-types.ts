@@ -1212,6 +1212,59 @@ export interface IconographyGuideline {
       }[]
     | null;
   /**
+   * Symbole zur Kennzeichnung lokaler Gruppen und Events
+   */
+  affiliationSymbols?: {
+    /**
+     * Allgemeine Regeln für den Einsatz von Zugehörigkeitssymbolen
+     */
+    guidelines?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Verfügbare Zugehörigkeitssymbole
+     */
+    symbols?:
+      | {
+          name: string;
+          symbol: number | Media;
+          purpose?: ('local-group' | 'event' | 'campaign' | 'partner') | null;
+          usage?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Regeln für die Platzierung relativ zum Hauptlogo
+     */
+    placementRules?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
+  /**
    * Falls ein externes Icon-Set verwendet wird
    */
   iconLibrary?: {
@@ -2789,6 +2842,21 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         rule?: T;
         example?: T;
         id?: T;
+      };
+  affiliationSymbols?:
+    | T
+    | {
+        guidelines?: T;
+        symbols?:
+          | T
+          | {
+              name?: T;
+              symbol?: T;
+              purpose?: T;
+              usage?: T;
+              id?: T;
+            };
+        placementRules?: T;
       };
   iconLibrary?:
     | T

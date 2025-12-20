@@ -55,9 +55,14 @@ export default async function LogosPage({
   if (logoSets.docs.length === 0) notFound()
 
   // Check what other pages exist for prev/next navigation
-  const [typographyExists] = await Promise.all([
+  const [typographyExists, imageryExists] = await Promise.all([
     payload.find({
       collection: 'typography-specs',
+      where: { brand: { equals: brand.id } },
+      limit: 1,
+    }),
+    payload.find({
+      collection: 'imagery-guidelines',
       where: { brand: { equals: brand.id } },
       limit: 1,
     }),
@@ -75,9 +80,11 @@ export default async function LogosPage({
         ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
         : null
       }
-      nextPage={hasVoice 
-        ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
-        : null
+      nextPage={imageryExists.docs.length > 0 
+        ? { href: `/brand/${slug}/imagery`, label: t('visual.imagery') }
+        : hasVoice
+          ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
+          : null
       }
     >
       <LogoGallery logos={logoSets.docs} />

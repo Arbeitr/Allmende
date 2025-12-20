@@ -223,6 +223,71 @@ export const IconographyGuidelines: CollectionConfig = {
       ],
     },
     {
+      name: 'affiliationSymbols',
+      type: 'group',
+      label: 'Zugehörigkeitssymbole',
+      admin: {
+        description: 'Symbole zur Kennzeichnung lokaler Gruppen und Events',
+      },
+      fields: [
+        {
+          name: 'guidelines',
+          type: 'richText',
+          label: 'Verwendungsrichtlinien',
+          admin: {
+            description: 'Allgemeine Regeln für den Einsatz von Zugehörigkeitssymbolen',
+          },
+        },
+        {
+          name: 'symbols',
+          type: 'array',
+          label: 'Symbole',
+          admin: {
+            description: 'Verfügbare Zugehörigkeitssymbole',
+          },
+          fields: [
+            {
+              name: 'name',
+              type: 'text',
+              required: true,
+              label: 'Name',
+            },
+            {
+              name: 'symbol',
+              type: 'upload',
+              relationTo: 'media',
+              required: true,
+              label: 'Symbol',
+            },
+            {
+              name: 'purpose',
+              type: 'select',
+              label: 'Verwendungszweck',
+              options: [
+                { label: 'Lokale Gruppe', value: 'local-group' },
+                { label: 'Event', value: 'event' },
+                { label: 'Kampagne', value: 'campaign' },
+                { label: 'Partner', value: 'partner' },
+              ],
+            },
+            {
+              name: 'usage',
+              type: 'textarea',
+              label: 'Verwendungshinweise',
+            },
+          ],
+        },
+        {
+          name: 'placementRules',
+          type: 'richText',
+          label: 'Platzierungsregeln',
+          admin: {
+            description: 'Regeln für die Platzierung relativ zum Hauptlogo',
+          },
+        },
+      ],
+    },
+    {
       name: 'iconLibrary',
       type: 'group',
       label: 'Icon Library Source',
