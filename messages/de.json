@@ -103,14 +103,21 @@
     },
     "accessibility": {
       "vision": "Barrierefreiheits-Vision",
-      "principles": "Barrierefreiheits-Prinzipien"
+      "principles": "Barrierefreiheits-Prinzipien",
+      "colorContrast": "Farbkontrast-Richtlinien",
+      "fontAccessibility": "Schriftbarrierefreiheit",
+      "altText": "Alt-Text-Richtlinien",
+      "inclusiveImagery": "Inklusive Bildsprache"
     },
     "governance": {
       "owner": "Markenverantwortlicher",
       "name": "Name",
       "email": "E-Mail",
       "department": "Abteilung",
-      "updateProcess": "Aktualisierungsprozess"
+      "updateProcess": "Aktualisierungsprozess",
+      "brandContact": "Markenansprechpartner",
+      "usageRights": "Nutzungsrechte",
+      "lastReviewed": "Letzte Überprüfung"
     },
     "categories": {
       "overview": "Markenübersicht",

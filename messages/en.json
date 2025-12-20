@@ -103,14 +103,21 @@
     },
     "accessibility": {
       "vision": "Accessibility Vision",
-      "principles": "Accessibility Principles"
+      "principles": "Accessibility Principles",
+      "colorContrast": "Color Contrast Guidelines",
+      "fontAccessibility": "Font Accessibility",
+      "altText": "Alt Text Guidelines",
+      "inclusiveImagery": "Inclusive Imagery"
     },
     "governance": {
       "owner": "Brand Owner",
       "name": "Name",
       "email": "Email",
       "department": "Department",
-      "updateProcess": "Update Process"
+      "updateProcess": "Update Process",
+      "brandContact": "Brand Contact",
+      "usageRights": "Usage Rights",
+      "lastReviewed": "Last Reviewed"
     },
     "categories": {
       "overview": "Brand Overview",

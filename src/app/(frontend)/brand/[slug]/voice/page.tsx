@@ -68,7 +68,8 @@ export default async function VoicePage({
     }),
   ])
 
-  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
+  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines || brand.inclusiveImageryNotes
+  const hasGovernance = brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
 
   return (
     <BrandDetailLayout
@@ -84,7 +85,9 @@ export default async function VoicePage({
         ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
         : hasAccessibility 
           ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
-          : null
+          : hasGovernance
+            ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+            : null
       }
     >
       <div className="space-y-12">

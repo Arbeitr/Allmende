@@ -71,7 +71,8 @@ export default async function GuidelinesIndexPage({
   if (guidelines.docs.length === 0) notFound()
 
   const hasVoice = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
-  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
+  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines || brand.inclusiveImageryNotes
+  const hasGovernance = brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
 
   const categoryIcons: Record<string, React.ReactNode> = {
     overview: <IconTarget className="h-12 w-12" />,
@@ -97,7 +98,9 @@ export default async function GuidelinesIndexPage({
       }
       nextPage={hasAccessibility
         ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
-        : null
+        : hasGovernance
+          ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+          : null
       }
     >
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
