@@ -1,0 +1,163 @@
+{
+  "metadata": {
+    "exportedAt": "2024-12-21T10:30:45.123Z",
+    "version": "1.0.0",
+    "source": "Brand Platform",
+    "collections": [
+      "users",
+      "media",
+      "brands",
+      "color-palettes",
+      "typography-specs",
+      "logo-sets",
+      "iconography-guidelines",
+      "layout-systems",
+      "imagery-guidelines",
+      "downloadable-assets",
+      "templates",
+      "guidelines",
+      "user-creations"
+    ]
+  },
+  "data": {
+    "users": [
+      {
+        "id": "user-1",
+        "email": "admin@example.com",
+        "name": "Admin User",
+        "role": "admin",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "brands": [
+      {
+        "id": "brand-1",
+        "name": "Example Brand",
+        "slug": "example-brand",
+        "tagline": "Your trusted partner",
+        "description": "A comprehensive brand identity system",
+        "logo": {
+          "primary": "media-1",
+          "secondary": "media-2",
+          "icon": "media-3"
+        },
+        "values": [
+          {
+            "title": "Innovation",
+            "description": "We drive innovation in everything we do",
+            "icon": "lightbulb"
+          },
+          {
+            "title": "Quality",
+            "description": "Excellence is our standard",
+            "icon": "star"
+          }
+        ],
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "color-palettes": [
+      {
+        "id": "palette-1",
+        "name": "Primary Colors",
+        "type": "primary",
+        "description": "Main brand colors",
+        "colors": [
+          {
+            "name": "Brand Blue",
+            "hex": "#0066CC",
+            "rgb": "rgb(0, 102, 204)",
+            "usage": "Primary buttons and key elements",
+            "contrastColor": "#FFFFFF"
+          },
+          {
+            "name": "Brand Blue Dark",
+            "hex": "#004D99",
+            "rgb": "rgb(0, 77, 153)",
+            "usage": "Hover states",
+            "contrastColor": "#FFFFFF"
+          }
+        ],
+        "brand": "brand-1",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "typography-specs": [
+      {
+        "id": "typo-1",
+        "name": "Heading Font",
+        "category": "heading",
+        "fontFamily": "Inter",
+        "weights": [
+          { "weight": "600" },
+          { "weight": "700" }
+        ],
+        "styles": {
+          "fontSize": "2rem",
+          "lineHeight": "1.2",
+          "letterSpacing": "-0.02em"
+        },
+        "brand": "brand-1",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "templates": [
+      {
+        "id": "template-1",
+        "name": "Instagram Post",
+        "description": "Standard Instagram post template",
+        "category": "social-media",
+        "subcategory": "Instagram Post",
+        "format": {
+          "width": 1080,
+          "height": 1080,
+          "preset": "instagram-post",
+          "dpi": 72
+        },
+        "canvasData": {
+          "version": "6.0.0",
+          "objects": [
+            {
+              "type": "Textbox",
+              "name": "headline",
+              "text": "Your Headline Here",
+              "left": 100,
+              "top": 100,
+              "fontSize": 48,
+              "fontFamily": "Inter",
+              "fill": "#000000"
+            }
+          ]
+        },
+        "editableElements": [
+          {
+            "elementId": "headline",
+            "elementType": "text",
+            "label": "Headline",
+            "permissions": {
+              "canEditContent": true,
+              "canMove": false,
+              "canResize": false,
+              "canRotate": false,
+              "canChangeColor": true,
+              "canChangeFont": false
+            },
+            "constraints": {
+              "maxCharacters": 50,
+              "allowedColors": ["palette-1"]
+            }
+          }
+        ],
+        "status": "published",
+        "brand": "brand-1",
+        "createdBy": "user-1",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+}
