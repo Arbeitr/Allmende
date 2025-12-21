@@ -14,6 +14,8 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts",
     "seed:qupils": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-qupils.ts",
+    "export-data": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/export-data.ts",
+    "import-data": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-data.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --no-experimental-strip-types\" pnpm exec playwright test",

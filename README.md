@@ -34,6 +34,12 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 - **User Creations** - Track and manage user-generated content from templates
 - **Quick Search** - Command palette (⌘K) for rapid template and guideline discovery
 
+### Data Management
+- **Import/Export** - Complete data migration in JSON format for backups and environment transfers
+- **CLI Commands** - Easy command-line tools for data operations
+- **API Endpoints** - RESTful API for programmatic data migration
+- **Multiple Import Modes** - Create, update, or upsert modes for flexible data handling
+
 ## 🛠️ Technology Stack
 
 ### Core Framework
@@ -205,6 +211,10 @@ pnpm test:e2e         # Run end-to-end tests (Playwright)
 # Database
 pnpm seed             # Seed database with sample data
 pnpm payload          # Access Payload CLI
+
+# Data Management
+pnpm export-data      # Export all data to JSON
+pnpm import-data <file.json>  # Import data from JSON
 ```
 
 ### Type Generation
@@ -224,6 +234,24 @@ Populate the database with sample brand data:
 ```bash
 pnpm seed
 ```
+
+### Data Import/Export
+
+For complete data migration, backup, and restore operations:
+
+```bash
+# Export all data
+pnpm export-data
+
+# Import data
+pnpm import-data <file.json> [mode]
+```
+
+See [docs/IMPORT-EXPORT.md](docs/IMPORT-EXPORT.md) for detailed documentation including:
+- API endpoints (`/api/data-export`, `/api/data-import`)
+- Import modes (create, update, upsert)
+- Use cases and examples
+- Troubleshooting guide
 
 ## 🧪 Testing
 
