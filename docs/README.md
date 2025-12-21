@@ -1,15 +1,22 @@
 # Brand Platform Documentation
 
-Technical documentation for the Brand Platform authentication and SSO system.
+Technical documentation for the Brand Platform authentication, SSO system, and mobile app feasibility.
 
 ## Table of Contents
 
+### Platform Documentation
 1. [Architecture Overview](./architecture.md) - System design and data flow
 2. [Authentication](./authentication.md) - better-auth setup and configuration
 3. [Admin User Management](./admin-ui.md) - Frontend admin interface
 4. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration with WordPress
 5. [API Reference](./api-reference.md) - Auth endpoints and bridge APIs
 6. [Environment Variables](./environment-variables.md) - Configuration reference
+
+### Mobile App Documentation
+7. [React Native Summary](./react-native-summary.md) - **START HERE** - Executive summary and decision framework
+8. [React Native Feasibility](./react-native-feasibility.md) - Comprehensive feasibility study (60+ pages)
+9. [React Native Architecture](./react-native-technical-architecture.md) - Technical design and implementation (40+ pages)
+10. [React Native Execution Plan](./react-native-execution-plan.md) - Week-by-week project plan (30+ pages)
 
 ## Quick Links
 
