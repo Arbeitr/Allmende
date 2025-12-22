@@ -383,6 +383,8 @@
     "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Single Sign-On aktiviert für qupils.local",
+    "dataManagement": "Datenverwaltung",
+    "dataManagementDesc": "Plattformdaten für Migration importieren und exportieren",
     "usersPage": {
       "title": "Benutzer",
       "totalUsers": "{count} Benutzer insgesamt",
@@ -442,5 +444,53 @@
   },
   "dates": {
     "updated": "Aktualisiert {date}"
+  },
+  "dataManagement": {
+    "export": {
+      "title": "Daten exportieren",
+      "description": "Plattformdaten als JSON-Datei für Backup oder Migration exportieren",
+      "mode": "Export-Modus",
+      "modeFull": "Vollständiger Export",
+      "modeMetadata": "Nur Metadaten",
+      "modeFullDesc": "Alle Daten inkl. Inhalte, Canvas-Daten und Medienverweise exportieren",
+      "modeMetadataDesc": "Nur Struktur und Verweise exportieren, ohne große Inhaltsfelder",
+      "collections": "Sammlungen",
+      "selectAll": "Alle auswählen",
+      "deselectAll": "Alle abwählen",
+      "button": "Daten exportieren",
+      "exporting": "Wird exportiert..."
+    },
+    "import": {
+      "title": "Daten importieren",
+      "description": "Daten aus einer zuvor exportierten JSON-Datei importieren",
+      "file": "Datei auswählen",
+      "selectedFile": "Ausgewählt",
+      "mode": "Import-Modus",
+      "modeUpsert": "Aktualisieren oder erstellen",
+      "modeSkip": "Vorhandene überspringen",
+      "modeOverwrite": "Alles überschreiben",
+      "modeUpsertDesc": "Neue Dokumente erstellen oder vorhandene nach ID aktualisieren",
+      "modeSkipDesc": "Nur neue Dokumente erstellen, überspringen wenn ID bereits existiert",
+      "modeOverwriteDesc": "Alle vorhandenen Dokumente durch importierte Daten ersetzen",
+      "button": "Daten importieren",
+      "importing": "Wird importiert...",
+      "processing": "Verarbeite",
+      "documentsProcessed": "Dokumente verarbeitet",
+      "errors": "Fehler",
+      "errorDetails": "Fehlerdetails",
+      "complete": "Import abgeschlossen",
+      "rolledBack": "Import fehlgeschlagen - Änderungen rückgängig gemacht",
+      "created": "Erstellt",
+      "updated": "Aktualisiert",
+      "skipped": "Übersprungen",
+      "failed": "Fehlgeschlagen",
+      "noErrors": "Keine Fehler aufgetreten",
+      "collection": "Sammlung",
+      "document": "Dokument",
+      "error": "Fehler",
+      "reset": "Zurücksetzen",
+      "warning": "Warnung",
+      "warningText": "Das Importieren von Daten verändert Ihre Datenbank. Stellen Sie sicher, dass Sie ein Backup haben, bevor Sie fortfahren."
+    }
   }
 }

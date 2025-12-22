@@ -383,6 +383,8 @@
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Single sign-on enabled for qupils.local",
+    "dataManagement": "Data Management",
+    "dataManagementDesc": "Import and export platform data for migration",
     "usersPage": {
       "title": "Users",
       "totalUsers": "{count} user(s) total",
@@ -442,5 +444,53 @@
   },
   "dates": {
     "updated": "Updated {date}"
+  },
+  "dataManagement": {
+    "export": {
+      "title": "Export Data",
+      "description": "Export platform data to a JSON file for backup or migration",
+      "mode": "Export Mode",
+      "modeFull": "Full Export",
+      "modeMetadata": "Metadata Only",
+      "modeFullDesc": "Export all data including content, canvas data, and media references",
+      "modeMetadataDesc": "Export structure and references only, without large content fields",
+      "collections": "Collections",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect All",
+      "button": "Export Data",
+      "exporting": "Exporting..."
+    },
+    "import": {
+      "title": "Import Data",
+      "description": "Import data from a previously exported JSON file",
+      "file": "Select File",
+      "selectedFile": "Selected",
+      "mode": "Import Mode",
+      "modeUpsert": "Update or Create",
+      "modeSkip": "Skip Existing",
+      "modeOverwrite": "Overwrite All",
+      "modeUpsertDesc": "Create new documents or update existing ones by ID",
+      "modeSkipDesc": "Only create new documents, skip if ID already exists",
+      "modeOverwriteDesc": "Replace all existing documents with imported data",
+      "button": "Import Data",
+      "importing": "Importing...",
+      "processing": "Processing",
+      "documentsProcessed": "documents processed",
+      "errors": "Errors",
+      "errorDetails": "Error Details",
+      "complete": "Import Complete",
+      "rolledBack": "Import Failed - Changes Rolled Back",
+      "created": "Created",
+      "updated": "Updated",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "noErrors": "No errors occurred",
+      "collection": "Collection",
+      "document": "Document",
+      "error": "Error",
+      "reset": "Reset",
+      "warning": "Warning",
+      "warningText": "Importing data will modify your database. Make sure you have a backup before proceeding."
+    }
   }
 }

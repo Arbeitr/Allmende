@@ -76,6 +76,12 @@ export default function DashboardLayout({
         >
           {t('users')}
         </a>
+        <a 
+          href="/dashboard/data-management" 
+          className="text-sm font-medium hover:text-primary"
+        >
+          {t('dataManagement')}
+        </a>
       </nav>
 
       {children}
