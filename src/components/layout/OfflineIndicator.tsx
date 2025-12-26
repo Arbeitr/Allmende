@@ -68,9 +68,9 @@ export function OfflineIndicator({ className, showOnlineStatus = false }: Offlin
         'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-300',
         isOnline
           ? showReconnected
-            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-            : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
-          : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+            ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
+            : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
+          : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
         className
       )}
       role="status"
