@@ -19,7 +19,7 @@ function getIcon(iconName: string | null | undefined) {
     .join('')
   const componentName = `Icon${pascalCase}`
   
-  const IconComponent = (TablerIcons as Record<string, React.ComponentType<{ className?: string }>>)[componentName]
+  const IconComponent = (TablerIcons as unknown as Record<string, React.ComponentType<{ className?: string }>>)[componentName]
   
   if (!IconComponent) {
     // Fallback to a default icon

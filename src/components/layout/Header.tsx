@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
+import { OfflineIndicator } from '@/components/layout/OfflineIndicator'
 import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
@@ -66,6 +67,8 @@ export function Header() {
 
         {/* Search trigger & User */}
         <div className="flex flex-1 items-center justify-end gap-2">
+          <OfflineIndicator className="hidden sm:flex" />
+          
           <Button
             variant="outline"
             className="relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:px-3 xl:py-2"

@@ -2,14 +2,43 @@ import React, { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getLocale } from 'next-intl/server'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
 import { BrandProvider } from '@/components/brand/BrandProvider'
+import { PWASync } from '@/components/layout/PWASync'
 
-export const metadata = {
-  description: 'Brand management platform for creating on-brand marketing materials',
+export const metadata: Metadata = {
   title: 'Brand Platform',
+  description: 'Brand management platform for creating on-brand marketing materials',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Brand Platform',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: '/icons/manifest-icon-192.maskable.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/manifest-icon-512.maskable.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icons/apple-icon-180.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0f172a',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
 }
 
 export default async function RootLayout(props: { children: React.ReactNode }) {
@@ -26,6 +55,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
               <Header />
               <main className="flex-1">{children}</main>
               <CommandPalette />
+              <PWASync />
             </BrandProvider>
           </Suspense>
         </NextIntlClientProvider>

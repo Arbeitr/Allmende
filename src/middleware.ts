@@ -40,7 +40,7 @@ export function middleware(request: NextRequest) {
 
 /**
  * Configure which routes the middleware applies to
- * Only frontend routes - exclude API, admin, static files
+ * Only frontend routes - exclude API, admin, static files, and service worker
  */
 export const config = {
   matcher: [
@@ -52,7 +52,10 @@ export const config = {
      * - _next/image (image optimization)
      * - favicon.ico
      * - public files (images, etc.)
+     * - sw.js (service worker)
+     * - workbox-* (workbox files)
+     * - swe-worker-* (serwist worker files)
      */
-    '/((?!api|admin|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!api|admin|_next/static|_next/image|favicon.ico|sw\\.js|workbox-.*|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

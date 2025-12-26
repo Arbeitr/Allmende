@@ -212,24 +212,29 @@ async function seed() {
           children: [
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Welcome to the Brand Platform. This guide will help you understand and apply our brand consistently across all touchpoints.' }],
             },
             {
               type: 'heading',
               tag: 'h2',
+              version: 1,
               children: [{ type: 'text', text: 'Our Mission' }],
             },
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'We believe in creating exceptional experiences that empower people to achieve more. Our brand reflects this commitment through clarity, consistency, and quality.' }],
             },
             {
               type: 'heading',
               tag: 'h2',
+              version: 1,
               children: [{ type: 'text', text: 'Brand Values' }],
             },
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: '• Innovation - We push boundaries and embrace new ideas\n• Trust - We build relationships through transparency\n• Excellence - We strive for the highest quality in everything we do' }],
             },
           ],
@@ -258,6 +263,7 @@ async function seed() {
           children: [
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Our color palette is designed to be distinctive, accessible, and versatile. Use these colors consistently to strengthen brand recognition.' }],
             },
           ],
@@ -315,15 +321,18 @@ async function seed() {
           children: [
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Typography is a key element of our brand identity. We use Inter as our primary typeface for its excellent readability and modern feel.' }],
             },
             {
               type: 'heading',
               tag: 'h2',
+              version: 1,
               children: [{ type: 'text', text: 'Type Scale' }],
             },
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Our type scale is designed for clarity and hierarchy. Use display sizes for hero sections, headings for section titles, body for content, and captions for supporting text.' }],
             },
           ],
@@ -352,24 +361,29 @@ async function seed() {
           children: [
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Our logo is the most recognizable element of our brand. Follow these guidelines to ensure it\'s always presented correctly.' }],
             },
             {
               type: 'heading',
               tag: 'h2',
+              version: 1,
               children: [{ type: 'text', text: 'Clear Space' }],
             },
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'Always maintain minimum clear space around the logo equal to the height of the logomark. This ensures the logo maintains its impact and legibility.' }],
             },
             {
               type: 'heading',
               tag: 'h2',
+              version: 1,
               children: [{ type: 'text', text: 'Minimum Size' }],
             },
             {
               type: 'paragraph',
+              version: 1,
               children: [{ type: 'text', text: 'The logo should never be displayed smaller than 100px wide for digital or 25mm for print to maintain legibility.' }],
             },
           ],

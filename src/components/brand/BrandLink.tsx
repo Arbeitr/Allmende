@@ -35,7 +35,7 @@ export function BrandLink({ href, preserveBrand = true, onClick, ...props }: Bra
     }
     finalHref = `${url.pathname}${url.search}`
   } else if (preserveBrand && brandParam && typeof href === 'object') {
-    const query = href.query || {}
+    const query = (href.query as Record<string, string | string[] | undefined>) || {}
     finalHref = {
       ...href,
       query: {
