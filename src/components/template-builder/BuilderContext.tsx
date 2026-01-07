@@ -59,6 +59,11 @@ interface BuilderContextValue {
   setElementConfig: (id: string, config: ElementConfig) => void
   getElementConfig: (id: string) => ElementConfig | undefined
 
+  // Canvas background color (null = transparent)
+  backgroundColor: string | null
+  updateBackgroundColor: (color: string | null) => void
+  syncBackgroundColor: (color: string | null) => void
+
   // Zoom
   zoom: number
   setZoom: Dispatch<SetStateAction<number>>
@@ -105,6 +110,7 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null)
   const [objects, setObjects] = useState<ObjectInfo[]>([])
   const [elementConfigs, setElementConfigs] = useState<Record<string, ElementConfig>>({})
+  const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
   const [zoom, setZoom] = useState(100)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -236,6 +242,23 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     (id: string) => elementConfigs[id],
     [elementConfigs]
   )
+
+  // Update background color on canvas (user action - marks unsaved)
+  const updateBackgroundColor = useCallback(
+    (color: string | null) => {
+      if (!canvas) return
+      canvas.backgroundColor = color || ''
+      canvas.renderAll()
+      setBackgroundColor(color)
+      setHasUnsavedChanges(true)
+    },
+    [canvas]
+  )
+
+  // Sync background color from canvas (e.g., after loading from JSON - no unsaved mark)
+  const syncBackgroundColor = useCallback((color: string | null) => {
+    setBackgroundColor(color)
+  }, [])
 
   const save = useCallback(async () => {
     if (!canvas) return
@@ -463,6 +486,9 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     elementConfigs,
     setElementConfig,
     getElementConfig,
+    backgroundColor,
+    updateBackgroundColor,
+    syncBackgroundColor,
     zoom,
     setZoom,
     hasUnsavedChanges,

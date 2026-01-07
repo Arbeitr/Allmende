@@ -195,21 +195,17 @@ function BuilderLayout({
 
         {/* Right Panel - Properties & Config */}
         <div className="w-80 flex-shrink-0 border-l bg-background overflow-y-auto">
-          {selectedObjectId ? (
-            <div className="flex flex-col">
-              <PropertiesPanel
-                colorPalettes={colorPalettes}
-                typographySpecs={typographySpecs}
-              />
+          <div className="flex flex-col">
+            <PropertiesPanel
+              colorPalettes={colorPalettes}
+              typographySpecs={typographySpecs}
+            />
+            {selectedObjectId && (
               <div className="border-t">
                 <ElementConfigPanel />
               </div>
-            </div>
-          ) : (
-            <div className="flex h-full items-center justify-center p-4 text-center text-muted-foreground">
-              <p>{t('noSelection')}</p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

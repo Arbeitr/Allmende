@@ -29,6 +29,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     sendBackward,
     bringToFront,
     sendToBack,
+    backgroundColor,
+    syncBackgroundColor,
   } = useBuilder()
 
   // Initialize canvas
@@ -41,7 +43,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     const fabricCanvas = new Canvas(canvasRef.current, {
       width,
       height,
-      backgroundColor: '#ffffff',
+      backgroundColor: '', // Will be set after loading canvasData or from context
       selection: true,
       preserveObjectStacking: true,
     })
@@ -59,10 +61,19 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         if (fabricCanvas.getContext()) {
           fabricCanvas.renderAll()
           refreshObjects()
+          // Sync background color from loaded canvas data
+          const loadedBg = fabricCanvas.backgroundColor
+          syncBackgroundColor(
+            typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
+          )
         }
       }).catch((err) => {
         console.error('Failed to load canvas data:', err)
       })
+    } else {
+      // No existing data, set default white background
+      fabricCanvas.backgroundColor = '#ffffff'
+      syncBackgroundColor('#ffffff')
     }
 
     // Check for local draft
@@ -378,7 +389,18 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       ref={containerRef}
       className="flex h-full w-full items-center justify-center overflow-auto p-8"
     >
-      <div className="shadow-lg">
+      <div
+        className="shadow-lg"
+        style={
+          backgroundColor === null
+            ? {
+                backgroundImage:
+                  'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                backgroundSize: '16px 16px',
+              }
+            : undefined
+        }
+      >
         <canvas ref={canvasRef} />
       </div>
     </div>

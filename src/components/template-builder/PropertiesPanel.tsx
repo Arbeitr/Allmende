@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -24,7 +25,7 @@ interface PropertiesPanelProps {
 
 export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPanelProps) {
   const t = useTranslations('templateBuilder.builder.properties')
-  const { canvas, selectedObjectId, setHasUnsavedChanges } = useBuilder()
+  const { canvas, selectedObjectId, setHasUnsavedChanges, backgroundColor, updateBackgroundColor } = useBuilder()
 
   // Local state for properties
   const [properties, setProperties] = useState<{
@@ -54,6 +55,9 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
 
   // Get font families from typography specs
   const fontFamilies = typographySpecs.map((spec) => spec.fontFamily).filter(Boolean) as string[]
+
+  // Track if transparent is selected
+  const isTransparent = backgroundColor === null
 
   // Update local state when selection changes
   useEffect(() => {
@@ -186,14 +190,75 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   )
 
   if (!properties) {
+    // Show canvas settings when nothing is selected
     return (
       <div className="flex h-full flex-col">
         <div className="border-b px-4 py-3">
-          <h3 className="font-semibold">{t('title')}</h3>
+          <h3 className="font-semibold">{t('canvasSettings')}</h3>
+          <p className="text-xs text-muted-foreground">{t('canvasSettingsDescription')}</p>
         </div>
-        <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
-          {t('noSelection')}
-        </div>
+        <ScrollArea className="flex-1">
+          <div className="space-y-6 p-4">
+            {/* Background Color section */}
+            <div className="space-y-4">
+              <h4 className="text-sm font-medium">{t('backgroundColor')}</h4>
+
+              {/* Transparent checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="transparent"
+                  checked={isTransparent}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      updateBackgroundColor(null)
+                    } else {
+                      updateBackgroundColor('#ffffff')
+                    }
+                  }}
+                />
+                <Label htmlFor="transparent" className="text-sm font-normal cursor-pointer">
+                  {t('transparent')}
+                </Label>
+              </div>
+
+              {/* Color picker (disabled when transparent) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={backgroundColor || '#ffffff'}
+                    onChange={(e) => updateBackgroundColor(e.target.value)}
+                    disabled={isTransparent}
+                    className="h-8 w-8 cursor-pointer rounded border disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                  <Input
+                    value={backgroundColor || ''}
+                    onChange={(e) => updateBackgroundColor(e.target.value)}
+                    disabled={isTransparent}
+                    placeholder={isTransparent ? t('transparent') : '#ffffff'}
+                    className="h-8 flex-1"
+                  />
+                </div>
+
+                {/* Brand color swatches */}
+                {allColors.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {allColors.map((color, i) => (
+                      <button
+                        key={i}
+                        className="h-6 w-6 rounded border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50"
+                        style={{ backgroundColor: color.hex }}
+                        onClick={() => updateBackgroundColor(color.hex)}
+                        disabled={isTransparent}
+                        title={color.name}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </ScrollArea>
       </div>
     )
   }
