@@ -1,0 +1,798 @@
+# Collections
+
+Payload CMS collections in the Brand Platform, their relationships, and access patterns.
+
+## Collection Architecture
+
+```
+Brands (core identity)
+├── ColorPalettes
+├── TypographySpecs
+├── LogoSets
+├── LayoutSystems
+├── ImageryGuidelines
+├── IconographyGuidelines
+├── Templates
+├── DownloadableAssets
+└── Guidelines
+
+Templates
+├── brand → Brands
+├── thumbnail → Media
+├── createdBy → Users
+├── editableElements.constraints.allowedColors → ColorPalettes
+└── editableElements.constraints.allowedFonts → TypographySpecs
+
+UserCreations
+├── template → Templates
+├── thumbnail → Media
+├── createdBy → Users
+└── exports[].file → Media
+```
+
+## Collection Summary
+
+| Collection | Slug | Purpose | Public Read | Creator Write |
+|------------|------|---------|-------------|---------------|
+| Users | `users` | Authentication, profiles | No | Self only |
+| Media | `media` | File uploads | Visibility field | Creator+ |
+| Brands | `brands` | Brand identities | Yes | Admin only |
+| ColorPalettes | `color-palettes` | Brand color schemes | Yes | Editor+ |
+| TypographySpecs | `typography-specs` | Font configurations | Yes | Editor+ |
+| LogoSets | `logo-sets` | Logo variations | Yes | Admin |
+| LayoutSystems | `layout-systems` | Grid/spacing rules | Yes | Editor+ |
+| ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Yes | Editor+ |
+| IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Yes | Editor+ |
+| Templates | `templates` | Marketing templates | Published | Creator+ |
+| DownloadableAssets | `downloadable-assets` | Design files | Yes | Editor+ |
+| Guidelines | `guidelines` | Brand documentation | Visibility field | Editor+ |
+| UserCreations | `user-creations` | User-generated content | Owner only | Owner |
+
+## Core Collections
+
+### Users
+
+Authentication-enabled collection with role-based access control.
+
+```typescript
+{
+  slug: 'users',
+  auth: true,
+  admin: {
+    useAsTitle: 'email',
+    defaultColumns: ['name', 'email', 'role', 'createdAt'],
+  },
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'viewer',
+      options: [
+        { label: 'Admin', value: 'admin' },
+        { label: 'Creator', value: 'creator' },
+        { label: 'Viewer', value: 'viewer' },
+      ],
+      saveToJWT: true,
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'avatar',
+      type: 'upload',
+      relationTo: 'media',
+    },
+  ],
+}
+```
+
+**Roles:**
+- **admin**: Full platform access, user management
+- **creator**: Create/edit templates, brands (limited)
+- **viewer**: Read-only, create user creations
+
+### Media
+
+File upload collection with visibility control.
+
+```typescript
+{
+  slug: 'media',
+  upload: {
+    staticDir: 'media',
+    imageSizes: [
+      { name: 'thumbnail', width: 400, height: 300, position: 'centre' },
+      { name: 'card', width: 768, height: 1024, position: 'centre' },
+      { name: 'tablet', width: 1024, height: undefined, position: 'centre' },
+    ],
+    mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
+  },
+  fields: [
+    {
+      name: 'alt',
+      type: 'text',
+    },
+    {
+      name: 'visibility',
+      type: 'select',
+      defaultValue: 'private',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Private', value: 'private' },
+        { label: 'Internal', value: 'internal' },
+      ],
+    },
+  ],
+  access: {
+    read: ({ req }) => {
+      if (!req.user) {
+        return { visibility: { equals: 'public' } }
+      }
+      if (req.user.role === 'admin') return true
+      return {
+        or: [
+          { visibility: { equals: 'public' } },
+          { visibility: { equals: 'internal' } },
+          { uploadedBy: { equals: req.user.id } },
+        ],
+      }
+    },
+  },
+}
+```
+
+## Brand Collections
+
+### Brands
+
+Core brand identity container.
+
+```typescript
+{
+  slug: 'brands',
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'slug', 'status', 'createdAt'],
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'slug', type: 'text', unique: true, index: true },
+    { name: 'tagline', type: 'text' },
+    { name: 'description', type: 'textarea' },
+    {
+      name: 'logo',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'active',
+      options: ['active', 'archived', 'draft'],
+    },
+  ],
+  access: {
+    read: () => true,
+    create: ({ req }) => req.user?.role === 'admin',
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+}
+```
+
+### ColorPalettes
+
+Brand color schemes with accessibility checks.
+
+```typescript
+{
+  slug: 'color-palettes',
+  fields: [
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'textarea' },
+    {
+      name: 'colors',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      fields: [
+        { name: 'name', type: 'text', required: true },
+        { name: 'hex', type: 'text', required: true },
+        { name: 'rgb', type: 'text' },
+        { name: 'cmyk', type: 'text' },
+        {
+          name: 'usage',
+          type: 'select',
+          options: ['primary', 'secondary', 'accent', 'neutral', 'semantic'],
+        },
+        { name: 'contrastRatio', type: 'number' },
+      ],
+    },
+    {
+      name: 'accessibility',
+      type: 'group',
+      fields: [
+        { name: 'wcagLevel', type: 'select', options: ['AA', 'AAA'] },
+        { name: 'notes', type: 'textarea' },
+      ],
+    },
+  ],
+}
+```
+
+### TypographySpecs
+
+Font configurations and usage rules.
+
+```typescript
+{
+  slug: 'typography-specs',
+  fields: [
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    { name: 'name', type: 'text', required: true },
+    {
+      name: 'fontFamily',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'variants',
+      type: 'array',
+      fields: [
+        { name: 'weight', type: 'number' },
+        { name: 'style', type: 'select', options: ['normal', 'italic'] },
+        {
+          name: 'fontFile',
+          type: 'upload',
+          relationTo: 'media',
+        },
+      ],
+    },
+    {
+      name: 'typescale',
+      type: 'array',
+      fields: [
+        { name: 'level', type: 'text' }, // h1, h2, body, etc.
+        { name: 'size', type: 'number' },
+        { name: 'lineHeight', type: 'number' },
+        { name: 'letterSpacing', type: 'number' },
+      ],
+    },
+    {
+      name: 'fallbackFonts',
+      type: 'array',
+      fields: [
+        { name: 'fontFamily', type: 'text' },
+      ],
+    },
+  ],
+}
+```
+
+### LogoSets
+
+Logo variations for different contexts.
+
+```typescript
+{
+  slug: 'logo-sets',
+  fields: [
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    { name: 'name', type: 'text', required: true },
+    {
+      name: 'variants',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' }, // primary, stacked, icon, wordmark
+        { name: 'description', type: 'textarea' },
+        {
+          name: 'file',
+          type: 'upload',
+          relationTo: 'media',
+          required: true,
+        },
+        {
+          name: 'format',
+          type: 'select',
+          options: ['svg', 'png', 'jpg', 'pdf'],
+        },
+        {
+          name: 'usage',
+          type: 'textarea', // When to use this variant
+        },
+        {
+          name: 'clearSpace',
+          type: 'number', // Minimum space around logo
+        },
+      ],
+    },
+  ],
+}
+```
+
+## Guidelines Collections
+
+### Guidelines
+
+Comprehensive brand documentation.
+
+```typescript
+{
+  slug: 'guidelines',
+  admin: {
+    useAsTitle: 'title',
+  },
+  fields: [
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    { name: 'title', type: 'text', required: true },
+    { name: 'slug', type: 'text', unique: true },
+    {
+      name: 'visibility',
+      type: 'select',
+      defaultValue: 'internal',
+      options: ['public', 'internal', 'private'],
+    },
+    {
+      name: 'sections',
+      type: 'array',
+      fields: [
+        { name: 'heading', type: 'text' },
+        { name: 'content', type: 'richText' },
+        {
+          name: 'colorPaletteRef',
+          type: 'relationship',
+          relationTo: 'color-palettes',
+        },
+        {
+          name: 'typographyRef',
+          type: 'relationship',
+          relationTo: 'typography-specs',
+        },
+        {
+          name: 'logoRef',
+          type: 'relationship',
+          relationTo: 'logo-sets',
+        },
+        {
+          name: 'examples',
+          type: 'array',
+          fields: [
+            {
+              name: 'image',
+              type: 'upload',
+              relationTo: 'media',
+            },
+            { name: 'caption', type: 'text' },
+            {
+              name: 'type',
+              type: 'select',
+              options: ['do', 'dont', 'example'],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  access: {
+    read: ({ req }) => {
+      if (!req.user) {
+        return { visibility: { equals: 'public' } }
+      }
+      if (req.user.role === 'admin') return true
+      return {
+        or: [
+          { visibility: { equals: 'public' } },
+          { visibility: { equals: 'internal' } },
+        ],
+      }
+    },
+  },
+}
+```
+
+## Template Collections
+
+### Templates
+
+Marketing material templates with brand enforcement.
+
+```typescript
+{
+  slug: 'templates',
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'brand', 'category', '_status', 'createdAt'],
+  },
+  versions: {
+    drafts: {
+      autosave: true,
+    },
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'textarea' },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    {
+      name: 'category',
+      type: 'select',
+      options: ['social', 'print', 'presentation', 'email', 'web'],
+    },
+    {
+      name: 'tags',
+      type: 'array',
+      fields: [{ name: 'tag', type: 'text' }],
+    },
+    {
+      name: 'thumbnail',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
+      name: 'format',
+      type: 'group',
+      fields: [
+        { name: 'width', type: 'number', required: true },
+        { name: 'height', type: 'number', required: true },
+        { name: 'preset', type: 'text' },
+        { name: 'dpi', type: 'number', defaultValue: 72 },
+      ],
+    },
+    {
+      name: 'canvasData',
+      type: 'json',
+      required: true,
+    },
+    {
+      name: 'editableElements',
+      type: 'array',
+      fields: [
+        { name: 'elementId', type: 'text', required: true },
+        {
+          name: 'elementType',
+          type: 'select',
+          options: ['text', 'image', 'shape', 'group'],
+        },
+        { name: 'label', type: 'text' },
+        {
+          name: 'permissions',
+          type: 'group',
+          fields: [
+            { name: 'canEditContent', type: 'checkbox', defaultValue: true },
+            { name: 'canMove', type: 'checkbox', defaultValue: true },
+            { name: 'canResize', type: 'checkbox', defaultValue: true },
+            { name: 'canRotate', type: 'checkbox', defaultValue: true },
+            { name: 'canChangeColor', type: 'checkbox', defaultValue: false },
+            { name: 'canChangeFont', type: 'checkbox', defaultValue: false },
+          ],
+        },
+        {
+          name: 'constraints',
+          type: 'group',
+          fields: [
+            {
+              name: 'allowedColors',
+              type: 'relationship',
+              relationTo: 'color-palettes',
+              hasMany: true,
+            },
+            {
+              name: 'allowedFonts',
+              type: 'relationship',
+              relationTo: 'typography-specs',
+              hasMany: true,
+            },
+            { name: 'maxCharacters', type: 'number' },
+            { name: 'minFontSize', type: 'number' },
+            { name: 'maxFontSize', type: 'number' },
+            { name: 'aspectRatioLocked', type: 'checkbox' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'lockedElements',
+      type: 'array',
+      fields: [
+        { name: 'elementId', type: 'text', required: true },
+        { name: 'reason', type: 'text' },
+      ],
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      admin: { readOnly: true },
+    },
+  ],
+  access: {
+    read: ({ req }) => {
+      if (!req.user) {
+        return { _status: { equals: 'published' } }
+      }
+      if (req.user.role === 'admin') return true
+      return {
+        or: [
+          { _status: { equals: 'published' } },
+          { createdBy: { equals: req.user.id } },
+        ],
+      }
+    },
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+  },
+  hooks: {
+    beforeChange: [
+      ({ data, req, operation }) => {
+        if (operation === 'create') {
+          data.createdBy = req.user.id
+        }
+        return data
+      },
+    ],
+  },
+}
+```
+
+### UserCreations
+
+User-generated content from templates.
+
+```typescript
+{
+  slug: 'user-creations',
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    {
+      name: 'template',
+      type: 'relationship',
+      relationTo: 'templates',
+      required: true,
+    },
+    {
+      name: 'canvasData',
+      type: 'json',
+      required: true,
+    },
+    {
+      name: 'thumbnail',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
+      name: 'exports',
+      type: 'array',
+      fields: [
+        {
+          name: 'format',
+          type: 'select',
+          options: ['png', 'jpg', 'pdf', 'svg'],
+        },
+        {
+          name: 'file',
+          type: 'upload',
+          relationTo: 'media',
+        },
+        { name: 'createdAt', type: 'date' },
+      ],
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      required: true,
+    },
+  ],
+  access: {
+    read: ({ req }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      return { createdBy: { equals: req.user.id } }
+    },
+    create: ({ req }) => Boolean(req.user),
+    update: ({ req, id }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      return { createdBy: { equals: req.user.id } }
+    },
+  },
+}
+```
+
+### DownloadableAssets
+
+Design files for download (InDesign, Figma, etc.).
+
+```typescript
+{
+  slug: 'downloadable-assets',
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'textarea' },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      required: true,
+    },
+    {
+      name: 'category',
+      type: 'select',
+      options: [
+        'template',
+        'icon-pack',
+        'font-files',
+        'logo-package',
+        'mockup',
+        'presentation',
+      ],
+    },
+    {
+      name: 'previewImage',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
+      name: 'files',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' },
+        {
+          name: 'file',
+          type: 'upload',
+          relationTo: 'media',
+          required: true,
+        },
+        {
+          name: 'fileType',
+          type: 'select',
+          options: ['indd', 'ai', 'psd', 'fig', 'sketch', 'zip', 'pdf'],
+        },
+        { name: 'fileSize', type: 'number' },
+      ],
+    },
+    {
+      name: 'license',
+      type: 'group',
+      fields: [
+        {
+          name: 'type',
+          type: 'select',
+          options: ['free', 'internal', 'licensed'],
+        },
+        { name: 'terms', type: 'textarea' },
+      ],
+    },
+  ],
+}
+```
+
+## Access Control Patterns
+
+### Role-Based Access
+
+```typescript
+// Admin only
+const adminOnly = ({ req }) => req.user?.role === 'admin'
+
+// Editor or higher
+const editorOrHigher = ({ req }) => 
+  ['admin', 'creator'].includes(req.user?.role)
+
+// Authenticated
+const authenticated = ({ req }) => Boolean(req.user)
+
+// Owner or admin
+const ownerOrAdmin = ({ req }) => {
+  if (!req.user) return false
+  if (req.user.role === 'admin') return true
+  return { createdBy: { equals: req.user.id } }
+}
+
+// Published or authenticated
+const publishedOrAuth = ({ req }) => {
+  if (req.user) return true
+  return { _status: { equals: 'published' } }
+}
+```
+
+### Field-Level Access
+
+```typescript
+{
+  name: 'internalNotes',
+  type: 'textarea',
+  access: {
+    read: ({ req }) => req.user?.role === 'admin',
+    update: ({ req }) => req.user?.role === 'admin',
+  }
+}
+```
+
+## Query Examples
+
+### Find Templates by Brand
+
+```typescript
+const templates = await payload.find({
+  collection: 'templates',
+  where: {
+    brand: { equals: brandId },
+    _status: { equals: 'published' },
+  },
+  depth: 2,
+  limit: 10,
+})
+```
+
+### Find User's Creations
+
+```typescript
+const creations = await payload.find({
+  collection: 'user-creations',
+  where: {
+    createdBy: { equals: userId },
+  },
+  sort: '-createdAt',
+  depth: 1,
+})
+```
+
+### Complex Query with Relationships
+
+```typescript
+const templates = await payload.find({
+  collection: 'templates',
+  where: {
+    and: [
+      { _status: { equals: 'published' } },
+      { 'brand.slug': { equals: 'acme-corp' } },
+      { category: { in: ['social', 'web'] } },
+    ],
+  },
+  depth: 2,
+  select: {
+    name: true,
+    description: true,
+    thumbnail: true,
+    brand: true,
+  },
+})
+```
+
+## Related Documentation
+
+- [Template System](./template-system.md) - Template editing
+- [API Reference](./api-reference.md) - REST/GraphQL endpoints
+- [Authentication](./authentication.md) - User roles

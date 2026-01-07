@@ -1,10 +1,19 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { IconMinus, IconPlus, IconDeviceFloppy, IconCheck, IconLoader2 } from '@tabler/icons-react'
+import { IconMinus, IconPlus, IconDeviceFloppy, IconCheck, IconLoader2, IconGridDots } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useBuilder } from './BuilderContext'
 import type { Template } from '@/payload-types'
 
@@ -14,7 +23,16 @@ interface StatusBarProps {
 
 export function StatusBar({ template }: StatusBarProps) {
   const t = useTranslations('templateBuilder.builder.statusBar')
-  const { zoom, setZoom, hasUnsavedChanges, isSaving } = useBuilder()
+  const {
+    zoom,
+    setZoom,
+    hasUnsavedChanges,
+    isSaving,
+    gridEnabled,
+    setGridEnabled,
+    gridSpacing,
+    setGridSpacing,
+  } = useBuilder()
 
   const width = template.format?.width || 800
   const height = template.format?.height || 600
@@ -28,6 +46,40 @@ export function StatusBar({ template }: StatusBarProps) {
         </span>
         <Separator orientation="vertical" className="h-4" />
         <span>px</span>
+      </div>
+
+      {/* Grid controls */}
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id="grid-toggle"
+            checked={gridEnabled}
+            onCheckedChange={setGridEnabled}
+          />
+          <Label htmlFor="grid-toggle" className="cursor-pointer text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <IconGridDots className="h-3.5 w-3.5" />
+              Grid
+            </span>
+          </Label>
+        </div>
+
+        {gridEnabled && (
+          <>
+            <Separator orientation="vertical" className="h-4" />
+            <Select value={String(gridSpacing)} onValueChange={(v) => setGridSpacing(Number(v))}>
+              <SelectTrigger className="h-7 w-16 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="8">8px</SelectItem>
+                <SelectItem value="16">16px</SelectItem>
+                <SelectItem value="24">24px</SelectItem>
+                <SelectItem value="32">32px</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        )}
       </div>
 
       {/* Center - Save status */}

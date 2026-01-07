@@ -15,6 +15,8 @@ import {
   IconAlignBoxLeftTop,
   IconAlignBoxTopCenter,
   IconAlignBoxBottomCenter,
+  IconArrowBackUp,
+  IconArrowForwardUp,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,7 +44,7 @@ interface BuilderToolbarProps {
 
 export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: BuilderToolbarProps) {
   const t = useTranslations('templateBuilder.builder.toolbar')
-  const { canvas, addObject, selectedObjectId } = useBuilder()
+  const { canvas, addObject, selectedObjectId, undo, redo, canUndo, canRedo } = useBuilder()
 
   // Generate unique ID
   const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
@@ -350,6 +352,41 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
   return (
     <TooltipProvider delayDuration={300}>
       <div className="flex items-center gap-1 rounded-lg border bg-background p-1.5 shadow-sm">
+        {/* Undo/Redo */}
+        <div className="flex items-center gap-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={undo}
+                disabled={!canUndo}
+              >
+                <IconArrowBackUp className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('undo')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={redo}
+                disabled={!canRedo}
+              >
+                <IconArrowForwardUp className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('redo')}</TooltipContent>
+          </Tooltip>
+        </div>
+
+        <Separator orientation="vertical" className="mx-1 h-6" />
+
         {/* Element tools */}
         <div className="flex items-center gap-0.5">
           <Tooltip>

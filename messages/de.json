@@ -540,6 +540,8 @@
       },      "toolbar": {
         "select": "Auswählen",
         "pan": "Schwenken",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
         "addText": "Text hinzufügen",
         "addRectangle": "Rechteck hinzufügen",
         "addCircle": "Kreis hinzufügen",

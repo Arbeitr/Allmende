@@ -11,8 +11,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
+import useUndo from 'use-undo'
 import type { Canvas as FabricCanvas, FabricObject } from 'fabric'
 import type { Template } from '@/payload-types'
+import { debounce, getDeviceMemory } from '@/lib/utils'
 
 // Element configuration for editable/locked elements
 export interface ElementConfig {
@@ -68,6 +70,18 @@ interface BuilderContextValue {
   zoom: number
   setZoom: Dispatch<SetStateAction<number>>
 
+  // Undo/Redo
+  undo: () => void
+  redo: () => void
+  canUndo: boolean
+  canRedo: boolean
+
+  // Grid
+  gridEnabled: boolean
+  setGridEnabled: (enabled: boolean) => void
+  gridSpacing: number
+  setGridSpacing: (spacing: number) => void
+
   // Saving state
   hasUnsavedChanges: boolean
   setHasUnsavedChanges: (value: boolean) => void
@@ -117,7 +131,27 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
   const [localDraftSavedAt, setLocalDraftSavedAt] = useState<Date | null>(null)
 
+  // Grid state
+  const [gridEnabled, setGridEnabled] = useState(false)
+  const [gridSpacing, setGridSpacing] = useState(16)
+
+  // Undo/Redo with use-undo - initialize with empty canvas state
+  const [
+    canvasHistoryState,
+    {
+      set: setCanvasHistory,
+      undo: undoHistory,
+      redo: redoHistory,
+      canUndo,
+      canRedo,
+    }
+  ] = useUndo<{ canvasData: any; elementConfigs: Record<string, ElementConfig> }>({
+    canvasData: null,
+    elementConfigs: {},
+  })
+
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const historyTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Initialize element configs from template
   useEffect(() => {
@@ -580,6 +614,70 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     [canvas, refreshObjects]
   )
 
+  // Capture canvas state for history - DISABLED for now due to performance issues
+  // Will be implemented with manual capture on specific actions only
+  const captureHistory = useCallback(() => {
+    // Temporarily disabled - causes issues with debounce
+    // TODO: Implement manual history capture on save/major changes only
+  }, [])
+
+  // Undo/Redo functions using use-undo
+  const undo = useCallback(() => {
+    if (!canUndo || !canvas) return
+    
+    // Store current state before undo
+    const currentState = canvasHistoryState.present
+    
+    // Perform undo
+    undoHistory()
+    
+    // The state will update on next render, but we need to apply it to canvas
+    // We'll do this in a separate effect that watches the history state
+  }, [canUndo, canvas, undoHistory, canvasHistoryState])
+
+  const redo = useCallback(() => {
+    if (!canRedo || !canvas) return
+    
+    // Perform redo
+    redoHistory()
+    
+    // The state will update on next render, applied via effect
+  }, [canRedo, canvas, redoHistory])
+
+  // Apply history state changes to canvas
+  useEffect(() => {
+    if (!canvas || !canvasHistoryState.present.canvasData) return
+    
+    // Load the canvas data from history
+    canvas.loadFromJSON(canvasHistoryState.present.canvasData).then(() => {
+      canvas.renderAll()
+      refreshObjects()
+      setElementConfigs(canvasHistoryState.present.elementConfigs)
+    }).catch((err) => {
+      console.error('Failed to load canvas from history:', err)
+    })
+  }, [canvasHistoryState.present, canvas, refreshObjects])
+
+  // Capture history on canvas modifications
+  useEffect(() => {
+    if (!canvas) return
+
+    const handleModification = () => {
+      captureHistory()
+      setHasUnsavedChanges(true)
+    }
+
+    canvas.on('object:added', handleModification)
+    canvas.on('object:modified', handleModification)
+    canvas.on('object:removed', handleModification)
+
+    return () => {
+      canvas.off('object:added', handleModification)
+      canvas.off('object:modified', handleModification)
+      canvas.off('object:removed', handleModification)
+    }
+  }, [canvas, captureHistory])
+
   const value: BuilderContextValue = {
     canvas,
     setCanvas,
@@ -596,6 +694,14 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     syncBackgroundColor,
     zoom,
     setZoom,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    gridEnabled,
+    setGridEnabled,
+    gridSpacing,
+    setGridSpacing,
     hasUnsavedChanges,
     setHasUnsavedChanges,
     isSaving,

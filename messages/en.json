@@ -542,6 +542,8 @@
       "toolbar": {
         "select": "Select",
         "pan": "Pan",
+        "undo": "Undo",
+        "redo": "Redo",
         "addText": "Add Text",
         "addRectangle": "Add Rectangle",
         "addCircle": "Add Circle",
