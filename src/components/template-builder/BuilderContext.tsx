@@ -161,7 +161,8 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     }
 
     autoSaveTimerRef.current = setTimeout(() => {
-      const canvasJSON = canvas.toJSON()
+      // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+      const canvasJSON = canvas.toObject(['name'])
       
       localStorage.setItem(
         `template-builder-${template.id}`,
@@ -185,7 +186,8 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
   useEffect(() => {
     const handleBlur = () => {
       if (hasUnsavedChanges && canvas) {
-        const canvasJSON = canvas.toJSON()
+        // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+        const canvasJSON = canvas.toObject(['name'])
         
         localStorage.setItem(
           `template-builder-${template.id}`,
@@ -240,7 +242,11 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
 
     setIsSaving(true)
     try {
-      const canvasJSON = canvas.toJSON()
+      // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+      const canvasJSON = canvas.toObject(['name'])
+      
+      // DEBUG: Log the serialized canvas to verify name property is included
+      console.log('Saving canvas JSON:', JSON.stringify(canvasJSON, null, 2))
 
       // Convert element configs to template format
       const editableElements: Array<{

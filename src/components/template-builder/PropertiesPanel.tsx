@@ -136,6 +136,41 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
         obj.set('fontSize', value)
         obj.set('scaleX', 1)
         obj.set('scaleY', 1)
+      } else if (key === 'left' || key === 'top') {
+        // Constrain position within canvas bounds
+        // Use logical canvas dimensions (template size), not screen pixels
+        const templateWidth = (canvas as any)._templateWidth || 800
+        const templateHeight = (canvas as any)._templateHeight || 600
+        
+        // Apply the new value
+        obj.set(key as keyof typeof obj, value)
+        obj.setCoords()
+        
+        // Get corner points in canvas coordinates
+        const coords = obj.getCoords()
+        const xs = coords.map((p: { x: number }) => p.x)
+        const ys = coords.map((p: { y: number }) => p.y)
+        const minX = Math.min(...xs)
+        const maxX = Math.max(...xs)
+        const minY = Math.min(...ys)
+        const maxY = Math.max(...ys)
+        
+        // Calculate adjustment needed
+        let dx = 0
+        let dy = 0
+        
+        if (minX < 0) dx = -minX
+        else if (maxX > templateWidth) dx = templateWidth - maxX
+        
+        if (minY < 0) dy = -minY
+        else if (maxY > templateHeight) dy = templateHeight - maxY
+        
+        if (dx !== 0 || dy !== 0) {
+          obj.set({
+            left: (obj.left || 0) + dx,
+            top: (obj.top || 0) + dy,
+          })
+        }
       } else {
         obj.set(key as keyof typeof obj, value)
       }

@@ -46,6 +46,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       preserveObjectStacking: true,
     })
 
+    // Store template dimensions on canvas for access from other components
+    ;(fabricCanvas as any)._templateWidth = width
+    ;(fabricCanvas as any)._templateHeight = height
+
     // Store canvas in context
     setCanvas(fabricCanvas)
 
@@ -94,6 +98,46 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
     fabricCanvas.on('selection:cleared', () => {
       setSelectedObjectId(null)
+    })
+
+    // Constrain objects within canvas bounds during movement
+    const templateWidth = template.format?.width || 800
+    const templateHeight = template.format?.height || 600
+    
+    fabricCanvas.on('object:moving', (e) => {
+      const obj = e.target
+      if (!obj) return
+
+      // Update coordinates to get accurate corner positions
+      obj.setCoords()
+      
+      // Get corner points in canvas coordinates (not screen pixels)
+      const coords = obj.getCoords()
+      
+      // Find bounding box from corners
+      const xs = coords.map(p => p.x)
+      const ys = coords.map(p => p.y)
+      const minX = Math.min(...xs)
+      const maxX = Math.max(...xs)
+      const minY = Math.min(...ys)
+      const maxY = Math.max(...ys)
+      
+      // Calculate adjustment needed to keep within bounds
+      let dx = 0
+      let dy = 0
+      
+      if (minX < 0) dx = -minX
+      else if (maxX > templateWidth) dx = templateWidth - maxX
+      
+      if (minY < 0) dy = -minY
+      else if (maxY > templateHeight) dy = templateHeight - maxY
+      
+      if (dx !== 0 || dy !== 0) {
+        obj.set({
+          left: (obj.left || 0) + dx,
+          top: (obj.top || 0) + dy,
+        })
+      }
     })
 
     // Object modification events
@@ -237,19 +281,58 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         e.preventDefault()
         const nudge = e.shiftKey ? 10 : 1
 
+        const templateWidth = template.format?.width || 800
+        const templateHeight = template.format?.height || 600
+        
+        const currentLeft = activeObject.left || 0
+        const currentTop = activeObject.top || 0
+        
+        let newLeft = currentLeft
+        let newTop = currentTop
+
         switch (e.key) {
           case 'ArrowUp':
-            activeObject.set('top', (activeObject.top || 0) - nudge)
+            newTop = currentTop - nudge
             break
           case 'ArrowDown':
-            activeObject.set('top', (activeObject.top || 0) + nudge)
+            newTop = currentTop + nudge
             break
           case 'ArrowLeft':
-            activeObject.set('left', (activeObject.left || 0) - nudge)
+            newLeft = currentLeft - nudge
             break
           case 'ArrowRight':
-            activeObject.set('left', (activeObject.left || 0) + nudge)
+            newLeft = currentLeft + nudge
             break
+        }
+        
+        // Apply tentative position to check bounds
+        activeObject.set({ left: newLeft, top: newTop })
+        activeObject.setCoords()
+        
+        // Get corner points in canvas coordinates
+        const coords = activeObject.getCoords()
+        const xs = coords.map(p => p.x)
+        const ys = coords.map(p => p.y)
+        const minX = Math.min(...xs)
+        const maxX = Math.max(...xs)
+        const minY = Math.min(...ys)
+        const maxY = Math.max(...ys)
+        
+        // Adjust if out of bounds
+        let dx = 0
+        let dy = 0
+        
+        if (minX < 0) dx = -minX
+        else if (maxX > templateWidth) dx = templateWidth - maxX
+        
+        if (minY < 0) dy = -minY
+        else if (maxY > templateHeight) dy = templateHeight - maxY
+        
+        if (dx !== 0 || dy !== 0) {
+          activeObject.set({
+            left: newLeft + dx,
+            top: newTop + dy,
+          })
         }
 
         canvas.renderAll()
