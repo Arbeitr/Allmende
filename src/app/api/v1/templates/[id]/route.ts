@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { headers as getHeaders } from 'next/headers'
+
+interface RouteParams {
+  params: Promise<{ id: string }>
+}
+
+// GET /api/v1/templates/[id] - Get a template by ID
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    const { id } = await params
+    const payload = await getPayload({ config })
+    const requestHeaders = await getHeaders()
+
+    // Get user from Payload auth
+    const { user } = await payload.auth({ headers: requestHeaders })
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const template = await payload.findByID({
+      collection: 'templates',
+      id,
+      depth: 2,
+    })
+
+    if (!template) {
+      return NextResponse.json({ error: 'Template not found' }, { status: 404 })
+    }
+
+    return NextResponse.json(template)
+  } catch (error) {
+    console.error('Error fetching template:', error)
+    return NextResponse.json({ error: 'Failed to fetch template' }, { status: 500 })
+  }
+}
+
+// PATCH /api/v1/templates/[id] - Update a template
+export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  try {
+    const { id } = await params
+    const payload = await getPayload({ config })
+    const requestHeaders = await getHeaders()
+
+    // Get user from Payload auth
+    const { user } = await payload.auth({ headers: requestHeaders })
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check role
+    if (!user.role || !['admin', 'editor'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const body = await request.json()
+
+    // Build update data
+    const updateData: Record<string, any> = {}
+
+    if (body.name !== undefined) updateData.name = body.name
+    if (body.description !== undefined) updateData.description = body.description
+    if (body.canvasData !== undefined) updateData.canvasData = body.canvasData
+    if (body.editableElements !== undefined) updateData.editableElements = body.editableElements
+    if (body.lockedElements !== undefined) updateData.lockedElements = body.lockedElements
+    if (body.status !== undefined) updateData.status = body.status
+    if (body.brand !== undefined) updateData.brand = body.brand || null
+
+    const template = await payload.update({
+      collection: 'templates',
+      id,
+      data: updateData,
+    })
+
+    return NextResponse.json(template)
+  } catch (error) {
+    console.error('Error updating template:', error)
+    return NextResponse.json({ error: 'Failed to update template' }, { status: 500 })
+  }
+}
+
+// DELETE /api/v1/templates/[id] - Delete a template
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  try {
+    const { id } = await params
+    const payload = await getPayload({ config })
+    const requestHeaders = await getHeaders()
+
+    // Get user from Payload auth
+    const { user } = await payload.auth({ headers: requestHeaders })
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check role - only admins can delete
+    if (!user.role || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    await payload.delete({
+      collection: 'templates',
+      id,
+    })
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Error deleting template:', error)
+    return NextResponse.json({ error: 'Failed to delete template' }, { status: 500 })
+  }
+}

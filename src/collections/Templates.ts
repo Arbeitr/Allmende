@@ -6,6 +6,20 @@ export const Templates: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'format', 'status', 'updatedAt'],
     description: 'Marketing templates for brand-compliant content creation',
+    components: {
+      views: {
+        edit: {
+          builder: {
+            Component: '/components/admin/TemplateBuilder#TemplateBuilder',
+            path: '/builder',
+            tab: {
+              href: '/builder',
+              label: 'Visual Builder',
+            },
+          },
+        },
+      },
+    },
   },
   access: {
     read: ({ req }) => {

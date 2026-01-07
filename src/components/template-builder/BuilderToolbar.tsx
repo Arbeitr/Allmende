@@ -1,0 +1,468 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import {
+  IconTypography,
+  IconRectangle,
+  IconCircle,
+  IconLine,
+  IconPhoto,
+  IconBrandTrello,
+  IconPointer,
+  IconAlignLeft,
+  IconAlignCenter,
+  IconAlignRight,
+  IconAlignBoxLeftTop,
+  IconAlignBoxTopCenter,
+  IconAlignBoxBottomCenter,
+} from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { Separator } from '@/components/ui/separator'
+import { useBuilder } from './BuilderContext'
+import { Rect, Circle, Line, IText, FabricImage } from 'fabric'
+import type { LogoSet, ColorPalette, TypographySpec } from '@/payload-types'
+
+interface BuilderToolbarProps {
+  logoSets: LogoSet[]
+  colorPalettes: ColorPalette[]
+  typographySpecs: TypographySpec[]
+}
+
+export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: BuilderToolbarProps) {
+  const t = useTranslations('templateBuilder.builder.toolbar')
+  const { canvas, addObject, selectedObjectId } = useBuilder()
+
+  // Generate unique ID
+  const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+
+  // Get primary color from palette
+  const getPrimaryColor = () => {
+    if (colorPalettes.length > 0) {
+      const palette = colorPalettes[0]
+      if (palette.colors && palette.colors.length > 0) {
+        return palette.colors[0].hex || '#3b82f6'
+      }
+    }
+    return '#3b82f6'
+  }
+
+  // Get font family from typography
+  const getFontFamily = () => {
+    if (typographySpecs.length > 0) {
+      const spec = typographySpecs[0]
+      return spec.fontFamily || 'Arial'
+    }
+    return 'Arial'
+  }
+
+  const handleAddText = () => {
+    if (!canvas) return
+
+    const id = generateId()
+    const text = new IText('Double-click to edit', {
+      left: 100,
+      top: 100,
+      fontSize: 24,
+      fontFamily: getFontFamily(),
+      fill: '#000000',
+      name: id,
+    } as any)
+
+    canvas.add(text)
+    canvas.setActiveObject(text)
+    canvas.renderAll()
+
+    addObject({
+      id,
+      type: 'i-text',
+      name: 'Text Element',
+    })
+  }
+
+  const handleAddRectangle = () => {
+    if (!canvas) return
+
+    const id = generateId()
+    const rect = new Rect({
+      left: 100,
+      top: 100,
+      width: 200,
+      height: 150,
+      fill: getPrimaryColor(),
+      stroke: '#000000',
+      strokeWidth: 0,
+      name: id,
+    } as any)
+
+    canvas.add(rect)
+    canvas.setActiveObject(rect)
+    canvas.renderAll()
+
+    addObject({
+      id,
+      type: 'rect',
+      name: 'Rectangle',
+    })
+  }
+
+  const handleAddCircle = () => {
+    if (!canvas) return
+
+    const id = generateId()
+    const circle = new Circle({
+      left: 100,
+      top: 100,
+      radius: 75,
+      fill: getPrimaryColor(),
+      stroke: '#000000',
+      strokeWidth: 0,
+      name: id,
+    } as any)
+
+    canvas.add(circle)
+    canvas.setActiveObject(circle)
+    canvas.renderAll()
+
+    addObject({
+      id,
+      type: 'circle',
+      name: 'Circle',
+    })
+  }
+
+  const handleAddLine = () => {
+    if (!canvas) return
+
+    const id = generateId()
+    const line = new Line([50, 100, 250, 100], {
+      stroke: '#000000',
+      strokeWidth: 2,
+      name: id,
+    } as any)
+
+    canvas.add(line)
+    canvas.setActiveObject(line)
+    canvas.renderAll()
+
+    addObject({
+      id,
+      type: 'line',
+      name: 'Line',
+    })
+  }
+
+  const handleAddImage = async () => {
+    if (!canvas) return
+
+    // Create file input
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0]
+      if (!file) return
+
+      const reader = new FileReader()
+      reader.onload = async (event) => {
+        const dataUrl = event.target?.result as string
+        const id = generateId()
+
+        try {
+          const img = await FabricImage.fromURL(dataUrl)
+          ;(img as any).name = id
+
+          // Scale down if too large
+          const maxSize = 400
+          if (img.width && img.height) {
+            if (img.width > maxSize || img.height > maxSize) {
+              const scale = maxSize / Math.max(img.width, img.height)
+              img.scale(scale)
+            }
+          }
+
+          img.set({
+            left: 100,
+            top: 100,
+          })
+
+          canvas.add(img)
+          canvas.setActiveObject(img)
+          canvas.renderAll()
+
+          addObject({
+            id,
+            type: 'image',
+            name: file.name.replace(/\.[^.]+$/, ''),
+          })
+        } catch (err) {
+          console.error('Failed to load image:', err)
+        }
+      }
+      reader.readAsDataURL(file)
+    }
+    input.click()
+  }
+
+  const handleAddLogo = async (logoSet: LogoSet) => {
+    if (!canvas) return
+
+    // Get the SVG or PNG file from logo set
+    const logoFile = logoSet.files?.svg || logoSet.files?.png
+    if (!logoFile || typeof logoFile === 'number') return
+
+    const logoUrl = (logoFile as any).url
+    if (!logoUrl) return
+
+    const id = generateId()
+
+    try {
+      const img = await FabricImage.fromURL(logoUrl, { crossOrigin: 'anonymous' })
+      ;(img as any).name = id
+
+      // Scale down if too large
+      const maxSize = 200
+      if (img.width && img.height) {
+        if (img.width > maxSize || img.height > maxSize) {
+          const scale = maxSize / Math.max(img.width, img.height)
+          img.scale(scale)
+        }
+      }
+
+      img.set({
+        left: 100,
+        top: 100,
+      })
+
+      canvas.add(img)
+      canvas.setActiveObject(img)
+      canvas.renderAll()
+
+      addObject({
+        id,
+        type: 'image',
+        name: `Logo: ${logoSet.name}`,
+      })
+    } catch (err) {
+      console.error('Failed to load logo:', err)
+    }
+  }
+
+  // Alignment functions
+  const alignSelected = (alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+    if (!canvas) return
+
+    const activeObject = canvas.getActiveObject()
+    if (!activeObject) return
+
+    const canvasWidth = canvas.width || 800
+    const canvasHeight = canvas.height || 600
+
+    switch (alignment) {
+      case 'left':
+        activeObject.set('left', 0)
+        break
+      case 'center':
+        activeObject.set('left', (canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1)) / 2)
+        break
+      case 'right':
+        activeObject.set('left', canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1))
+        break
+      case 'top':
+        activeObject.set('top', 0)
+        break
+      case 'middle':
+        activeObject.set('top', (canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1)) / 2)
+        break
+      case 'bottom':
+        activeObject.set('top', canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1))
+        break
+    }
+
+    activeObject.setCoords()
+    canvas.renderAll()
+  }
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <div className="flex items-center gap-1 rounded-lg border bg-background p-1.5 shadow-sm">
+        {/* Element tools */}
+        <div className="flex items-center gap-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddText}>
+                <IconTypography className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('addText')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddRectangle}>
+                <IconRectangle className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('addRectangle')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddCircle}>
+                <IconCircle className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('addCircle')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddLine}>
+                <IconLine className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('addLine')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddImage}>
+                <IconPhoto className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('addImage')}</TooltipContent>
+          </Tooltip>
+        </div>
+
+        {/* Logo dropdown */}
+        {logoSets.length > 0 && (
+          <>
+            <Separator orientation="vertical" className="mx-1 h-6" />
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <IconBrandTrello className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t('addLogo')}</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="start">
+                {logoSets.map((logoSet) => (
+                  <DropdownMenuItem key={logoSet.id} onClick={() => handleAddLogo(logoSet)}>
+                    {logoSet.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+
+        {/* Alignment tools */}
+        {selectedObjectId && (
+          <>
+            <Separator orientation="vertical" className="mx-1 h-6" />
+            <div className="flex items-center gap-0.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('left')}
+                  >
+                    <IconAlignLeft className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignLeft')}</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('center')}
+                  >
+                    <IconAlignCenter className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignCenter')}</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('right')}
+                  >
+                    <IconAlignRight className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignRight')}</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('top')}
+                  >
+                    <IconAlignBoxLeftTop className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignTop')}</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('middle')}
+                  >
+                    <IconAlignBoxTopCenter className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignMiddle')}</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => alignSelected('bottom')}
+                  >
+                    <IconAlignBoxBottomCenter className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('alignBottom')}</TooltipContent>
+              </Tooltip>
+            </div>
+          </>
+        )}
+      </div>
+    </TooltipProvider>
+  )
+}
