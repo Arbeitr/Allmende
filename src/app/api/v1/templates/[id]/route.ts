@@ -52,8 +52,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Check role
-    if (!user.role || !['admin', 'editor'].includes(user.role)) {
+    // Check role - allow admin, editor, and creator roles
+    if (!user.role || !['admin', 'editor', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -69,6 +69,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (body.lockedElements !== undefined) updateData.lockedElements = body.lockedElements
     if (body.status !== undefined) updateData.status = body.status
     if (body.brand !== undefined) updateData.brand = body.brand || null
+    if (body.thumbnail !== undefined) updateData.thumbnail = body.thumbnail || null
 
     const template = await payload.update({
       collection: 'templates',

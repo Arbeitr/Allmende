@@ -260,6 +260,100 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     setBackgroundColor(color)
   }, [])
 
+  /**
+   * Generate a preview thumbnail from the canvas and upload it
+   * Client-side: Uses the actual rendered canvas (with fonts/images)
+   * Server-side: Would use skeleton transformation (no fonts/images needed)
+   */
+  const generatePreviewThumbnail = async (
+    sourceCanvas: FabricCanvas,
+    templateId: string | number,
+    format?: { width?: number | null; height?: number | null } | null
+  ) => {
+    console.log('[Preview] Starting thumbnail generation for template', templateId)
+    
+    // Calculate scale to create a reasonably sized thumbnail
+    const maxDimension = 600 // Max thumbnail dimension
+    const canvasWidth = format?.width || sourceCanvas.width || 800
+    const canvasHeight = format?.height || sourceCanvas.height || 600
+    const scale = Math.min(maxDimension / canvasWidth, maxDimension / canvasHeight, 0.5)
+    
+    console.log('[Preview] Canvas dimensions:', canvasWidth, 'x', canvasHeight, 'scale:', scale)
+    
+    // Export the actual canvas as PNG at reduced scale
+    // This works client-side because fonts and images are already loaded
+    const dataUrl = sourceCanvas.toDataURL({
+      format: 'png',
+      quality: 0.8,
+      multiplier: scale,
+    })
+    
+    console.log('[Preview] Generated data URL, length:', dataUrl.length)
+    
+    // Convert data URL to Blob with correct MIME type
+    // We need to manually parse the data URL to ensure correct type
+    const base64Data = dataUrl.split(',')[1]
+    const binaryData = atob(base64Data)
+    const arrayBuffer = new Uint8Array(binaryData.length)
+    for (let i = 0; i < binaryData.length; i++) {
+      arrayBuffer[i] = binaryData.charCodeAt(i)
+    }
+    const blob = new Blob([arrayBuffer], { type: 'image/png' })
+    
+    console.log('[Preview] Created blob, size:', blob.size, 'type:', blob.type)
+    
+    // Create FormData for upload
+    // Payload expects file metadata as JSON in the _payload field
+    const formData = new FormData()
+    formData.append('file', blob, `template-${templateId}-preview.png`)
+    formData.append('_payload', JSON.stringify({
+      alt: `Preview thumbnail for template ${templateId}`,
+      folder: 'thumbnails',
+      visibility: 'public',
+    }))
+    
+    // Upload to media collection
+    console.log('[Preview] Uploading to /api/media...')
+    const uploadResponse = await fetch('/api/media', {
+      method: 'POST',
+      body: formData,
+    })
+    
+    console.log('[Preview] Upload response status:', uploadResponse.status)
+    
+    if (!uploadResponse.ok) {
+      const errorData = await uploadResponse.json().catch(() => ({}))
+      console.error('[Preview] Upload failed:', uploadResponse.status, errorData)
+      throw new Error(`Failed to upload preview thumbnail: ${JSON.stringify(errorData)}`)
+    }
+    
+    const mediaDoc = await uploadResponse.json()
+    console.log('[Preview] Media doc created:', mediaDoc)
+    
+    const thumbnailId = mediaDoc.doc?.id || mediaDoc.id
+    console.log('[Preview] Thumbnail ID:', thumbnailId)
+    
+    // Update template with new thumbnail
+    console.log('[Preview] Updating template with thumbnail...')
+    const updateResponse = await fetch(`/api/v1/templates/${templateId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        thumbnail: thumbnailId,
+      }),
+    })
+    
+    console.log('[Preview] Template update response status:', updateResponse.status)
+    
+    if (!updateResponse.ok) {
+      const errorText = await updateResponse.text()
+      console.error('[Preview] Template update failed:', errorText)
+      throw new Error(`Failed to update template thumbnail: ${errorText}`)
+    }
+    
+    console.log('[Preview] Thumbnail generation complete!')
+  }
+
   const save = useCallback(async () => {
     if (!canvas) return
 
@@ -336,6 +430,17 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
 
       if (!response.ok) {
         throw new Error('Failed to save template')
+      }
+
+      // Generate preview thumbnail if autoGeneratePreview is enabled
+      const updatedTemplate = await response.json()
+      if (updatedTemplate.autoGeneratePreview !== false) {
+        try {
+          await generatePreviewThumbnail(canvas, template.id, template.format)
+        } catch (previewError) {
+          console.warn('Failed to generate preview thumbnail:', previewError)
+          // Don't fail the save operation if preview generation fails
+        }
       }
 
       setHasUnsavedChanges(false)

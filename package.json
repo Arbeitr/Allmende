@@ -47,6 +47,7 @@
     "@tabler/icons-react": "^3.36.0",
     "autoprefixer": "^10.4.23",
     "better-auth": "^1.4.7",
+    "canvas": "^3.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -100,10 +101,12 @@
     "onlyBuiltDependencies": [
       "sharp",
       "esbuild",
-      "unrs-resolver"
+      "unrs-resolver",
+      "canvas"
     ],
     "ignoredBuiltDependencies": [
-      "canvas"
+      "@parcel/watcher",
+      "@swc/core"
     ]
   }
 }

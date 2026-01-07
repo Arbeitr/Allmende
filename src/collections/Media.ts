@@ -22,6 +22,26 @@ export const Media: CollectionConfig = {
       // Public only for unauthenticated
       return { visibility: { equals: 'public' } } as Where
     },
+    // Allow authenticated users to upload media
+    create: ({ req: { user } }) => {
+      // Admin, creator, and editor can upload
+      if (user?.role && ['admin', 'creator', 'editor'].includes(user.role)) {
+        return true
+      }
+      return false
+    },
+    // Allow users to update their own uploads (admin can update all)
+    update: ({ req: { user } }) => {
+      if (user?.role === 'admin') return true
+      // For non-admins, we'd ideally check ownership, but Media doesn't track that
+      // For now, allow creators to update media
+      if (user?.role && ['creator', 'editor'].includes(user.role)) {
+        return true
+      }
+      return false
+    },
+    // Only admin can delete
+    delete: ({ req: { user } }) => user?.role === 'admin',
   },
   fields: [
     {
