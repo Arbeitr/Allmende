@@ -72,6 +72,7 @@ export function TemplateEditor({
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
   const [zoom, setZoom] = useState(100)
+  const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
 
   // Build editable elements map
   const editableMap = new Map<string, EditableElement>()
@@ -129,7 +130,7 @@ export function TemplateEditor({
     const canvas = new Canvas(canvasRef.current, {
       width: template.format?.width || 800,
       height: template.format?.height || 600,
-      backgroundColor: '#ffffff',
+      backgroundColor: '', // Will be set after loading canvasData
       selection: true,
       preserveObjectStacking: true,
     })
@@ -139,6 +140,12 @@ export function TemplateEditor({
     // Load canvas data from template
     if (template.canvasData) {
       canvas.loadFromJSON(template.canvasData as object).then(() => {
+        // Sync background color state from loaded canvas
+        const loadedBg = canvas.backgroundColor
+        setBackgroundColor(
+          typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
+        )
+        
         // Apply edit constraints to each object
         canvas.getObjects().forEach((obj) => {
           const objName = obj.name || ''
@@ -169,6 +176,10 @@ export function TemplateEditor({
         })
         canvas.renderAll()
       })
+    } else {
+      // No canvas data, set default white background
+      canvas.backgroundColor = '#ffffff'
+      setBackgroundColor('#ffffff')
     }
 
     // Selection events
@@ -479,7 +490,18 @@ export function TemplateEditor({
           ref={containerRef}
           className="flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
         >
-          <div className="shadow-lg">
+          <div
+            className="shadow-lg"
+            style={
+              backgroundColor === null
+                ? {
+                    backgroundImage:
+                      'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                    backgroundSize: '16px 16px',
+                  }
+                : undefined
+            }
+          >
             <canvas ref={canvasRef} />
           </div>
         </div>
