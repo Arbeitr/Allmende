@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { useBuilder } from './BuilderContext'
-import { Rect, Circle, Line, IText, FabricImage } from 'fabric'
+import { Rect, Circle, Line, IText, FabricImage, loadSVGFromURL, Group } from 'fabric'
 import type { LogoSet, ColorPalette, TypographySpec } from '@/payload-types'
 
 interface BuilderToolbarProps {
@@ -219,15 +219,68 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     if (!canvas) return
 
     // Get the SVG or PNG file from logo set
-    const logoFile = logoSet.files?.svg || logoSet.files?.png
-    if (!logoFile || typeof logoFile === 'number') return
-
-    const logoUrl = (logoFile as any).url
-    if (!logoUrl) return
-
+    const svgFile = logoSet.files?.svg
+    const pngFile = logoSet.files?.png
+    
     const id = generateId()
 
     try {
+      // Prefer SVG for better quality and proper bounding box
+      if (svgFile && typeof svgFile !== 'number') {
+        const svgUrl = (svgFile as any).url
+        if (svgUrl) {
+          // Use loadSVGFromURL for proper SVG parsing with correct bounding boxes
+          const { objects } = await loadSVGFromURL(svgUrl, undefined, { crossOrigin: 'anonymous' })
+          
+          // Filter out null objects
+          const validObjects = objects.filter((obj): obj is NonNullable<typeof obj> => obj !== null)
+          
+          if (validObjects.length > 0) {
+            // Create a group from SVG objects or use single object
+            let logoObject: any
+            if (validObjects.length === 1) {
+              logoObject = validObjects[0]
+            } else {
+              logoObject = new Group(validObjects)
+            }
+            
+            logoObject.name = id
+            
+            // Scale down if too large
+            const maxSize = 200
+            const width = logoObject.width || 100
+            const height = logoObject.height || 100
+            if (width > maxSize || height > maxSize) {
+              const scale = maxSize / Math.max(width, height)
+              logoObject.scale(scale)
+            }
+
+            logoObject.set({
+              left: 100,
+              top: 100,
+            })
+
+            canvas.add(logoObject)
+            canvas.setActiveObject(logoObject)
+            canvas.renderAll()
+
+            addObject({
+              id,
+              type: 'image',
+              name: `Logo: ${logoSet.name}`,
+            })
+            return
+          }
+        }
+      }
+      
+      // Fallback to PNG if SVG not available or failed
+      const logoFile = pngFile || svgFile
+      if (!logoFile || typeof logoFile === 'number') return
+
+      const logoUrl = (logoFile as any).url
+      if (!logoUrl) return
+
       const img = await FabricImage.fromURL(logoUrl, { crossOrigin: 'anonymous' })
       ;(img as any).name = id
 
