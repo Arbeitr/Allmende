@@ -17,6 +17,7 @@ export interface UseCanvasHistoryReturn {
   startDrag: () => void
   endDrag: () => void
   currentOperation?: string
+  isRestoring: boolean // Flag to check if we're in the middle of undo/redo
 }
 
 /**
@@ -33,6 +34,7 @@ export function useCanvasHistory(
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
   const [currentOperation, setCurrentOperation] = useState<string | undefined>()
+  const [isRestoring, setIsRestoring] = useState(false) // Track undo/redo operations
 
   // Initialize history manager
   useEffect(() => {
@@ -66,13 +68,13 @@ export function useCanvasHistory(
   // Capture current canvas state
   const captureHistory = useCallback(
     (operationName?: string, immediate = false) => {
-      if (!canvas || !managerRef.current) return
+      if (!canvas || !managerRef.current || isRestoring) return // Skip during undo/redo
 
       const canvasData = canvas.toObject(['name'])
       managerRef.current.capture(canvasData, elementConfigs, operationName, immediate)
       updateFlags()
     },
-    [canvas, elementConfigs, updateFlags],
+    [canvas, elementConfigs, updateFlags, isRestoring],
   )
 
   // Mark drag operations for smart batching
@@ -91,6 +93,7 @@ export function useCanvasHistory(
     const state = managerRef.current.undo()
     if (!state) return
 
+    setIsRestoring(true) // Set flag before restoration
     try {
       await canvas.loadFromJSON(state.canvasData)
       canvas.renderAll()
@@ -99,6 +102,8 @@ export function useCanvasHistory(
       updateFlags()
     } catch (error) {
       console.error('Failed to restore canvas from history:', error)
+    } finally {
+      setIsRestoring(false) // Clear flag after restoration
     }
   }, [canvas, setElementConfigs, refreshObjects, updateFlags])
 
@@ -109,6 +114,7 @@ export function useCanvasHistory(
     const state = managerRef.current.redo()
     if (!state) return
 
+    setIsRestoring(true) // Set flag before restoration
     try {
       await canvas.loadFromJSON(state.canvasData)
       canvas.renderAll()
@@ -117,6 +123,8 @@ export function useCanvasHistory(
       updateFlags()
     } catch (error) {
       console.error('Failed to restore canvas from history:', error)
+    } finally {
+      setIsRestoring(false) // Clear flag after restoration
     }
   }, [canvas, setElementConfigs, refreshObjects, updateFlags])
 
@@ -130,5 +138,6 @@ export function useCanvasHistory(
     startDrag,
     endDrag,
     currentOperation,
+    isRestoring,
   }
 }
