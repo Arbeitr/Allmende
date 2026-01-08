@@ -4,16 +4,8 @@ import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
 import { Canvas, FabricObject } from 'fabric'
 import { useBuilder } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
-import {
-  detectAlignmentGuides,
-  detectCanvasGuides,
-  applySmartSnap,
-  applyGridSnap,
-  snapToGrid,
-  generateGridLines,
-  GUIDE_COLORS,
-} from '@/lib/canvas-guides'
-import type { AlignmentGuide } from '@/lib/canvas-guides'
+import { SnapManager } from '@/lib/canvas/snapping'
+import type { SVGLineData } from '@/lib/canvas/snapping'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { toast } from 'sonner'
 import { Toaster } from 'sonner'
@@ -28,72 +20,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const renderScheduledRef = useRef(false)
-  const [guideLines, setGuideLines] = useState<
-    Array<{
-      x1: number
-      y1: number
-      x2: number
-      y2: number
-      color: string
-      strokeWidth: number
-      isHardSnap: boolean
-    }>
-  >([])
+  const [snapManager, setSnapManager] = useState<SnapManager | null>(null)
+  const [guideLines, setGuideLines] = useState<SVGLineData[]>([])
   const [isRestoringHistory, setIsRestoringHistory] = useState(false)
   const [announcement, setAnnouncement] = useState('')
 
-  // Throttle guide detection for performance
-  const updateGuides = useMemo(
-    () =>
-      throttle((fabricCanvas: any, obj: any, snapEnabled: boolean, snapThreshold: number) => {
-        if (!fabricCanvas || !obj || !snapEnabled) {
-          setGuideLines([])
-          return
-        }
-
-        const allObjects = fabricCanvas.getObjects()
-        const canvasWidth = template.width || 800
-        const canvasHeight = template.height || 600
-
-        // Detect both canvas and object guides
-        const canvasGuides = detectCanvasGuides(obj, canvasWidth, canvasHeight, snapThreshold)
-        const objectGuides = detectAlignmentGuides(obj, allObjects, snapThreshold)
-        const allGuides = [...canvasGuides, ...objectGuides]
-
-        // Convert guides to SVG line format with visual distinction
-        const lines = allGuides.map((guide) => {
-          const color = guide.isHardSnap
-            ? GUIDE_COLORS.alignmentGuideHardSnap
-            : GUIDE_COLORS.alignmentGuide
-          const strokeWidth = guide.isHardSnap ? 2 : 1.5
-
-          if (guide.type === 'vertical') {
-            return {
-              x1: guide.position,
-              y1: guide.start,
-              x2: guide.position,
-              y2: guide.end,
-              color,
-              strokeWidth,
-              isHardSnap: guide.isHardSnap,
-            }
-          } else {
-            return {
-              x1: guide.start,
-              y1: guide.position,
-              x2: guide.end,
-              y2: guide.position,
-              color,
-              strokeWidth,
-              isHardSnap: guide.isHardSnap,
-            }
-          }
-        })
-
-        setGuideLines(lines)
-      }, 16), // ~60fps
-    [template.width, template.height],
-  )
   const {
     canvas,
     setCanvas,
@@ -230,39 +161,30 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     // Constrain objects within canvas bounds during movement
     const templateWidth = template.format?.width || 800
     const templateHeight = template.format?.height || 600
-    
-    // Throttled guide detection for performance
-    const updateGuidesThrottled = throttle((obj: FabricObject) => {
-      const allObjects = fabricCanvas.getObjects()
-      const guides = detectAlignmentGuides(obj, allObjects)
-      
-      // Convert guides to SVG line format
-      const lines = guides.map(guide => {
-        if (guide.type === 'vertical') {
-          return {
-            x1: guide.position,
-            y1: guide.start,
-            x2: guide.position,
-            y2: guide.end,
-            color: 'rgba(139, 92, 246, 0.7)'
-          }
-        } else {
-          return {
-            x1: guide.start,
-            y1: guide.position,
-            x2: guide.end,
-            y2: guide.position,
-            color: 'rgba(139, 92, 246, 0.7)'
-          }
-        }
-      })
-      
-      setGuideLines(lines)
-    }, 16) // ~60fps
+
+    // Initialize SnapManager
+    const manager = new SnapManager(fabricCanvas, {
+      enabled: snapEnabled,
+      previewDistance: snapThreshold,
+      magneticDistance: 5,
+      snapStrength: 0.35,
+      snapToObjects: snapEnabled,
+      snapToCanvas: snapEnabled,
+      snapToGrid: gridEnabled,
+    })
+    setSnapManager(manager)
+    manager.rebuildIndex()
+
+    // Handle mouse down (start drag)
+    fabricCanvas.on('mouse:down', () => {
+      if (snapManager) {
+        snapManager.startDrag()
+      }
+    })
     
     fabricCanvas.on('object:moving', (e) => {
       const obj = e.target
-      if (!obj) return
+      if (!obj || !snapManager) return
 
       // Update coordinates to get accurate corner positions
       obj.setCoords()
@@ -271,36 +193,40 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       const isShiftPressed = e.e?.shiftKey
       const isCtrlPressed = e.e?.ctrlKey || e.e?.metaKey
 
-      // Smart guides detection with throttling (unless Shift is held)
+      // Apply snapping (unless Shift is held to disable)
       if (snapEnabled && !isShiftPressed) {
-        updateGuidesThrottled(fabricCanvas, obj, true, snapThreshold)
-
-        // Apply snapping based on mode
+        // Temporarily set grid-only mode if Ctrl is held
         if (isCtrlPressed && gridEnabled) {
-          // Ctrl+Drag: Grid-only snap
-          const snapResult = applyGridSnap(obj, gridSpacing)
-          obj.set(snapResult)
-        } else {
-          // Normal: Smart snap to guides
-          const allObjects = fabricCanvas.getObjects()
-          const canvasWidth = templateWidth
-          const canvasHeight = templateHeight
-
-          const canvasGuides = detectCanvasGuides(obj, canvasWidth, canvasHeight, snapThreshold)
-          const objectGuides = detectAlignmentGuides(obj, allObjects, snapThreshold)
-          const allGuides = [...canvasGuides, ...objectGuides]
-
-          if (allGuides.length > 0) {
-            const snapResult = applySmartSnap(obj, allGuides)
-            if (snapResult) {
-              obj.set(snapResult)
-            }
-          }
+          snapManager.updateConfig({
+            snapToObjects: false,
+            snapToCanvas: false,
+            snapToGrid: true,
+          })
         }
 
-        obj.setCoords() // Update after snap
+        // Detect guides and apply snapping
+        const guides = snapManager.detectGuides(obj)
+        const snapResult = snapManager.applySnap(obj, guides)
+        
+        if (snapResult) {
+          obj.set(snapResult.position)
+          obj.setCoords()
+        }
+
+        // Update guide rendering
+        const svgLines = snapManager.renderGuides(guides)
+        setGuideLines(svgLines)
+
+        // Restore config if it was modified
+        if (isCtrlPressed && gridEnabled) {
+          snapManager.updateConfig({
+            snapToObjects: snapEnabled,
+            snapToCanvas: snapEnabled,
+            snapToGrid: gridEnabled,
+          })
+        }
       } else {
-        // Snapping disabled
+        // Snapping disabled - clear guides
         setGuideLines([])
       }
 
@@ -333,24 +259,39 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       }
     })
 
-    // Clear guides immediately on mouse up
+    // Clear guides and end drag on mouse up
     fabricCanvas.on('mouse:up', () => {
-      setGuideLines([])
+      if (snapManager) {
+        snapManager.endDrag()
+        setGuideLines([])
+      }
     })
 
     // Object modification events
     fabricCanvas.on('object:modified', () => {
       setHasUnsavedChanges(true)
       refreshObjects()
+      if (snapManager) {
+        snapManager.clearGuides()
+      }
       setGuideLines([])
+    })
+
+    // Debounced rebuild for spatial index
+    const debouncedRebuild = debounce(100, () => {
+      if (snapManager) {
+        snapManager.rebuildIndex()
+      }
     })
 
     fabricCanvas.on('object:added', () => {
       refreshObjects()
+      debouncedRebuild()
     })
 
     fabricCanvas.on('object:removed', () => {
       refreshObjects()
+      debouncedRebuild()
     })
 
     setCanvas(fabricCanvas)
@@ -626,17 +567,63 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     return () => container.removeEventListener('wheel', handleWheel)
   }, [setZoom])
 
-  // Generate grid lines when grid is enabled
-  const gridLines = useMemo(() => {
-    if (!gridEnabled || !canvas) {
-      return { vertical: [], horizontal: [] }
+  // Create grid pattern for Fabric.js background
+  const createGridPattern = useCallback((spacing: number) => {
+    const gridCanvas = document.createElement('canvas')
+    const tileSize = spacing * 4 // 4x4 grid cells per tile for memoization
+    gridCanvas.width = tileSize
+    gridCanvas.height = tileSize
+    
+    const ctx = gridCanvas.getContext('2d')
+    if (!ctx) return gridCanvas
+    
+    ctx.strokeStyle = 'rgba(255, 0, 127, 0.15)' // Magenta grid with transparency
+    ctx.lineWidth = 1
+    
+    // Draw vertical lines
+    for (let x = 0; x <= tileSize; x += spacing) {
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x, tileSize)
+      ctx.stroke()
     }
-    return generateGridLines(
-      template.format?.width || 800,
-      template.format?.height || 600,
-      gridSpacing
-    )
-  }, [gridEnabled, canvas, template.format?.width, template.format?.height, gridSpacing])
+    
+    // Draw horizontal lines
+    for (let y = 0; y <= tileSize; y += spacing) {
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(tileSize, y)
+      ctx.stroke()
+    }
+    
+    return gridCanvas
+  }, [])
+  
+  // Memoize grid pattern
+  const gridPattern = useMemo(() => {
+    if (!gridEnabled || !canvas) return null
+    return createGridPattern(gridSpacing)
+  }, [gridEnabled, gridSpacing, canvas, createGridPattern])
+
+  // Apply grid pattern to canvas background
+  useEffect(() => {
+    if (!canvas || !gridEnabled || !gridPattern) return
+    
+    // Create a Fabric.js Pattern from the HTML canvas
+    const pattern = new (canvas as any).constructor.Pattern({
+      source: gridPattern,
+      repeat: 'repeat',
+    })
+    
+    canvas.backgroundColor = pattern
+    canvas.renderAll()
+    
+    return () => {
+      // Clear background on cleanup
+      canvas.backgroundColor = 'transparent'
+      canvas.renderAll()
+    }
+  }, [canvas, gridEnabled, gridPattern])
 
   // Calculate current zoom for overlay positioning
   const currentZoom = canvas?.getZoom() || 1
@@ -678,7 +665,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
             <canvas ref={canvasRef} />
         </div>
         
-        {/* SVG Overlay for guides and grid */}
+        {/* SVG Overlay for alignment guides */}
         {canvas && (
           <svg
             className="pointer-events-none absolute left-0 top-0"
@@ -687,35 +674,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
               height: (template.format?.height || 600) * currentZoom,
             }}
           >
-            {/* Vertical grid lines */}
-            {gridLines.vertical.map((x, i) => (
-              <line
-                key={`grid-v-${i}`}
-                x1={x * currentZoom}
-                y1={0}
-                x2={x * currentZoom}
-                y2={(template.format?.height || 600) * currentZoom}
-                stroke={GUIDE_COLORS.grid}
-                strokeWidth="1"
-                strokeDasharray="2,2"
-              />
-            ))}
-
-            {/* Horizontal grid lines */}
-            {gridLines.horizontal.map((y, i) => (
-              <line
-                key={`grid-h-${i}`}
-                x1={0}
-                y1={y * currentZoom}
-                x2={(template.format?.width || 800) * currentZoom}
-                y2={y * currentZoom}
-                stroke={GUIDE_COLORS.grid}
-                strokeWidth="1"
-                strokeDasharray="2,2"
-              />
-            ))}
-
-            {/* Smart alignment guides (solid lines with hard snap indicator) */}
+            {/* Smart alignment guides with CSS animations */}
             {guideLines.map((line, i) => (
               <line
                 key={`guide-${i}`}
@@ -725,7 +684,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                 y2={line.y2 * currentZoom}
                 stroke={line.color}
                 strokeWidth={line.strokeWidth}
-                className={line.isHardSnap ? 'animate-pulse' : ''}
+                className={line.className}
               />
             ))}
           </svg>
