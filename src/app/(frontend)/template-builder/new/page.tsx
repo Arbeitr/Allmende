@@ -18,6 +18,11 @@ export default async function NewTemplatePage() {
     collection: 'brands',
     depth: 0,
     limit: 100,
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+    },
   })
 
   return (
