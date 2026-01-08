@@ -25,11 +25,18 @@ export default async function NewTemplatePage() {
     },
   })
 
+  // Serialize brands for client component (remove any non-serializable Payload data)
+  const serializedBrands = brands.docs.map((brand) => ({
+    id: String(brand.id),
+    name: String(brand.name),
+    slug: String(brand.slug || ''),
+  }))
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mx-auto max-w-3xl">
         <h1 className="mb-8 text-3xl font-bold">{t('title')}</h1>
-        <TemplateWizard brands={brands.docs} />
+        <TemplateWizard brands={serializedBrands} />
       </div>
     </div>
   )

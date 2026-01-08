@@ -13,7 +13,13 @@ import {
 } from '@tabler/icons-react'
 import { Stepper, StepperItem, StepperContent, StepperNavigation } from '@/components/ui/stepper'
 import { Button } from '@/components/ui/button'
-import type { Brand } from '@/payload-types'
+
+// Simplified Brand type for wizard (only what we need)
+interface BrandOption {
+  id: string
+  name: string
+  slug: string
+}
 
 // Format presets with dimensions
 const FORMAT_PRESETS = {
@@ -65,7 +71,7 @@ const INITIAL_STATE: WizardState = {
 const LOCAL_STORAGE_KEY = 'template-wizard-draft'
 
 interface TemplateWizardProps {
-  brands: Brand[]
+  brands: BrandOption[]
 }
 
 export function TemplateWizard({ brands }: TemplateWizardProps) {
