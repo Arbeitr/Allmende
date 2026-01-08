@@ -22,16 +22,19 @@ export const GUIDE_COLORS = {
 
 /**
  * Snap zone thresholds (pixels)
+ * Optimized for smooth engagement and clear breakage
  */
 export const SNAP_ZONES = {
   /** Distance where guide preview appears */
-  PREVIEW: 12,
-  /** Distance where hard magnetic snap occurs */
-  MAGNETIC: 5,
+  PREVIEW: 25,
+  /** Distance where hard magnetic snap occurs (engage) - tighter for precision */
+  MAGNETIC: 12,
+  /** Distance required to break locked snap (hysteresis) - 2.5x engage distance */
+  BREAK: 30,
   /** Maximum distance to detect nearby objects */
-  NEAR_MISS: 20,
+  NEAR_MISS: 40,
   /** Minimum distance between guides to merge them */
-  GUIDE_MERGE_THRESHOLD: 2,
+  GUIDE_MERGE_THRESHOLD: 3,
 } as const
 
 /**
@@ -46,6 +49,21 @@ export const ANIMATION_TIMINGS = {
   hardSnapPulse: 300,
   /** Position interpolation interval (60fps) */
   positionSmooth: 16,
+} as const
+
+/**
+ * Snap lock configuration for temporal resistance
+ * Optimized for professional UX feel (Figma-like behavior)
+ */
+export const SNAP_LOCK = {
+  /** Duration of full snap lock (100% resistance) - longer for stability */
+  DURATION: 200,
+  /** Duration of lock decay fade (100% → 0%) - shorter for responsiveness */
+  DECAY: 100,
+  /** Distance multiplier to break locked snap (2x = 30px break vs 15px engage) */
+  BREAK_MULTIPLIER: 2.0,
+  /** Resistance multiplier during lock (3x harder to break for strong "sticky" feel) */
+  RESISTANCE: 3.0,
 } as const
 
 /**
@@ -86,11 +104,12 @@ export const SIGNIFICANT_SNAP_PRIORITIES: GuidePriority[] = [
 
 /**
  * Priority weights for tie-breaking (higher = more important)
+ * Heavily favor edge and center alignment for professional feel
  */
 export const GUIDE_PRIORITY_WEIGHTS: Record<string, number> = {
   canvas: 1000,
-  edge: 500,
-  center: 300,
+  edge: 800,    // Increased from 500 - edges are very important
+  center: 600,  // Increased from 300 - centers are key alignment points
   spacing: 200,
 }
 
@@ -99,9 +118,13 @@ export const GUIDE_PRIORITY_WEIGHTS: Record<string, number> = {
  * Returns negative if a has higher priority, positive if b has higher priority
  */
 export function compareGuidePriority(a: AlignmentGuide, b: AlignmentGuide): number {
-  // First compare by effective priority
-  const aEffective = a.priority + (a.distanceFromObject / 100) * 0.5 - (1 - a.distance / SNAP_ZONES.PREVIEW) * 0.3
-  const bEffective = b.priority + (b.distanceFromObject / 100) * 0.5 - (1 - b.distance / SNAP_ZONES.PREVIEW) * 0.3
+  // Apply strong bonus for edge and center guides
+  const aTypeBonus = (a.guideType === 'edge' || a.guideType === 'center') ? -1.5 : 0
+  const bTypeBonus = (b.guideType === 'edge' || b.guideType === 'center') ? -1.5 : 0
+  
+  // First compare by effective priority (lower distance = higher priority)
+  const aEffective = a.priority + aTypeBonus + (a.distanceFromObject / 100) * 0.3 - (1 - a.distance / SNAP_ZONES.PREVIEW) * 0.5
+  const bEffective = b.priority + bTypeBonus + (b.distanceFromObject / 100) * 0.3 - (1 - b.distance / SNAP_ZONES.PREVIEW) * 0.5
   
   if (Math.abs(aEffective - bEffective) > 0.01) {
     return aEffective - bEffective
@@ -117,4 +140,64 @@ export function compareGuidePriority(a: AlignmentGuide, b: AlignmentGuide): numb
   
   // Final tie-breaker: first detected wins
   return 0
+}
+
+/**
+ * Debug utilities for color-coded console logging
+ */
+export const DEBUG = {
+  enabled: false,
+  
+  log(category: string, message: string, data?: any) {
+    if (!this.enabled) return
+    const colors: Record<string, string> = {
+      manager: '#FF007F', // Magenta
+      detect: '#00D4FF', // Cyan
+      snap: '#00FF88', // Green
+      spatial: '#FFB800', // Orange
+      anim: '#B47AFF', // Purple
+      perf: '#FF3D3D', // Red
+      lock: '#FFD700', // Gold
+    }
+    const color = colors[category] || '#999999'
+    console.log(
+      `%c[${category.toUpperCase()}]%c ${message}`,
+      `color: ${color}; font-weight: bold`,
+      'color: inherit',
+      data !== undefined ? data : ''
+    )
+  },
+  
+  time(label: string) {
+    if (!this.enabled) return
+    console.time(`⏱️ ${label}`)
+  },
+  
+  timeEnd(label: string) {
+    if (!this.enabled) return
+    console.timeEnd(`⏱️ ${label}`)
+  },
+  
+  table(data: any) {
+    if (!this.enabled) return
+    console.table(data)
+  },
+  
+  group(label: string) {
+    if (!this.enabled) return
+    console.group(`🔍 ${label}`)
+  },
+  
+  groupEnd() {
+    if (!this.enabled) return
+    console.groupEnd()
+  },
+  
+  setEnabled(enabled: boolean) {
+    this.enabled = enabled
+    console.log(
+      `%c🔍 Snapping Debug Mode: ${enabled ? 'ON' : 'OFF'}`,
+      `color: #FF007F; font-size: 14px; font-weight: bold`
+    )
+  },
 }

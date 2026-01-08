@@ -2,14 +2,15 @@ import type { Object as FabricObject } from 'fabric'
 
 /**
  * Priority levels for alignment guides (lower = higher priority)
+ * Rebalanced to strongly favor edge and center alignment
  */
 export enum GuidePriority {
   CANVAS_CENTER = 0,
-  CANVAS_EDGE = 1,
-  SIBLING_EDGE = 2,
-  SIBLING_CENTER = 3,
-  NEARBY_EDGE = 4,
-  NEARBY_CENTER = 5,
+  SIBLING_CENTER = 1,    // Promoted - center alignment is key
+  CANVAS_EDGE = 2,
+  SIBLING_EDGE = 3,      // Promoted - edge alignment is key
+  NEARBY_CENTER = 4,     // Centers prioritized over distant edges
+  NEARBY_EDGE = 5,
   DISTANT = 6,
 }
 
@@ -17,6 +18,8 @@ export enum GuidePriority {
  * Alignment guide detected during object movement
  */
 export interface AlignmentGuide {
+  /** Unique identifier for guide comparison */
+  id: string
   /** Guide orientation */
   type: 'vertical' | 'horizontal'
   /** Position of the guide line (x for vertical, y for horizontal) */
@@ -31,12 +34,29 @@ export interface AlignmentGuide {
   distanceFromObject: number
   /** Whether this is a hard magnetic snap (within MAGNETIC zone) */
   isHardSnap: boolean
+  /** Whether this guide is currently locked (temporal resistance) */
+  isLocked?: boolean
   /** Base priority level */
   priority: GuidePriority
   /** Type of guide for visual distinction */
   guideType: 'canvas' | 'edge' | 'center' | 'spacing'
   /** Source object that generated this guide (if applicable) */
   sourceObject?: FabricObject
+}
+
+/**
+ * Snap lock state for temporal resistance
+ */
+export interface SnapLockState {
+  /** Currently locked guides (X and Y independent) */
+  lockedGuides: {
+    vertical?: AlignmentGuide
+    horizontal?: AlignmentGuide
+  }
+  /** Timestamp when lock was engaged */
+  lockTimestamp: number
+  /** Current lock strength (0-1, decays over time) */
+  lockStrength: number
 }
 
 /**
@@ -52,6 +72,8 @@ export interface SnapResult {
   appliedGuides: AlignmentGuide[]
   /** Whether this snap is significant enough to announce to screen readers */
   isSignificant: boolean
+  /** Whether snap is currently locked */
+  isLocked?: boolean
 }
 
 /**
@@ -72,6 +94,16 @@ export interface SnapConfig {
   snapToCanvas: boolean
   /** Snap to grid */
   snapToGrid: boolean
+  /** Enable debug logging and visualizations */
+  debug?: boolean
+  /** Enable snap lock (temporal resistance) */
+  enableSnapLock?: boolean
+  /** Duration of full snap lock (ms) */
+  snapLockDuration?: number
+  /** Duration of lock decay fade (ms) */
+  snapLockDecay?: number
+  /** Distance multiplier to break locked snap (e.g., 1.67 = 25px break for 15px engage) */
+  snapBreakMultiplier?: number
 }
 
 /**

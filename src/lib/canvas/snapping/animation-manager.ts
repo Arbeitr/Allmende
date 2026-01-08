@@ -16,7 +16,10 @@ export class AnimationManager {
     newGuides.forEach((guide) => {
       // Determine color based on guide type and snap state
       let color: string
-      if (guide.priority === GuidePriority.CANVAS_CENTER) {
+      if (guide.isLocked) {
+        // Locked guides have brighter, more prominent color
+        color = guide.isHardSnap ? '#FF3366' : '#00D4FF'
+      } else if (guide.priority === GuidePriority.CANVAS_CENTER) {
         color = GUIDE_COLORS.canvasCenter
       } else if (guide.priority === GuidePriority.CANVAS_EDGE) {
         color = GUIDE_COLORS.canvasEdge
@@ -28,7 +31,10 @@ export class AnimationManager {
 
       // Determine stroke width based on guide state
       let strokeWidth: number
-      if (guide.priority === GuidePriority.CANVAS_CENTER) {
+      if (guide.isLocked) {
+        // Locked guides are thicker for emphasis
+        strokeWidth = 2.5
+      } else if (guide.priority === GuidePriority.CANVAS_CENTER) {
         strokeWidth = GUIDE_STYLES.canvasCenter.strokeWidth
       } else if (guide.isHardSnap) {
         strokeWidth = GUIDE_STYLES.hardSnap.strokeWidth
@@ -50,7 +56,9 @@ export class AnimationManager {
       if (isNew) {
         className = 'guide-fade-in'
       }
-      if (guide.isHardSnap) {
+      if (guide.isLocked) {
+        className += ' guide-locked-pulse'
+      } else if (guide.isHardSnap) {
         className += ' guide-hard-snap-pulse'
       }
 

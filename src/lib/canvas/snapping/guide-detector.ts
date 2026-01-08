@@ -4,6 +4,25 @@ import { GuidePriority } from './types'
 import { SNAP_ZONES, compareGuidePriority, MAX_VISIBLE_GUIDES } from './constants'
 
 /**
+ * Generate unique ID for a guide
+ */
+function generateGuideId(guide: Partial<AlignmentGuide>, sourceObj?: FabricObject): string {
+  let sourceId = 'canvas'
+  if (sourceObj) {
+    const bounds = sourceObj.getBoundingRect()
+    // Create a stable ID from object position and size
+    sourceId = `obj-${bounds.left.toFixed(0)}-${bounds.top.toFixed(0)}-${bounds.width.toFixed(0)}-${bounds.height.toFixed(0)}`
+  }
+  const parts = [
+    guide.type,
+    guide.position?.toFixed(1),
+    guide.guideType,
+    sourceId,
+  ]
+  return parts.join('-')
+}
+
+/**
  * Detects alignment guides for canvas snapping
  */
 export class GuideDetector {
@@ -25,7 +44,7 @@ export class GuideDetector {
     const canvasCenterX = canvasWidth / 2
     const distanceFromCenterX = Math.abs(objCenterX - canvasCenterX)
     if (distanceFromCenterX <= threshold) {
-      guides.push({
+      const guide: Partial<AlignmentGuide> = {
         type: 'vertical',
         position: canvasCenterX,
         start: 0,
@@ -35,14 +54,18 @@ export class GuideDetector {
         isHardSnap: distanceFromCenterX < SNAP_ZONES.MAGNETIC,
         priority: GuidePriority.CANVAS_CENTER,
         guideType: 'canvas',
-      })
+      }
+      guides.push({
+        ...guide,
+        id: generateGuideId(guide),
+      } as AlignmentGuide)
     }
 
     // Canvas center - vertical
     const canvasCenterY = canvasHeight / 2
     const distanceFromCenterY = Math.abs(objCenterY - canvasCenterY)
     if (distanceFromCenterY <= threshold) {
-      guides.push({
+      const guide: Partial<AlignmentGuide> = {
         type: 'horizontal',
         position: canvasCenterY,
         start: 0,
@@ -52,7 +75,11 @@ export class GuideDetector {
         isHardSnap: distanceFromCenterY < SNAP_ZONES.MAGNETIC,
         priority: GuidePriority.CANVAS_CENTER,
         guideType: 'canvas',
-      })
+      }
+      guides.push({
+        ...guide,
+        id: generateGuideId(guide),
+      } as AlignmentGuide)
     }
 
     // Canvas edges
@@ -65,7 +92,7 @@ export class GuideDetector {
 
     edges.forEach((edge) => {
       if (edge.distance <= threshold) {
-        guides.push({
+        const guide: Partial<AlignmentGuide> = {
           type: edge.type,
           position: edge.position,
           start: 0,
@@ -75,7 +102,11 @@ export class GuideDetector {
           isHardSnap: edge.distance < SNAP_ZONES.MAGNETIC,
           priority: GuidePriority.CANVAS_EDGE,
           guideType: 'canvas',
-        })
+        }
+        guides.push({
+          ...guide,
+          id: generateGuideId(guide),
+        } as AlignmentGuide)
       }
     })
 
@@ -136,7 +167,7 @@ export class GuideDetector {
       verticalAlignments.forEach(({ objKey, targetKey, priority, guideType }) => {
         const distance = Math.abs(objPoints[objKey] - targetPoints[targetKey])
         if (distance <= threshold) {
-          guides.push({
+          const guide: Partial<AlignmentGuide> = {
             type: 'vertical',
             position: targetPoints[targetKey],
             start: Math.min(bounds.top, targetBounds.top),
@@ -147,7 +178,11 @@ export class GuideDetector {
             priority: distanceFromObject > 200 ? GuidePriority.DISTANT : priority,
             guideType,
             sourceObject: targetObj,
-          })
+          }
+          guides.push({
+            ...guide,
+            id: generateGuideId(guide, targetObj),
+          } as AlignmentGuide)
         }
       })
 
@@ -163,7 +198,7 @@ export class GuideDetector {
       horizontalAlignments.forEach(({ objKey, targetKey, priority, guideType }) => {
         const distance = Math.abs(objPoints[objKey] - targetPoints[targetKey])
         if (distance <= threshold) {
-          guides.push({
+          const guide: Partial<AlignmentGuide> = {
             type: 'horizontal',
             position: targetPoints[targetKey],
             start: Math.min(bounds.left, targetBounds.left),
@@ -174,7 +209,11 @@ export class GuideDetector {
             priority: distanceFromObject > 200 ? GuidePriority.DISTANT : priority,
             guideType,
             sourceObject: targetObj,
-          })
+          }
+          guides.push({
+            ...guide,
+            id: generateGuideId(guide, targetObj),
+          } as AlignmentGuide)
         }
       })
     })
@@ -213,7 +252,7 @@ export class GuideDetector {
       const distanceFromLeft = Math.abs(bounds.left - leftPos)
 
       if (distanceFromLeft <= threshold && spacing > 0) {
-        guides.push({
+        const guide: Partial<AlignmentGuide> = {
           type: 'vertical',
           position: leftPos,
           start: Math.min(bounds.top, obj1Bounds.top, obj2Bounds.top),
@@ -223,7 +262,11 @@ export class GuideDetector {
           isHardSnap: distanceFromLeft < SNAP_ZONES.MAGNETIC,
           priority: GuidePriority.SIBLING_CENTER,
           guideType: 'spacing',
-        })
+        }
+        guides.push({
+          ...guide,
+          id: generateGuideId(guide),
+        } as AlignmentGuide)
       }
     }
 
@@ -245,7 +288,7 @@ export class GuideDetector {
       const distanceFromTop = Math.abs(bounds.top - topPos)
 
       if (distanceFromTop <= threshold && spacing > 0) {
-        guides.push({
+        const guide: Partial<AlignmentGuide> = {
           type: 'horizontal',
           position: topPos,
           start: Math.min(bounds.left, obj1Bounds.left, obj2Bounds.left),
@@ -255,7 +298,11 @@ export class GuideDetector {
           isHardSnap: distanceFromTop < SNAP_ZONES.MAGNETIC,
           priority: GuidePriority.SIBLING_CENTER,
           guideType: 'spacing',
-        })
+        }
+        guides.push({
+          ...guide,
+          id: generateGuideId(guide),
+        } as AlignmentGuide)
       }
     }
 

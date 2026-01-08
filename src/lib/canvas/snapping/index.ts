@@ -5,10 +5,12 @@ import { SnapCalculator } from './snap-calculator'
 import { AnimationManager } from './animation-manager'
 import { AccessibilityManager } from './accessibility'
 import type { AlignmentGuide, SnapResult, SnapConfig, SVGLineData } from './types'
+import { DEBUG } from './constants'
 
 // Re-export types and constants
 export * from './types'
 export * from './constants'
+export { DEBUG } from './constants'
 
 /**
  * Main snapping system manager that coordinates all sub-systems
@@ -37,17 +39,29 @@ export class SnapManager {
     this.snapCalculator = new SnapCalculator(config)
     this.animationManager = new AnimationManager()
     this.accessibilityManager = new AccessibilityManager()
+    
+    // Enable debug mode if configured
+    if (config.debug) {
+      DEBUG.setEnabled(true)
+      DEBUG.log('manager', 'SnapManager initialized', {
+        canvasSize: `${canvasWidth}x${canvasHeight}`,
+        config,
+      })
+    }
   }
 
   /**
    * Rebuild the spatial index with current canvas objects
    */
   rebuildIndex(): void {
+    DEBUG.time('rebuildIndex')
     const objects = this.canvas.getObjects().filter((obj) => {
       // Exclude selection boxes, guides, and other non-content objects
       return obj.selectable !== false && obj.evented !== false
     })
     this.spatialIndex.rebuild(objects)
+    DEBUG.log('spatial', `Rebuilt index with ${objects.length} objects`)
+    DEBUG.timeEnd('rebuildIndex')
   }
 
   /**
@@ -56,6 +70,7 @@ export class SnapManager {
   startDrag(): void {
     this.isDragging = true
     this.accessibilityManager.startDrag()
+    DEBUG.log('manager', '🎯 Drag started')
   }
 
   /**
@@ -64,12 +79,14 @@ export class SnapManager {
   endDrag(): void {
     this.isDragging = false
     this.accessibilityManager.endDrag()
+    DEBUG.log('manager', '✅ Drag ended')
   }
 
   /**
    * Detect alignment guides for a moving object
    */
   detectGuides(movingObj: FabricObject): AlignmentGuide[] {
+    DEBUG.time('detectGuides')
     const guides: AlignmentGuide[] = []
 
     // Detect canvas guides if enabled
@@ -81,6 +98,7 @@ export class SnapManager {
         this.config.previewDistance,
       )
       guides.push(...canvasGuides)
+      DEBUG.log('detect', `Canvas guides: ${canvasGuides.length}`, canvasGuides)
     }
 
     // Detect object guides if enabled
@@ -104,6 +122,8 @@ export class SnapManager {
 
     // Filter and prioritize
     this.activeGuides = this.guideDetector.filterAndPrioritize(guides)
+    DEBUG.log('detect', `Final: ${this.activeGuides.length}/${guides.length} guides`)
+    DEBUG.timeEnd('detectGuides')
     return this.activeGuides
   }
 
@@ -111,7 +131,16 @@ export class SnapManager {
    * Apply snapping to an object based on detected guides
    */
   applySnap(obj: FabricObject, guides: AlignmentGuide[]): SnapResult | null {
+    DEBUG.time('applySnap')
     const result = this.snapCalculator.calculateSnapPosition(obj, guides)
+    
+    if (result) {
+      const delta = {
+        x: Math.round((result.position.left! - obj.left!) * 10) / 10,
+        y: Math.round((result.position.top! - obj.top!) * 10) / 10,
+      }
+      DEBUG.log('snap', `${result.isSignificant ? '⚡ SIGNIFICANT' : '→ subtle'} snap (${delta.x}, ${delta.y})`)
+    }
     
     if (result && result.isSignificant && result.appliedGuides.length > 0) {
       // Announce significant snaps to screen readers
@@ -121,6 +150,7 @@ export class SnapManager {
       this.accessibilityManager.announceSnap(highestPriorityGuide)
     }
 
+    DEBUG.timeEnd('applySnap')
     return result
   }
 

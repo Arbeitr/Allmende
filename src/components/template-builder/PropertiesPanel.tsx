@@ -27,6 +27,16 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   const t = useTranslations('templateBuilder.builder.properties')
   const { canvas, selectedObjectId, setHasUnsavedChanges, backgroundColor, updateBackgroundColor } = useBuilder()
 
+  // Store previous background color for transparent toggle
+  const [previousBackgroundColor, setPreviousBackgroundColor] = useState<string>('#ffffff')
+
+  // Update stored color when background changes (but not to null)
+  useEffect(() => {
+    if (backgroundColor !== null) {
+      setPreviousBackgroundColor(backgroundColor)
+    }
+  }, [backgroundColor])
+
   // Local state for properties
   const [properties, setProperties] = useState<{
     left: number
@@ -212,7 +222,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
                     if (checked) {
                       updateBackgroundColor(null)
                     } else {
-                      updateBackgroundColor('#ffffff')
+                      updateBackgroundColor(previousBackgroundColor)
                     }
                   }}
                 />

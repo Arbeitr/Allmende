@@ -232,6 +232,15 @@ body {
   }
 }
 
+@keyframes guide-locked-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px rgba(0, 212, 255, 0.4)) brightness(1.2);
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.7)) brightness(1.4);
+  }
+}
+
 .guide-fade-in {
   animation: guide-fade-in 150ms ease-out forwards;
 }
@@ -242,6 +251,10 @@ body {
 
 .guide-hard-snap-pulse {
   animation: guide-hard-snap-pulse 300ms ease-in-out;
+}
+
+.guide-locked-pulse {
+  animation: guide-locked-pulse 400ms ease-in-out infinite;
 }
 
 /* Reduced motion */

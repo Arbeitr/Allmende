@@ -1,5 +1,6 @@
 import { Quadtree, Circle, Rectangle } from '@timohausmann/quadtree-ts'
 import type { Object as FabricObject } from 'fabric'
+import { DEBUG } from './constants'
 
 interface CacheEntry {
   objects: FabricObject[]
@@ -96,6 +97,18 @@ export class SpatialIndex {
   clear(): void {
     this.tree.clear()
     this.cache.clear()
+    DEBUG.log('spatial', 'Cleared spatial index and cache')
+  }
+  
+  /**
+   * Get cache statistics for debugging
+   */
+  getCacheStats() {
+    return {
+      size: this.cache.size,
+      maxSize: this.maxCacheSize,
+      utilization: Math.round((this.cache.size / this.maxCacheSize) * 100) + '%',
+    }
   }
 
   /**

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
-import { Canvas, FabricObject } from 'fabric'
+import { Canvas, FabricObject, Pattern } from 'fabric'
 import { useBuilder } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
 import { SnapManager } from '@/lib/canvas/snapping'
@@ -9,6 +9,7 @@ import type { SVGLineData } from '@/lib/canvas/snapping'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { toast } from 'sonner'
 import { Toaster } from 'sonner'
+import { SnappingDebugPanel } from './SnappingDebugPanel'
 
 interface BuilderCanvasProps {
   template: Template
@@ -167,24 +168,28 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       enabled: snapEnabled,
       previewDistance: snapThreshold,
       magneticDistance: 5,
-      snapStrength: 0.35,
+      snapStrength: 0.4, // Slightly stronger for better control
       snapToObjects: snapEnabled,
       snapToCanvas: snapEnabled,
       snapToGrid: gridEnabled,
+      debug: process.env.NODE_ENV === 'development', // Enable debug in development
+      // Snap lock configuration (temporal resistance) - optimized for UX
+      enableSnapLock: true,
+      snapLockDuration: 200,   // Longer full lock for stability
+      snapLockDecay: 100,       // Shorter decay for responsiveness
+      snapBreakMultiplier: 2.0, // Clear hysteresis (30px break vs 12px engage)
     })
     setSnapManager(manager)
     manager.rebuildIndex()
 
     // Handle mouse down (start drag)
     fabricCanvas.on('mouse:down', () => {
-      if (snapManager) {
-        snapManager.startDrag()
-      }
+      manager.startDrag()
     })
     
     fabricCanvas.on('object:moving', (e) => {
       const obj = e.target
-      if (!obj || !snapManager) return
+      if (!obj) return
 
       // Update coordinates to get accurate corner positions
       obj.setCoords()
@@ -197,7 +202,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       if (snapEnabled && !isShiftPressed) {
         // Temporarily set grid-only mode if Ctrl is held
         if (isCtrlPressed && gridEnabled) {
-          snapManager.updateConfig({
+          manager.updateConfig({
             snapToObjects: false,
             snapToCanvas: false,
             snapToGrid: true,
@@ -205,8 +210,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         }
 
         // Detect guides and apply snapping
-        const guides = snapManager.detectGuides(obj)
-        const snapResult = snapManager.applySnap(obj, guides)
+        const guides = manager.detectGuides(obj)
+        const snapResult = manager.applySnap(obj, guides)
         
         if (snapResult) {
           obj.set(snapResult.position)
@@ -214,12 +219,12 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         }
 
         // Update guide rendering
-        const svgLines = snapManager.renderGuides(guides)
+        const svgLines = manager.renderGuides(guides)
         setGuideLines(svgLines)
 
         // Restore config if it was modified
         if (isCtrlPressed && gridEnabled) {
-          snapManager.updateConfig({
+          manager.updateConfig({
             snapToObjects: snapEnabled,
             snapToCanvas: snapEnabled,
             snapToGrid: gridEnabled,
@@ -261,27 +266,21 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
     // Clear guides and end drag on mouse up
     fabricCanvas.on('mouse:up', () => {
-      if (snapManager) {
-        snapManager.endDrag()
-        setGuideLines([])
-      }
+      manager.endDrag()
+      setGuideLines([])
     })
 
     // Object modification events
     fabricCanvas.on('object:modified', () => {
       setHasUnsavedChanges(true)
       refreshObjects()
-      if (snapManager) {
-        snapManager.clearGuides()
-      }
+      manager.clearGuides()
       setGuideLines([])
     })
 
     // Debounced rebuild for spatial index
     const debouncedRebuild = debounce(100, () => {
-      if (snapManager) {
-        snapManager.rebuildIndex()
-      }
+      manager.rebuildIndex()
     })
 
     fabricCanvas.on('object:added', () => {
@@ -568,7 +567,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   }, [setZoom])
 
   // Create grid pattern for Fabric.js background
-  const createGridPattern = useCallback((spacing: number) => {
+  const createGridPattern = useCallback((spacing: number, bgColor: string | null) => {
     const gridCanvas = document.createElement('canvas')
     const tileSize = spacing * 4 // 4x4 grid cells per tile for memoization
     gridCanvas.width = tileSize
@@ -576,6 +575,14 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     
     const ctx = gridCanvas.getContext('2d')
     if (!ctx) return gridCanvas
+    
+    // Fill with user's background color (or transparent)
+    if (bgColor) {
+      ctx.fillStyle = bgColor
+      ctx.fillRect(0, 0, tileSize, tileSize)
+    } else {
+      ctx.clearRect(0, 0, tileSize, tileSize)
+    }
     
     ctx.strokeStyle = 'rgba(255, 0, 127, 0.15)' // Magenta grid with transparency
     ctx.lineWidth = 1
@@ -602,15 +609,15 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   // Memoize grid pattern
   const gridPattern = useMemo(() => {
     if (!gridEnabled || !canvas) return null
-    return createGridPattern(gridSpacing)
-  }, [gridEnabled, gridSpacing, canvas, createGridPattern])
+    return createGridPattern(gridSpacing, backgroundColor)
+  }, [gridEnabled, gridSpacing, canvas, backgroundColor, createGridPattern])
 
   // Apply grid pattern to canvas background
   useEffect(() => {
     if (!canvas || !gridEnabled || !gridPattern) return
     
     // Create a Fabric.js Pattern from the HTML canvas
-    const pattern = new (canvas as any).constructor.Pattern({
+    const pattern = new Pattern({
       source: gridPattern,
       repeat: 'repeat',
     })
@@ -619,11 +626,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     canvas.renderAll()
     
     return () => {
-      // Clear background on cleanup
-      canvas.backgroundColor = 'transparent'
+      // Restore user's background color (or transparent if none set)
+      canvas.backgroundColor = backgroundColor || ''
       canvas.renderAll()
     }
-  }, [canvas, gridEnabled, gridPattern])
+  }, [canvas, gridEnabled, gridPattern, backgroundColor])
 
   // Calculate current zoom for overlay positioning
   const currentZoom = canvas?.getZoom() || 1
@@ -690,6 +697,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           </svg>
         )}
       </div>
+      
+      {/* Debug Panel (development only) */}
+      {process.env.NODE_ENV === 'development' && snapManager && (
+        <SnappingDebugPanel snapManager={snapManager} />
+      )}
     </div>
     </>
   )
