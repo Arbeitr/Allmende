@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   IconGripVertical,
@@ -228,6 +228,18 @@ export function LayersPanel() {
     useBuilder()
   
   const [activeId, setActiveId] = useState<string | null>(null)
+
+  // Force refresh objects when component mounts or canvas changes
+  useEffect(() => {
+    if (canvas && objects.length === 0) {
+      // If we have a canvas but no objects in state, force a refresh
+      // This handles cases where the canvas loaded but objects weren't updated
+      const canvasObjects = canvas.getObjects()
+      if (canvasObjects.length > 0) {
+        refreshObjects()
+      }
+    }
+  }, [canvas, objects.length, refreshObjects])
 
   const sensors = useSensors(
     useSensor(PointerSensor),

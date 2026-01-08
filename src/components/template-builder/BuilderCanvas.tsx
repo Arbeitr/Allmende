@@ -161,24 +161,35 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     if (template.canvasData && fabricCanvas.getContext()) {
       fabricCanvas.loadFromJSON(template.canvasData as object).then(() => {
         if (fabricCanvas.getContext()) {
-          fabricCanvas.renderAll()
-          // IMPORTANT: Refresh objects to populate layers panel
-          refreshObjects()
           // Sync background color from loaded canvas data
           const loadedBg = fabricCanvas.backgroundColor
           syncBackgroundColor(
             typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
           )
+          
+          // Render the canvas first
+          fabricCanvas.renderAll()
+          
+          // IMPORTANT: Refresh objects AFTER canvas is fully loaded
+          // Schedule for next tick to ensure canvas state is fully updated
+          requestAnimationFrame(() => {
+            refreshObjects()
+          })
         }
       }).catch((err) => {
         console.error('Failed to load canvas data:', err)
+        // Still try to refresh objects even on error
+        refreshObjects()
       })
     } else {
       // No existing data, set default white background
       fabricCanvas.backgroundColor = '#ffffff'
       syncBackgroundColor('#ffffff')
-      // Refresh objects even for empty canvas
-      refreshObjects()
+      fabricCanvas.renderAll()
+      // Refresh objects for empty canvas
+      requestAnimationFrame(() => {
+        refreshObjects()
+      })
     }
 
     // Check for local draft
@@ -350,6 +361,19 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       setCanvas(null)
     }
   }, [template.id]) // Only reinitialize when template changes
+
+  // Ensure objects list is refreshed when canvas becomes available
+  useEffect(() => {
+    if (!canvas) return
+    
+    // Refresh once when canvas is initially set
+    // This catches cases where the async loadFromJSON might not trigger refreshObjects
+    const timer = setTimeout(() => {
+      refreshObjects()
+    }, 150)
+    
+    return () => clearTimeout(timer)
+  }, [canvas]) // Only depend on canvas, not refreshObjects to avoid loops
 
   // Fit canvas to container and handle zoom
   useEffect(() => {
