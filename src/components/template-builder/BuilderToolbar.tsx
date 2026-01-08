@@ -362,11 +362,16 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                 className="h-8 w-8"
                 onClick={undo}
                 disabled={!canUndo}
+                aria-label="Undo last action"
+                aria-keyshortcuts="Control+Z"
               >
                 <IconArrowBackUp className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{t('undo')}</TooltipContent>
+            <TooltipContent>
+              <p>{t('undo')}</p>
+              <p className="text-xs text-muted-foreground">Ctrl+Z</p>
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -377,11 +382,16 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                 className="h-8 w-8"
                 onClick={redo}
                 disabled={!canRedo}
+                aria-label="Redo last undone action"
+                aria-keyshortcuts="Control+Shift+Z Control+Y"
               >
                 <IconArrowForwardUp className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{t('redo')}</TooltipContent>
+            <TooltipContent>
+              <p>{t('redo')}</p>
+              <p className="text-xs text-muted-foreground">Ctrl+Shift+Z or Ctrl+Y</p>
+            </TooltipContent>
           </Tooltip>
         </div>
 

@@ -11,10 +11,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
-import useUndo from 'use-undo'
 import type { Canvas as FabricCanvas, FabricObject } from 'fabric'
 import type { Template } from '@/payload-types'
 import { debounce, getDeviceMemory } from '@/lib/utils'
+import { useCanvasHistory } from '@/lib/hooks/useCanvasHistory'
 
 // Element configuration for editable/locked elements
 export interface ElementConfig {
@@ -82,6 +82,12 @@ interface BuilderContextValue {
   gridSpacing: number
   setGridSpacing: (spacing: number) => void
 
+  // Smart snapping
+  snapEnabled: boolean
+  setSnapEnabled: (enabled: boolean) => void
+  snapThreshold: number
+  setSnapThreshold: (threshold: number) => void
+
   // Saving state
   hasUnsavedChanges: boolean
   setHasUnsavedChanges: (value: boolean) => void
@@ -135,23 +141,11 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
   const [gridEnabled, setGridEnabled] = useState(false)
   const [gridSpacing, setGridSpacing] = useState(16)
 
-  // Undo/Redo with use-undo - initialize with empty canvas state
-  const [
-    canvasHistoryState,
-    {
-      set: setCanvasHistory,
-      undo: undoHistory,
-      redo: redoHistory,
-      canUndo,
-      canRedo,
-    }
-  ] = useUndo<{ canvasData: any; elementConfigs: Record<string, ElementConfig> }>({
-    canvasData: null,
-    elementConfigs: {},
-  })
+  // Snap state
+  const [snapEnabled, setSnapEnabled] = useState(true)
+  const [snapThreshold, setSnapThreshold] = useState(8)
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null)
-  const historyTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Initialize element configs from template
   useEffect(() => {
@@ -260,9 +254,20 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     setObjects(objectsList)
   }, [canvas])
 
-  const selectedObject = canvas?.getObjects().find(
-    (obj) => (obj as any).name === selectedObjectId
-  ) || null
+  // Undo/Redo with new history manager (must come after refreshObjects is defined)
+  const {
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    captureHistory,
+    initHistory,
+    startDrag,
+    endDrag,
+  } = useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
+
+  const selectedObject =
+    canvas?.getObjects().find((obj) => (obj as any).name === selectedObjectId) || null
 
   const setElementConfig = useCallback((id: string, config: ElementConfig) => {
     setElementConfigs((prev) => ({
@@ -614,50 +619,6 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     [canvas, refreshObjects]
   )
 
-  // Capture canvas state for history - DISABLED for now due to performance issues
-  // Will be implemented with manual capture on specific actions only
-  const captureHistory = useCallback(() => {
-    // Temporarily disabled - causes issues with debounce
-    // TODO: Implement manual history capture on save/major changes only
-  }, [])
-
-  // Undo/Redo functions using use-undo
-  const undo = useCallback(() => {
-    if (!canUndo || !canvas) return
-    
-    // Store current state before undo
-    const currentState = canvasHistoryState.present
-    
-    // Perform undo
-    undoHistory()
-    
-    // The state will update on next render, but we need to apply it to canvas
-    // We'll do this in a separate effect that watches the history state
-  }, [canUndo, canvas, undoHistory, canvasHistoryState])
-
-  const redo = useCallback(() => {
-    if (!canRedo || !canvas) return
-    
-    // Perform redo
-    redoHistory()
-    
-    // The state will update on next render, applied via effect
-  }, [canRedo, canvas, redoHistory])
-
-  // Apply history state changes to canvas
-  useEffect(() => {
-    if (!canvas || !canvasHistoryState.present.canvasData) return
-    
-    // Load the canvas data from history
-    canvas.loadFromJSON(canvasHistoryState.present.canvasData).then(() => {
-      canvas.renderAll()
-      refreshObjects()
-      setElementConfigs(canvasHistoryState.present.elementConfigs)
-    }).catch((err) => {
-      console.error('Failed to load canvas from history:', err)
-    })
-  }, [canvasHistoryState.present, canvas, refreshObjects])
-
   // Capture history on canvas modifications
   useEffect(() => {
     if (!canvas) return
@@ -667,16 +628,38 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
       setHasUnsavedChanges(true)
     }
 
-    canvas.on('object:added', handleModification)
+    const handleAdded = () => {
+      captureHistory('Added object', true) // Immediate capture
+      setHasUnsavedChanges(true)
+    }
+
+    const handleRemoved = () => {
+      captureHistory('Removed object', true) // Immediate capture
+      setHasUnsavedChanges(true)
+    }
+
+    canvas.on('object:added', handleAdded)
     canvas.on('object:modified', handleModification)
-    canvas.on('object:removed', handleModification)
+    canvas.on('object:removed', handleRemoved)
 
     return () => {
-      canvas.off('object:added', handleModification)
+      canvas.off('object:added', handleAdded)
       canvas.off('object:modified', handleModification)
-      canvas.off('object:removed', handleModification)
+      canvas.off('object:removed', handleRemoved)
     }
   }, [canvas, captureHistory])
+
+  // Initialize history when canvas loads
+  useEffect(() => {
+    if (!canvas) return
+
+    const initializeHistory = async () => {
+      const canvasData = canvas.toObject(['name'])
+      initHistory(canvasData, elementConfigs)
+    }
+
+    initializeHistory()
+  }, [canvas, initHistory])
 
   const value: BuilderContextValue = {
     canvas,
@@ -702,6 +685,10 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     setGridEnabled,
     gridSpacing,
     setGridSpacing,
+    snapEnabled,
+    setSnapEnabled,
+    snapThreshold,
+    setSnapThreshold,
     hasUnsavedChanges,
     setHasUnsavedChanges,
     isSaving,

@@ -68,10 +68,10 @@
     "react-dom": "19.2.1",
     "serwist": "^9.4.2",
     "sharp": "0.34.2",
+    "sonner": "^1.7.1",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.18",
-    "throttle-debounce": "^5.0.2",
-    "use-undo": "^1.1.1"
+    "throttle-debounce": "^5.0.2"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",

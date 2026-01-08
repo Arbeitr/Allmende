@@ -1,7 +1,15 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { IconMinus, IconPlus, IconDeviceFloppy, IconCheck, IconLoader2, IconGridDots } from '@tabler/icons-react'
+import {
+  IconMinus,
+  IconPlus,
+  IconDeviceFloppy,
+  IconCheck,
+  IconLoader2,
+  IconGridDots,
+  IconMagnet,
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
@@ -14,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useBuilder } from './BuilderContext'
 import type { Template } from '@/payload-types'
 
@@ -32,6 +41,10 @@ export function StatusBar({ template }: StatusBarProps) {
     setGridEnabled,
     gridSpacing,
     setGridSpacing,
+    snapEnabled,
+    setSnapEnabled,
+    snapThreshold,
+    setSnapThreshold,
   } = useBuilder()
 
   const width = template.format?.width || 800
@@ -48,14 +61,55 @@ export function StatusBar({ template }: StatusBarProps) {
         <span>px</span>
       </div>
 
-      {/* Grid controls */}
+      {/* Snap and Grid controls */}
       <div className="flex items-center gap-3">
+        {/* Smart Snap Toggle */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex items-center gap-2">
+              <Switch id="snap-toggle" checked={snapEnabled} onCheckedChange={setSnapEnabled} />
+              <Label
+                htmlFor="snap-toggle"
+                className="cursor-pointer text-xs text-muted-foreground"
+              >
+                <span className="flex items-center gap-1.5">
+                  <IconMagnet className="h-3.5 w-3.5" />
+                  Snap
+                </span>
+              </Label>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Smart snapping to objects and canvas</p>
+            <p className="text-xs text-muted-foreground">Hold Shift to temporarily disable</p>
+            <p className="text-xs text-muted-foreground">Hold Ctrl for grid-only mode</p>
+          </TooltipContent>
+        </Tooltip>
+
+        {snapEnabled && (
+          <>
+            <Separator orientation="vertical" className="h-4" />
+            <Select
+              value={String(snapThreshold)}
+              onValueChange={(v) => setSnapThreshold(Number(v))}
+            >
+              <SelectTrigger className="h-7 w-24 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="4">Precise (4px)</SelectItem>
+                <SelectItem value="8">Normal (8px)</SelectItem>
+                <SelectItem value="12">Loose (12px)</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        )}
+
+        <Separator orientation="vertical" className="h-4" />
+
+        {/* Grid Toggle */}
         <div className="flex items-center gap-2">
-          <Switch
-            id="grid-toggle"
-            checked={gridEnabled}
-            onCheckedChange={setGridEnabled}
-          />
+          <Switch id="grid-toggle" checked={gridEnabled} onCheckedChange={setGridEnabled} />
           <Label htmlFor="grid-toggle" className="cursor-pointer text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <IconGridDots className="h-3.5 w-3.5" />

@@ -4,8 +4,19 @@ import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
 import { Canvas, FabricObject } from 'fabric'
 import { useBuilder } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
-import { detectAlignmentGuides, snapToGrid, generateGridLines } from '@/lib/canvas-guides'
+import {
+  detectAlignmentGuides,
+  detectCanvasGuides,
+  applySmartSnap,
+  applyGridSnap,
+  snapToGrid,
+  generateGridLines,
+  GUIDE_COLORS,
+} from '@/lib/canvas-guides'
+import type { AlignmentGuide } from '@/lib/canvas-guides'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
+import { toast } from 'sonner'
+import { Toaster } from 'sonner'
 
 interface BuilderCanvasProps {
   template: Template
@@ -17,40 +28,71 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const renderScheduledRef = useRef(false)
-  const [guideLines, setGuideLines] = useState<Array<{ x1: number; y1: number; x2: number; y2: number; color: string }>>([])
-  
+  const [guideLines, setGuideLines] = useState<
+    Array<{
+      x1: number
+      y1: number
+      x2: number
+      y2: number
+      color: string
+      strokeWidth: number
+      isHardSnap: boolean
+    }>
+  >([])
+  const [isRestoringHistory, setIsRestoringHistory] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+
   // Throttle guide detection for performance
   const updateGuides = useMemo(
-    () => throttle((fabricCanvas: any, obj: any) => {
-      if (!fabricCanvas || !obj) return
-      
-      const allObjects = fabricCanvas.getObjects()
-      const guides = detectAlignmentGuides(obj, allObjects)
-      
-      // Convert guides to SVG line format
-      const lines = guides.map(guide => {
-        if (guide.type === 'vertical') {
-          return {
-            x1: guide.position,
-            y1: guide.start,
-            x2: guide.position,
-            y2: guide.end,
-            color: 'rgba(139, 92, 246, 0.7)'
-          }
-        } else {
-          return {
-            x1: guide.start,
-            y1: guide.position,
-            x2: guide.end,
-            y2: guide.position,
-            color: 'rgba(139, 92, 246, 0.7)'
-          }
+    () =>
+      throttle((fabricCanvas: any, obj: any, snapEnabled: boolean, snapThreshold: number) => {
+        if (!fabricCanvas || !obj || !snapEnabled) {
+          setGuideLines([])
+          return
         }
-      })
-      
-      setGuideLines(lines)
-    }, 16), // ~60fps
-    []
+
+        const allObjects = fabricCanvas.getObjects()
+        const canvasWidth = template.width || 800
+        const canvasHeight = template.height || 600
+
+        // Detect both canvas and object guides
+        const canvasGuides = detectCanvasGuides(obj, canvasWidth, canvasHeight, snapThreshold)
+        const objectGuides = detectAlignmentGuides(obj, allObjects, snapThreshold)
+        const allGuides = [...canvasGuides, ...objectGuides]
+
+        // Convert guides to SVG line format with visual distinction
+        const lines = allGuides.map((guide) => {
+          const color = guide.isHardSnap
+            ? GUIDE_COLORS.alignmentGuideHardSnap
+            : GUIDE_COLORS.alignmentGuide
+          const strokeWidth = guide.isHardSnap ? 2 : 1.5
+
+          if (guide.type === 'vertical') {
+            return {
+              x1: guide.position,
+              y1: guide.start,
+              x2: guide.position,
+              y2: guide.end,
+              color,
+              strokeWidth,
+              isHardSnap: guide.isHardSnap,
+            }
+          } else {
+            return {
+              x1: guide.start,
+              y1: guide.position,
+              x2: guide.end,
+              y2: guide.position,
+              color,
+              strokeWidth,
+              isHardSnap: guide.isHardSnap,
+            }
+          }
+        })
+
+        setGuideLines(lines)
+      }, 16), // ~60fps
+    [template.width, template.height],
   )
   const {
     canvas,
@@ -71,8 +113,12 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     syncBackgroundColor,
     undo,
     redo,
+    canUndo,
+    canRedo,
     gridEnabled,
     gridSpacing,
+    snapEnabled,
+    snapThreshold,
   } = useBuilder()
 
   // Batch canvas renders with RAF
@@ -209,31 +255,65 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
       // Update coordinates to get accurate corner positions
       obj.setCoords()
-      
-      // Smart guides detection with throttling
-      updateGuidesThrottled(obj)
-      
+
+      // Check for keyboard modifiers
+      const isShiftPressed = e.e?.shiftKey
+      const isCtrlPressed = e.e?.ctrlKey || e.e?.metaKey
+
+      // Smart guides detection with throttling (unless Shift is held)
+      if (snapEnabled && !isShiftPressed) {
+        updateGuidesThrottled(fabricCanvas, obj, true, snapThreshold)
+
+        // Apply snapping based on mode
+        if (isCtrlPressed && gridEnabled) {
+          // Ctrl+Drag: Grid-only snap
+          const snapResult = applyGridSnap(obj, gridSpacing)
+          obj.set(snapResult)
+        } else {
+          // Normal: Smart snap to guides
+          const allObjects = fabricCanvas.getObjects()
+          const canvasWidth = templateWidth
+          const canvasHeight = templateHeight
+
+          const canvasGuides = detectCanvasGuides(obj, canvasWidth, canvasHeight, snapThreshold)
+          const objectGuides = detectAlignmentGuides(obj, allObjects, snapThreshold)
+          const allGuides = [...canvasGuides, ...objectGuides]
+
+          if (allGuides.length > 0) {
+            const snapResult = applySmartSnap(obj, allGuides)
+            if (snapResult) {
+              obj.set(snapResult)
+            }
+          }
+        }
+
+        obj.setCoords() // Update after snap
+      } else {
+        // Snapping disabled
+        setGuideLines([])
+      }
+
       // Get corner points in canvas coordinates (not screen pixels)
       const coords = obj.getCoords()
-      
+
       // Find bounding box from corners
-      const xs = coords.map(p => p.x)
-      const ys = coords.map(p => p.y)
+      const xs = coords.map((p) => p.x)
+      const ys = coords.map((p) => p.y)
       const minX = Math.min(...xs)
       const maxX = Math.max(...xs)
       const minY = Math.min(...ys)
       const maxY = Math.max(...ys)
-      
+
       // Calculate adjustment needed to keep within bounds
       let dx = 0
       let dy = 0
-      
+
       if (minX < 0) dx = -minX
       else if (maxX > templateWidth) dx = templateWidth - maxX
-      
+
       if (minY < 0) dy = -minY
       else if (maxY > templateHeight) dy = templateHeight - maxY
-      
+
       if (dx !== 0 || dy !== 0) {
         obj.set({
           left: (obj.left || 0) + dx,
@@ -242,11 +322,15 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       }
     })
 
+    // Clear guides immediately on mouse up
+    fabricCanvas.on('mouse:up', () => {
+      setGuideLines([])
+    })
+
     // Object modification events
     fabricCanvas.on('object:modified', () => {
       setHasUnsavedChanges(true)
       refreshObjects()
-      // Clear guides when done moving
       setGuideLines([])
     })
 
@@ -334,9 +418,37 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         if (e.key === 'z' || e.key === 'Z') {
           e.preventDefault()
           if (e.shiftKey) {
-            redo()
+            if (canRedo) {
+              redo()
+              toast.info('Redone', { duration: 1000 })
+              setAnnouncement('Redone action')
+              setTimeout(() => setAnnouncement(''), 1000)
+              // Return focus to canvas
+              canvas.getElement()?.focus()
+            }
           } else {
-            undo()
+            if (canUndo) {
+              undo()
+              toast.info('Undone', { duration: 1000 })
+              setAnnouncement('Undone last action')
+              setTimeout(() => setAnnouncement(''), 1000)
+              // Return focus to canvas
+              canvas.getElement()?.focus()
+            }
+          }
+          return
+        }
+
+        // Ctrl+Y - Redo (Windows standard)
+        if (e.key === 'y' && !e.shiftKey) {
+          e.preventDefault()
+          if (canRedo) {
+            redo()
+            toast.info('Redone', { duration: 1000 })
+            setAnnouncement('Redone action')
+            setTimeout(() => setAnnouncement(''), 1000)
+            // Return focus to canvas
+            canvas.getElement()?.focus()
           }
           return
         }
@@ -506,24 +618,40 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   const currentZoom = canvas?.getZoom() || 1
 
   return (
-    <div
-      ref={containerRef}
-      className="flex h-full w-full items-center justify-center overflow-auto p-8"
-    >
-      <div className="relative">
-        <div
-          className="shadow-lg"
-          style={
-            backgroundColor === null
-              ? {
-                  backgroundImage:
-                    'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
-                  backgroundSize: '16px 16px',
-                }
-              : undefined
-          }
-        >
-          <canvas ref={canvasRef} />
+    <>
+      {/* Toast notifications */}
+      <Toaster position="bottom-left" />
+
+      {/* Screen reader announcements */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
+
+      <div
+        ref={containerRef}
+        className="flex h-full w-full items-center justify-center overflow-auto p-8"
+      >
+        <div className="relative">
+          {/* Loading overlay during history restore */}
+          {isRestoringHistory && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/10">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+            </div>
+          )}
+
+          <div
+            className="shadow-lg"
+            style={
+              backgroundColor === null
+                ? {
+                    backgroundImage:
+                      'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                    backgroundSize: '16px 16px',
+                  }
+                : undefined
+            }
+          >
+            <canvas ref={canvasRef} />
         </div>
         
         {/* SVG Overlay for guides and grid */}
@@ -543,12 +671,12 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                 y1={0}
                 x2={x * currentZoom}
                 y2={(template.format?.height || 600) * currentZoom}
-                stroke="rgba(139, 92, 246, 0.2)"
+                stroke={GUIDE_COLORS.grid}
                 strokeWidth="1"
                 strokeDasharray="2,2"
               />
             ))}
-            
+
             {/* Horizontal grid lines */}
             {gridLines.horizontal.map((y, i) => (
               <line
@@ -557,13 +685,13 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                 y1={y * currentZoom}
                 x2={(template.format?.width || 800) * currentZoom}
                 y2={y * currentZoom}
-                stroke="rgba(139, 92, 246, 0.2)"
+                stroke={GUIDE_COLORS.grid}
                 strokeWidth="1"
                 strokeDasharray="2,2"
               />
             ))}
-            
-            {/* Smart alignment guides */}
+
+            {/* Smart alignment guides (solid lines with hard snap indicator) */}
             {guideLines.map((line, i) => (
               <line
                 key={`guide-${i}`}
@@ -572,12 +700,14 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                 x2={line.x2 * currentZoom}
                 y2={line.y2 * currentZoom}
                 stroke={line.color}
-                strokeWidth="1.5"
+                strokeWidth={line.strokeWidth}
+                className={line.isHardSnap ? 'animate-pulse' : ''}
               />
             ))}
           </svg>
         )}
       </div>
     </div>
+    </>
   )
 }
