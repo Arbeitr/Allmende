@@ -309,15 +309,11 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     templateId: string | number,
     format?: { width?: number | null; height?: number | null } | null
   ) => {
-    console.log('[Preview] Starting thumbnail generation for template', templateId)
-    
     // Calculate scale to create a reasonably sized thumbnail
     const maxDimension = 600 // Max thumbnail dimension
     const canvasWidth = format?.width || sourceCanvas.width || 800
     const canvasHeight = format?.height || sourceCanvas.height || 600
     const scale = Math.min(maxDimension / canvasWidth, maxDimension / canvasHeight, 0.5)
-    
-    console.log('[Preview] Canvas dimensions:', canvasWidth, 'x', canvasHeight, 'scale:', scale)
     
     // Export the actual canvas as PNG at reduced scale
     // This works client-side because fonts and images are already loaded
@@ -326,8 +322,6 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
       quality: 0.8,
       multiplier: scale,
     })
-    
-    console.log('[Preview] Generated data URL, length:', dataUrl.length)
     
     // Convert data URL to Blob with correct MIME type
     // We need to manually parse the data URL to ensure correct type
@@ -338,8 +332,6 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
       arrayBuffer[i] = binaryData.charCodeAt(i)
     }
     const blob = new Blob([arrayBuffer], { type: 'image/png' })
-    
-    console.log('[Preview] Created blob, size:', blob.size, 'type:', blob.type)
     
     // Create FormData for upload
     // Payload expects file metadata as JSON in the _payload field
@@ -352,13 +344,10 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     }))
     
     // Upload to media collection
-    console.log('[Preview] Uploading to /api/media...')
     const uploadResponse = await fetch('/api/media', {
       method: 'POST',
       body: formData,
     })
-    
-    console.log('[Preview] Upload response status:', uploadResponse.status)
     
     if (!uploadResponse.ok) {
       const errorData = await uploadResponse.json().catch(() => ({}))
@@ -367,13 +356,9 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     }
     
     const mediaDoc = await uploadResponse.json()
-    console.log('[Preview] Media doc created:', mediaDoc)
-    
     const thumbnailId = mediaDoc.doc?.id || mediaDoc.id
-    console.log('[Preview] Thumbnail ID:', thumbnailId)
     
     // Update template with new thumbnail
-    console.log('[Preview] Updating template with thumbnail...')
     const updateResponse = await fetch(`/api/v1/templates/${templateId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -382,15 +367,11 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
       }),
     })
     
-    console.log('[Preview] Template update response status:', updateResponse.status)
-    
     if (!updateResponse.ok) {
       const errorText = await updateResponse.text()
       console.error('[Preview] Template update failed:', errorText)
       throw new Error(`Failed to update template thumbnail: ${errorText}`)
     }
-    
-    console.log('[Preview] Thumbnail generation complete!')
   }
 
   const save = useCallback(async () => {
@@ -400,9 +381,6 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     try {
       // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
       const canvasJSON = canvas.toObject(['name'])
-      
-      // DEBUG: Log the serialized canvas to verify name property is included
-      console.log('Saving canvas JSON:', JSON.stringify(canvasJSON, null, 2))
 
       // Convert element configs to template format
       const editableElements: Array<{

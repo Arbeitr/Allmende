@@ -9,7 +9,6 @@ import type { SVGLineData } from '@/lib/canvas/snapping'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { toast } from 'sonner'
 import { Toaster } from 'sonner'
-import { SnappingDebugPanel } from './SnappingDebugPanel'
 
 interface BuilderCanvasProps {
   template: Template
@@ -691,11 +690,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           </svg>
         )}
       </div>
-      
-      {/* Debug Panel (development only) */}
-      {process.env.NODE_ENV === 'development' && snapManager && (
-        <SnappingDebugPanel snapManager={snapManager} />
-      )}
     </div>
     </>
   )
