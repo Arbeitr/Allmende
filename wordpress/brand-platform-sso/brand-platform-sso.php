@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.1.1
+ * Version: 2.2.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -15,6 +15,10 @@
  * Required Constants (wp-config.php):
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+ * 
+ * New in v2.2.0:
+ * - Application passwords disabled for non-admin users (enforces SSO authentication)
+ * - Info notice on profile page for non-admin users about application password restrictions
  * 
  * New in v2.1.1:
  * - "Herkunft" column in users table showing user origin (Brand Platform / Lokal)
@@ -43,7 +47,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.1.1');
+define('BRAND_PLATFORM_SSO_VERSION', '2.2.0');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -121,6 +125,9 @@ class Brand_Platform_SSO {
         add_action('show_user_profile', array($this, 'restrict_role_field'));
         add_action('edit_user_profile', array($this, 'restrict_role_field'));
         add_action('set_user_role', array($this, 'block_bulk_role_change'), 10, 3);
+        
+        // Disable application passwords for non-admin users
+        add_filter('wp_is_application_passwords_available_for_user', array($this, 'restrict_application_passwords'), 10, 2);
         
         // Emergency login handling
         add_action('login_init', array($this, 'handle_emergency_login'));
@@ -801,6 +808,36 @@ class Brand_Platform_SSO {
             </div>
             <?php
         });
+    }
+    
+    /**
+     * Restrict application passwords to admin users only
+     * 
+     * Application passwords allow users to authenticate via REST API without
+     * going through SSO. This is disabled for non-admin users to ensure all
+     * authentication flows go through Brand Platform SSO.
+     * 
+     * @param bool $available Whether application passwords are available
+     * @param WP_User $user The user being checked
+     * @return bool
+     */
+    public function restrict_application_passwords($available, $user) {
+        // Add notice on profile page for non-admins
+        if (!user_can($user, 'administrator')) {
+            add_action('admin_notices', function() {
+                $screen = get_current_screen();
+                if ($screen && $screen->id === 'profile') {
+                    ?>
+                    <div class="notice notice-info">
+                        <p><?php _e('Anwendungspasswörter sind nur für Administratoren verfügbar.', 'brand-platform-sso'); ?></p>
+                    </div>
+                    <?php
+                }
+            });
+            return false;
+        }
+        
+        return $available;
     }
     
     // =========================================================================

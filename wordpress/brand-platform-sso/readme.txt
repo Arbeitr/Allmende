@@ -3,7 +3,7 @@ Contributors: brandplatform
 Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 2.1.1
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,7 @@ zugreifen, ohne erneut Anmeldedaten einzugeben.
 * Automatische E-Mail-Synchronisation von Brand Platform
 * Session-Invalidierung bei Passwortänderung
 * Telemetrie und Audit-Logging
+* Anwendungspasswörter nur für Administratoren (verhindert REST-API-Zugang ohne SSO)
 
 **Sicherheitsmodell (Zero-Trust):**
 
@@ -126,6 +127,10 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.2.0 =
+* Anwendungspasswörter für Nicht-Administratoren deaktiviert (erzwingt SSO-Authentifizierung)
+* Info-Hinweis auf der Profilseite für Nicht-Admins über die Einschränkung
 
 = 2.1.1 =
 * Neue "Herkunft"-Spalte in der Benutzertabelle zeigt Brand Platform / Lokal Status
