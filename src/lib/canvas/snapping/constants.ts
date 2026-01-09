@@ -22,15 +22,15 @@ export const GUIDE_COLORS = {
 
 /**
  * Snap zone thresholds (pixels)
- * Optimized for smooth engagement and clear breakage
+ * Optimized to match Figma industry standards
  */
 export const SNAP_ZONES = {
-  /** Distance where guide preview appears */
-  PREVIEW: 25,
-  /** Distance where hard magnetic snap occurs (engage) - tighter for precision */
-  MAGNETIC: 12,
-  /** Distance required to break locked snap (hysteresis) - 2.5x engage distance */
-  BREAK: 30,
+  /** Distance where guide preview appears (Figma standard) */
+  PREVIEW: 12,
+  /** Distance where hard magnetic snap occurs (engage) - Figma-tight precision */
+  MAGNETIC: 5,
+  /** Distance required to break locked snap (hysteresis) - 4x engage distance */
+  BREAK: 20,
   /** Maximum distance to detect nearby objects */
   NEAR_MISS: 40,
   /** Minimum distance between guides to merge them */

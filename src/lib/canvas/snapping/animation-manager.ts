@@ -36,11 +36,8 @@ export class AnimationManager {
         strokeWidth = 2.5
       } else if (guide.priority === GuidePriority.CANVAS_CENTER) {
         strokeWidth = GUIDE_STYLES.canvasCenter.strokeWidth
-      } else if (guide.isHardSnap) {
-        strokeWidth = GUIDE_STYLES.hardSnap.strokeWidth
-      } else if (guide.distance < 8) {
-        strokeWidth = GUIDE_STYLES.active.strokeWidth
       } else {
+        // All other guides have consistent width regardless of distance
         strokeWidth = GUIDE_STYLES.preview.strokeWidth
       }
 

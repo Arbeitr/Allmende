@@ -114,31 +114,43 @@ export class SnapCalculator {
       // Check if entering magnetic zone (for new locks)
       const isInMagneticZone = distance < SNAP_ZONES.MAGNETIC
 
-      // Apply lock resistance to snap strength
-      let effectiveSnapStrength = this.config.snapStrength
+      // When locked, snap is absolute (100%) - no interpolation to prevent drift
+      let clampedEase: number
       if (this.config.enableSnapLock && isLocked && lockStrength > 0) {
-        // Locked snaps are stronger (harder to break)
-        effectiveSnapStrength *= SNAP_LOCK.RESISTANCE
-        DEBUG.log('lock', `💪 RESISTANCE APPLIED (vertical)`, {
-          baseStrength: this.config.snapStrength,
-          effectiveStrength: effectiveSnapStrength,
-          multiplier: SNAP_LOCK.RESISTANCE,
+        // Locked guides: snap EXACTLY to position (no interpolation)
+        clampedEase = 1.0
+        DEBUG.log('lock', `🔒 ABSOLUTE SNAP (vertical) - locked at 100%`, {
+          distance: distance.toFixed(1),
           lockStrength: (lockStrength * 100).toFixed(0) + '%',
         })
+      } else {
+        // Unlocked guides: apply cubic ease-out interpolation (industry standard)
+        const normalizedDistance = distance / SNAP_ZONES.PREVIEW
+        // Cubic ease-out: 1 - (1-t)^3 for smooth deceleration
+        const t = Math.max(0, Math.min(1, normalizedDistance))
+        const easeValue = 1 - Math.pow(1 - t, 3)
+        const easeFactor = this.config.snapStrength * easeValue
+        clampedEase = Math.max(0, Math.min(1, easeFactor))
       }
 
-      // Apply smooth ease-out interpolation across the entire preview zone
-      const normalizedDistance = distance / SNAP_ZONES.PREVIEW
-      // Cubic ease-out: 1 - (1-t)^3 for smooth deceleration
-      const easeValue = 1 - Math.pow(normalizedDistance, 3)
-      const easeFactor = effectiveSnapStrength * easeValue
-      const clampedEase = Math.max(0, Math.min(1, easeFactor))
-
-      // Apply gentle interpolation to prevent jumps
-      const delta = (snapTarget - currentX) * clampedEase
-      // Add damping threshold to prevent micro-adjustments
-      if (Math.abs(delta) > 0.5) {
-        snappedLeft = bounds.left + delta
+      // For locked guides: calculate absolute position to eliminate drift
+      // For unlocked guides: calculate delta with interpolation
+      let newLeft: number
+      if (this.config.enableSnapLock && isLocked && lockStrength > 0) {
+        // Locked: set absolute position so center is exactly at guide
+        newLeft = snapTarget - bounds.width / 2
+      } else {
+        // Unlocked: apply interpolated delta
+        const delta = (snapTarget - currentX) * clampedEase
+        newLeft = bounds.left + delta
+      }
+      
+      // For locked guides: ALWAYS apply snap (no damping threshold)
+      // For unlocked guides: use damping threshold to prevent micro-adjustments
+      const shouldApplySnap = (isLocked && lockStrength > 0) || Math.abs(newLeft - bounds.left) > 0.5
+      
+      if (shouldApplySnap) {
+        snappedLeft = newLeft
         
         // Mark guide as locked if applicable
         const guideWithLockState = {
@@ -179,31 +191,43 @@ export class SnapCalculator {
       // Check if entering magnetic zone (for new locks)
       const isInMagneticZone = distance < SNAP_ZONES.MAGNETIC
 
-      // Apply lock resistance to snap strength
-      let effectiveSnapStrength = this.config.snapStrength
+      // When locked, snap is absolute (100%) - no interpolation to prevent drift
+      let clampedEase: number
       if (this.config.enableSnapLock && isLocked && lockStrength > 0) {
-        // Locked snaps are stronger (harder to break)
-        effectiveSnapStrength *= SNAP_LOCK.RESISTANCE
-        DEBUG.log('lock', `💪 RESISTANCE APPLIED (horizontal)`, {
-          baseStrength: this.config.snapStrength,
-          effectiveStrength: effectiveSnapStrength,
-          multiplier: SNAP_LOCK.RESISTANCE,
+        // Locked guides: snap EXACTLY to position (no interpolation)
+        clampedEase = 1.0
+        DEBUG.log('lock', `🔒 ABSOLUTE SNAP (horizontal) - locked at 100%`, {
+          distance: distance.toFixed(1),
           lockStrength: (lockStrength * 100).toFixed(0) + '%',
         })
+      } else {
+        // Unlocked guides: apply cubic ease-out interpolation (industry standard)
+        const normalizedDistance = distance / SNAP_ZONES.PREVIEW
+        // Cubic ease-out: 1 - (1-t)^3 for smooth deceleration
+        const t = Math.max(0, Math.min(1, normalizedDistance))
+        const easeValue = 1 - Math.pow(1 - t, 3)
+        const easeFactor = this.config.snapStrength * easeValue
+        clampedEase = Math.max(0, Math.min(1, easeFactor))
       }
 
-      // Apply smooth ease-out interpolation across the entire preview zone
-      const normalizedDistance = distance / SNAP_ZONES.PREVIEW
-      // Cubic ease-out: 1 - (1-t)^3 for smooth deceleration
-      const easeValue = 1 - Math.pow(normalizedDistance, 3)
-      const easeFactor = effectiveSnapStrength * easeValue
-      const clampedEase = Math.max(0, Math.min(1, easeFactor))
-
-      // Apply gentle interpolation to prevent jumps
-      const delta = (snapTarget - currentY) * clampedEase
-      // Add damping threshold to prevent micro-adjustments
-      if (Math.abs(delta) > 0.5) {
-        snappedTop = bounds.top + delta
+      // For locked guides: calculate absolute position to eliminate drift
+      // For unlocked guides: calculate delta with interpolation
+      let newTop: number
+      if (this.config.enableSnapLock && isLocked && lockStrength > 0) {
+        // Locked: set absolute position so center is exactly at guide
+        newTop = snapTarget - bounds.height / 2
+      } else {
+        // Unlocked: apply interpolated delta
+        const delta = (snapTarget - currentY) * clampedEase
+        newTop = bounds.top + delta
+      }
+      
+      // For locked guides: ALWAYS apply snap (no damping threshold)
+      // For unlocked guides: use damping threshold to prevent micro-adjustments
+      const shouldApplySnap = (isLocked && lockStrength > 0) || Math.abs(newTop - bounds.top) > 0.5
+      
+      if (shouldApplySnap) {
+        snappedTop = newTop
         
         // Mark guide as locked if applicable
         const guideWithLockState = {
