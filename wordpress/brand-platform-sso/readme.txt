@@ -1,13 +1,13 @@
 === Brand Platform SSO ===
 Contributors: brandplatform
-Tags: sso, single-sign-on, authentication, better-auth
+Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Single Sign-On Integration mit Brand Platform über better-auth.
+Single Sign-On Integration mit Brand Platform über better-auth mit Zwei-Faktor-Authentifizierung und Notfall-Zugang.
 
 == Beschreibung ==
 
@@ -22,6 +22,18 @@ zugreifen, ohne erneut Anmeldedaten einzugeben.
 * Einmal-Token verhindern Replay-Angriffe
 * "Mit Brand Platform fortfahren"-Schaltfläche auf wp-login.php
 * Admin-Einstellungsseite zur Konfiguration
+* Zwei-Faktor-Authentifizierung (2FA) Unterstützung
+* Notfall-Zugang wenn Brand Platform offline ist
+* Passwort-Blockierung für SSO-Benutzer
+* Session-Invalidierung bei Passwortänderung
+* Telemetrie und Audit-Logging
+
+**Sicherheitsmodell (Zero-Trust):**
+
+* Brand Platform ist die einzige Quelle der Wahrheit für Authentifizierung
+* WordPress vertraut Brand Platform, aber nicht umgekehrt
+* Passwortänderungen in WordPress sind für SSO-Benutzer blockiert
+* Telemetrie ist nur beratend und kann Authentifizierung nicht beeinflussen
 
 **Rollenzuordnung:**
 
@@ -40,8 +52,24 @@ zugreifen, ohne erneut Anmeldedaten einzugeben.
 Fügen Sie diese Zeilen zu Ihrer wp-config.php hinzu (vor "Das war's, Schluss mit dem Bearbeiten!"):
 
 ```php
+// Erforderliche Einstellungen
 define('BRAND_PLATFORM_URL', 'http://localhost:3000');
 define('BRAND_PLATFORM_SSO_SECRET', 'ihr-gemeinsames-geheimnis-hier');
+
+// Benutzer-Synchronisation (optional)
+define('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', true);
+define('BRAND_PLATFORM_SSO_SOFT_DELETE', true);
+define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);
+
+// Notfall-Zugang (optional)
+define('BRAND_PLATFORM_SSO_EMERGENCY_ACCESS', true);
+define('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', true);
+
+// Performance-Einstellungen (optional)
+define('BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT', 3);
+define('BRAND_PLATFORM_SSO_HEALTH_CACHE_TTL', 300);
+define('BRAND_PLATFORM_SSO_EMERGENCY_RATE_LIMIT', 5);
+define('BRAND_PLATFORM_SSO_EMERGENCY_LOCKOUT', 900);
 ```
 
 **Wichtig:** Das SSO-Geheimnis muss mit der Umgebungsvariable `WORDPRESS_SSO_SECRET` 
@@ -51,11 +79,17 @@ in Ihrer Brand Platform Konfiguration übereinstimmen.
 
 = Wie funktioniert das SSO? =
 
-1. Benutzer meldet sich bei Brand Platform an
+1. Benutzer meldet sich bei Brand Platform an (inkl. 2FA wenn aktiviert)
 2. Benutzer klickt "Bei WordPress anmelden" oder wird weitergeleitet
 3. Brand Platform generiert einen kurzlebigen JWT-Token
 4. WordPress validiert den Token und erstellt eine Sitzung
 5. Benutzer wird automatisch angemeldet
+
+= Was passiert wenn Brand Platform offline ist? =
+
+Wenn Brand Platform nicht erreichbar ist, wird automatisch das Notfall-Anmeldeformular
+angezeigt. Benutzer können sich mit einem Notfall-Token oder Backup-Code anmelden.
+Diese Zugangsdaten werden von Brand Platform als sichere Hashes synchronisiert.
 
 = Ist es sicher? =
 
@@ -64,13 +98,50 @@ Ja. Das Plugin verwendet:
 - 60-Sekunden Token-Ablauf
 - Einmal-Token (Replay-Angriff-Prävention)
 - Shared-Secret-Authentifizierung
+- PBKDF2-gehashte Backup-Codes (100.000 Iterationen)
+- Rate-Limiting für Notfall-Anmeldungen
+- Audit-Logging aller Notfall-Zugriffe
+
+= Können Benutzer ihre Passwörter in WordPress ändern? =
+
+Nein. Für SSO-Benutzer sind Passwortänderungen in WordPress blockiert.
+Alle Zugangsdaten werden ausschließlich über Brand Platform verwaltet.
+
+= Was ist die Telemetrie? =
+
+Wenn aktiviert, werden Notfall-Anmeldeversuche (erfolgreich und fehlgeschlagen) an
+Brand Platform gemeldet. Diese Daten sind nur beratend und dienen dem Audit-Logging.
+Die Telemetrie kann niemals Authentifizierungsentscheidungen in Brand Platform beeinflussen.
 
 = Können Benutzer sich noch direkt bei WordPress anmelden? =
 
-Ja, das Standard-WordPress-Anmeldeformular ist weiterhin verfügbar.
-Die SSO-Schaltfläche wird neben dem regulären Anmeldeformular hinzugefügt.
+Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer verfügbar.
+SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.0.0 =
+* Notfall-Zugang: Anmeldung wenn Brand Platform offline ist
+* Notfall-Token und Backup-Codes mit sicherer Hash-Speicherung
+* Passwort-Blockierung für SSO-Benutzer
+* Session-Invalidierung bei Passwortänderung in Brand Platform
+* Health-Check mit Caching für Brand Platform Verfügbarkeit
+* Rate-Limiting für Notfall-Anmeldungen (5 Versuche, 15 Min. Sperre)
+* Audit-Logging aller Notfall-Zugriffsversuche
+* Telemetrie-Push an Brand Platform (beratend)
+* Neue REST-Endpoints: /emergency-credentials, /invalidate-sessions
+* Neue Admin-Einstellungen für Notfall-Zugang und Telemetrie
+* Automatische Datenbank-Tabelle für Audit-Logs bei Aktivierung
+
+= 1.5.0 =
+* Benutzer-Synchronisation: Löschung und Deaktivierung von SSO-Benutzern
+* Hard-Delete: Benutzer vollständig löschen, Inhalte an Fallback-Admin übertragen
+* Soft-Delete: Benutzer deaktivieren statt löschen (Login blockiert)
+* Automatische Reaktivierung bei erneutem SSO-Login
+* REST-Endpoints: /delete-user, /reactivate-user
+* HMAC-SHA256 signierte Webhooks für sichere Kommunikation
+* Admin-Einstellungen für Löschungs-Modus und Fallback-Benutzer
+* Neue Hooks: brand_platform_sso_user_deleted, brand_platform_sso_user_disabled, brand_platform_sso_user_reactivated
 
 = 1.0.0 =
 * Erste Veröffentlichung
@@ -80,6 +151,14 @@ Die SSO-Schaltfläche wird neben dem regulären Anmeldeformular hinzugefügt.
 * Login-Formular-Integration
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+Großes Sicherheits-Update mit Notfall-Zugang, Session-Management und Audit-Logging.
+Bei der Aktivierung wird automatisch eine Datenbank-Tabelle für Audit-Logs erstellt.
+
+= 1.5.0 =
+Benutzer-Synchronisation hinzugefügt. SSO-Benutzer können nun bei Löschung in Brand Platform
+automatisch in WordPress gelöscht oder deaktiviert werden. Feature muss explizit aktiviert werden.
 
 = 1.0.0 =
 Erste Veröffentlichung des Brand Platform SSO Plugins.

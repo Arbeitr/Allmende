@@ -1,7 +1,7 @@
 "use client"
 
 import { createAuthClient } from "better-auth/react"
-import { adminClient } from "better-auth/client/plugins"
+import { adminClient, twoFactorClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
@@ -9,6 +9,10 @@ export const authClient = createAuthClient({
     // Admin plugin for user management
     // Enables: admin.createUser, admin.listUsers, admin.setRole, etc.
     adminClient(),
+    
+    // Two-factor authentication client plugin
+    // Enables: twoFactor.enable, twoFactor.disable, twoFactor.verify, etc.
+    twoFactorClient(),
   ],
 })
 
@@ -20,3 +24,6 @@ export const {
   useSession,
   getSession,
 } = authClient
+
+// Export two-factor authentication functions
+export const twoFactor = authClient.twoFactor

@@ -3,12 +3,14 @@ import * as crypto from "crypto"
 /**
  * WordPress User Sync Utilities
  *
- * Handles synchronization of user deletion/deactivation between
- * Brand Platform (better-auth/Payload) and WordPress.
+ * Handles synchronization between Brand Platform (better-auth/Payload) and WordPress.
+ * All operations are push-only (Brand Platform → WordPress) maintaining zero-trust model.
  *
  * Supports:
  * - Hard delete: Permanently removes WordPress user, reassigns content
  * - Soft delete: Deactivates user (blocks login, preserves account)
+ * - Emergency credentials: Sync token hashes and backup code hashes
+ * - Session invalidation: Destroy WordPress sessions on password change
  */
 
 export interface WordPressSyncOptions {
@@ -150,4 +152,171 @@ export async function syncReactivateToWordPress(user: { email: string }): Promis
     console.error(`[WordPress Sync] Failed to reactivate user ${user.email}:`, error)
     return { success: false, error: errorMessage }
   }
+}
+
+// ============================================================================
+// Emergency Credentials Sync
+// ============================================================================
+
+export interface EmergencyCredentialsPayload {
+  /** User email address */
+  email: string
+  /** HMAC-SHA256 hash of the emergency token */
+  tokenHash: string
+  /** Token expiry timestamp (Unix ms) */
+  tokenExpiresAt: number
+  /** Array of PBKDF2-hashed backup codes */
+  backupCodeHashes: string[]
+  /** Salt used for backup code hashing */
+  backupCodeSalt: string
+}
+
+/**
+ * Sync emergency credentials to WordPress
+ *
+ * Pushes token verification hash and backup code hashes to WordPress.
+ * WordPress stores these for offline authentication when Brand Platform is unavailable.
+ *
+ * SECURITY: Only hashes are transmitted, never actual tokens or codes.
+ *
+ * @param credentials - Emergency credentials payload
+ * @returns Result indicating success/failure
+ */
+export async function syncEmergencyCredentialsToWordPress(
+  credentials: EmergencyCredentialsPayload
+): Promise<WordPressSyncResult> {
+  const wordpressUrl = process.env.WORDPRESS_URL
+  const secret = process.env.WORDPRESS_SSO_SECRET
+
+  if (!wordpressUrl || !secret) {
+    console.warn("[WordPress Sync] Not configured (missing WORDPRESS_URL or WORDPRESS_SSO_SECRET)")
+    return { success: true, action: "skipped" }
+  }
+
+  try {
+    const timestamp = Date.now()
+    const signature = generateSignature(credentials.email, timestamp, secret)
+
+    const response = await fetch(
+      `${wordpressUrl}/wp-json/brand-platform-sso/v1/emergency-credentials`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-SSO-Signature": signature,
+          "X-SSO-Timestamp": timestamp.toString(),
+        },
+        body: JSON.stringify({
+          email: credentials.email,
+          token_hash: credentials.tokenHash,
+          token_expires_at: credentials.tokenExpiresAt,
+          backup_code_hashes: credentials.backupCodeHashes,
+          backup_code_salt: credentials.backupCodeSalt,
+        }),
+      }
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "Unknown error")
+
+      if (response.status === 404) {
+        console.log(`[WordPress Sync] User not found in WordPress for emergency credentials: ${credentials.email}`)
+        return { success: true, action: "not_found" }
+      }
+
+      console.error(
+        `[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}: ${response.status} - ${errorText}`
+      )
+      return { success: false, error: `HTTP ${response.status}: ${errorText}` }
+    }
+
+    console.log(`[WordPress Sync] Successfully synced emergency credentials for: ${credentials.email}`)
+    return { success: true }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    console.error(`[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}:`, error)
+    return { success: false, error: errorMessage }
+  }
+}
+
+// ============================================================================
+// Session Invalidation Sync
+// ============================================================================
+
+/**
+ * Sync session invalidation to WordPress
+ *
+ * Called when a user changes their password to destroy all WordPress sessions.
+ * WordPress will call WP_Session_Tokens::destroy_all() for the user.
+ *
+ * @param email - User email address
+ * @returns Result indicating success/failure
+ */
+export async function syncSessionInvalidationToWordPress(email: string): Promise<WordPressSyncResult> {
+  const wordpressUrl = process.env.WORDPRESS_URL
+  const secret = process.env.WORDPRESS_SSO_SECRET
+
+  if (!wordpressUrl || !secret) {
+    console.warn("[WordPress Sync] Not configured for session invalidation")
+    return { success: true, action: "skipped" }
+  }
+
+  try {
+    const timestamp = Date.now()
+    const signature = generateSignature(email, timestamp, secret)
+
+    const response = await fetch(
+      `${wordpressUrl}/wp-json/brand-platform-sso/v1/invalidate-sessions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-SSO-Signature": signature,
+          "X-SSO-Timestamp": timestamp.toString(),
+        },
+        body: JSON.stringify({ email }),
+      }
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "Unknown error")
+
+      if (response.status === 404) {
+        console.log(`[WordPress Sync] User not found for session invalidation: ${email}`)
+        return { success: true, action: "not_found" }
+      }
+
+      console.error(`[WordPress Sync] Failed to invalidate sessions for ${email}: ${response.status} - ${errorText}`)
+      return { success: false, error: `HTTP ${response.status}: ${errorText}` }
+    }
+
+    console.log(`[WordPress Sync] Successfully invalidated WordPress sessions for: ${email}`)
+    return { success: true }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    console.error(`[WordPress Sync] Failed to invalidate sessions for ${email}:`, error)
+    return { success: false, error: errorMessage }
+  }
+}
+
+// ============================================================================
+// Proactive Token Rotation
+// ============================================================================
+
+/**
+ * Notify Brand Platform to rotate emergency token for a user
+ *
+ * Called when telemetry indicates suspicious activity (failed login attempts).
+ * This triggers regeneration of emergency token and sync to WordPress.
+ *
+ * Note: This is an internal function called from telemetry processing.
+ * The actual rotation happens via generateEmergencyCredentials + syncEmergencyCredentialsToWordPress.
+ *
+ * @param email - User email address
+ * @param reason - Reason for rotation (for logging)
+ */
+export async function flagUserForTokenRotation(email: string, reason: string): Promise<void> {
+  console.warn(`[WordPress Sync] User ${email} flagged for emergency token rotation: ${reason}`)
+  // The actual rotation is handled by the caller (telemetry endpoint)
+  // which has access to the user's full data to regenerate credentials
 }

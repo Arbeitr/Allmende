@@ -1,10 +1,20 @@
 # WordPress SSO Integration
 
-Single sign-on between Brand Platform and WordPress using JWT tokens, with bidirectional user synchronization including deletion/deactivation.
+Single sign-on between Brand Platform and WordPress using JWT tokens, with bidirectional user synchronization including deletion/deactivation, two-factor authentication, and emergency offline access.
 
 ## Overview
 
 Users authenticate on Brand Platform (better-auth) and receive a signed JWT to automatically log into WordPress. User lifecycle events (creation, deletion) are synchronized across all three systems: better-auth, Payload CMS, and WordPress.
+
+### Security Model
+
+**Zero-Trust Architecture**: WordPress trusts Brand Platform, but Brand Platform never trusts WordPress for authentication decisions.
+
+- Brand Platform is the **single source of truth** for user credentials and authentication state
+- WordPress receives **push-only updates** (credentials, session invalidation, emergency tokens)
+- Telemetry from WordPress is treated as **untrusted/advisory** - it cannot modify authentication state
+- Brand Platform acts as an **implicit second factor** - users must authenticate through Brand Platform for normal WordPress access
+- Password changes in WordPress are **blocked** for SSO users
 
 ```
 Brand Platform                          WordPress
@@ -16,6 +26,9 @@ User clicks "Login"  ───────────────►  Redirect 
         ▼
 User enters credentials
 signIn.email()
+        │
+        ▼
+2FA verification (if enabled)
         │
         ▼
 /api/auth/wordpress-token
@@ -65,6 +78,16 @@ define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);
 
 // Set to true to deactivate users instead of deleting them (default: false)
 define('BRAND_PLATFORM_SSO_SOFT_DELETE', false);
+
+// Emergency Access Configuration (v2.0+)
+define('BRAND_PLATFORM_SSO_EMERGENCY_ACCESS', true);      // Enable offline emergency login
+define('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', true);     // Send login telemetry to Brand Platform
+
+// Performance Tuning (Optional)
+define('BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT', 3);     // Health check timeout in seconds
+define('BRAND_PLATFORM_SSO_HEALTH_CACHE_TTL', 300);       // Cache health status for 5 minutes
+define('BRAND_PLATFORM_SSO_EMERGENCY_RATE_LIMIT', 5);     // Max login attempts before lockout
+define('BRAND_PLATFORM_SSO_EMERGENCY_LOCKOUT', 900);      // Lockout duration (15 minutes)
 ```
 
 **Note:** You can also configure these settings in the WordPress admin under **Settings → Brand Platform SSO** instead of using constants.
@@ -100,6 +123,97 @@ define('BRAND_PLATFORM_SSO_SOFT_DELETE', false);
 | `admin` | `administrator` | Full site access |
 | `creator` | `editor` | Publish/edit posts, manage categories |
 | `viewer` | `subscriber` | Read content, manage own profile |
+
+## Two-Factor Authentication
+
+Brand Platform supports TOTP-based two-factor authentication using the better-auth twoFactor plugin. 2FA adds an additional security layer and is role-based:
+
+### 2FA Enforcement
+
+| Role | 2FA Requirement |
+|------|-----------------|
+| `admin` | **Mandatory** - Enforced after 7-day grace period |
+| `editor` | **Mandatory** - Enforced after 7-day grace period |
+| `creator` | **Encouraged** - Prompted periodically but not required |
+| `viewer` | Optional |
+
+### Enabling 2FA
+
+Users can enable 2FA through the Brand Platform dashboard:
+
+1. Go to **Settings → Security**
+2. Click **Enable Two-Factor Authentication**
+3. Scan the QR code with an authenticator app (Google Authenticator, Authy, etc.)
+4. Enter the verification code to confirm
+
+### Backup Codes
+
+When enabling 2FA, users receive 10 one-time backup codes (format: `XXXX-XXXX-XXXX`). These can be used if the authenticator app is unavailable. Store them securely!
+
+## Emergency Offline Access
+
+When Brand Platform is unavailable, SSO users can still access WordPress using emergency credentials.
+
+### How It Works
+
+1. Brand Platform generates emergency credentials (token + backup codes) when users are created or update 2FA settings
+2. These credentials are **pushed** to WordPress as secure hashes (never stored in plain text)
+3. WordPress periodically checks Brand Platform health (3-second timeout, 5-minute cache)
+4. If Brand Platform is offline, the emergency login form appears automatically
+5. Users can authenticate using their emergency token or a backup code
+
+### Emergency Login Flow
+
+```
+WordPress Login Page
+        │
+        ├── Brand Platform Online ──► Normal SSO flow
+        │
+        └── Brand Platform Offline ──► Emergency Login Form
+                    │
+                    ▼
+            User enters email + 
+            emergency token OR backup code
+                    │
+                    ▼
+            WordPress verifies hash
+            (HMAC for token, PBKDF2 for codes)
+                    │
+                    ▼
+            Success: Log in + audit log
+            Failure: Rate limit + alert
+```
+
+### Emergency Credentials
+
+| Credential Type | Format | Validity | Usage |
+|-----------------|--------|----------|-------|
+| Emergency Token | 32-character hex string | 30 days | Unlimited (until rotated) |
+| Backup Codes | XXXX-XXXX-XXXX (10 codes) | Until used | One-time use |
+
+### Rate Limiting
+
+Emergency login is protected by rate limiting:
+- **5 attempts** per IP address before lockout
+- **15-minute lockout** after exceeding limit
+- Lockout resets on successful login
+
+### Telemetry (Advisory Only)
+
+WordPress sends emergency login telemetry to Brand Platform hourly:
+- Successful and failed login attempts
+- IP addresses and timestamps
+- Method used (token vs backup code)
+
+⚠️ **Important:** This telemetry is **advisory only** and cannot modify authentication state in Brand Platform. It's used for audit logging and security alerts.
+
+### Token Rotation
+
+Emergency tokens are automatically rotated when:
+- User changes their password
+- Telemetry shows 3+ failed login attempts
+- Admin manually requests rotation
+- Token approaches expiration
 
 ## Brand Platform Token Endpoint
 
@@ -184,6 +298,12 @@ add_action('brand_platform_sso_user_disabled', function($wp_user_id, $email) {
 add_action('brand_platform_sso_user_reactivated', function($wp_user_id, $email) {
     // Custom logic after user reactivation
 }, 10, 2);
+
+// Action: After WordPress sessions invalidated (v2.0+)
+add_action('brand_platform_sso_sessions_invalidated', function($wp_user_id, $email) {
+    // Custom logic after session invalidation
+    // Example: Invalidate custom caches, logout from third-party services
+}, 10, 2);
 ```
 
 ### User Provisioning
@@ -204,6 +324,19 @@ When a user logs in via SSO:
 - **Short expiry**: Tokens expire 60 seconds after creation
 - **Signature verification**: HMAC-SHA256 with shared secret
 - **HTTPS required**: In production, tokens only accepted over HTTPS
+- **2FA check**: Admins/editors must complete 2FA before token generation
+- **Rate limiting**: 10 auth attempts per minute per IP, 5 failures → 15-minute lockout
+- **Password blocking**: SSO users cannot change passwords in WordPress
+
+## Session Invalidation
+
+When a user changes their password in Brand Platform:
+
+1. Better-auth triggers password change hook
+2. Brand Platform calls WordPress `/invalidate-sessions` endpoint
+3. WordPress destroys all sessions for that user
+4. User must re-authenticate via SSO
+5. New emergency credentials are generated and synced
 
 ## User Deletion Sync
 
@@ -310,6 +443,62 @@ POST /wp-json/brand-platform-sso/v1/reactivate-user
 ```json
 {
   "email": "user@example.com"
+}
+```
+
+#### Sync Emergency Credentials
+
+```
+POST /wp-json/brand-platform-sso/v1/emergency-credentials
+```
+
+**Headers:**
+| Header | Description |
+|--------|-------------|
+| `X-SSO-Signature` | HMAC-SHA256 signature |
+| `X-SSO-Timestamp` | Unix timestamp in milliseconds |
+
+**Body:**
+```json
+{
+  "email": "user@example.com",
+  "token_hash": "sha256-hmac-of-emergency-token",
+  "token_expires_at": 1706745600000,
+  "backup_code_hashes": ["pbkdf2-hash-1", "pbkdf2-hash-2", ...],
+  "backup_code_salt": "random-salt-for-pbkdf2"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "user_id": 123,
+  "message": "Emergency credentials updated"
+}
+```
+
+#### Invalidate Sessions
+
+```
+POST /wp-json/brand-platform-sso/v1/invalidate-sessions
+```
+
+Called when user changes password in Brand Platform.
+
+**Body:**
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "user_id": 123,
+  "message": "All sessions invalidated"
 }
 ```
 

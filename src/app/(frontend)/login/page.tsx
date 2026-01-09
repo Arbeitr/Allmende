@@ -4,11 +4,11 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { IconMail, IconLock, IconLoader2, IconBrandWordpress, IconRefresh } from '@tabler/icons-react'
+import { IconMail, IconLock, IconLoader2, IconBrandWordpress, IconRefresh, IconShieldLock } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { signIn, useSession } from '@/lib/auth-client'
+import { signIn, useSession, twoFactor } from '@/lib/auth-client'
 
 type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
@@ -27,6 +27,8 @@ export default function LoginPage() {
   const [wordpressRedirectState, setWordpressRedirectState] = useState<RedirectState>(
     isWordPressRedirect ? 'checking' : 'none'
   )
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false)
+  const [totpCode, setTotpCode] = useState('')
   const t = useTranslations('loginPage')
 
   // Function to handle WordPress token generation and redirect
@@ -85,6 +87,46 @@ export default function LoginPage() {
         } else {
           setError('invalidCredentials')
         }
+        return
+      }
+
+      // Check if 2FA is required
+      if (data?.twoFactorRedirect) {
+        setTwoFactorRequired(true)
+        return
+      }
+
+      if (data) {
+        // Handle WordPress SSO redirect
+        if (isWordPressRedirect) {
+          await handleWordPressRedirect()
+          return
+        }
+        
+        // Normal redirect
+        router.push(redirect)
+        router.refresh()
+      }
+    } catch {
+      setError('generic')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Handle 2FA verification
+  const handleTwoFactorVerify = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+
+    try {
+      const { data, error: verifyError } = await twoFactor.verifyTotp({
+        code: totpCode,
+      })
+
+      if (verifyError) {
+        setError('invalidTotpCode')
         return
       }
 
@@ -168,69 +210,136 @@ export default function LoginPage() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">{t('title')}</CardTitle>
-          <CardDescription>
-            {isWordPressRedirect 
-              ? t('descriptionWordpress')
-              : t('description')}
-          </CardDescription>
+          {twoFactorRequired ? (
+            <>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <IconShieldLock className="h-6 w-6 text-primary" />
+              </div>
+              <CardTitle className="text-2xl">{t('twoFactor.title')}</CardTitle>
+              <CardDescription>{t('twoFactor.description')}</CardDescription>
+            </>
+          ) : (
+            <>
+              <CardTitle className="text-2xl">{t('title')}</CardTitle>
+              <CardDescription>
+                {isWordPressRedirect 
+                  ? t('descriptionWordpress')
+                  : t('description')}
+              </CardDescription>
+            </>
+          )}
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {t(`errors.${error}`)}
+          {twoFactorRequired ? (
+            <form onSubmit={handleTwoFactorVerify} className="space-y-4">
+              {error && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                  {t(`errors.${error}`)}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label htmlFor="totpCode" className="text-sm font-medium">
+                  {t('twoFactor.codeLabel')}
+                </label>
+                <div className="relative">
+                  <IconShieldLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="totpCode"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    placeholder="000000"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                    className="pl-10 text-center text-lg tracking-widest"
+                    autoFocus
+                    required
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t('twoFactor.codeHint')}
+                </p>
               </div>
-            )}
 
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium">
-                {t('email')}
-              </label>
-              <div className="relative">
-                <IconMail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
-                  required
-                />
+              <Button type="submit" className="w-full" disabled={loading || totpCode.length !== 6}>
+                {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('twoFactor.verify')}
+              </Button>
+
+              <Button 
+                type="button" 
+                variant="ghost" 
+                className="w-full" 
+                onClick={() => {
+                  setTwoFactorRequired(false)
+                  setTotpCode('')
+                  setError('')
+                }}
+              >
+                {t('twoFactor.backToLogin')}
+              </Button>
+            </form>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    {t(`errors.${error}`)}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <label htmlFor="email" className="text-sm font-medium">
+                    {t('email')}
+                  </label>
+                  <div className="relative">
+                    <IconMail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="pl-10"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="password" className="text-sm font-medium">
+                    {t('password')}
+                  </label>
+                  <div className="relative">
+                    <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pl-10"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isWordPressRedirect ? t('submitWordpress') : t('submit')}
+                </Button>
+              </form>
+
+              <div className="mt-6 text-center text-sm text-muted-foreground">
+                {t('noAccount')}{' '}
+                <Link href="/register" className="text-primary hover:underline">
+                  {t('register')}
+                </Link>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium">
-                {t('password')}
-              </label>
-              <div className="relative">
-                <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10"
-                  required
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isWordPressRedirect ? t('submitWordpress') : t('submit')}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center text-sm text-muted-foreground">
-            {t('noAccount')}{' '}
-            <Link href="/register" className="text-primary hover:underline">
-              {t('register')}
-            </Link>
-          </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
