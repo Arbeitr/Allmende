@@ -26,6 +26,16 @@ define('BRAND_PLATFORM_SSO_VERSION', '1.0.0');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 
 /**
+ * Configuration Constants (define in wp-config.php):
+ * 
+ * BRAND_PLATFORM_SSO_SECRET              - Shared secret for JWT/signature verification (required)
+ * BRAND_PLATFORM_URL                     - Brand Platform URL (required)
+ * BRAND_PLATFORM_SSO_ENABLE_USER_DELETION - Enable/disable user deletion feature (optional, default: false)
+ * BRAND_PLATFORM_SSO_FALLBACK_USER_ID    - User ID to reassign content to on deletion (optional, defaults to first admin)
+ * BRAND_PLATFORM_SSO_SOFT_DELETE         - Set to true to deactivate users instead of deleting (optional, default: false)
+ */
+
+/**
  * Main plugin class
  */
 class Brand_Platform_SSO {
@@ -51,6 +61,385 @@ class Brand_Platform_SSO {
         
         // Cleanup old tokens periodically
         add_action('wp_scheduled_delete', array($this, 'cleanup_used_tokens'));
+        
+        // Register REST API endpoints for user sync
+        add_action('rest_api_init', array($this, 'register_rest_routes'));
+        
+        // Block login for disabled SSO users
+        add_filter('authenticate', array($this, 'block_disabled_user_login'), 30, 3);
+    }
+    
+    /**
+     * Register REST API routes for user synchronization
+     */
+    public function register_rest_routes() {
+        // Only register deletion endpoints if feature is enabled
+        if (!$this->is_user_deletion_enabled()) {
+            return;
+        }
+        
+        // Delete/deactivate user endpoint
+        register_rest_route('brand-platform-sso/v1', '/delete-user', array(
+            'methods' => 'DELETE',
+            'callback' => array($this, 'handle_delete_user'),
+            'permission_callback' => array($this, 'verify_sso_signature'),
+        ));
+        
+        // Reactivate user endpoint
+        register_rest_route('brand-platform-sso/v1', '/reactivate-user', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'handle_reactivate_user'),
+            'permission_callback' => array($this, 'verify_sso_signature'),
+        ));
+    }
+    
+    /**
+     * Check if user deletion/deactivation feature is enabled
+     * 
+     * @return bool
+     */
+    private function is_user_deletion_enabled() {
+        // Check for constant override first
+        if (defined('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION')) {
+            return (bool) BRAND_PLATFORM_SSO_ENABLE_USER_DELETION;
+        }
+        
+        // Fall back to option (default: disabled for safety)
+        return get_option('brand_platform_enable_user_deletion', '0') === '1';
+    }
+    
+    /**
+     * Verify HMAC-SHA256 signature for REST API requests
+     * 
+     * @param WP_REST_Request $request
+     * @return bool|WP_Error
+     */
+    public function verify_sso_signature($request) {
+        $signature = $request->get_header('X-SSO-Signature');
+        $timestamp = $request->get_header('X-SSO-Timestamp');
+        
+        if (empty($signature) || empty($timestamp)) {
+            return new WP_Error(
+                'missing_signature',
+                'Missing signature or timestamp headers',
+                array('status' => 401)
+            );
+        }
+        
+        // Verify timestamp is within 5 minutes
+        $timestamp_int = intval($timestamp);
+        $current_time = time() * 1000; // Convert to milliseconds to match JS Date.now()
+        $time_diff = abs($current_time - $timestamp_int);
+        
+        if ($time_diff > 5 * 60 * 1000) { // 5 minutes in milliseconds
+            return new WP_Error(
+                'expired_signature',
+                'Signature timestamp expired',
+                array('status' => 401)
+            );
+        }
+        
+        // Get secret
+        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
+            ? BRAND_PLATFORM_SSO_SECRET 
+            : get_option('brand_platform_sso_secret', '');
+        
+        if (empty($secret)) {
+            return new WP_Error(
+                'config_error',
+                'SSO secret not configured',
+                array('status' => 500)
+            );
+        }
+        
+        // Get email from request body
+        $body = $request->get_json_params();
+        $email = isset($body['email']) ? sanitize_email($body['email']) : '';
+        
+        if (empty($email)) {
+            return new WP_Error(
+                'missing_email',
+                'Email is required',
+                array('status' => 400)
+            );
+        }
+        
+        // Verify signature: HMAC-SHA256(email:timestamp, secret)
+        $expected_signature = hash_hmac('sha256', $email . ':' . $timestamp, $secret);
+        
+        if (!hash_equals($expected_signature, $signature)) {
+            return new WP_Error(
+                'invalid_signature',
+                'Invalid signature',
+                array('status' => 401)
+            );
+        }
+        
+        return true;
+    }
+    
+    /**
+     * Handle user deletion/deactivation REST API request
+     * 
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_delete_user($request) {
+        $body = $request->get_json_params();
+        $email = sanitize_email($body['email']);
+        $soft_delete = isset($body['soft_delete']) ? (bool) $body['soft_delete'] : $this->get_default_soft_delete();
+        
+        // Find user by email
+        $user = get_user_by('email', $email);
+        
+        if (!$user) {
+            return new WP_Error(
+                'user_not_found',
+                'User not found',
+                array('status' => 404)
+            );
+        }
+        
+        // Only delete/deactivate SSO users for safety
+        $is_sso_user = get_user_meta($user->ID, '_brand_platform_sso', true);
+        if (!$is_sso_user) {
+            return new WP_Error(
+                'not_sso_user',
+                'User is not an SSO user',
+                array('status' => 400)
+            );
+        }
+        
+        if ($soft_delete) {
+            // Soft delete: Deactivate user
+            return $this->deactivate_user($user);
+        } else {
+            // Hard delete: Remove user and reassign content
+            return $this->delete_user($user);
+        }
+    }
+    
+    /**
+     * Deactivate (soft delete) a user
+     * 
+     * @param WP_User $user
+     * @return WP_REST_Response
+     */
+    private function deactivate_user($user) {
+        // Set disabled flag
+        update_user_meta($user->ID, '_brand_platform_sso_disabled', true);
+        update_user_meta($user->ID, '_brand_platform_sso_disabled_at', current_time('mysql'));
+        
+        // Optionally demote to subscriber role
+        $user->set_role('subscriber');
+        
+        // Destroy all sessions for this user
+        $sessions = WP_Session_Tokens::get_instance($user->ID);
+        $sessions->destroy_all();
+        
+        /**
+         * Fires after an SSO user is deactivated (soft deleted)
+         * 
+         * @param int $user_id WordPress user ID
+         * @param string $email User email
+         */
+        do_action('brand_platform_sso_user_disabled', $user->ID, $user->user_email);
+        
+        return new WP_REST_Response(array(
+            'success' => true,
+            'action' => 'disabled',
+            'user_id' => $user->ID,
+            'message' => 'User deactivated successfully',
+        ), 200);
+    }
+    
+    /**
+     * Delete a user and reassign their content
+     * 
+     * @param WP_User $user
+     * @return WP_REST_Response|WP_Error
+     */
+    private function delete_user($user) {
+        // Get fallback user ID for content reassignment
+        $fallback_user_id = $this->get_fallback_user_id();
+        
+        if (!$fallback_user_id) {
+            return new WP_Error(
+                'no_fallback_user',
+                'No fallback user available for content reassignment',
+                array('status' => 500)
+            );
+        }
+        
+        // Don't allow deleting the fallback user
+        if ($user->ID === $fallback_user_id) {
+            return new WP_Error(
+                'cannot_delete_fallback',
+                'Cannot delete the fallback admin user',
+                array('status' => 400)
+            );
+        }
+        
+        // Include required file for wp_delete_user
+        require_once(ABSPATH . 'wp-admin/includes/user.php');
+        
+        $user_id = $user->ID;
+        $user_email = $user->user_email;
+        
+        // Delete user and reassign content to fallback user
+        $result = wp_delete_user($user_id, $fallback_user_id);
+        
+        if (!$result) {
+            return new WP_Error(
+                'delete_failed',
+                'Failed to delete user',
+                array('status' => 500)
+            );
+        }
+        
+        /**
+         * Fires after an SSO user is deleted
+         * 
+         * @param int $user_id WordPress user ID (now deleted)
+         * @param string $email User email
+         * @param int $fallback_user_id User ID content was reassigned to
+         */
+        do_action('brand_platform_sso_user_deleted', $user_id, $user_email, $fallback_user_id);
+        
+        return new WP_REST_Response(array(
+            'success' => true,
+            'action' => 'deleted',
+            'user_id' => $user_id,
+            'reassigned_to' => $fallback_user_id,
+            'message' => 'User deleted and content reassigned',
+        ), 200);
+    }
+    
+    /**
+     * Handle user reactivation REST API request
+     * 
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_reactivate_user($request) {
+        $body = $request->get_json_params();
+        $email = sanitize_email($body['email']);
+        
+        // Find user by email
+        $user = get_user_by('email', $email);
+        
+        if (!$user) {
+            return new WP_Error(
+                'user_not_found',
+                'User not found',
+                array('status' => 404)
+            );
+        }
+        
+        // Check if user is disabled
+        $is_disabled = get_user_meta($user->ID, '_brand_platform_sso_disabled', true);
+        
+        if (!$is_disabled) {
+            return new WP_REST_Response(array(
+                'success' => true,
+                'action' => 'already_active',
+                'user_id' => $user->ID,
+                'message' => 'User is already active',
+            ), 200);
+        }
+        
+        // Clear disabled flag
+        delete_user_meta($user->ID, '_brand_platform_sso_disabled');
+        delete_user_meta($user->ID, '_brand_platform_sso_disabled_at');
+        
+        /**
+         * Fires after an SSO user is reactivated
+         * 
+         * @param int $user_id WordPress user ID
+         * @param string $email User email
+         */
+        do_action('brand_platform_sso_user_reactivated', $user->ID, $user->user_email);
+        
+        return new WP_REST_Response(array(
+            'success' => true,
+            'action' => 'reactivated',
+            'user_id' => $user->ID,
+            'message' => 'User reactivated successfully',
+        ), 200);
+    }
+    
+    /**
+     * Block login for disabled SSO users
+     * 
+     * @param WP_User|WP_Error|null $user
+     * @param string $username
+     * @param string $password
+     * @return WP_User|WP_Error
+     */
+    public function block_disabled_user_login($user, $username, $password) {
+        // If already an error, pass through
+        if (is_wp_error($user)) {
+            return $user;
+        }
+        
+        // If no user, pass through
+        if (!($user instanceof WP_User)) {
+            return $user;
+        }
+        
+        // Check if user is disabled
+        $is_disabled = get_user_meta($user->ID, '_brand_platform_sso_disabled', true);
+        
+        if ($is_disabled) {
+            return new WP_Error(
+                'account_disabled',
+                __('Dieses Konto wurde deaktiviert. Bitte kontaktieren Sie den Administrator.', 'brand-platform-sso')
+            );
+        }
+        
+        return $user;
+    }
+    
+    /**
+     * Get the fallback user ID for content reassignment
+     * 
+     * @return int|null
+     */
+    private function get_fallback_user_id() {
+        // First, check for configured constant
+        if (defined('BRAND_PLATFORM_SSO_FALLBACK_USER_ID')) {
+            $user_id = intval(BRAND_PLATFORM_SSO_FALLBACK_USER_ID);
+            $user = get_user_by('id', $user_id);
+            if ($user && user_can($user, 'manage_options')) {
+                return $user_id;
+            }
+        }
+        
+        // Fall back to first administrator
+        $admins = get_users(array(
+            'role' => 'administrator',
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'number' => 1,
+        ));
+        
+        if (!empty($admins)) {
+            return $admins[0]->ID;
+        }
+        
+        return null;
+    }
+    
+    /**
+     * Get default soft delete setting
+     * 
+     * @return bool
+     */
+    private function get_default_soft_delete() {
+        if (defined('BRAND_PLATFORM_SSO_SOFT_DELETE')) {
+            return (bool) BRAND_PLATFORM_SSO_SOFT_DELETE;
+        }
+        return get_option('brand_platform_soft_delete', '0') === '1';
     }
     
     /**
@@ -167,6 +556,21 @@ class Brand_Platform_SSO {
         $user = get_user_by('email', $email);
         
         if ($user) {
+            // Check if user was soft-deleted (disabled) and reactivate
+            $is_disabled = get_user_meta($user->ID, '_brand_platform_sso_disabled', true);
+            if ($is_disabled) {
+                delete_user_meta($user->ID, '_brand_platform_sso_disabled');
+                delete_user_meta($user->ID, '_brand_platform_sso_disabled_at');
+                
+                /**
+                 * Fires after an SSO user is reactivated via login
+                 * 
+                 * @param int $user_id WordPress user ID
+                 * @param array $payload SSO payload data
+                 */
+                do_action('brand_platform_sso_user_reactivated', $user->ID, $user->user_email);
+            }
+            
             // Update existing user's role if changed
             $user->set_role($role);
             
@@ -481,6 +885,8 @@ class Brand_Platform_SSO {
         register_setting('brand_platform_sso_settings', 'brand_platform_url');
         register_setting('brand_platform_sso_settings', 'brand_platform_sso_secret');
         register_setting('brand_platform_sso_settings', 'brand_platform_hide_wp_form');
+        register_setting('brand_platform_sso_settings', 'brand_platform_enable_user_deletion');
+        register_setting('brand_platform_sso_settings', 'brand_platform_soft_delete');
         
         add_settings_section(
             'brand_platform_sso_main',
@@ -512,6 +918,30 @@ class Brand_Platform_SSO {
             'brand-platform-sso',
             'brand_platform_sso_main'
         );
+        
+        // User Deletion Settings Section
+        add_settings_section(
+            'brand_platform_sso_deletion',
+            'Benutzer-Synchronisation',
+            array($this, 'render_deletion_settings_section'),
+            'brand-platform-sso'
+        );
+        
+        add_settings_field(
+            'brand_platform_enable_user_deletion',
+            'Benutzer-Löschung aktivieren',
+            array($this, 'render_enable_deletion_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_deletion'
+        );
+        
+        add_settings_field(
+            'brand_platform_soft_delete',
+            'Soft-Delete-Modus',
+            array($this, 'render_soft_delete_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_deletion'
+        );
     }
     
     /**
@@ -534,8 +964,14 @@ class Brand_Platform_SSO {
             <h2>Konfiguration über wp-config.php (Empfohlen)</h2>
             <p>Für mehr Sicherheit können Sie diese Konstanten in Ihrer <code>wp-config.php</code>-Datei definieren:</p>
             <pre style="background: #f0f0f0; padding: 15px; border-radius: 4px;">
+// Erforderliche Einstellungen
 define('BRAND_PLATFORM_URL', 'http://localhost:3000');
 define('BRAND_PLATFORM_SSO_SECRET', 'ihr-geheimnis-hier');
+
+// Optionale Einstellungen für Benutzer-Synchronisation
+define('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', true);  // Löschung aktivieren
+define('BRAND_PLATFORM_SSO_SOFT_DELETE', true);           // Soft-Delete-Modus
+define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);         // Benutzer-ID für Inhalts-Übernahme
             </pre>
             <p>Wenn in wp-config.php definiert, überschreiben diese Werte die obigen Einstellungen.</p>
         </div>
@@ -594,6 +1030,72 @@ define('BRAND_PLATFORM_SSO_SECRET', 'ihr-geheimnis-hier');
         echo '</label>';
         echo '<p class="description">Wenn aktiviert, wird nur die Schaltfläche "Mit Brand Platform fortfahren" angezeigt. Benutzer können auf "Stattdessen mit WordPress-Zugangsdaten anmelden" klicken, um das Formular anzuzeigen.</p>';
         echo '<p class="description">Sie können auch <code>?show_wp_form=1</code> an die Login-URL anhängen, um das WordPress-Formular anzuzeigen.</p>';
+    }
+    
+    /**
+     * Render deletion settings section description
+     */
+    public function render_deletion_settings_section() {
+        echo '<p>Konfigurieren Sie, wie Benutzer-Löschungen von Brand Platform behandelt werden.</p>';
+        echo '<p class="description" style="color: #d63638;"><strong>Achtung:</strong> Die Benutzer-Löschung ermöglicht es Brand Platform, WordPress-Benutzer zu löschen oder zu deaktivieren. Aktivieren Sie diese Funktion nur, wenn Sie dies wirklich benötigen.</p>';
+    }
+    
+    /**
+     * Render enable deletion field
+     */
+    public function render_enable_deletion_field() {
+        // Check if overridden by constant
+        if (defined('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION')) {
+            $value = BRAND_PLATFORM_SSO_ENABLE_USER_DELETION ? '1' : '0';
+            $disabled = 'disabled';
+        } else {
+            $value = get_option('brand_platform_enable_user_deletion', '0');
+            $disabled = '';
+        }
+        $checked = $value === '1' ? 'checked' : '';
+        
+        echo '<label>';
+        echo '<input type="checkbox" name="brand_platform_enable_user_deletion" value="1" ' . $checked . ' ' . $disabled . '>';
+        echo ' Benutzer-Löschung über die REST-API aktivieren';
+        echo '</label>';
+        
+        if (defined('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION')) {
+            echo '<p class="description">In wp-config.php definiert</p>';
+        } else {
+            echo '<p class="description">Wenn aktiviert, kann Brand Platform SSO-Benutzer in WordPress löschen oder deaktivieren, wenn sie dort gelöscht werden.</p>';
+        }
+        
+        // Show current status
+        $status = $this->is_user_deletion_enabled() ? 
+            '<span style="color: #00a32a;">✓ Aktiviert</span>' : 
+            '<span style="color: #d63638;">✗ Deaktiviert</span>';
+        echo '<p class="description"><strong>Aktueller Status:</strong> ' . $status . '</p>';
+    }
+    
+    /**
+     * Render soft delete field
+     */
+    public function render_soft_delete_field() {
+        // Check if overridden by constant
+        if (defined('BRAND_PLATFORM_SSO_SOFT_DELETE')) {
+            $value = BRAND_PLATFORM_SSO_SOFT_DELETE ? '1' : '0';
+            $disabled = 'disabled';
+        } else {
+            $value = get_option('brand_platform_soft_delete', '0');
+            $disabled = '';
+        }
+        $checked = $value === '1' ? 'checked' : '';
+        
+        echo '<label>';
+        echo '<input type="checkbox" name="brand_platform_soft_delete" value="1" ' . $checked . ' ' . $disabled . '>';
+        echo ' Benutzer deaktivieren statt löschen (Soft-Delete)';
+        echo '</label>';
+        
+        if (defined('BRAND_PLATFORM_SSO_SOFT_DELETE')) {
+            echo '<p class="description">In wp-config.php definiert</p>';
+        } else {
+            echo '<p class="description">Wenn aktiviert, werden Benutzer nur deaktiviert (Login blockiert), anstatt vollständig gelöscht. Deaktivierte Benutzer werden automatisch reaktiviert, wenn sie sich erneut über SSO anmelden.</p>';
+        }
     }
     
     /**

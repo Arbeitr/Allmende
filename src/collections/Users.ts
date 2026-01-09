@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { syncDeleteToWordPress } from '../lib/wordpress-sync'
 
 /**
  * Users Collection
@@ -15,6 +16,11 @@ import type { CollectionConfig } from 'payload'
  * - admin → full access to everything
  * - creator → can create/edit content
  * - viewer → read-only access
+ * 
+ * User Deletion Sync:
+ * - When deleted via Payload Admin: afterDelete hook syncs to WordPress
+ * - When deleted via better-auth: databaseHooks in auth.ts handles sync
+ * - Context flag 'syncedFromBetterAuth' prevents double-sync
  */
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -54,6 +60,19 @@ export const Users: CollectionConfig = {
           
           return { user: null }
         },
+      },
+    ],
+  },
+  hooks: {
+    afterDelete: [
+      async ({ doc, context }) => {
+        // Skip if deletion was triggered by better-auth (already synced)
+        if (context?.syncedFromBetterAuth) {
+          return
+        }
+        
+        // Sync deletion to WordPress
+        await syncDeleteToWordPress({ email: doc.email, id: doc.id })
       },
     ],
   },

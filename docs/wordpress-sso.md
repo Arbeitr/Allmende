@@ -1,10 +1,10 @@
 # WordPress SSO Integration
 
-Single sign-on between Brand Platform and WordPress using JWT tokens.
+Single sign-on between Brand Platform and WordPress using JWT tokens, with bidirectional user synchronization including deletion/deactivation.
 
 ## Overview
 
-Users authenticate on Brand Platform (better-auth) and receive a signed JWT to automatically log into WordPress.
+Users authenticate on Brand Platform (better-auth) and receive a signed JWT to automatically log into WordPress. User lifecycle events (creation, deletion) are synchronized across all three systems: better-auth, Payload CMS, and WordPress.
 
 ```
 Brand Platform                          WordPress
@@ -42,16 +42,32 @@ Add to `.env`:
 # Generate with: openssl rand -hex 32
 SSO_JWT_SECRET=your-256-bit-secret-key-here
 WORDPRESS_URL=http://qupils.local
+WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here  # Same as SSO_JWT_SECRET
+
+# Optional: Use soft delete (deactivate) instead of hard delete
+WORDPRESS_SSO_SOFT_DELETE=false
 ```
 
 ### WordPress
 
 Add to `wp-config.php`:
 ```php
-// Brand Platform SSO Configuration
+// Brand Platform SSO Configuration (Required)
 define('BRAND_PLATFORM_URL', 'http://localhost:3000');
-define('SSO_JWT_SECRET', 'your-256-bit-secret-key-here'); // Same as Brand Platform
+define('BRAND_PLATFORM_SSO_SECRET', 'your-256-bit-secret-key-here'); // Same as Brand Platform
+
+// User Deletion Configuration (Optional)
+// Enable user deletion/deactivation feature (default: false - disabled for safety)
+define('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', true);
+
+// User ID to reassign content to when deleting users (defaults to first admin)
+define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);
+
+// Set to true to deactivate users instead of deleting them (default: false)
+define('BRAND_PLATFORM_SSO_SOFT_DELETE', false);
 ```
+
+**Note:** You can also configure these settings in the WordPress admin under **Settings → Brand Platform SSO** instead of using constants.
 
 ## JWT Token Structure
 
@@ -152,6 +168,22 @@ add_action('brand_platform_sso_user_created', function($wp_user_id, $sso_data) {
 add_action('brand_platform_sso_login_success', function($wp_user, $sso_data) {
     // Custom logic after login
 }, 10, 2);
+
+// Action: After SSO user deletion (hard delete)
+add_action('brand_platform_sso_user_deleted', function($wp_user_id, $email, $fallback_user_id) {
+    // Custom logic after user deletion
+    // $fallback_user_id is the user content was reassigned to
+}, 10, 3);
+
+// Action: After SSO user deactivation (soft delete)
+add_action('brand_platform_sso_user_disabled', function($wp_user_id, $email) {
+    // Custom logic after user deactivation
+}, 10, 2);
+
+// Action: After SSO user reactivation
+add_action('brand_platform_sso_user_reactivated', function($wp_user_id, $email) {
+    // Custom logic after user reactivation
+}, 10, 2);
 ```
 
 ### User Provisioning
@@ -172,6 +204,132 @@ When a user logs in via SSO:
 - **Short expiry**: Tokens expire 60 seconds after creation
 - **Signature verification**: HMAC-SHA256 with shared secret
 - **HTTPS required**: In production, tokens only accepted over HTTPS
+
+## User Deletion Sync
+
+When a user is deleted from Brand Platform (either via better-auth or Payload Admin), the deletion is automatically synchronized to WordPress.
+
+### Deletion Flow
+
+```
+User Deleted in Brand Platform
+            │
+            ├─── Deleted via better-auth ───┐
+            │    (admin.removeUser)         │
+            │            │                  │
+            │            ▼                  │
+            │    databaseHooks.user.delete  │
+            │            │                  │
+            │            ├── Sync to WordPress (delete/deactivate)
+            │            └── Delete Payload user (with context flag)
+            │
+            └─── Deleted via Payload Admin ─┐
+                         │                  │
+                         ▼                  │
+                 afterDelete hook           │
+                 (checks context flag)      │
+                         │                  │
+                         └── Sync to WordPress (delete/deactivate)
+```
+
+### Hard Delete vs Soft Delete
+
+| Mode | WordPress Action | Content Handling | User Can Re-login |
+|------|------------------|------------------|-------------------|
+| **Hard Delete** (default) | User permanently removed | Reassigned to fallback admin | Only if recreated |
+| **Soft Delete** | User deactivated (blocked) | Preserved under user | Yes, auto-reactivates on SSO login |
+
+### Configuration
+
+**Brand Platform** (`.env`):
+```env
+WORDPRESS_SSO_SOFT_DELETE=true  # Enable soft delete mode
+```
+
+**WordPress** (`wp-config.php`):
+```php
+// Enable user deletion feature (REQUIRED for delete sync to work)
+define('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', true);
+
+// Fallback user for content reassignment (hard delete only)
+define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);
+
+// Default to soft delete
+define('BRAND_PLATFORM_SSO_SOFT_DELETE', true);
+```
+
+Or configure via **Settings → Brand Platform SSO** in WordPress admin:
+
+| Setting | Description |
+|---------|-------------|
+| **Benutzer-Löschung aktivieren** | Enable/disable the deletion REST API endpoints |
+| **Soft-Delete-Modus** | Deactivate users instead of permanently deleting them |
+
+> ⚠️ **Important:** User deletion is **disabled by default** for safety. You must explicitly enable it in WordPress settings or via the `BRAND_PLATFORM_SSO_ENABLE_USER_DELETION` constant.
+
+### REST API Endpoints
+
+#### Delete User
+
+```
+DELETE /wp-json/brand-platform-sso/v1/delete-user
+```
+
+**Headers:**
+| Header | Description |
+|--------|-------------|
+| `X-SSO-Signature` | HMAC-SHA256 signature of `email:timestamp` |
+| `X-SSO-Timestamp` | Unix timestamp in milliseconds |
+
+**Body:**
+```json
+{
+  "email": "user@example.com",
+  "soft_delete": false
+}
+```
+
+**Response (Success):**
+```json
+{
+  "success": true,
+  "action": "deleted",
+  "user_id": 123,
+  "reassigned_to": 1,
+  "message": "User deleted and content reassigned"
+}
+```
+
+#### Reactivate User
+
+```
+POST /wp-json/brand-platform-sso/v1/reactivate-user
+```
+
+**Body:**
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+### Security
+
+- **Signature verification**: HMAC-SHA256 with shared secret
+- **Timestamp validation**: 5-minute window to prevent replay attacks
+- **SSO users only**: Only users with `_brand_platform_sso` meta can be deleted via API
+- **Fallback protection**: Cannot delete the configured fallback admin user
+
+### Soft Delete Behavior
+
+When soft delete is enabled:
+
+1. User's `_brand_platform_sso_disabled` meta is set to `true`
+2. User's role is demoted to `subscriber`
+3. All active sessions are destroyed
+4. Login attempts show "Account disabled" error
+
+**Automatic Reactivation**: If the same email logs in via SSO again, the disabled flag is automatically cleared and the user is reactivated with their proper role.
 
 ## Login Flow Implementation
 

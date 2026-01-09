@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth"
 import { admin } from "better-auth/plugins"
 import { Pool } from "pg"
+import { syncDeleteToWordPress } from "./wordpress-sync"
 
 export const auth = betterAuth({
   database: new Pool({
@@ -44,10 +45,51 @@ export const auth = betterAuth({
     },
   },
   
+  // Database hooks for user lifecycle events
+  databaseHooks: {
+    user: {
+      delete: {
+        before: async (user) => {
+          // Sync deletion to WordPress
+          await syncDeleteToWordPress({ email: user.email, id: user.id })
+          
+          // Also delete from Payload CMS to keep systems in sync
+          try {
+            const { getPayload } = await import("payload")
+            const config = await import("@payload-config")
+            const payload = await getPayload({ config: config.default })
+            
+            // Find Payload user by email
+            const payloadUsers = await payload.find({
+              collection: "users",
+              where: { email: { equals: user.email } },
+              limit: 1,
+            })
+            
+            // Delete Payload user with context flag to prevent double-sync
+            for (const payloadUser of payloadUsers.docs) {
+              await payload.delete({
+                collection: "users",
+                id: payloadUser.id,
+                context: { syncedFromBetterAuth: true },
+              })
+            }
+          } catch (error) {
+            console.error("[better-auth] Failed to delete Payload user:", error)
+            // Don't block better-auth deletion if Payload sync fails
+          }
+          
+          // Return true to allow the deletion to proceed
+          return true
+        },
+      },
+    },
+  },
+  
   // Plugins
   plugins: [
     // Admin plugin for user management
-    // Enables: createUser, listUsers, setRole, banUser, etc.
+    // Enables: createUser, listUsers, setRole, banUser, removeUser, etc.
     admin({
       defaultRole: "viewer",
       adminRoles: ["admin"],
