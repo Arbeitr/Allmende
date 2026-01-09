@@ -25,6 +25,31 @@
     "export": "Export",
     "exports": "Exporte"
   },
+  "loginPage": {
+    "title": "Willkommen zurück",
+    "description": "Melden Sie sich an, um fortzufahren",
+    "descriptionWordpress": "Melden Sie sich an, um zu WordPress weiterzugehen",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "submitWordpress": "Anmelden & zu WordPress weiter",
+    "noAccount": "Noch kein Konto?",
+    "register": "Jetzt registrieren",
+    "checkingAuth": "Authentifizierung wird geprüft...",
+    "redirectingToWordpress": "Sie werden zu WordPress weitergeleitet...",
+    "pleaseWait": "Bitte warten Sie, während wir Sie sicher anmelden.",
+    "redirectFailed": "Weiterleitung fehlgeschlagen",
+    "redirectError": "Bei der Weiterleitung zu WordPress ist ein Fehler aufgetreten.",
+    "retry": "Erneut versuchen",
+    "manualLogin": "Manuell anmelden",
+    "errors": {
+      "invalidCredentials": "Ungültige Anmeldedaten",
+      "banned": "Ihr Konto wurde gesperrt. Bitte kontaktieren Sie den Support, wenn Sie glauben, dass dies ein Fehler ist.",
+      "tokenFailed": "Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+      "connectionFailed": "Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+    }
+  },
   "home": {
     "heroTitle": "Markenkonformen Content erstellen",
     "heroTitleHighlight": "Jedes Mal",

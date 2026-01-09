@@ -25,6 +25,31 @@
     "export": "export",
     "exports": "exports"
   },
+  "loginPage": {
+    "title": "Welcome back",
+    "description": "Sign in to continue",
+    "descriptionWordpress": "Sign in to continue to WordPress",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitWordpress": "Sign in & continue to WordPress",
+    "noAccount": "Don't have an account?",
+    "register": "Register now",
+    "checkingAuth": "Checking authentication...",
+    "redirectingToWordpress": "Redirecting you to WordPress...",
+    "pleaseWait": "Please wait while we securely sign you in.",
+    "redirectFailed": "Redirect failed",
+    "redirectError": "An error occurred while redirecting to WordPress.",
+    "retry": "Try again",
+    "manualLogin": "Sign in manually",
+    "errors": {
+      "invalidCredentials": "Invalid credentials",
+      "banned": "Your account has been banned. Please contact support if you believe this is an error.",
+      "tokenFailed": "Failed to create authentication token. Please try again.",
+      "connectionFailed": "Failed to connect to authentication service. Please try again.",
+      "generic": "An error occurred. Please try again."
+    }
+  },
   "home": {
     "heroTitle": "Create On-Brand Content",
     "heroTitleHighlight": "Every Time",

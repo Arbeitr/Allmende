@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { IconMail, IconLock, IconLoader2, IconBrandWordpress, IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [wordpressRedirectState, setWordpressRedirectState] = useState<RedirectState>(
     isWordPressRedirect ? 'checking' : 'none'
   )
+  const t = useTranslations('loginPage')
 
   // Function to handle WordPress token generation and redirect
   const handleWordPressRedirect = useCallback(async () => {
@@ -41,12 +43,12 @@ export default function LoginPage() {
         return true
       } else {
         setWordpressRedirectState('error')
-        setError('Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.')
+        setError('tokenFailed')
         return false
       }
     } catch {
       setWordpressRedirectState('error')
-      setError('Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.')
+      setError('connectionFailed')
       return false
     }
   }, [])
@@ -77,7 +79,12 @@ export default function LoginPage() {
       })
 
       if (authError) {
-        setError(authError.message || 'Ungültige Anmeldedaten')
+        // Map better-auth error messages to translation keys
+        if (authError.message?.includes('banned')) {
+          setError('banned')
+        } else {
+          setError('invalidCredentials')
+        }
         return
       }
 
@@ -93,7 +100,7 @@ export default function LoginPage() {
         router.refresh()
       }
     } catch {
-      setError('Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.')
+      setError('generic')
     } finally {
       setLoading(false)
     }
@@ -111,11 +118,11 @@ export default function LoginPage() {
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
             <h2 className="mb-2 text-xl font-semibold">
               {wordpressRedirectState === 'checking' 
-                ? 'Authentifizierung wird geprüft...' 
-                : 'Sie werden zu WordPress weitergeleitet...'}
+                ? t('checkingAuth') 
+                : t('redirectingToWordpress')}
             </h2>
             <p className="text-center text-sm text-muted-foreground">
-              Bitte warten Sie, während wir Sie sicher anmelden.
+              {t('pleaseWait')}
             </p>
           </CardContent>
         </Card>
@@ -132,14 +139,14 @@ export default function LoginPage() {
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
               <IconBrandWordpress className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="mb-2 text-xl font-semibold">Weiterleitung fehlgeschlagen</h2>
+            <h2 className="mb-2 text-xl font-semibold">{t('redirectFailed')}</h2>
             <p className="mb-6 text-center text-sm text-muted-foreground">
-              {error || 'Bei der Weiterleitung zu WordPress ist ein Fehler aufgetreten.'}
+              {error ? t(`errors.${error}`) : t('redirectError')}
             </p>
             <div className="flex gap-3">
               <Button onClick={() => handleWordPressRedirect()} variant="default">
                 <IconRefresh className="mr-2 h-4 w-4" />
-                Erneut versuchen
+                {t('retry')}
               </Button>
               <Button 
                 onClick={() => {
@@ -148,7 +155,7 @@ export default function LoginPage() {
                 }} 
                 variant="outline"
               >
-                Manuell anmelden
+                {t('manualLogin')}
               </Button>
             </div>
           </CardContent>
@@ -161,24 +168,24 @@ export default function LoginPage() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Willkommen zurück</CardTitle>
+          <CardTitle className="text-2xl">{t('title')}</CardTitle>
           <CardDescription>
             {isWordPressRedirect 
-              ? 'Melden Sie sich an, um zu WordPress weiterzugehen'
-              : 'Melden Sie sich an, um fortzufahren'}
+              ? t('descriptionWordpress')
+              : t('description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
+                {t(`errors.${error}`)}
               </div>
             )}
 
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium">
-                E-Mail
+                {t('email')}
               </label>
               <div className="relative">
                 <IconMail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -196,7 +203,7 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <label htmlFor="password" className="text-sm font-medium">
-                Passwort
+                {t('password')}
               </label>
               <div className="relative">
                 <IconLock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -214,14 +221,14 @@ export default function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isWordPressRedirect ? 'Anmelden & zu WordPress weiter' : 'Anmelden'}
+              {isWordPressRedirect ? t('submitWordpress') : t('submit')}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm text-muted-foreground">
-            Noch kein Konto?{' '}
+            {t('noAccount')}{' '}
             <Link href="/register" className="text-primary hover:underline">
-              Jetzt registrieren
+              {t('register')}
             </Link>
           </div>
         </CardContent>
