@@ -14,6 +14,16 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 interface User {
   id: string
@@ -21,6 +31,7 @@ interface User {
   email: string
   role: "admin" | "creator" | "viewer"
   emailVerified: boolean
+  banned?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -33,6 +44,7 @@ interface User {
  * - Change user roles
  * - Create new users
  * - Ban/unban users
+ * - Delete users (syncs to WordPress)
  * 
  * Uses better-auth admin plugin API
  */
@@ -41,6 +53,8 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showCreateForm, setShowCreateForm] = useState(false)
+  const [userToDelete, setUserToDelete] = useState<User | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const t = useTranslations('dashboard.usersPage')
   const tc = useTranslations('common')
 
@@ -109,6 +123,24 @@ export default function AdminUsersPage() {
     }
   }
 
+  async function handleDeleteUser() {
+    if (!userToDelete) return
+    
+    try {
+      setDeleting(true)
+      await authClient.admin.removeUser({
+        userId: userToDelete.id,
+      })
+      setUserToDelete(null)
+      fetchUsers()
+    } catch (err) {
+      console.error("Failed to delete user:", err)
+      alert(t('deleteError'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -154,8 +186,32 @@ export default function AdminUsersPage() {
       <UsersTable 
         users={users} 
         onRoleChange={handleRoleChange} 
-        onBanUser={handleBanUser} 
+        onBanUser={handleBanUser}
+        onUnbanUser={handleUnbanUser}
+        onDeleteUser={(user) => setUserToDelete(user)}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('deleteConfirmDescription', { email: userToDelete?.email || '' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteUser}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? t('deleting') : tc('delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
@@ -166,11 +222,15 @@ export default function AdminUsersPage() {
 function UsersTable({ 
   users, 
   onRoleChange, 
-  onBanUser 
+  onBanUser,
+  onUnbanUser,
+  onDeleteUser,
 }: { 
   users: User[]
   onRoleChange: (userId: string, role: string) => void
   onBanUser: (userId: string) => void
+  onUnbanUser: (userId: string) => void
+  onDeleteUser: (user: User) => void
 }) {
   const t = useTranslations('dashboard.usersPage')
   const format = useFormatter()
@@ -202,24 +262,50 @@ function UsersTable({
                 />
               </TableCell>
               <TableCell>
-                {user.emailVerified ? (
-                  <Badge variant="default">{t('verified')}</Badge>
-                ) : (
-                  <Badge variant="secondary">{t('unverified')}</Badge>
-                )}
+                <div className="flex flex-col gap-1">
+                  {user.emailVerified ? (
+                    <Badge variant="default">{t('verified')}</Badge>
+                  ) : (
+                    <Badge variant="secondary">{t('unverified')}</Badge>
+                  )}
+                  {user.banned && (
+                    <Badge variant="destructive">{t('banned')}</Badge>
+                  )}
+                </div>
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
                 {format.dateTime(new Date(user.createdAt), { dateStyle: 'medium' })}
               </TableCell>
               <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onBanUser(user.id)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  {t('ban')}
-                </Button>
+                <div className="flex justify-end gap-2">
+                  {user.banned ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onUnbanUser(user.id)}
+                      className="text-green-600 hover:text-green-700"
+                    >
+                      {t('unban')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onBanUser(user.id)}
+                      className="text-amber-600 hover:text-amber-700"
+                    >
+                      {t('ban')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDeleteUser(user)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    {t('delete')}
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}

@@ -19,7 +19,7 @@ export default async function AdminPage() {
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {/* Users Card */}
       <a 
-        href="/admin/users"
+        href="/dashboard/users"
         className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
       >
         <div className="flex items-center gap-4">

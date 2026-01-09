@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { auth, generateAndSyncEmergencyCredentials } from "@/lib/auth"
 import { headers } from "next/headers"
 import * as jose from "jose"
+import { getPayload } from "payload"
+import config from "@payload-config"
+import {
+  checkAuthRateLimits,
+  clearAuthFailures,
+  getClientIP,
+} from "@/lib/rate-limiter"
 
 /**
  * WordPress SSO Token Endpoint
  * 
  * Generates a short-lived, single-use JWT token for WordPress SSO.
+ * Also handles emergency credential regeneration when backup codes are depleted.
  * 
  * Flow:
  * 1. User logs into Brand Platform via better-auth
@@ -21,12 +29,23 @@ import * as jose from "jose"
  * - Single-use via jti claim (WordPress should track used tokens)
  * - Contains user email, name, role for WordPress account creation
  * 
+ * Emergency Credentials:
+ * - Checks remaining backup codes on each SSO login
+ * - Auto-regenerates if ≤2 codes remaining
+ * - Syncs new credentials to WordPress
+ * 
  * Environment Variables Required:
  * - WORDPRESS_SSO_SECRET: Shared secret with WordPress plugin
  * - WORDPRESS_URL: WordPress site URL (e.g., http://qupils.local)
  */
 
 export async function POST(request: NextRequest) {
+  // Rate limiting
+  const rateLimitResponse = await checkAuthRateLimits(request)
+  if (rateLimitResponse) {
+    return rateLimitResponse
+  }
+
   try {
     // Verify better-auth session
     const session = await auth.api.getSession({
@@ -40,6 +59,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Clear any rate limit failures for this user
+    await clearAuthFailures(getClientIP(request))
+
     // Get shared secret from environment
     const secret = process.env.WORDPRESS_SSO_SECRET
     if (!secret) {
@@ -49,6 +71,25 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       )
     }
+
+    // Check 2FA requirement for admin/editor roles
+    const role = (session.user as { role?: string }).role || "viewer"
+    if (role === "admin" || role === "editor") {
+      const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
+      if (!twoFactorEnabled) {
+        return NextResponse.json(
+          {
+            error: "Two-factor authentication required for WordPress SSO",
+            requiresTwoFactor: true,
+            redirectTo: "/settings/security",
+          },
+          { status: 403 }
+        )
+      }
+    }
+
+    // Check remaining backup codes and regenerate if needed
+    await checkAndRegenerateBackupCodes(session.user.id, session.user.email)
 
     // Generate unique token ID for single-use tracking
     const jti = crypto.randomUUID()
@@ -64,7 +105,7 @@ export async function POST(request: NextRequest) {
       // User data for WordPress
       email: session.user.email,
       name: session.user.name || session.user.email.split("@")[0],
-      role: mapRoleToWordPress(session.user.role || "viewer"),
+      role: mapRoleToWordPress(role),
     }
 
     // Sign the JWT
@@ -87,6 +128,57 @@ export async function POST(request: NextRequest) {
       { error: "Failed to generate SSO token" },
       { status: 500 }
     )
+  }
+}
+
+/**
+ * Check remaining backup codes and regenerate if depleted
+ * 
+ * Called on each SSO login to ensure user always has adequate backup codes.
+ * Regenerates when ≤2 codes remain.
+ */
+async function checkAndRegenerateBackupCodes(
+  userId: string,
+  email: string
+): Promise<void> {
+  try {
+    const payload = await getPayload({ config })
+
+    // Get user to check remaining backup codes
+    const users = await payload.find({
+      collection: "users",
+      where: { email: { equals: email } },
+      limit: 1,
+    })
+
+    if (users.docs.length === 0) {
+      return
+    }
+
+    const user = users.docs[0]
+    const remainingCodes = (user as { remainingBackupCodes?: number }).remainingBackupCodes ?? 10
+
+    // Regenerate if 2 or fewer codes remaining
+    if (remainingCodes <= 2) {
+      console.log(`[WordPress Token] Regenerating emergency credentials for ${email} (${remainingCodes} codes remaining)`)
+      
+      await generateAndSyncEmergencyCredentials(userId, email)
+
+      // Reset the counter
+      await payload.update({
+        collection: "users",
+        id: user.id,
+        data: {
+          remainingBackupCodes: 10,
+        } as Record<string, unknown>,
+      })
+
+      // TODO: Send email notification to user with new backup codes
+      console.log(`[WordPress Token] Emergency credentials regenerated for ${email}`)
+    }
+  } catch (error) {
+    // Don't block SSO login if backup code check fails
+    console.error(`[WordPress Token] Failed to check/regenerate backup codes for ${email}:`, error)
   }
 }
 

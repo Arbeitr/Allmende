@@ -12,6 +12,8 @@
     "logout": "Log out",
     "myCreations": "My Creations",
     "dashboard": "Dashboard",
+    "twoFactorAuth": "Two-Factor Auth",
+    "emergencyAccess": "Emergency Access",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -24,6 +26,40 @@
     "updated": "Updated",
     "export": "export",
     "exports": "exports"
+  },
+  "loginPage": {
+    "title": "Welcome back",
+    "description": "Sign in to continue",
+    "descriptionWordpress": "Sign in to continue to WordPress",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitWordpress": "Sign in & continue to WordPress",
+    "noAccount": "Don't have an account?",
+    "register": "Register now",
+    "checkingAuth": "Checking authentication...",
+    "redirectingToWordpress": "Redirecting you to WordPress...",
+    "pleaseWait": "Please wait while we securely sign you in.",
+    "redirectFailed": "Redirect failed",
+    "redirectError": "An error occurred while redirecting to WordPress.",
+    "retry": "Try again",
+    "manualLogin": "Sign in manually",
+    "errors": {
+      "invalidCredentials": "Invalid credentials",
+      "invalidTotpCode": "Invalid authentication code. Please try again.",
+      "banned": "Your account has been banned. Please contact support if you believe this is an error.",
+      "tokenFailed": "Failed to create authentication token. Please try again.",
+      "connectionFailed": "Failed to connect to authentication service. Please try again.",
+      "generic": "An error occurred. Please try again."
+    },
+    "twoFactor": {
+      "title": "Two-Factor Authentication",
+      "description": "Enter the code from your authenticator app",
+      "codeLabel": "Authentication code",
+      "codeHint": "Enter the 6-digit code from your authenticator app",
+      "verify": "Verify",
+      "backToLogin": "Back to login"
+    }
   },
   "home": {
     "heroTitle": "Create On-Brand Content",
@@ -398,13 +434,20 @@
       "actions": "Actions",
       "verified": "Verified",
       "unverified": "Unverified",
+      "banned": "Banned",
       "ban": "Ban",
+      "unban": "Unban",
+      "delete": "Delete",
       "confirmBan": "Are you sure you want to ban this user?",
+      "deleteConfirmTitle": "Delete User",
+      "deleteConfirmDescription": "Are you sure you want to delete the user {email}? This action cannot be undone. The user will also be removed from WordPress.",
+      "deleting": "Deleting...",
       "creating": "Creating...",
       "fetchError": "Failed to fetch users",
       "updateRoleError": "Failed to update role",
       "banError": "Failed to ban user",
       "unbanError": "Failed to unban user",
+      "deleteError": "Failed to delete user",
       "createError": "Failed to create user",
       "roles": {
         "admin": "Admin",
@@ -704,5 +747,90 @@
   },
   "dates": {
     "updated": "Updated {date}"
+  },
+  "twoFactor": {
+    "title": "Two-Factor Authentication",
+    "description": "Add an extra layer of security to your account",
+    "copy": "Copy",
+    "copied": "Copied",
+    "status": {
+      "enabled": "2FA Enabled",
+      "enabledDesc": "Your account is protected with two-factor authentication",
+      "disabled": "2FA Not Enabled",
+      "disabledDesc": "Enable 2FA for additional security"
+    },
+    "setup": {
+      "intro": "Two-factor authentication adds an extra layer of security to your account by requiring a one-time code from your phone when signing in.",
+      "passwordPlaceholder": "Enter your password",
+      "enableButton": "Enable 2FA",
+      "step1": "Step 1: Set up authenticator app",
+      "step1Desc": "Scan the QR code with an authenticator app like Google Authenticator, Authy, or 1Password.",
+      "manualEntry": "Manual entry:",
+      "showManualEntry": "Enter code manually",
+      "hideManualEntry": "Hide manual code",
+      "backupCodes": "Backup Codes",
+      "backupCodesDesc": "Save these codes securely. They can be used to access your account if you lose your phone.",
+      "yourBackupCodes": "Your backup codes",
+      "step2": "Step 2: Verify code",
+      "step2Desc": "Enter the 6-digit code from your authenticator app to complete setup.",
+      "verifyButton": "Verify & Enable"
+    },
+    "disable": {
+      "title": "Disable 2FA",
+      "warning": "Disabling 2FA will reduce your account security. You'll need to enter your password to confirm.",
+      "passwordPlaceholder": "Your password",
+      "button": "Disable 2FA"
+    },
+    "success": {
+      "enabled": "Two-factor authentication has been successfully enabled!",
+      "disabled": "Two-factor authentication has been disabled."
+    },
+    "errors": {
+      "enableFailed": "Failed to enable 2FA. Please try again.",
+      "verifyFailed": "Code verification failed. Please check the code and try again.",
+      "disableFailed": "Failed to disable 2FA. Please check your password.",
+      "invalidCode": "Please enter a valid 6-digit code.",
+      "passwordRequired": "Please enter your password."
+    }
+  },
+  "emergencyAccess": {
+    "title": "Emergency Access",
+    "description": "Manage emergency credentials for WordPress offline access",
+    "explanation": "Emergency credentials allow you to access WordPress when Brand Platform is unavailable. This includes a 30-day emergency token and 10 one-time backup codes.",
+    "noCredentials": "You haven't generated emergency credentials yet. Generate them to enable offline WordPress access.",
+    "generateButton": "Generate Emergency Credentials",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "download": "Download",
+    "confirmDialog": {
+      "title": "Generate Emergency Credentials?",
+      "description": "This will create a new emergency token and backup codes for WordPress offline access. If you already have credentials, they will be invalidated.",
+      "cancel": "Cancel",
+      "confirm": "Generate Credentials"
+    },
+    "generated": {
+      "success": "Emergency credentials generated successfully!",
+      "warning": "Important: Save these credentials now! They will only be shown once and cannot be retrieved later."
+    },
+    "token": {
+      "title": "Emergency Token",
+      "description": "Use this token to log into WordPress when Brand Platform is offline.",
+      "expiresAt": "Expires on {date}"
+    },
+    "backupCodes": {
+      "title": "Backup Codes",
+      "description": "Each code can only be used once. Store these in a secure location."
+    },
+    "regenerate": {
+      "title": "Regenerate Credentials",
+      "description": "If your credentials are compromised or you've used all backup codes, you can generate new ones.",
+      "button": "Regenerate Credentials",
+      "confirmTitle": "Regenerate Credentials?",
+      "confirmDescription": "This will invalidate your current emergency token and all remaining backup codes. You will need to save the new credentials.",
+      "confirmButton": "Regenerate"
+    },
+    "errors": {
+      "generateFailed": "Failed to generate emergency credentials. Please try again."
+    }
   }
 }
