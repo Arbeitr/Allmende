@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { IconLogin, IconLogout, IconPalette, IconSettings, IconShieldLock, IconUser } from '@tabler/icons-react'
+import { IconKey, IconLogin, IconLogout, IconPalette, IconSettings, IconShieldLock, IconUser } from '@tabler/icons-react'
 import { useSession, signOut } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarImage, AvatarFallback, getAvatarUrl } from '@/components/ui/avatar'
@@ -98,6 +98,12 @@ export function UserMenu() {
           <Link href="/settings/two-factor" className="flex w-full cursor-pointer items-center">
             <IconShieldLock className="mr-2 h-4 w-4" />
             {t('twoFactorAuth')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings/emergency-access" className="flex w-full cursor-pointer items-center">
+            <IconKey className="mr-2 h-4 w-4" />
+            {t('emergencyAccess')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

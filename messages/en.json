@@ -13,6 +13,7 @@
     "myCreations": "My Creations",
     "dashboard": "Dashboard",
     "twoFactorAuth": "Two-Factor Auth",
+    "emergencyAccess": "Emergency Access",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -790,6 +791,46 @@
       "disableFailed": "Failed to disable 2FA. Please check your password.",
       "invalidCode": "Please enter a valid 6-digit code.",
       "passwordRequired": "Please enter your password."
+    }
+  },
+  "emergencyAccess": {
+    "title": "Emergency Access",
+    "description": "Manage emergency credentials for WordPress offline access",
+    "explanation": "Emergency credentials allow you to access WordPress when Brand Platform is unavailable. This includes a 30-day emergency token and 10 one-time backup codes.",
+    "noCredentials": "You haven't generated emergency credentials yet. Generate them to enable offline WordPress access.",
+    "generateButton": "Generate Emergency Credentials",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "download": "Download",
+    "confirmDialog": {
+      "title": "Generate Emergency Credentials?",
+      "description": "This will create a new emergency token and backup codes for WordPress offline access. If you already have credentials, they will be invalidated.",
+      "cancel": "Cancel",
+      "confirm": "Generate Credentials"
+    },
+    "generated": {
+      "success": "Emergency credentials generated successfully!",
+      "warning": "Important: Save these credentials now! They will only be shown once and cannot be retrieved later."
+    },
+    "token": {
+      "title": "Emergency Token",
+      "description": "Use this token to log into WordPress when Brand Platform is offline.",
+      "expiresAt": "Expires on {date}"
+    },
+    "backupCodes": {
+      "title": "Backup Codes",
+      "description": "Each code can only be used once. Store these in a secure location."
+    },
+    "regenerate": {
+      "title": "Regenerate Credentials",
+      "description": "If your credentials are compromised or you've used all backup codes, you can generate new ones.",
+      "button": "Regenerate Credentials",
+      "confirmTitle": "Regenerate Credentials?",
+      "confirmDescription": "This will invalidate your current emergency token and all remaining backup codes. You will need to save the new credentials.",
+      "confirmButton": "Regenerate"
+    },
+    "errors": {
+      "generateFailed": "Failed to generate emergency credentials. Please try again."
     }
   }
 }

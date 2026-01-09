@@ -13,6 +13,7 @@
     "myCreations": "Meine Kreationen",
     "dashboard": "Dashboard",
     "twoFactorAuth": "2FA-Authentifizierung",
+    "emergencyAccess": "Notfallzugang",
     "loading": "Wird geladen...",
     "save": "Speichern",
     "cancel": "Abbrechen",
@@ -788,6 +789,46 @@
       "disableFailed": "2FA konnte nicht deaktiviert werden. Bitte überprüfen Sie Ihr Passwort.",
       "invalidCode": "Bitte geben Sie einen gültigen 6-stelligen Code ein.",
       "passwordRequired": "Bitte geben Sie Ihr Passwort ein."
+    }
+  },
+  "emergencyAccess": {
+    "title": "Notfallzugang",
+    "description": "Verwalten Sie Notfall-Zugangsdaten für WordPress-Offline-Zugriff",
+    "explanation": "Notfall-Zugangsdaten ermöglichen den Zugriff auf WordPress, wenn Brand Platform nicht verfügbar ist. Dies umfasst einen 30-Tage-Notfall-Token und 10 Einmal-Backup-Codes.",
+    "noCredentials": "Sie haben noch keine Notfall-Zugangsdaten generiert. Generieren Sie diese, um den WordPress-Offline-Zugriff zu aktivieren.",
+    "generateButton": "Notfall-Zugangsdaten generieren",
+    "copy": "Kopieren",
+    "copied": "Kopiert!",
+    "download": "Herunterladen",
+    "confirmDialog": {
+      "title": "Notfall-Zugangsdaten generieren?",
+      "description": "Dies erstellt einen neuen Notfall-Token und Backup-Codes für den WordPress-Offline-Zugriff. Falls Sie bereits Zugangsdaten haben, werden diese ungültig.",
+      "cancel": "Abbrechen",
+      "confirm": "Zugangsdaten generieren"
+    },
+    "generated": {
+      "success": "Notfall-Zugangsdaten erfolgreich generiert!",
+      "warning": "Wichtig: Speichern Sie diese Zugangsdaten jetzt! Sie werden nur einmal angezeigt und können später nicht abgerufen werden."
+    },
+    "token": {
+      "title": "Notfall-Token",
+      "description": "Verwenden Sie diesen Token, um sich bei WordPress anzumelden, wenn Brand Platform offline ist.",
+      "expiresAt": "Gültig bis {date}"
+    },
+    "backupCodes": {
+      "title": "Backup-Codes",
+      "description": "Jeder Code kann nur einmal verwendet werden. Bewahren Sie diese an einem sicheren Ort auf."
+    },
+    "regenerate": {
+      "title": "Zugangsdaten neu generieren",
+      "description": "Falls Ihre Zugangsdaten kompromittiert sind oder Sie alle Backup-Codes verwendet haben, können Sie neue generieren.",
+      "button": "Zugangsdaten neu generieren",
+      "confirmTitle": "Zugangsdaten neu generieren?",
+      "confirmDescription": "Dies macht Ihren aktuellen Notfall-Token und alle verbleibenden Backup-Codes ungültig. Sie müssen die neuen Zugangsdaten speichern.",
+      "confirmButton": "Neu generieren"
+    },
+    "errors": {
+      "generateFailed": "Notfall-Zugangsdaten konnten nicht generiert werden. Bitte versuchen Sie es erneut."
     }
   }
 }
