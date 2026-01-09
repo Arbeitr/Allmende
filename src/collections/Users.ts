@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { syncDeleteToWordPress } from '../lib/wordpress-sync'
+import { syncDeleteToWordPress, syncEmailChangeToWordPress } from '../lib/wordpress-sync'
 
 /**
  * Users Collection
@@ -64,6 +64,27 @@ export const Users: CollectionConfig = {
     ],
   },
   hooks: {
+    beforeChange: [
+      async ({ data, originalDoc, operation }) => {
+        // Only sync email changes on update
+        if (operation !== 'update' || !originalDoc?.email || !data?.email) {
+          return data
+        }
+        
+        // Skip if email hasn't changed
+        if (originalDoc.email === data.email) {
+          return data
+        }
+        
+        // Sync email change to WordPress
+        await syncEmailChangeToWordPress({
+          oldEmail: originalDoc.email,
+          newEmail: data.email,
+        })
+        
+        return data
+      },
+    ],
     afterDelete: [
       async ({ doc, context }) => {
         // Skip if deletion was triggered by better-auth (already synced)

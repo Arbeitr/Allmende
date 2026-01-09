@@ -320,3 +320,84 @@ export async function flagUserForTokenRotation(email: string, reason: string): P
   // The actual rotation is handled by the caller (telemetry endpoint)
   // which has access to the user's full data to regenerate credentials
 }
+
+// ============================================================================
+// Email Change Sync
+// ============================================================================
+
+/**
+ * Sync email change to WordPress
+ *
+ * Called when a user changes their email in Brand Platform.
+ * Uses old email for signature verification, then updates WordPress user to new email.
+ *
+ * @param oldEmail - Current email address (used for signature and user lookup)
+ * @param newEmail - New email address to set
+ * @returns Result indicating success/failure
+ *
+ * @example
+ * ```typescript
+ * await syncEmailChangeToWordPress({
+ *   oldEmail: "old@example.com",
+ *   newEmail: "new@example.com"
+ * })
+ * ```
+ */
+export async function syncEmailChangeToWordPress({
+  oldEmail,
+  newEmail,
+}: {
+  oldEmail: string
+  newEmail: string
+}): Promise<WordPressSyncResult> {
+  const wordpressUrl = process.env.WORDPRESS_URL
+  const secret = process.env.WORDPRESS_SSO_SECRET
+
+  if (!wordpressUrl || !secret) {
+    console.warn("[WordPress Sync] Not configured for email change sync")
+    return { success: true, action: "skipped" }
+  }
+
+  try {
+    const timestamp = Date.now()
+    // Use old email for signature (WordPress will look up user by this email)
+    const signature = generateSignature(oldEmail, timestamp, secret)
+
+    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/update-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-SSO-Signature": signature,
+        "X-SSO-Timestamp": timestamp.toString(),
+      },
+      body: JSON.stringify({
+        email: oldEmail,
+        new_email: newEmail,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "Unknown error")
+
+      if (response.status === 404) {
+        console.log(`[WordPress Sync] User not found for email change: ${oldEmail}`)
+        return { success: true, action: "not_found" }
+      }
+
+      if (response.status === 409) {
+        console.error(`[WordPress Sync] Email already exists in WordPress: ${newEmail}`)
+        return { success: false, error: "Email already exists in WordPress" }
+      }
+
+      console.error(`[WordPress Sync] Failed to sync email change for ${oldEmail}: ${response.status} - ${errorText}`)
+      return { success: false, error: `HTTP ${response.status}: ${errorText}` }
+    }
+
+    console.log(`[WordPress Sync] Successfully synced email change: ${oldEmail} -> ${newEmail}`)
+    return { success: true }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    console.error(`[WordPress Sync] Failed to sync email change for ${oldEmail}:`, error)
+    return { success: false, error: errorMessage }
+  }
+}

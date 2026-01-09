@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.0.0
+ * Version: 2.1.1
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -15,6 +15,19 @@
  * Required Constants (wp-config.php):
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+ * 
+ * New in v2.1.1:
+ * - "Herkunft" column in users table showing user origin (Brand Platform / Lokal)
+ * - Role change blocking for Brand Platform users (UI disabled + validation)
+ * - Bulk role change protection for Brand Platform users
+ * 
+ * New in v2.1.0:
+ * - Centralized user management (user creation blocked, managed via Brand Platform)
+ * - Email change blocking for SSO users on profile.php
+ * - Email sync from Brand Platform via REST endpoint
+ * - Password reset link hidden for SSO users on users.php
+ * - Admin notice on users.php with link to Brand Platform
+ * - BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS constant for emergency local user creation
  * 
  * New in v2.0.0:
  * - Emergency access support (offline login when Brand Platform is unavailable)
@@ -30,7 +43,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.0.0');
+define('BRAND_PLATFORM_SSO_VERSION', '2.1.1');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -48,6 +61,7 @@ define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
  * BRAND_PLATFORM_SSO_EMERGENCY_RATE_LIMIT - Max emergency login attempts before lockout (optional, default: 5)
  * BRAND_PLATFORM_SSO_EMERGENCY_LOCKOUT   - Lockout duration in seconds (optional, default: 900)
  * BRAND_PLATFORM_SSO_TELEMETRY_ENABLED   - Push telemetry to Brand Platform (optional, default: true)
+ * BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS   - Allow admins to create local WordPress users (optional, default: false)
  */
 
 /**
@@ -88,7 +102,25 @@ class Brand_Platform_SSO {
         // Block password operations for SSO users
         add_filter('show_password_fields', array($this, 'hide_password_fields_for_sso'), 10, 2);
         add_filter('allow_password_reset', array($this, 'block_password_reset_for_sso'), 10, 2);
-        add_action('user_profile_update_errors', array($this, 'block_password_change_for_sso'), 10, 3);
+        add_action('user_profile_update_errors', array($this, 'block_profile_changes_for_sso'), 10, 3);
+        
+        // Centralized user management restrictions
+        add_action('load-user-new.php', array($this, 'restrict_user_creation'));
+        add_action('admin_menu', array($this, 'modify_admin_menus'));
+        add_action('show_user_profile', array($this, 'restrict_email_field'));
+        add_action('edit_user_profile', array($this, 'restrict_email_field'));
+        add_filter('user_row_actions', array($this, 'modify_user_row_actions'), 10, 2);
+        add_action('admin_notices', array($this, 'show_user_management_notice'));
+        
+        // Brand Platform column in users table
+        add_filter('manage_users_columns', array($this, 'add_brand_platform_column'));
+        add_filter('manage_users_custom_column', array($this, 'fill_brand_platform_column'), 10, 3);
+        add_action('admin_head-users.php', array($this, 'add_users_table_styles'));
+        
+        // Block role changes for Brand Platform users
+        add_action('show_user_profile', array($this, 'restrict_role_field'));
+        add_action('edit_user_profile', array($this, 'restrict_role_field'));
+        add_action('set_user_role', array($this, 'block_bulk_role_change'), 10, 3);
         
         // Emergency login handling
         add_action('login_init', array($this, 'handle_emergency_login'));
@@ -160,6 +192,13 @@ class Brand_Platform_SSO {
         register_rest_route('brand-platform-sso/v1', '/invalidate-sessions', array(
             'methods' => 'POST',
             'callback' => array($this, 'handle_invalidate_sessions'),
+            'permission_callback' => array($this, 'verify_sso_signature'),
+        ));
+        
+        // Email update endpoint (always enabled)
+        register_rest_route('brand-platform-sso/v1', '/update-email', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'handle_update_email'),
             'permission_callback' => array($this, 'verify_sso_signature'),
         ));
         
@@ -272,6 +311,81 @@ class Brand_Platform_SSO {
         ), 200);
     }
     
+    /**
+     * Handle email update sync from Brand Platform
+     * 
+     * Called when user changes their email in Brand Platform.
+     * Uses old email for signature verification, updates to new email.
+     * 
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_update_email($request) {
+        $body = $request->get_json_params();
+        $old_email = sanitize_email($body['email']); // Used for signature verification
+        $new_email = sanitize_email($body['new_email']);
+        
+        if (empty($new_email)) {
+            return new WP_Error(
+                'missing_new_email',
+                'New email is required',
+                array('status' => 400)
+            );
+        }
+        
+        // Find user by current (old) email
+        $user = get_user_by('email', $old_email);
+        
+        if (!$user) {
+            return new WP_Error(
+                'user_not_found',
+                'User not found',
+                array('status' => 404)
+            );
+        }
+        
+        // Check if new email is already taken
+        $existing = get_user_by('email', $new_email);
+        if ($existing && $existing->ID !== $user->ID) {
+            return new WP_Error(
+                'email_exists',
+                'New email is already in use',
+                array('status' => 409)
+            );
+        }
+        
+        // Update user email
+        $result = wp_update_user(array(
+            'ID' => $user->ID,
+            'user_email' => $new_email,
+        ));
+        
+        if (is_wp_error($result)) {
+            return new WP_Error(
+                'update_failed',
+                $result->get_error_message(),
+                array('status' => 500)
+            );
+        }
+        
+        /**
+         * Fires after a user's email is updated via Brand Platform sync
+         * 
+         * @param int $user_id WordPress user ID
+         * @param string $old_email Previous email address
+         * @param string $new_email New email address
+         */
+        do_action('brand_platform_sso_email_updated', $user->ID, $old_email, $new_email);
+        
+        return new WP_REST_Response(array(
+            'success' => true,
+            'user_id' => $user->ID,
+            'old_email' => $old_email,
+            'new_email' => $new_email,
+            'message' => 'Email updated successfully',
+        ), 200);
+    }
+    
     // =========================================================================
     // Password Operation Blocking
     // =========================================================================
@@ -305,22 +419,388 @@ class Brand_Platform_SSO {
     }
     
     /**
-     * Block password change for SSO users via profile update
+     * Block password and email changes for SSO users via profile update
      * 
      * @param WP_Error $errors Error object
      * @param bool $update Whether this is an update
      * @param object $user User object
      */
-    public function block_password_change_for_sso($errors, $update, $user) {
-        if ($update && isset($user->ID) && get_user_meta($user->ID, '_brand_platform_sso', true)) {
-            // Check if password fields were submitted
-            if (!empty($_POST['pass1']) || !empty($_POST['pass2'])) {
+    public function block_profile_changes_for_sso($errors, $update, $user) {
+        if (!$update || !isset($user->ID)) {
+            return;
+        }
+        
+        if (!get_user_meta($user->ID, '_brand_platform_sso', true)) {
+            return;
+        }
+        
+        // Block password changes
+        if (!empty($_POST['pass1']) || !empty($_POST['pass2'])) {
+            $errors->add(
+                'sso_password_blocked',
+                __('Passwörter für SSO-Benutzer werden über Brand Platform verwaltet.', 'brand-platform-sso')
+            );
+        }
+        
+        // Block email changes
+        $current_user = get_user_by('id', $user->ID);
+        if ($current_user && isset($user->user_email) && $user->user_email !== $current_user->user_email) {
+            $errors->add(
+                'sso_email_blocked',
+                __('E-Mail-Adressen für SSO-Benutzer werden über Brand Platform verwaltet.', 'brand-platform-sso')
+            );
+            // Restore original email to prevent change
+            $user->user_email = $current_user->user_email;
+        }
+        
+        // Block role changes
+        if ($current_user && isset($_POST['role'])) {
+            $current_role = !empty($current_user->roles) ? $current_user->roles[0] : '';
+            if ($_POST['role'] !== $current_role) {
                 $errors->add(
-                    'sso_password_blocked',
-                    __('Passwörter für SSO-Benutzer werden über Brand Platform verwaltet.', 'brand-platform-sso')
+                    'sso_role_blocked',
+                    __('Rollen für Brand Platform-Benutzer werden über Brand Platform verwaltet.', 'brand-platform-sso')
                 );
             }
         }
+    }
+    
+    // =========================================================================
+    // Centralized User Management Restrictions
+    // =========================================================================
+    
+    /**
+     * Check if local user creation is allowed
+     * 
+     * Checks constant first, then falls back to database option.
+     * 
+     * @return bool
+     */
+    private function allow_local_user_creation() {
+        if (defined('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS')) {
+            return BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS;
+        }
+        return get_option('brand_platform_allow_local_users', '0') === '1';
+    }
+    
+    /**
+     * Restrict access to user-new.php page
+     * 
+     * Blocks user creation unless BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS is true
+     * and user has create_users capability (administrator).
+     */
+    public function restrict_user_creation() {
+        if ($this->allow_local_user_creation() && current_user_can('create_users')) {
+            return;
+        }
+        
+        wp_die(
+            sprintf(
+                __('Benutzerverwaltung erfolgt zentral über <a href="%s">Brand Platform</a>.', 'brand-platform-sso'),
+                esc_url($this->get_platform_url() . '/admin/collections/users')
+            ),
+            __('Zugriff verweigert', 'brand-platform-sso'),
+            array('response' => 403, 'back_link' => true)
+        );
+    }
+    
+    /**
+     * Modify admin menus to hide user creation when restricted
+     */
+    public function modify_admin_menus() {
+        if (!$this->allow_local_user_creation()) {
+            remove_submenu_page('users.php', 'user-new.php');
+        }
+    }
+    
+    /**
+     * Make email field read-only for SSO users on profile page
+     * 
+     * @param WP_User $user The user being edited
+     */
+    public function restrict_email_field($user) {
+        if (!get_user_meta($user->ID, '_brand_platform_sso', true)) {
+            return;
+        }
+        
+        $brand_platform_url = $this->get_platform_url();
+        $users_url = esc_url($brand_platform_url . '/admin/collections/users');
+        ?>
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var emailField = document.getElementById('email');
+            if (emailField) {
+                emailField.readOnly = true;
+                emailField.style.backgroundColor = '#f0f0f1';
+                emailField.style.cursor = 'not-allowed';
+                emailField.title = '<?php echo esc_js(__('E-Mail wird über Brand Platform verwaltet', 'brand-platform-sso')); ?>';
+            }
+            
+            // Add notice after email field
+            var emailRow = emailField ? emailField.closest('tr') : null;
+            if (emailRow) {
+                var notice = document.createElement('p');
+                notice.className = 'description';
+                notice.style.color = '#d63638';
+                
+                var link = document.createElement('a');
+                link.href = '<?php echo $users_url; ?>';
+                link.target = '_blank';
+                link.textContent = 'Brand Platform';
+                
+                notice.appendChild(document.createTextNode('<?php echo esc_js(__('E-Mail-Adresse wird über ', 'brand-platform-sso')); ?>'));
+                notice.appendChild(link);
+                notice.appendChild(document.createTextNode('<?php echo esc_js(__(' verwaltet.', 'brand-platform-sso')); ?>'));
+                
+                emailRow.querySelector('td').appendChild(notice);
+            }
+        });
+        </script>
+        <?php
+    }
+    
+    /**
+     * Remove password reset action from user row for SSO users
+     * 
+     * @param array $actions Row actions
+     * @param WP_User $user User object
+     * @return array Modified actions
+     */
+    public function modify_user_row_actions($actions, $user) {
+        if (get_user_meta($user->ID, '_brand_platform_sso', true)) {
+            unset($actions['resetpassword']);
+        }
+        return $actions;
+    }
+    
+    /**
+     * Show informational notice on users.php about centralized management
+     */
+    public function show_user_management_notice() {
+        $screen = get_current_screen();
+        if (!$screen || $screen->id !== 'users') {
+            return;
+        }
+        
+        $brand_platform_url = $this->get_platform_url();
+        ?>
+        <div class="notice notice-info">
+            <p>
+                <strong><?php _e('Zentrale Benutzerverwaltung', 'brand-platform-sso'); ?></strong><br>
+                <?php 
+                printf(
+                    __('Benutzer werden zentral über <a href="%s" target="_blank">Brand Platform</a> verwaltet. Passwort-Zurücksetzungen und E-Mail-Änderungen für SSO-Benutzer müssen dort vorgenommen werden.', 'brand-platform-sso'),
+                    esc_url($brand_platform_url . '/admin/collections/users')
+                ); 
+                ?>
+            </p>
+        </div>
+        <?php
+    }
+    
+    /**
+     * Add Brand Platform column to users table
+     * 
+     * @param array $columns Existing columns
+     * @return array Modified columns
+     */
+    public function add_brand_platform_column($columns) {
+        // Insert after 'username' column
+        $new_columns = array();
+        foreach ($columns as $key => $value) {
+            $new_columns[$key] = $value;
+            if ($key === 'username') {
+                $new_columns['brand_platform'] = __('Herkunft', 'brand-platform-sso');
+            }
+        }
+        return $new_columns;
+    }
+    
+    /**
+     * Fill Brand Platform column content for each user
+     * 
+     * @param string $value Column value
+     * @param string $column_name Column name
+     * @param int $user_id User ID
+     * @return string Column content
+     */
+    public function fill_brand_platform_column($value, $column_name, $user_id) {
+        if ($column_name !== 'brand_platform') {
+            return $value;
+        }
+        
+        $is_sso = get_user_meta($user_id, '_brand_platform_sso', true);
+        $is_disabled = get_user_meta($user_id, '_brand_platform_sso_disabled', true);
+        
+        if ($is_sso) {
+            if ($is_disabled) {
+                return '<span class="bp-badge bp-badge-disabled" title="' . esc_attr__('Benutzer wurde in Brand Platform deaktiviert', 'brand-platform-sso') . '"><span class="bp-badge-dot"></span>' . esc_html__('Brand Platform (deaktiviert)', 'brand-platform-sso') . '</span>';
+            }
+            return '<span class="bp-badge bp-badge-active" title="' . esc_attr__('Verwaltet über Brand Platform', 'brand-platform-sso') . '"><span class="bp-badge-dot"></span>' . esc_html__('Brand Platform', 'brand-platform-sso') . '</span>';
+        }
+        
+        return '<span class="bp-badge bp-badge-local" title="' . esc_attr__('Lokaler WordPress-Benutzer', 'brand-platform-sso') . '"><span class="bp-badge-dot"></span>' . esc_html__('Lokal', 'brand-platform-sso') . '</span>';
+    }
+    
+    /**
+     * Add CSS styles for users table
+     */
+    public function add_users_table_styles() {
+        ?>
+        <style>
+            .bp-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 3px 8px;
+                border-radius: 3px;
+                font-size: 12px;
+                font-weight: 500;
+                white-space: nowrap;
+            }
+            .bp-badge-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            .bp-badge-active {
+                background-color: #edfaef;
+                color: #1e7e34;
+            }
+            .bp-badge-active .bp-badge-dot {
+                background-color: #00a32a;
+            }
+            .bp-badge-disabled {
+                background-color: #fcf0f1;
+                color: #8a2424;
+            }
+            .bp-badge-disabled .bp-badge-dot {
+                background-color: #d63638;
+            }
+            .bp-badge-local {
+                background-color: #f0f0f1;
+                color: #50575e;
+            }
+            .bp-badge-local .bp-badge-dot {
+                background-color: #8c8f94;
+            }
+            .column-brand_platform {
+                width: 160px;
+            }
+        </style>
+        <?php
+    }
+    
+    /**
+     * Make role field read-only for Brand Platform users on profile page
+     * 
+     * @param WP_User $user The user being edited
+     */
+    public function restrict_role_field($user) {
+        if (!get_user_meta($user->ID, '_brand_platform_sso', true)) {
+            return;
+        }
+        
+        $brand_platform_url = $this->get_platform_url();
+        $users_url = esc_url($brand_platform_url . '/admin/collections/users');
+        ?>
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var roleField = document.getElementById('role');
+            if (roleField) {
+                roleField.disabled = true;
+                roleField.style.backgroundColor = '#f0f0f1';
+                roleField.style.cursor = 'not-allowed';
+                roleField.title = '<?php echo esc_js(__('Rolle wird über Brand Platform verwaltet', 'brand-platform-sso')); ?>';
+                
+                // Add a hidden field to submit the current role value
+                var hiddenRole = document.createElement('input');
+                hiddenRole.type = 'hidden';
+                hiddenRole.name = 'role';
+                hiddenRole.value = roleField.value;
+                roleField.parentNode.appendChild(hiddenRole);
+            }
+            
+            // Add notice after role field
+            var roleRow = roleField ? roleField.closest('tr') : null;
+            if (roleRow) {
+                var notice = document.createElement('p');
+                notice.className = 'description';
+                notice.style.color = '#d63638';
+                notice.style.marginTop = '8px';
+                
+                var link = document.createElement('a');
+                link.href = '<?php echo $users_url; ?>';
+                link.target = '_blank';
+                link.textContent = 'Brand Platform';
+                
+                notice.appendChild(document.createTextNode('<?php echo esc_js(__('Rolle wird über ', 'brand-platform-sso')); ?>'));
+                notice.appendChild(link);
+                notice.appendChild(document.createTextNode('<?php echo esc_js(__(' verwaltet.', 'brand-platform-sso')); ?>'));
+                
+                roleRow.querySelector('td').appendChild(notice);
+            }
+        });
+        </script>
+        <?php
+    }
+    
+    /**
+     * Block bulk role changes for Brand Platform users
+     * 
+     * This fires when set_role() is called. We need to revert the change
+     * for Brand Platform users unless it's called from our own SSO sync.
+     * 
+     * @param int $user_id User ID
+     * @param string $role New role
+     * @param array $old_roles Old roles
+     */
+    public function block_bulk_role_change($user_id, $role, $old_roles) {
+        // Skip if this is an internal SSO operation (check for our context flag)
+        if (defined('BRAND_PLATFORM_SSO_SYNCING') && BRAND_PLATFORM_SSO_SYNCING) {
+            return;
+        }
+        
+        // Skip if not a Brand Platform user
+        if (!get_user_meta($user_id, '_brand_platform_sso', true)) {
+            return;
+        }
+        
+        // Skip if role didn't actually change
+        if (!empty($old_roles) && in_array($role, $old_roles)) {
+            return;
+        }
+        
+        // Revert to old role
+        if (!empty($old_roles)) {
+            $user = get_user_by('id', $user_id);
+            if ($user) {
+                // Temporarily define flag to prevent recursion
+                if (!defined('BRAND_PLATFORM_SSO_SYNCING')) {
+                    define('BRAND_PLATFORM_SSO_SYNCING', true);
+                }
+                $user->set_role($old_roles[0]);
+            }
+        }
+        
+        // Show admin notice about blocked change
+        add_action('admin_notices', function() use ($user_id) {
+            $user = get_user_by('id', $user_id);
+            $username = $user ? $user->user_login : "ID: $user_id";
+            ?>
+            <div class="notice notice-error is-dismissible">
+                <p>
+                    <?php 
+                    printf(
+                        __('Die Rolle von <strong>%s</strong> kann nicht geändert werden. Dieser Benutzer wird über Brand Platform verwaltet.', 'brand-platform-sso'),
+                        esc_html($username)
+                    ); 
+                    ?>
+                </p>
+            </div>
+            <?php
+        });
     }
     
     // =========================================================================
@@ -922,7 +1402,10 @@ class Brand_Platform_SSO {
         update_user_meta($user->ID, '_brand_platform_sso_disabled', true);
         update_user_meta($user->ID, '_brand_platform_sso_disabled_at', current_time('mysql'));
         
-        // Optionally demote to subscriber role
+        // Demote to subscriber role (with sync flag to bypass block)
+        if (!defined('BRAND_PLATFORM_SSO_SYNCING')) {
+            define('BRAND_PLATFORM_SSO_SYNCING', true);
+        }
         $user->set_role('subscriber');
         
         // Destroy all sessions for this user
@@ -1263,7 +1746,10 @@ class Brand_Platform_SSO {
                 do_action('brand_platform_sso_user_reactivated', $user->ID, $user->user_email);
             }
             
-            // Update existing user's role if changed
+            // Update existing user's role if changed (with sync flag to bypass block)
+            if (!defined('BRAND_PLATFORM_SSO_SYNCING')) {
+                define('BRAND_PLATFORM_SSO_SYNCING', true);
+            }
             $user->set_role($role);
             
             // Update name if provided
@@ -1289,6 +1775,11 @@ class Brand_Platform_SSO {
         
         // Set user meta
         $user = get_user_by('id', $user_id);
+        
+        // Set role with sync flag to bypass block
+        if (!defined('BRAND_PLATFORM_SSO_SYNCING')) {
+            define('BRAND_PLATFORM_SSO_SYNCING', true);
+        }
         $user->set_role($role);
         
         if (!empty($name)) {
@@ -1327,15 +1818,22 @@ class Brand_Platform_SSO {
     
     /**
      * Generate username from email
+     * 
+     * Uses a unique suffix to avoid race conditions when multiple users
+     * with the same email prefix register simultaneously.
      */
     private function generate_username($email) {
         $base_username = sanitize_user(explode('@', $email)[0], true);
-        $username = $base_username;
-        $counter = 1;
         
-        while (username_exists($username)) {
-            $username = $base_username . $counter;
-            $counter++;
+        // Generate a unique 6-character suffix from email + microtime
+        // This eliminates race conditions since no existence check is needed
+        $suffix = substr(md5($email . microtime(true) . wp_rand()), 0, 6);
+        $username = $base_username . '_' . $suffix;
+        
+        // Ensure username meets WordPress requirements (max 60 chars)
+        if (strlen($username) > 60) {
+            $base_username = substr($base_username, 0, 53);
+            $username = $base_username . '_' . $suffix;
         }
         
         return $username;
@@ -1800,6 +2298,7 @@ class Brand_Platform_SSO {
         register_setting('brand_platform_sso_settings', 'brand_platform_soft_delete');
         register_setting('brand_platform_sso_settings', 'brand_platform_emergency_access');
         register_setting('brand_platform_sso_settings', 'brand_platform_telemetry_enabled');
+        register_setting('brand_platform_sso_settings', 'brand_platform_allow_local_users');
         
         add_settings_section(
             'brand_platform_sso_main',
@@ -1879,6 +2378,22 @@ class Brand_Platform_SSO {
             'brand-platform-sso',
             'brand_platform_sso_deletion'
         );
+        
+        // Centralized User Management Settings Section
+        add_settings_section(
+            'brand_platform_sso_user_management',
+            'Zentrale Benutzerverwaltung',
+            array($this, 'render_user_management_settings_section'),
+            'brand-platform-sso'
+        );
+        
+        add_settings_field(
+            'brand_platform_allow_local_users',
+            'Lokale Benutzer erlauben',
+            array($this, 'render_allow_local_users_field'),
+            'brand-platform-sso',
+            'brand_platform_sso_user_management'
+        );
     }
     
     /**
@@ -1913,6 +2428,9 @@ define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);         // Benutzer-ID für In
 // Notfall-Zugang Einstellungen
 define('BRAND_PLATFORM_SSO_EMERGENCY_ACCESS', true);      // Notfall-Zugang aktivieren
 define('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', true);     // Telemetrie an Brand Platform senden
+
+// Zentrale Benutzerverwaltung
+define('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS', false);    // Lokale WordPress-Benutzer erlauben
 
 // Optionale Performance-Einstellungen
 define('BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT', 3);     // Timeout für Health-Check in Sekunden
@@ -2111,6 +2629,40 @@ define('BRAND_PLATFORM_SSO_EMERGENCY_LOCKOUT', 900);      // Sperrdauer in Sekun
             echo '<p class="description">In wp-config.php definiert</p>';
         } else {
             echo '<p class="description">Wenn aktiviert, werden Notfall-Anmeldeversuche (erfolgreich und fehlgeschlagen) an Brand Platform gemeldet. Dies dient nur Audit-Zwecken und hat keinen Einfluss auf die Authentifizierung.</p>';
+        }
+    }
+    
+    /**
+     * Render user management settings section description
+     */
+    public function render_user_management_settings_section() {
+        echo '<p>Konfigurieren Sie, wie Benutzer in WordPress verwaltet werden. Standardmäßig erfolgt die Benutzerverwaltung zentral über Brand Platform.</p>';
+        echo '<p><strong>Hinweis:</strong> SSO-Benutzer können ihre E-Mail-Adresse und ihr Passwort nicht in WordPress ändern. Diese Änderungen müssen in Brand Platform vorgenommen werden.</p>';
+    }
+    
+    /**
+     * Render allow local users field
+     */
+    public function render_allow_local_users_field() {
+        // Check if overridden by constant
+        if (defined('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS')) {
+            $value = BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS ? '1' : '0';
+            $disabled = 'disabled';
+        } else {
+            $value = get_option('brand_platform_allow_local_users', '0');
+            $disabled = '';
+        }
+        $checked = $value === '1' ? 'checked' : '';
+        
+        echo '<label>';
+        echo '<input type="checkbox" name="brand_platform_allow_local_users" value="1" ' . $checked . ' ' . $disabled . '>';
+        echo ' Administratoren erlauben, lokale WordPress-Benutzer zu erstellen';
+        echo '</label>';
+        
+        if (defined('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS')) {
+            echo '<p class="description">In wp-config.php definiert</p>';
+        } else {
+            echo '<p class="description">Wenn aktiviert, können Administratoren über "Benutzer → Neu hinzufügen" lokale WordPress-Benutzer erstellen, die nicht mit Brand Platform verbunden sind. Dies ist für Notfall-Szenarien gedacht.</p>';
         }
     }
     

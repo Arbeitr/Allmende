@@ -3,7 +3,7 @@ Contributors: brandplatform
 Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 2.0.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,9 @@ zugreifen, ohne erneut Anmeldedaten einzugeben.
 * Zwei-Faktor-Authentifizierung (2FA) Unterstützung
 * Notfall-Zugang wenn Brand Platform offline ist
 * Passwort-Blockierung für SSO-Benutzer
+* E-Mail-Änderungen nur über Brand Platform für SSO-Benutzer
+* Zentrale Benutzerverwaltung (Erstellung/Bearbeitung über Brand Platform)
+* Automatische E-Mail-Synchronisation von Brand Platform
 * Session-Invalidierung bei Passwortänderung
 * Telemetrie und Audit-Logging
 
@@ -60,6 +63,10 @@ define('BRAND_PLATFORM_SSO_SECRET', 'ihr-gemeinsames-geheimnis-hier');
 define('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', true);
 define('BRAND_PLATFORM_SSO_SOFT_DELETE', true);
 define('BRAND_PLATFORM_SSO_FALLBACK_USER_ID', 1);
+
+// Zentrale Benutzerverwaltung (optional)
+// Ermöglicht Administratoren lokale WordPress-Benutzer zu erstellen (Standard: false)
+define('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS', false);
 
 // Notfall-Zugang (optional)
 define('BRAND_PLATFORM_SSO_EMERGENCY_ACCESS', true);
@@ -119,6 +126,20 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.1.1 =
+* Neue "Herkunft"-Spalte in der Benutzertabelle zeigt Brand Platform / Lokal Status
+* Rollen-Änderungen für Brand Platform-Benutzer blockiert (Dropdown deaktiviert)
+* Bulk-Rollen-Änderungen für Brand Platform-Benutzer werden verhindert
+* Validierung verhindert Rollen-Änderungen auch bei direkten POST-Anfragen
+
+= 2.1.0 =
+* Zentrale Benutzerverwaltung: user-new.php blockiert (BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS zum Überschreiben)
+* E-Mail-Änderungen für SSO-Benutzer blockiert auf profile.php
+* E-Mail-Synchronisation von Brand Platform via REST-Endpoint /update-email
+* Passwort-Reset-Link auf users.php für SSO-Benutzer ausgeblendet
+* Info-Banner auf users.php mit Link zu Brand Platform
+* "Neuen Benutzer hinzufügen" Menüpunkt wird ausgeblendet wenn lokale Benutzer deaktiviert
 
 = 2.0.0 =
 * Notfall-Zugang: Anmeldung wenn Brand Platform offline ist

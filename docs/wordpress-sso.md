@@ -88,6 +88,10 @@ define('BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT', 3);     // Health check timeou
 define('BRAND_PLATFORM_SSO_HEALTH_CACHE_TTL', 300);       // Cache health status for 5 minutes
 define('BRAND_PLATFORM_SSO_EMERGENCY_RATE_LIMIT', 5);     // Max login attempts before lockout
 define('BRAND_PLATFORM_SSO_EMERGENCY_LOCKOUT', 900);      // Lockout duration (15 minutes)
+
+// Centralized User Management (v2.1+)
+// Allow administrators to create local WordPress-only users (default: false)
+define('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS', false);
 ```
 
 **Note:** You can also configure these settings in the WordPress admin under **Settings → Brand Platform SSO** instead of using constants.
@@ -214,6 +218,45 @@ Emergency tokens are automatically rotated when:
 - Telemetry shows 3+ failed login attempts
 - Admin manually requests rotation
 - Token approaches expiration
+
+## Centralized User Management
+
+Starting with v2.1, WordPress user management is restricted to enforce Brand Platform as the single source of truth for user data.
+
+### What's Restricted for SSO Users
+
+| Feature | SSO Users | Local Users |
+|---------|-----------|-------------|
+| Create via user-new.php | ❌ Blocked | ❌ Blocked (unless `ALLOW_LOCAL_USERS` enabled) |
+| Edit email on profile.php | ❌ Read-only | ✅ Allowed |
+| Password reset link on users.php | ❌ Hidden | ✅ Visible |
+| Password fields on profile.php | ❌ Hidden (existing) | ✅ Visible |
+
+### Admin Notice
+
+A notice is displayed on `users.php` informing administrators that user management is centralized on Brand Platform, with a direct link to the Brand Platform user management page.
+
+### Email Synchronization
+
+Email changes made in Brand Platform are automatically synced to WordPress:
+
+1. User updates email in Brand Platform (Payload CMS admin)
+2. `beforeChange` hook in Users collection detects the change
+3. `syncEmailChangeToWordPress()` calls `/wp-json/brand-platform-sso/v1/update-email`
+4. WordPress updates the user's email address
+
+**Sync is one-directional:** Brand Platform → WordPress only. Email changes in WordPress are blocked for SSO users.
+
+### Allowing Local User Creation
+
+For emergency scenarios where local WordPress-only accounts are needed, administrators can enable local user creation:
+
+```php
+// In wp-config.php
+define('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS', true);
+```
+
+When enabled, users with the `create_users` capability (administrators) can access `user-new.php` and create local accounts. These accounts are **not** SSO users and must be managed locally.
 
 ## Brand Platform Token Endpoint
 
