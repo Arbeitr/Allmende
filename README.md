@@ -16,29 +16,55 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 
 ### Brand Management
 - **Brands Collection** - Store brand name, tagline, mission, values, and multiple logo variations
-- **Color Palettes** - Define and enforce brand color schemes across templates
-- **Typography Specs** - Manage approved fonts and typography guidelines
-- **Logo Sets** - Organize primary, secondary, icon, and logomark versions
-- **Brand Guidelines** - Rich text guidelines with searchable documentation
+- **Color Palettes** - Define and enforce brand color schemes with accessibility info (WCAG compliance)
+- **Typography Specs** - Manage approved fonts, weights, and type scales
+- **Logo Sets** - Organize primary, secondary, icon, and logomark variations with usage guidelines
+- **Brand Guidelines** - Rich text documentation with searchable content
 
 ### Template System
-- **Pre-built Templates** - Ready-to-use designs for common marketing needs
-- **Editable Elements** - Fine-grained control over what users can edit in each template
-- **Brand Constraints** - Enforce color palettes, fonts, and sizing restrictions
-- **Category Organization** - Templates organized by type (social media, print, email, etc.)
-- **Status Workflow** - Draft, published, and archived states for content management
+- **Visual Canvas Editor** - Fabric.js-powered editor with smart alignment guides and snap-to-grid
+- **Editable Elements** - Granular permissions (edit content, move, resize, rotate, change colors/fonts)
+- **Brand Constraints** - Enforce color palettes, typography specs, character limits, and aspect ratios
+- **Locked Elements** - Protect critical brand elements (logos, legal text) from modification
+- **Format Presets** - Instagram posts/stories, LinkedIn, A4, business cards, web banners, and more
+- **Undo/Redo** - Full history tracking with `use-undo` and `fabric-history`
+- **Status Workflow** - Draft and published states with version control
+
+### Offline Support
+- **Service Worker** - Cache static assets and API responses for offline access
+- **IndexedDB Storage** - Store brands, templates, and user creations locally
+- **Background Sync** - Queue actions when offline, sync automatically when reconnected
+- **Offline Indicator** - Visual feedback and cached brand list
 
 ### User Experience
-- **Template Browser** - Search and filter templates by category, tags, and format
-- **Visual Canvas Editor** - Intuitive editor for customizing templates
-- **User Creations** - Track and manage user-generated content from templates
-- **Quick Search** - Command palette (⌘K) for rapid template and guideline discovery
+- **Template Browser** - Search, filter by category/tags/format, responsive grid layout
+- **Command Palette** - Quick search (⌘K/Ctrl+K) for templates and guidelines
+- **User Creations** - Personal workspace for template customizations with export options
+- **Responsive Design** - Mobile-first UI that works on all devices
+- **Dark Mode** - Full dark mode support across the platform
+
+### Authentication & Access Control
+- **better-auth** - Modern authentication library with email/password
+- **Role-Based Access** - Admin, Creator, and Viewer roles with granular permissions
+- **WordPress SSO** - JWT-based single sign-on integration
+- **Session Management** - Secure session handling with cookie-based auth
 
 ## 🛠️ Technology Stack
 
 ### Core Framework
 - **[Payload CMS](https://payloadcms.com/)** v3.68.5 - Headless CMS with powerful admin UI
 - **[Next.js](https://nextjs.org/)** v15.4.10 - React framework for production
+- **[fabric-history](https://github.com/lyzerk/fabric-history)** v2.0.0 - Canvas history tracking
+- **[use-undo](https://github.com/homerchen19/use-undo)** v1.1.1 - React undo/redo state management
+- **[throttle-debounce](https://github.com/niksy/throttle-debounce)** v5.0.2 - Performance optimization
+
+### Authentication
+- **[better-auth](https://www.better-auth.com/)** v1.2.1 - Modern authentication system
+- Custom WordPress SSO integration with JWT tokens
+
+### Offline Support
+- **Service Workers** - PWA capabilities with offline caching
+- **[idb](https://github.com/jakearchibald/idb)** - IndexedDB wrapper for local storage
 - **[React](https://react.dev/)** v19.2.1 - UI library
 - **[TypeScript](https://www.typescriptlang.org/)** v5.7.3 - Type safety
 
@@ -86,7 +112,82 @@ Brand Platform provides a centralized hub for managing brand identity and creati
    cp .env.example .env
    ```
 
-   Edit `.env` and configure:
+   Edi
+
+   The application will be available at:
+   - **Frontend**: http://localhost:3000
+   - **Payload Admin**: http://localhost:3000/admin
+
+5. **Seed the database** (optional)
+   ```bash
+   pnpm seed
+   ```
+
+   Creates sample brands, templates, color palettes, and typography specs for testing.
+
+### Default Credentials
+
+After seeding, login with:
+- **Email**: `admin@example.com`
+- **Password**: `admin123`
+
+## 📚 Documentation
+
+Comprehensive documentation is available in the [`docs/`](./docs) directory:
+
+### Core Documentation
+- [**Architecture Overview**](./docs/architecture.md) - System design, data flow, and authentication
+- [**Collections**](./docs/collections.md) - Payload CMS collections, relationships, and access patterns
+- [**Authentication**](./docs/authentication.md) - better-auth setup, roles, and configuration
+- [**Environment Variables**](./docs/environment-variables.md) - Configuration reference
+
+### Features
+- [**Template System**](./docs/template-system.md) - Canvas editor, constraints, permissions, and formats
+- [**Offline Mode**](./docs/offline-mode.md) - Service workers, caching strategies, and background sync
+- [**UI Components**](./docs/ui-components.md) - Design system, Radix UI, Tailwind patterns
+
+### Administration
+- [**Development Guide**](./docs/development.md) - Workflow, best practices, and debugging
+- [**Admin UI**](./docs/admin-ui.md) - Frontend admin interface and user management
+- [**WordPress SSO**](./docs/wordpress-sso.md) - Single sign-on integration
+- [**API Reference**](./docs/api-reference.md) - REST and GraphQL endpoints
+
+## 🏗️ Project Structure
+
+```
+Brand-Platform/
+├── src/
+│   ├── app/
+│   │   ├── (frontend)/          # Public-facing pages
+│   │   │   ├── brand/[slug]/    # Brand portal
+│   │   │   ├── templates/       # Template browser & editor
+│   │   │   ├── my-creations/    # User workspace
+│   │   │   └── ~offline/        # Offline fallback page
+│   │   ├── (payload)/           # Payload admin panel
+│   │   └── api/                 # Custom API routes
+│   ├── collections/             # 13 Payload collections
+│   ├── components/
+│   │   ├── ui/                  # Base components (Radix UI)
+│   │   ├── layout/              # Header, Footer, Sidebar
+│   │   ├── brand/               # Brand display components
+│   │   ├── template-builder/   # Canvas editor components
+│   │   └── admin/               # Payload admin components
+│   ├── lib/
+│   │   ├── auth.ts              # better-auth server config
+│   │   ├── auth-client.ts       # better-auth client
+│   │   ├── canvas-guides.ts     # Alignment & snap-to-grid
+│   │   ├── utils.ts             # Utility functions
+│   │   └── offline/             # Offline support utilities
+│   └── migrations/              # Database migrations
+├── docs/                        # Comprehensive documentation
+├── tests/
+│   ├── int/                     # Vitest integration tests
+│   └── e2e/                     # Playwright E2E tests
+├── public/
+│   ├── sw.js                    # Service worker
+│   └── manifest.json            # PWA manifest
+└── wordpress/                   # WordPress SSO plugin
+```t `.env` and configure:
    ```env
    DATABASE_URI=postgresql://user:password@localhost:5432/brand_platform
    PAYLOAD_SECRET=your-secret-key-here

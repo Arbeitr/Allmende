@@ -9,6 +9,7 @@ import {
   IconBook2,
   IconPalette,
   IconMenu2,
+  IconWand,
 } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -18,11 +19,16 @@ import { OfflineIndicator } from '@/components/layout/OfflineIndicator'
 import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
+import { useSession } from '@/lib/auth-client'
 
 export function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const t = useTranslations('common')
+  const { data: session } = useSession()
+
+  // Check if user is admin or editor
+  const canAccessBuilder = session?.user?.role && ['admin', 'editor'].includes(session.user.role)
 
   const navigation = [
     { name: t('templates'), href: '/templates', icon: IconTemplate },
@@ -31,7 +37,7 @@ export function Header() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 max-w-screen-2xl items-center">
         {/* Logo */}
         <Link href="/" className="mr-4 flex items-center space-x-2">
@@ -63,6 +69,20 @@ export function Header() {
               </BrandLink>
             )
           })}
+          
+          {/* Template Builder - Admin/Editor only */}
+          {canAccessBuilder && (
+            <Link
+              href="/template-builder"
+              className={cn(
+                'flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80',
+                pathname.startsWith('/template-builder') ? 'text-foreground' : 'text-foreground/60'
+              )}
+            >
+              <IconWand className="h-4 w-4" />
+              {t('templateBuilder')}
+            </Link>
+          )}
         </nav>
 
         {/* Search trigger & User */}
@@ -123,6 +143,21 @@ export function Header() {
                 </BrandLink>
               )
             })}
+            
+            {/* Template Builder - Admin/Editor only */}
+            {canAccessBuilder && (
+              <Link
+                href="/template-builder"
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
+                  pathname.startsWith('/template-builder') ? 'bg-accent text-foreground' : 'text-foreground/60'
+                )}
+              >
+                <IconWand className="h-4 w-4" />
+                {t('templateBuilder')}
+              </Link>
+            )}
           </nav>
         </div>
       )}

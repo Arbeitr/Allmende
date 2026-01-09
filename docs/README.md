@@ -4,12 +4,29 @@ Technical documentation for the Brand Platform authentication and SSO system.
 
 ## Table of Contents
 
+### Getting Started
+
+- [Quick Reference](./quick-reference.md) - ⚡ Common commands, patterns, and troubleshooting
+
+### Core Documentation
+
 1. [Architecture Overview](./architecture.md) - System design and data flow
 2. [Authentication](./authentication.md) - better-auth setup and configuration
-3. [Admin User Management](./admin-ui.md) - Frontend admin interface
-4. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration with WordPress
-5. [API Reference](./api-reference.md) - Auth endpoints and bridge APIs
-6. [Environment Variables](./environment-variables.md) - Configuration reference
+3. [Collections](./collections.md) - Payload CMS collections and relationships
+4. [Environment Variables](./environment-variables.md) - Configuration reference
+
+### Features
+
+5. [Template System](./template-system.md) - Canvas editor, constraints, and permissions
+6. [Offline Mode](./offline-mode.md) - Service workers, caching, and sync
+7. [UI Components](./ui-components.md) - Design system and component library
+
+### Administration
+
+8. [Development Guide](./development.md) - Workflow, best practices, testing, and debugging
+9. [Admin User Management](./admin-ui.md) - Frontend admin interface
+10. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration
+11. [API Reference](./api-reference.md) - REST and GraphQL endpoints
 
 ## Quick Links
 
@@ -54,6 +71,17 @@ Technical documentation for the Brand Platform authentication and SSO system.
 | `creator` | Content creators | Create/edit templates, brands |
 | `viewer` | Read-only users | View published content only |
 
+## Key Features
+
+- **Template Builder**: Fabric.js-based canvas editor with brand constraint enforcement
+- **Brand Management**: Color palettes, typography, logos, and guidelines
+- **Offline Support**: Service worker caching and background sync
+- **Dual Authentication**: better-auth (frontend) + Payload (admin)
+- **WordPress SSO**: JWT-based single sign-on
+- **Role-Based Access**: Admin, Creator, and Viewer roles
+- **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
+- **User Creations**: Personal workspace for template customizations
+
 ## Architecture Summary
 
 ```
@@ -61,13 +89,16 @@ Technical documentation for the Brand Platform authentication and SSO system.
 │                        Brand Platform                           │
 ├──────────────────┬──────────────────┬──────────────────────────┤
 │   Frontend UI    │   Admin Panel    │     Payload CMS          │
-│   (localhost)    │   (/admin)       │     (/admin)             │
+│   (Next.js 15)   │   (/admin)       │  (Collections + Media)   │
 ├──────────────────┴──────────────────┴──────────────────────────┤
 │                       better-auth                               │
 │              (Single Source of Truth for Users)                 │
 ├─────────────────────────────────────────────────────────────────┤
 │                       PostgreSQL                                │
 │    (user, session, account tables + Payload collections)        │
+├─────────────────────────────────────────────────────────────────┤
+│                   Service Worker + IndexedDB                    │
+│              (Offline caching and background sync)              │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               │ JWT SSO Token
@@ -78,3 +109,18 @@ Technical documentation for the Brand Platform authentication and SSO system.
 │              Brand Platform SSO Plugin                          │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+## Tech Stack
+
+| Category | Technologies |
+|----------|--------------|
+| **Framework** | Next.js 15 (App Router), React 19, TypeScript |
+| **CMS** | Payload CMS 3.x |
+| **Database** | PostgreSQL |
+| **Auth** | better-auth (frontend), Payload auth (admin) |
+| **Canvas** | Fabric.js |
+| **UI** | Radix UI, Tailwind CSS v4, CVA |
+| **Icons** | Tabler Icons |
+| **Offline** | Service Workers, IndexedDB (idb) |
+| **State** | React Context, use-undo, fabric-history |
+| **Testing** | Vitest (integration), Playwright (E2E) |

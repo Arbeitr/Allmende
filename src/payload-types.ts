@@ -2035,9 +2035,13 @@ export interface Template {
    */
   description?: string | null;
   /**
-   * Preview image shown in template library
+   * Preview image shown in template library. Auto-generated from canvas if enabled.
    */
   thumbnail?: (number | null) | Media;
+  /**
+   * Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.
+   */
+  autoGeneratePreview?: boolean | null;
   category: 'social-media' | 'print' | 'presentation' | 'email' | 'web-banner' | 'document' | 'signage' | 'other';
   /**
    * e.g., "Instagram Post", "LinkedIn Banner", "Business Card"
@@ -3111,6 +3115,7 @@ export interface TemplatesSelect<T extends boolean = true> {
   name?: T;
   description?: T;
   thumbnail?: T;
+  autoGeneratePreview?: T;
   category?: T;
   subcategory?: T;
   tags?:

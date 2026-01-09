@@ -12,9 +12,12 @@ import {
   IconPalette,
   IconLock,
   IconLockOpen,
+  IconMinus,
+  IconPlus,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Slider } from '@/components/ui/slider'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 
 // Extend FabricObject type to include name
@@ -61,12 +64,15 @@ export function TemplateEditor({
 }: TemplateEditorProps) {
   const router = useRouter()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const fabricRef = useRef<Canvas | null>(null)
   const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null)
   const [saving, setSaving] = useState(false)
   const [creationName, setCreationName] = useState(`${template.name} - Copy`)
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
+  const [zoom, setZoom] = useState(100)
+  const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
 
   // Build editable elements map
   const editableMap = new Map<string, EditableElement>()
@@ -124,7 +130,7 @@ export function TemplateEditor({
     const canvas = new Canvas(canvasRef.current, {
       width: template.format?.width || 800,
       height: template.format?.height || 600,
-      backgroundColor: '#ffffff',
+      backgroundColor: '', // Will be set after loading canvasData
       selection: true,
       preserveObjectStacking: true,
     })
@@ -134,6 +140,12 @@ export function TemplateEditor({
     // Load canvas data from template
     if (template.canvasData) {
       canvas.loadFromJSON(template.canvasData as object).then(() => {
+        // Sync background color state from loaded canvas
+        const loadedBg = canvas.backgroundColor
+        setBackgroundColor(
+          typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
+        )
+        
         // Apply edit constraints to each object
         canvas.getObjects().forEach((obj) => {
           const objName = obj.name || ''
@@ -164,6 +176,10 @@ export function TemplateEditor({
         })
         canvas.renderAll()
       })
+    } else {
+      // No canvas data, set default white background
+      canvas.backgroundColor = '#ffffff'
+      setBackgroundColor('#ffffff')
     }
 
     // Selection events
@@ -203,6 +219,62 @@ export function TemplateEditor({
       canvas.dispose()
     }
   }, [template])
+
+  // Fit canvas to container and handle zoom
+  useEffect(() => {
+    if (!fabricRef.current || !containerRef.current) return
+
+    const canvas = fabricRef.current
+    const container = containerRef.current
+    const canvasWidth = template.format?.width || 800
+    const canvasHeight = template.format?.height || 600
+
+    const updateScale = () => {
+      const containerWidth = container.clientWidth - 64 // Padding
+      const containerHeight = container.clientHeight - 64
+
+      const scaleX = containerWidth / canvasWidth
+      const scaleY = containerHeight / canvasHeight
+      const baseScale = Math.min(scaleX, scaleY, 1)
+      const finalScale = baseScale * (zoom / 100)
+
+      // Use Fabric's native zoom which properly handles coordinates
+      canvas.setZoom(finalScale)
+      
+      // Update canvas dimensions to match the scaled size
+      canvas.setDimensions({
+        width: canvasWidth * finalScale,
+        height: canvasHeight * finalScale,
+      })
+      
+      canvas.renderAll()
+    }
+
+    updateScale()
+
+    const resizeObserver = new ResizeObserver(updateScale)
+    resizeObserver.observe(container)
+
+    return () => resizeObserver.disconnect()
+  }, [fabricRef.current, zoom, template.format])
+
+  // Zoom with scroll
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const container = containerRef.current
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        const delta = e.deltaY > 0 ? -10 : 10
+        setZoom((prev) => Math.min(400, Math.max(10, prev + delta)))
+      }
+    }
+
+    container.addEventListener('wheel', handleWheel, { passive: false })
+    return () => container.removeEventListener('wheel', handleWheel)
+  }, [])
 
   // Apply edit constraints to an object
   const applyConstraints = (obj: FabricObject, config: EditableElement) => {
@@ -330,7 +402,8 @@ export function TemplateEditor({
     setSaving(true)
 
     try {
-      const canvasData = fabricRef.current.toJSON()
+      // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+      const canvasData = fabricRef.current.toObject(['name'])
       
       const response = await fetch('/api/user-creations', {
         method: 'POST',
@@ -413,8 +486,22 @@ export function TemplateEditor({
 
       <div className="flex flex-1 overflow-hidden">
         {/* Canvas area */}
-        <div className="flex flex-1 items-center justify-center overflow-auto bg-muted/50 p-8">
-          <div className="shadow-lg">
+        <div
+          ref={containerRef}
+          className="flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
+        >
+          <div
+            className="shadow-lg"
+            style={
+              backgroundColor === null
+                ? {
+                    backgroundImage:
+                      'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                    backgroundSize: '16px 16px',
+                  }
+                : undefined
+            }
+          >
             <canvas ref={canvasRef} />
           </div>
         </div>
@@ -555,6 +642,52 @@ export function TemplateEditor({
             </dl>
           </div>
         </aside>
+      </div>
+
+      {/* Status bar with zoom controls */}
+      <div className="flex h-10 items-center justify-between border-t bg-muted/30 px-4 text-sm">
+        {/* Left side - Canvas info */}
+        <div className="flex items-center gap-4 text-muted-foreground">
+          <span>
+            {template.format?.width || 800} × {template.format?.height || 600} px
+          </span>
+        </div>
+
+        {/* Right side - Zoom controls */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={() => setZoom((z) => Math.max(10, z - 10))}
+            disabled={zoom <= 10}
+          >
+            <IconMinus className="h-3.5 w-3.5" />
+          </Button>
+
+          <div className="flex w-32 items-center gap-2">
+            <Slider
+              value={[zoom]}
+              onValueChange={([v]) => setZoom(v)}
+              min={10}
+              max={400}
+              step={10}
+              className="flex-1"
+            />
+          </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={() => setZoom((z) => Math.min(400, z + 10))}
+            disabled={zoom >= 400}
+          >
+            <IconPlus className="h-3.5 w-3.5" />
+          </Button>
+
+          <span className="w-12 text-right tabular-nums">{zoom}%</span>
+        </div>
       </div>
     </div>
   )

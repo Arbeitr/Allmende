@@ -6,6 +6,20 @@ export const Templates: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'format', 'status', 'updatedAt'],
     description: 'Marketing templates for brand-compliant content creation',
+    components: {
+      views: {
+        edit: {
+          builder: {
+            Component: '/components/admin/TemplateBuilder#TemplateBuilder',
+            path: '/builder',
+            tab: {
+              href: '/builder',
+              label: 'Visual Builder',
+            },
+          },
+        },
+      },
+    },
   },
   access: {
     read: ({ req }) => {
@@ -48,7 +62,27 @@ export const Templates: CollectionConfig = {
       relationTo: 'media',
       label: 'Thumbnail Preview',
       admin: {
-        description: 'Preview image shown in template library',
+        description: 'Preview image shown in template library. Auto-generated from canvas if enabled.',
+        condition: (data) => data?.autoGeneratePreview === false,
+      },
+    },
+    {
+      name: 'autoGeneratePreview',
+      type: 'checkbox',
+      label: 'Auto-generate Preview',
+      defaultValue: true,
+      admin: {
+        description: 'Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.',
+      },
+    },
+    {
+      name: 'regeneratePreview',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/RegeneratePreviewButton#RegeneratePreviewButton',
+        },
+        condition: (data) => data?.autoGeneratePreview !== false,
       },
     },
     {
