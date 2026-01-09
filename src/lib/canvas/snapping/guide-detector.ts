@@ -222,91 +222,14 @@ export class GuideDetector {
   }
 
   /**
-   * Detect smart spacing patterns (equal gaps between 3+ objects)
+   * Smart spacing detection removed for simplicity
    */
   detectSmartSpacing(
     obj: FabricObject,
     nearbyObjects: FabricObject[],
     threshold: number = SNAP_ZONES.PREVIEW,
   ): AlignmentGuide[] {
-    const guides: AlignmentGuide[] = []
-    const bounds = obj.getBoundingRect()
-
-    if (nearbyObjects.length < 2) return guides // Need at least 2 objects to form a pattern
-
-    // Sort objects horizontally
-    const sortedH = [...nearbyObjects].sort((a, b) => {
-      const aCenter = a.getBoundingRect().left + a.getBoundingRect().width / 2
-      const bCenter = b.getBoundingRect().left + b.getBoundingRect().width / 2
-      return aCenter - bCenter
-    })
-
-    // Check horizontal spacing patterns
-    for (let i = 0; i < sortedH.length - 1; i++) {
-      const obj1Bounds = sortedH[i].getBoundingRect()
-      const obj2Bounds = sortedH[i + 1].getBoundingRect()
-      const spacing = obj2Bounds.left - (obj1Bounds.left + obj1Bounds.width)
-
-      // Check if moving object can complete the pattern
-      const leftPos = obj1Bounds.left + obj1Bounds.width + spacing
-      const distanceFromLeft = Math.abs(bounds.left - leftPos)
-
-      if (distanceFromLeft <= threshold && spacing > 0) {
-        const guide: Partial<AlignmentGuide> = {
-          type: 'vertical',
-          position: leftPos,
-          start: Math.min(bounds.top, obj1Bounds.top, obj2Bounds.top),
-          end: Math.max(bounds.top + bounds.height, obj1Bounds.top + obj1Bounds.height, obj2Bounds.top + obj2Bounds.height),
-          distance: distanceFromLeft,
-          distanceFromObject: 0,
-          isHardSnap: distanceFromLeft < SNAP_ZONES.MAGNETIC,
-          priority: GuidePriority.SIBLING_CENTER,
-          guideType: 'spacing',
-        }
-        guides.push({
-          ...guide,
-          id: generateGuideId(guide),
-        } as AlignmentGuide)
-      }
-    }
-
-    // Sort objects vertically
-    const sortedV = [...nearbyObjects].sort((a, b) => {
-      const aCenter = a.getBoundingRect().top + a.getBoundingRect().height / 2
-      const bCenter = b.getBoundingRect().top + b.getBoundingRect().height / 2
-      return aCenter - bCenter
-    })
-
-    // Check vertical spacing patterns
-    for (let i = 0; i < sortedV.length - 1; i++) {
-      const obj1Bounds = sortedV[i].getBoundingRect()
-      const obj2Bounds = sortedV[i + 1].getBoundingRect()
-      const spacing = obj2Bounds.top - (obj1Bounds.top + obj1Bounds.height)
-
-      // Check if moving object can complete the pattern
-      const topPos = obj1Bounds.top + obj1Bounds.height + spacing
-      const distanceFromTop = Math.abs(bounds.top - topPos)
-
-      if (distanceFromTop <= threshold && spacing > 0) {
-        const guide: Partial<AlignmentGuide> = {
-          type: 'horizontal',
-          position: topPos,
-          start: Math.min(bounds.left, obj1Bounds.left, obj2Bounds.left),
-          end: Math.max(bounds.left + bounds.width, obj1Bounds.left + obj1Bounds.width, obj2Bounds.left + obj2Bounds.width),
-          distance: distanceFromTop,
-          distanceFromObject: 0,
-          isHardSnap: distanceFromTop < SNAP_ZONES.MAGNETIC,
-          priority: GuidePriority.SIBLING_CENTER,
-          guideType: 'spacing',
-        }
-        guides.push({
-          ...guide,
-          id: generateGuideId(guide),
-        } as AlignmentGuide)
-      }
-    }
-
-    return guides
+    return [] // Smart spacing removed for simplicity
   }
 
   /**

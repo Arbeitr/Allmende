@@ -163,21 +163,14 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     const templateWidth = template.format?.width || 800
     const templateHeight = template.format?.height || 600
 
-    // Initialize SnapManager
+    // Initialize SnapManager with simplified binary snapping
     const manager = new SnapManager(fabricCanvas, {
       enabled: snapEnabled,
-      previewDistance: snapThreshold,
-      magneticDistance: 5,
-      snapStrength: 0.4, // Slightly stronger for better control
+      previewDistance: 12, // Figma standard - show guides at 12px
       snapToObjects: snapEnabled,
       snapToCanvas: snapEnabled,
       snapToGrid: gridEnabled,
-      debug: process.env.NODE_ENV === 'development', // Enable debug in development
-      // Snap lock configuration (temporal resistance) - optimized for UX
-      enableSnapLock: true,
-      snapLockDuration: 200,   // Longer full lock for stability
-      snapLockDecay: 100,       // Shorter decay for responsiveness
-      snapBreakMultiplier: 2.0, // Clear hysteresis (30px break vs 12px engage)
+      debug: process.env.NODE_ENV === 'development',
     })
     setSnapManager(manager)
     manager.rebuildIndex()
@@ -681,7 +674,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
               height: (template.format?.height || 600) * currentZoom,
             }}
           >
-            {/* Smart alignment guides with CSS animations */}
+            {/* Smart alignment guides - solid for hard snap, dashed for preview */}
             {guideLines.map((line, i) => (
               <line
                 key={`guide-${i}`}
@@ -691,6 +684,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                 y2={line.y2 * currentZoom}
                 stroke={line.color}
                 strokeWidth={line.strokeWidth}
+                strokeDasharray={line.strokeDasharray}
                 className={line.className}
               />
             ))}

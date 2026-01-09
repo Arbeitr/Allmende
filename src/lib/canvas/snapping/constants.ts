@@ -8,10 +8,10 @@ export { GuidePriority }
  * Figma-style guide colors (magenta theme with WCAG AAA compliance)
  */
 export const GUIDE_COLORS = {
-  /** Primary alignment guide color (semi-transparent magenta) */
-  alignmentGuide: 'rgba(255, 0, 127, 0.65)',
-  /** Hard snap indicator color (solid magenta) */
-  alignmentGuideHardSnap: 'rgba(255, 0, 127, 1.0)',
+  /** Preview guide color (light, dashed - shows guide before snap) */
+  preview: 'rgba(255, 0, 127, 0.35)',
+  /** Hard snap indicator color (solid magenta - active snap) */
+  hardSnap: 'rgba(255, 0, 127, 1.0)',
   /** Canvas center guide color (brighter for visibility) */
   canvasCenter: 'rgba(255, 0, 127, 0.85)',
   /** Canvas edge guide color */
@@ -35,20 +35,6 @@ export const SNAP_ZONES = {
   NEAR_MISS: 40,
   /** Minimum distance between guides to merge them */
   GUIDE_MERGE_THRESHOLD: 3,
-} as const
-
-/**
- * Animation timing constants (milliseconds)
- */
-export const ANIMATION_TIMINGS = {
-  /** Guide fade-in duration */
-  guideAppear: 150,
-  /** Guide fade-out duration */
-  guideDisappear: 100,
-  /** Hard snap pulse animation duration */
-  hardSnapPulse: 300,
-  /** Position interpolation interval (60fps) */
-  positionSmooth: 16,
 } as const
 
 /**
@@ -103,43 +89,16 @@ export const SIGNIFICANT_SNAP_PRIORITIES: GuidePriority[] = [
 ]
 
 /**
- * Priority weights for tie-breaking (higher = more important)
- * Heavily favor edge and center alignment for professional feel
- */
-export const GUIDE_PRIORITY_WEIGHTS: Record<string, number> = {
-  canvas: 1000,
-  edge: 800,    // Increased from 500 - edges are very important
-  center: 600,  // Increased from 300 - centers are key alignment points
-  spacing: 200,
-}
-
-/**
- * Compare two guides by priority with tie-breaking
- * Returns negative if a has higher priority, positive if b has higher priority
+ * Simple priority comparison - lower priority number wins, closer distance breaks ties
  */
 export function compareGuidePriority(a: AlignmentGuide, b: AlignmentGuide): number {
-  // Apply strong bonus for edge and center guides
-  const aTypeBonus = (a.guideType === 'edge' || a.guideType === 'center') ? -1.5 : 0
-  const bTypeBonus = (b.guideType === 'edge' || b.guideType === 'center') ? -1.5 : 0
-  
-  // First compare by effective priority (lower distance = higher priority)
-  const aEffective = a.priority + aTypeBonus + (a.distanceFromObject / 100) * 0.3 - (1 - a.distance / SNAP_ZONES.PREVIEW) * 0.5
-  const bEffective = b.priority + bTypeBonus + (b.distanceFromObject / 100) * 0.3 - (1 - b.distance / SNAP_ZONES.PREVIEW) * 0.5
-  
-  if (Math.abs(aEffective - bEffective) > 0.01) {
-    return aEffective - bEffective
+  // Primary: priority enum (lower = higher priority)
+  if (a.priority !== b.priority) {
+    return a.priority - b.priority
   }
   
-  // Tie-breaker: canvas guides beat object guides
-  const aWeight = GUIDE_PRIORITY_WEIGHTS[a.guideType] || 0
-  const bWeight = GUIDE_PRIORITY_WEIGHTS[b.guideType] || 0
-  
-  if (aWeight !== bWeight) {
-    return bWeight - aWeight // Higher weight wins (negative = a wins)
-  }
-  
-  // Final tie-breaker: first detected wins
-  return 0
+  // Tie-breaker: closer guide wins
+  return a.distance - b.distance
 }
 
 /**

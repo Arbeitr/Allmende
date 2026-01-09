@@ -34,29 +34,12 @@ export interface AlignmentGuide {
   distanceFromObject: number
   /** Whether this is a hard magnetic snap (within MAGNETIC zone) */
   isHardSnap: boolean
-  /** Whether this guide is currently locked (temporal resistance) */
-  isLocked?: boolean
   /** Base priority level */
   priority: GuidePriority
   /** Type of guide for visual distinction */
   guideType: 'canvas' | 'edge' | 'center' | 'spacing'
   /** Source object that generated this guide (if applicable) */
   sourceObject?: FabricObject
-}
-
-/**
- * Snap lock state for temporal resistance
- */
-export interface SnapLockState {
-  /** Currently locked guides (X and Y independent) */
-  lockedGuides: {
-    vertical?: AlignmentGuide
-    horizontal?: AlignmentGuide
-  }
-  /** Timestamp when lock was engaged */
-  lockTimestamp: number
-  /** Current lock strength (0-1, decays over time) */
-  lockStrength: number
 }
 
 /**
@@ -72,8 +55,6 @@ export interface SnapResult {
   appliedGuides: AlignmentGuide[]
   /** Whether this snap is significant enough to announce to screen readers */
   isSignificant: boolean
-  /** Whether snap is currently locked */
-  isLocked?: boolean
 }
 
 /**
@@ -84,10 +65,6 @@ export interface SnapConfig {
   enabled: boolean
   /** Distance (px) where guide preview appears */
   previewDistance: number
-  /** Distance (px) where hard magnetic snap occurs */
-  magneticDistance: number
-  /** Interpolation strength for smooth snapping (0-1) */
-  snapStrength: number
   /** Snap to nearby objects */
   snapToObjects: boolean
   /** Snap to canvas center and edges */
@@ -96,14 +73,6 @@ export interface SnapConfig {
   snapToGrid: boolean
   /** Enable debug logging and visualizations */
   debug?: boolean
-  /** Enable snap lock (temporal resistance) */
-  enableSnapLock?: boolean
-  /** Duration of full snap lock (ms) */
-  snapLockDuration?: number
-  /** Duration of lock decay fade (ms) */
-  snapLockDecay?: number
-  /** Distance multiplier to break locked snap (e.g., 1.67 = 25px break for 15px engage) */
-  snapBreakMultiplier?: number
 }
 
 /**
@@ -117,4 +86,6 @@ export interface SVGLineData {
   color: string
   strokeWidth: number
   className: string
+  /** Dash pattern for preview guides (e.g., "4 4" for dashed) */
+  strokeDasharray?: string
 }
