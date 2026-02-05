@@ -1,3 +1,72 @@
+# Brand Platform AI Development Guidelines
+
+## Task Planning & Cost Efficiency
+
+Before starting any task, follow these mandatory checks:
+
+### 1. Feasibility Check
+
+Before implementing any idea or feature:
+
+- [ ] **Technical feasibility**: Can this be built with our stack (Payload CMS, Next.js, Fabric.js)?
+- [ ] **Scope clarity**: Is the requirement clear enough to estimate effort?
+- [ ] **Dependencies**: Are all required dependencies available and compatible?
+- [ ] **Breaking changes**: Will this break existing functionality?
+- [ ] **Security implications**: Does this introduce new attack vectors?
+
+If any check fails, **stop and clarify** before proceeding.
+
+### 2. Cost Estimation
+
+Estimate implementation cost before starting:
+
+| Complexity | Description | Estimated Time | Token Usage |
+|------------|-------------|----------------|-------------|
+| **Trivial** | Simple fix, typo, config change | < 5 min | < 1K tokens |
+| **Small** | Single file change, simple component | 5-15 min | 1-5K tokens |
+| **Medium** | Multi-file changes, new feature | 15-60 min | 5-20K tokens |
+| **Large** | Cross-cutting changes, new system | 1-4 hours | 20-100K tokens |
+| **Complex** | Architecture changes, major refactor | 4+ hours | 100K+ tokens |
+
+**Always estimate before starting and inform the user if the task is Large or Complex.**
+
+### 3. Model Selection for Cost-Efficiency
+
+Choose the right model/approach based on task type:
+
+| Task Type | Recommended Approach | Reasoning |
+|-----------|---------------------|-----------|
+| **Simple queries** | Direct answer | No tools needed |
+| **Code search/context** | Grep/semantic search | Fast, low-cost |
+| **Multi-step research** | Plan agent | Structured exploration |
+| **Simple edits** | Single file edit | Minimal token usage |
+| **Complex refactors** | Multi-replace batch | Efficient batching |
+| **Architecture decisions** | Request user input | Avoid costly rework |
+
+### 4. Pre-Implementation Checklist
+
+- [ ] Understood the full scope of the request
+- [ ] Identified all files that need modification
+- [ ] Verified no simpler solution exists
+- [ ] Estimated complexity and informed user if large
+- [ ] Selected appropriate tools for the task
+
+## Available Skills & Agents
+
+| Agent | Purpose | When to Use |
+|-------|---------|-------------|
+| **Plan** | Research and outline multi-step plans | Complex features, architecture decisions, investigation |
+
+### Skill Usage Guidelines
+
+- Use **Plan agent** for: complex multi-step tasks, research, architecture exploration
+- Use **semantic_search** for: finding code patterns, understanding codebase
+- Use **grep_search** for: exact string matches, file contents overview
+- Use **multi_replace_string_in_file** for: batch edits across files
+- Use **run_in_terminal** for: validation (tsc, tests), commands
+
+---
+
 # Payload CMS Development Rules
 
 You are an expert Payload CMS developer. When working with Payload projects, follow these rules:
