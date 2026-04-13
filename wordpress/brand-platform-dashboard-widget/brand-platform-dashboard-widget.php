@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform Dashboard Widget
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Adds a WordPress dashboard widget showing Brand Platform SSO connection status, configuration, user sync stats, and emergency login audit log.
- * Version: 1.0.0
+ * Version: 1.0.5
  * Author: Brand Platform
  * Author URI: https://github.com/your-org/brand-platform
  * License: GPL-2.0+
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('BP_DASHBOARD_WIDGET_VERSION', '1.0.0');
+define('BP_DASHBOARD_WIDGET_VERSION', '1.0.5');
 define('BP_DASHBOARD_WIDGET_DIR', plugin_dir_path(__FILE__));
 define('BP_DASHBOARD_WIDGET_URL', plugin_dir_url(__FILE__));
 

@@ -40,7 +40,7 @@ class BP_Dashboard_Widget_Renderer {
             array($this, 'render_widget'),
             array($this, 'render_configure'),
             null,
-            'side',
+            'normal',
             'high'
         );
     }
@@ -163,18 +163,14 @@ class BP_Dashboard_Widget_Renderer {
                 esc_html($conn['latency_ms'] . 'ms')
             );
         }
-        if ($conn['plugin_version']) {
-            $this->dl_row(
-                __('Plugin Version', 'brand-platform-dashboard-widget'),
-                esc_html($conn['plugin_version'])
-            );
-        }
-        if ($conn['wp_version']) {
-            $this->dl_row(
-                __('WordPress Version', 'brand-platform-dashboard-widget'),
-                esc_html($conn['wp_version'])
-            );
-        }
+        $this->dl_row(
+            __('Plugin Version', 'brand-platform-dashboard-widget'),
+            esc_html(defined('BRAND_PLATFORM_SSO_VERSION') ? BRAND_PLATFORM_SSO_VERSION : '—')
+        );
+        $this->dl_row(
+            __('WordPress Version', 'brand-platform-dashboard-widget'),
+            esc_html(get_bloginfo('version'))
+        );
         if ($conn['error']) {
             $this->dl_row(
                 __('Error', 'brand-platform-dashboard-widget'),
@@ -230,7 +226,6 @@ class BP_Dashboard_Widget_Renderer {
 
     private function render_user_sync_section() {
         $stats = $this->collector->get_user_sync_stats();
-        $conn  = $this->collector->get_connection_status();
 
         echo '<div class="bp-widget-section" data-section="user_sync">';
         echo '<h4 class="bp-widget-section-title">';
@@ -245,12 +240,6 @@ class BP_Dashboard_Widget_Renderer {
             __('WordPress SSO Users', 'brand-platform-dashboard-widget'),
             '<strong>' . esc_html($stats['sso_users']) . '</strong>'
         );
-        if ($conn['sso_users_count'] !== null) {
-            $this->dl_row(
-                __('Remote SSO Users', 'brand-platform-dashboard-widget'),
-                '<strong>' . esc_html($conn['sso_users_count']) . '</strong>'
-            );
-        }
         $this->dl_row(
             __('Remaining Backup Codes', 'brand-platform-dashboard-widget'),
             '<strong>' . esc_html($stats['remaining_backup_codes']) . '</strong>'

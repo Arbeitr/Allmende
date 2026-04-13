@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Brand Platform Dashboard Widget 1.0.0\n"
+"Project-Id-Version: Brand Platform Dashboard Widget 1.0.5\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-04-14 00:00+0000\n"
 "PO-Revision-Date: 2026-04-14 00:00+0000\n"

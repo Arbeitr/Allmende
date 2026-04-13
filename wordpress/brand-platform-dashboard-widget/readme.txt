@@ -4,7 +4,7 @@ Tags: dashboard, sso, brand-platform, widget
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.5
 License: GPL-2.0+
 
 Adds a WordPress dashboard widget showing Brand Platform SSO status, configuration, user sync stats, and emergency login audit log.
@@ -53,11 +53,32 @@ By default every 5 minutes. You can change this via the `BRAND_PLATFORM_SSO_HEAL
 
 == Changelog ==
 
+= 1.0.5 =
+* Fix: Health check now pings correct Brand Platform `/api/health` endpoint (was incorrectly calling WordPress REST path on Brand Platform URL)
+* Connection status now shows local plugin version and WordPress version instead of remote values
+* Removed unused remote SSO user count from User Sync section (local count is authoritative)
+
+= 1.0.4 =
+* Changed default widget position from right column (side) to left column (normal) with high priority
+
+= 1.0.3 =
+* Replaced AJAX section toggle with standard WordPress configure form (gear icon → checkboxes → Submit)
+* Added "Choose which sections to display" description in configure panel
+* Removed unused AJAX toggle endpoint and JS code
+
+= 1.0.2 =
+* Added configurable section visibility per-user via widget configure panel
+* Users can hide/show Connection Status, Configuration, User Sync, and Audit Log independently
+
+= 1.0.1 =
+* Code formatting cleanup
+
 = 1.0.0 =
 * Initial release
-* Dashboard widget with 4 configurable sections
-* AJAX refresh button
-* Per-user section visibility preferences
-* Cache invalidation on telemetry events
+* Dashboard widget with 4 sections: Connection Status, Configuration, User Sync, Audit Log
+* AJAX refresh button with loading spinner
+* Cached Brand Platform health check (default 5 min TTL)
+* Automatic cache invalidation on telemetry events
 * German (de_DE) translations
 * Dark mode support
+* Dependency check: requires Brand Platform SSO plugin

@@ -172,39 +172,26 @@ class BP_Dashboard_Data_Collector {
     // ─── Private helpers ─────────────────────────────────────────────────
 
     /**
-     * Ping the Brand Platform health endpoint with HMAC authentication.
+     * Ping the Brand Platform health endpoint.
+     *
+     * Uses the simple /api/health endpoint (no auth required).
+     * Plugin version and WP version are read locally since we're on WordPress.
      *
      * @return array  Connection status array (same shape as get_connection_status).
      */
     private function ping_brand_platform() {
-        $url    = $this->get_platform_url();
-        $secret = defined('BRAND_PLATFORM_SSO_SECRET')
-            ? BRAND_PLATFORM_SSO_SECRET
-            : get_option('brand_platform_sso_secret', '');
+        $url = $this->get_platform_url();
 
         $empty_result = array(
-            'reachable'                => false,
-            'latency_ms'               => null,
-            'plugin_version'           => null,
-            'wp_version'               => null,
-            'sso_users_count'          => null,
-            'remaining_backup_codes'   => null,
-            'active_emergency_tokens'  => null,
-            'emergency_access_enabled' => null,
-            'telemetry_enabled'        => null,
-            'user_deletion_enabled'    => null,
-            'soft_delete'              => null,
-            'error'                    => null,
+            'reachable'  => false,
+            'latency_ms' => null,
+            'error'      => null,
         );
 
-        if (empty($url) || empty($secret)) {
-            $empty_result['error'] = __('WordPress SSO not configured', 'brand-platform-dashboard-widget');
+        if (empty($url)) {
+            $empty_result['error'] = __('Brand Platform URL not configured', 'brand-platform-dashboard-widget');
             return $empty_result;
         }
-
-        // HMAC-SHA256 signature (same scheme as Brand Platform status route)
-        $timestamp = (string) round(microtime(true) * 1000);
-        $signature = hash_hmac('sha256', 'health:' . $timestamp, $secret);
 
         $timeout = defined('BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT')
             ? intval(BRAND_PLATFORM_SSO_HEALTH_CHECK_TIMEOUT)
@@ -213,14 +200,10 @@ class BP_Dashboard_Data_Collector {
         $start = microtime(true);
 
         $response = wp_remote_get(
-            trailingslashit($url) . 'wp-json/brand-platform-sso/v1/health',
+            trailingslashit($url) . 'api/health',
             array(
                 'timeout'   => $timeout,
                 'sslverify' => !WP_DEBUG,
-                'headers'   => array(
-                    'X-SSO-Signature' => $signature,
-                    'X-SSO-Timestamp' => $timestamp,
-                ),
             )
         );
 
@@ -239,26 +222,10 @@ class BP_Dashboard_Data_Collector {
             return $empty_result;
         }
 
-        $body = json_decode(wp_remote_retrieve_body($response), true);
-        if (!is_array($body)) {
-            $empty_result['latency_ms'] = (int) $latency;
-            $empty_result['error']      = __('Invalid response', 'brand-platform-dashboard-widget');
-            return $empty_result;
-        }
-
         return array(
-            'reachable'                => true,
-            'latency_ms'               => (int) $latency,
-            'plugin_version'           => $body['plugin_version'] ?? null,
-            'wp_version'               => $body['wp_version'] ?? null,
-            'sso_users_count'          => isset($body['sso_users_count']) ? (int) $body['sso_users_count'] : null,
-            'remaining_backup_codes'   => isset($body['remaining_backup_codes']) ? (int) $body['remaining_backup_codes'] : null,
-            'active_emergency_tokens'  => isset($body['active_emergency_tokens']) ? (int) $body['active_emergency_tokens'] : null,
-            'emergency_access_enabled' => $body['emergency_access_enabled'] ?? null,
-            'telemetry_enabled'        => $body['telemetry_enabled'] ?? null,
-            'user_deletion_enabled'    => $body['user_deletion_enabled'] ?? null,
-            'soft_delete'              => $body['soft_delete'] ?? null,
-            'error'                    => null,
+            'reachable'  => true,
+            'latency_ms' => (int) $latency,
+            'error'      => null,
         );
     }
 
