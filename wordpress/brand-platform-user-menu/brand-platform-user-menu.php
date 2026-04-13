@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform User Menu
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Adds a login/logout button with Brand Platform-styled avatar dropdown to WordPress navigation menus. Cache-safe via JS-based rendering.
- * Version: 1.0.1
+ * Version: 1.3.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * Text Domain: brand-platform-user-menu
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('BPUM_VERSION', '1.0.1');
+define('BPUM_VERSION', '1.3.0');
 define('BPUM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BPUM_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -91,6 +91,17 @@ add_action('wp_enqueue_scripts', function () {
     wp_localize_script('bpum-user-menu', 'bpumData', [
         'nonce' => wp_create_nonce('wp_rest'),
     ]);
+});
+
+/**
+ * Hide the WordPress admin bar "My Account" menu on the frontend if enabled in settings.
+ */
+add_action('wp_before_admin_bar_render', function () {
+    if (is_admin()) return;
+    global $wp_admin_bar;
+    if (get_option('bpum_hide_admin_bar_account', false)) {
+        $wp_admin_bar->remove_node('my-account');
+    }
 });
 
 /**

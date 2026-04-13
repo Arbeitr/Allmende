@@ -44,6 +44,12 @@ class BPUM_Settings {
             'default' => 'Login',
         ]);
 
+        register_setting('bpum_settings', 'bpum_hide_admin_bar_account', [
+            'type' => 'boolean',
+            'sanitize_callback' => 'rest_sanitize_boolean',
+            'default' => false,
+        ]);
+
         add_settings_section(
             'bpum_general',
             __('General Settings', 'brand-platform-user-menu'),
@@ -63,6 +69,14 @@ class BPUM_Settings {
             'bpum_login_button_text',
             __('Login Button Text', 'brand-platform-user-menu'),
             [__CLASS__, 'render_login_text_field'],
+            'bpum-settings',
+            'bpum_general'
+        );
+
+        add_settings_field(
+            'bpum_hide_admin_bar_account',
+            __('Admin Bar', 'brand-platform-user-menu'),
+            [__CLASS__, 'render_hide_admin_bar_field'],
             'bpum-settings',
             'bpum_general'
         );
@@ -121,6 +135,25 @@ class BPUM_Settings {
         <p class="description">
             <?php esc_html_e('Text shown on the login button when users are not logged in.', 'brand-platform-user-menu'); ?>
         </p>
+        <?php
+    }
+
+    /**
+     * Render hide admin bar account checkbox.
+     */
+    public static function render_hide_admin_bar_field() {
+        $checked = get_option('bpum_hide_admin_bar_account', false);
+        ?>
+        <label for="bpum_hide_admin_bar_account">
+            <input
+                type="checkbox"
+                name="bpum_hide_admin_bar_account"
+                id="bpum_hide_admin_bar_account"
+                value="1"
+                <?php checked($checked); ?>
+            />
+            <?php esc_html_e('Hide the "Howdy" / account menu in the WordPress admin bar', 'brand-platform-user-menu'); ?>
+        </label>
         <?php
     }
 

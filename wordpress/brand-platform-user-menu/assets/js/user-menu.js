@@ -16,9 +16,13 @@
     login:
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M21 12h-13l3-3"/><path d="M11 15l-3-3"/></svg>',
     dashboard:
-      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 21h-7.5a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7.5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 11h18"/><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/><path d="M20.2 20.2l1.8 1.8"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l-2 0l9-9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg>',
     logout:
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M9 12h12l-3-3"/><path d="M18 15l3-3"/></svg>',
+    twoFactor:
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1-8.5 15a12 12 0 0 1-8.5-15a12 12 0 0 0 8.5-3"/><path d="M12 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/><path d="M12 12l0 2.5"/></svg>',
+    emergency:
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87l-8.106-13.536a1.914 1.914 0 0 0-3.274 0z"/><path d="M12 16h.01"/></svg>',
   }
 
   // =========================================================================
@@ -130,13 +134,28 @@
     // Header
     var header = document.createElement('div')
     header.className = 'bp-dropdown-header'
-    header.innerHTML =
-      '<span class="bp-user-name">' +
-      escapeHtml(data.display_name || '') +
-      '</span>' +
-      '<span class="bp-user-email">' +
-      escapeHtml(data.email || '') +
-      '</span>'
+
+    var nameRow = document.createElement('div')
+    nameRow.className = 'bp-name-row'
+
+    var nameSpan = document.createElement('span')
+    nameSpan.className = 'bp-user-name'
+    nameSpan.textContent = data.display_name || ''
+    nameRow.appendChild(nameSpan)
+
+    var badge = document.createElement('span')
+    var badgeClass = ROLE_CLASSES[data.role] || 'bp-badge-default'
+    badge.className = 'bp-badge ' + badgeClass
+    badge.textContent = data.role_label || data.role || ''
+    nameRow.appendChild(badge)
+
+    header.appendChild(nameRow)
+
+    var emailSpan = document.createElement('span')
+    emailSpan.className = 'bp-user-email'
+    emailSpan.textContent = data.email || ''
+    header.appendChild(emailSpan)
+
     dropdown.appendChild(header)
 
     dropdown.appendChild(createDivider())
@@ -155,19 +174,25 @@
       dropdown.appendChild(createDivider())
     }
 
-    // Role badge
-    var roleDisplay = document.createElement('div')
-    roleDisplay.className = 'bp-dropdown-item bp-role-display'
-    roleDisplay.setAttribute('role', 'none')
+    // 2FA link
+    if (data.two_factor_url) {
+      var tfaItem = createMenuItem(ICONS.twoFactor, '2FA', data.two_factor_url)
+      tfaItem.setAttribute('target', '_blank')
+      tfaItem.setAttribute('rel', 'noopener')
+      dropdown.appendChild(tfaItem)
+    }
 
-    var badge = document.createElement('span')
-    var badgeClass = ROLE_CLASSES[data.role] || 'bp-badge-default'
-    badge.className = 'bp-badge ' + badgeClass
-    badge.textContent = data.role_label || data.role || ''
-    roleDisplay.appendChild(badge)
-    dropdown.appendChild(roleDisplay)
+    // Emergency access link
+    if (data.emergency_url) {
+      var emergencyItem = createMenuItem(ICONS.emergency, 'Notfallzugang', data.emergency_url)
+      emergencyItem.setAttribute('target', '_blank')
+      emergencyItem.setAttribute('rel', 'noopener')
+      dropdown.appendChild(emergencyItem)
+    }
 
-    dropdown.appendChild(createDivider())
+    if (data.two_factor_url || data.emergency_url) {
+      dropdown.appendChild(createDivider())
+    }
 
     // Logout
     var logoutItem = createMenuItem(ICONS.logout, 'Logout', data.logout_url || '#')

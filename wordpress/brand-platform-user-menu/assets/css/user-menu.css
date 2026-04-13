@@ -154,6 +154,13 @@
     padding: 8px 8px 6px;
 }
 
+.bp-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .bp-user-name {
     font-size: 14px;
     font-weight: 600;

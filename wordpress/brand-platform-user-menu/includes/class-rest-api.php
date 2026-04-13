@@ -86,6 +86,8 @@ class BPUM_Rest_API {
                 'is_admin'        => $is_admin,
                 'dashboard_url'   => $dashboard_url,
                 'dashboard_label' => $dashboard_label,
+                'two_factor_url'  => !empty($platform_url) ? $platform_url . '/settings/two-factor' : '',
+                'emergency_url'   => !empty($platform_url) ? $platform_url . '/settings/emergency-access' : '',
                 'logout_url'      => wp_logout_url($redirect_to),
             ], 200);
         }
