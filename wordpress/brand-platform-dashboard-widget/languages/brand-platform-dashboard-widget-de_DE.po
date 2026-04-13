@@ -1,0 +1,222 @@
+# German translations for Brand Platform Dashboard Widget
+# Copyright (C) 2026 Brand Platform
+# This file is distributed under the GPL-2.0+.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Brand Platform Dashboard Widget 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-04-14 00:00+0000\n"
+"PO-Revision-Date: 2026-04-14 00:00+0000\n"
+"Last-Translator: Brand Platform\n"
+"Language-Team: German\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: brand-platform-dashboard-widget.php
+msgid "Brand Platform Dashboard Widget requires the Brand Platform SSO plugin to be active."
+msgstr "Das Brand Platform Dashboard Widget benötigt das Brand Platform SSO Plugin."
+
+#: brand-platform-dashboard-widget.php
+msgid "Brand Platform Dashboard Widget requires the Brand Platform SSO plugin. Please activate it first."
+msgstr "Das Brand Platform Dashboard Widget benötigt das Brand Platform SSO Plugin. Bitte zuerst aktivieren."
+
+#: brand-platform-dashboard-widget.php
+msgid "Refreshing…"
+msgstr "Wird aktualisiert…"
+
+#: brand-platform-dashboard-widget.php
+msgid "Refresh failed. Please try again."
+msgstr "Aktualisierung fehlgeschlagen. Bitte erneut versuchen."
+
+#: includes/class-widget-renderer.php
+msgid "Brand Platform SSO"
+msgstr "Brand Platform SSO"
+
+#: includes/class-widget-renderer.php
+msgid "Brand Platform SSO plugin is not active."
+msgstr "Das Brand Platform SSO Plugin ist nicht aktiv."
+
+#: includes/class-widget-renderer.php
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#. Section: Connection Status
+#: includes/class-widget-renderer.php
+msgid "Connection Status"
+msgstr "Verbindungsstatus"
+
+#: includes/class-widget-renderer.php
+msgid "Connected to Brand Platform"
+msgstr "Mit Brand Platform verbunden"
+
+#: includes/class-widget-renderer.php
+msgid "Brand Platform unreachable"
+msgstr "Brand Platform nicht erreichbar"
+
+#: includes/class-widget-renderer.php
+msgid "Brand Platform URL"
+msgstr "Brand Platform URL"
+
+#: includes/class-widget-renderer.php
+msgid "Latency"
+msgstr "Latenz"
+
+#: includes/class-widget-renderer.php
+msgid "Plugin Version"
+msgstr "Plugin-Version"
+
+#: includes/class-widget-renderer.php
+msgid "WordPress Version"
+msgstr "WordPress-Version"
+
+#: includes/class-widget-renderer.php
+msgid "Error"
+msgstr "Fehler"
+
+#. Section: Configuration
+#: includes/class-widget-renderer.php
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: includes/class-widget-renderer.php
+msgid "Current SSO settings"
+msgstr "Aktuelle SSO-Einstellungen"
+
+#: includes/class-widget-renderer.php
+msgid "SSO Secret"
+msgstr "SSO-Geheimnis"
+
+#: includes/class-widget-renderer.php
+msgid "Configured"
+msgstr "Konfiguriert"
+
+#: includes/class-widget-renderer.php
+msgid "Not configured"
+msgstr "Nicht konfiguriert"
+
+#: includes/class-widget-renderer.php
+msgid "Soft Delete"
+msgstr "Soft Delete"
+
+#: includes/class-widget-renderer.php
+msgid "Telemetry"
+msgstr "Telemetrie"
+
+#: includes/class-widget-renderer.php
+msgid "User Deletion"
+msgstr "Benutzer-Löschung"
+
+#: includes/class-widget-renderer.php
+msgid "Emergency Token Validity"
+msgstr "Notfall-Token Gültigkeit"
+
+#: includes/class-widget-renderer.php
+#, php-format
+msgid "%d days"
+msgstr "%d Tage"
+
+#: includes/class-widget-renderer.php
+msgid "Backup Codes"
+msgstr "Anzahl Backup-Codes"
+
+#: includes/class-widget-renderer.php
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: includes/class-widget-renderer.php
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#. Section: User Sync
+#: includes/class-widget-renderer.php
+msgid "User Sync"
+msgstr "Benutzer-Synchronisation"
+
+#: includes/class-widget-renderer.php
+msgid "Push-only (Brand Platform → WordPress)"
+msgstr "Push-only (Brand Platform → WordPress)"
+
+#: includes/class-widget-renderer.php
+msgid "WordPress SSO Users"
+msgstr "WordPress SSO-Benutzer"
+
+#: includes/class-widget-renderer.php
+msgid "Remote SSO Users"
+msgstr "Brand Platform Benutzer"
+
+#: includes/class-widget-renderer.php
+msgid "Remaining Backup Codes"
+msgstr "Verbleibende Backup-Codes"
+
+#: includes/class-widget-renderer.php
+msgid "Active Emergency Tokens"
+msgstr "Aktive Notfall-Tokens"
+
+#: includes/class-widget-renderer.php
+msgid "Emergency Access"
+msgstr "Notfallzugang"
+
+#. Section: Audit Log
+#: includes/class-widget-renderer.php
+msgid "Audit Log"
+msgstr "Audit-Log"
+
+#: includes/class-widget-renderer.php
+msgid "Recent emergency login events"
+msgstr "Letzte Notfall-Login-Ereignisse"
+
+#: includes/class-widget-renderer.php
+msgid "No emergency login events recorded."
+msgstr "Keine Notfall-Login-Ereignisse aufgezeichnet."
+
+#: includes/class-widget-renderer.php
+msgid "Email"
+msgstr "E-Mail"
+
+#: includes/class-widget-renderer.php
+msgid "Method"
+msgstr "Methode"
+
+#: includes/class-widget-renderer.php
+msgid "Result"
+msgstr "Ergebnis"
+
+#: includes/class-widget-renderer.php
+msgid "IP"
+msgstr "IP-Adresse"
+
+#: includes/class-widget-renderer.php
+msgid "Timestamp"
+msgstr "Zeitpunkt"
+
+#: includes/class-widget-renderer.php
+msgid "Emergency Token"
+msgstr "Notfall-Token"
+
+#: includes/class-widget-renderer.php
+msgid "Backup Code"
+msgstr "Backup-Code"
+
+#: includes/class-widget-renderer.php
+msgid "Success"
+msgstr "Erfolgreich"
+
+#: includes/class-widget-renderer.php
+msgid "Failure"
+msgstr "Fehlgeschlagen"
+
+#: includes/class-data-collector.php
+msgid "WordPress SSO not configured"
+msgstr "WordPress SSO nicht konfiguriert"
+
+#: includes/class-data-collector.php
+msgid "Invalid response"
+msgstr "Ungültige Antwort"
+
+#: includes/class-widget-renderer.php
+msgid "Choose which sections to display:"
+msgstr "Anzuzeigende Bereiche auswählen:"

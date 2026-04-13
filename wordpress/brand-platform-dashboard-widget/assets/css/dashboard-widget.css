@@ -1,0 +1,225 @@
+/* Brand Platform Dashboard Widget – v1.0.0 */
+
+/* ── Status dot ───────────────────────────────────────────────────────────── */
+.bp-status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-inline-end: 6px;
+    vertical-align: middle;
+}
+
+.bp-status-dot--ok {
+    background-color: #22c55e;
+}
+
+.bp-status-dot--error {
+    background-color: #ef4444;
+}
+
+/* ── Sections ─────────────────────────────────────────────────────────────── */
+.bp-widget-section {
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e4e7;
+}
+
+.bp-widget-section:last-child {
+    border-bottom: none;
+}
+
+.bp-widget-section-title {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.bp-widget-section-desc {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #646970;
+}
+
+/* ── Definition list (key → value rows) ───────────────────────────────────── */
+.bp-dl {
+    margin: 0;
+}
+
+.bp-dl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 0;
+    font-size: 13px;
+    gap: 12px;
+}
+
+.bp-dl-row dt {
+    color: #646970;
+    flex-shrink: 0;
+}
+
+.bp-dl-row dd {
+    margin: 0;
+    text-align: end;
+    word-break: break-all;
+}
+
+.bp-dl-row code {
+    font-size: 11px;
+    padding: 1px 5px;
+    background: #f0f0f1;
+    border-radius: 3px;
+}
+
+/* ── Badges ───────────────────────────────────────────────────────────────── */
+.bp-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 10px;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.bp-badge--success {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.bp-badge--error {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.bp-badge--muted {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+.bp-badge--outline {
+    background-color: transparent;
+    border: 1px solid #d1d5db;
+    color: #374151;
+}
+
+/* ── Monospace helper ─────────────────────────────────────────────────────── */
+.bp-mono {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 11px;
+}
+
+/* ── Text helpers ─────────────────────────────────────────────────────────── */
+.bp-text-error {
+    color: #dc2626;
+}
+
+.bp-text-muted {
+    color: #6b7280;
+    font-size: 11px;
+}
+
+/* ── Empty state ──────────────────────────────────────────────────────────── */
+.bp-widget-empty {
+    padding: 16px 0;
+    text-align: center;
+    color: #646970;
+    font-size: 13px;
+}
+
+/* ── Notice (SSO plugin missing) ──────────────────────────────────────────── */
+.bp-widget-notice {
+    padding: 12px;
+    color: #996800;
+    background: #fcf9e8;
+    border-inline-start: 4px solid #dba617;
+    margin: 0;
+}
+
+/* ── Audit log table ──────────────────────────────────────────────────────── */
+.bp-audit-table {
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.bp-audit-table th {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bp-audit-table td {
+    vertical-align: middle;
+    padding: 6px 8px;
+}
+
+/* ── Footer / refresh ─────────────────────────────────────────────────────── */
+/* ── Configure panel ─────────────────────────────────────────────────────── */
+.bp-configure-desc {
+    margin: 0 0 8px;
+    color: #646970;
+    font-size: 12px;
+}.bp-widget-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid #e2e4e7;
+}
+
+.bp-refresh-icon {
+    vertical-align: middle;
+    font-size: 14px;
+    line-height: 1;
+    margin-top: -1px;
+}
+
+.bp-refresh-spinner {
+    float: none !important;
+    margin: 0 !important;
+}
+
+/* Spinning animation during refresh */
+.bp-refreshing .bp-refresh-icon {
+    animation: bp-spin 1s linear infinite;
+}
+
+@keyframes bp-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+    .bp-dl-row code {
+        background: #2c3338;
+        color: #c3c4c7;
+    }
+
+    .bp-badge--success {
+        background-color: #064e3b;
+        color: #6ee7b7;
+    }
+
+    .bp-badge--error {
+        background-color: #7f1d1d;
+        color: #fca5a5;
+    }
+
+    .bp-badge--muted {
+        background-color: #374151;
+        color: #d1d5db;
+    }
+
+    .bp-badge--outline {
+        border-color: #4b5563;
+        color: #d1d5db;
+    }
+
+    .bp-widget-notice {
+        background: #3c3500;
+        color: #f0c33c;
+    }
+}
