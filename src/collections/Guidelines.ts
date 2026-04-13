@@ -11,19 +11,19 @@ export const Guidelines: CollectionConfig = {
     read: ({ req }) => {
       // Public pages visible to everyone
       // Authenticated pages visible to logged-in users
-      // Internal pages visible to admin/editor only
+      // Internal pages visible to admin/creator only
       if (!req.user) {
         return { visibility: { equals: 'public' } }
       }
-      if (['admin', 'editor'].includes(req.user.role || '')) {
+      if (['admin', 'creator'].includes(req.user.role || '')) {
         return true
       }
       return {
         visibility: { in: ['public', 'authenticated'] },
       }
     },
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

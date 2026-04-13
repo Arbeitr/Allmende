@@ -27,8 +27,8 @@ export function Header() {
   const t = useTranslations('common')
   const { data: session } = useSession()
 
-  // Check if user is admin or editor
-  const canAccessBuilder = session?.user?.role && ['admin', 'editor'].includes(session.user.role)
+  // Check if user is admin or creator
+  const canAccessBuilder = session?.user?.role && ['admin', 'creator'].includes(session.user.role)
 
   const navigation = [
     { name: t('templates'), href: '/templates', icon: IconTemplate },

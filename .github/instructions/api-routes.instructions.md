@@ -47,7 +47,7 @@ src/app/
 | `/api/health` | GET | None | Health check for WordPress plugin |
 | `/api/offline-bundle` | GET | None | PWA offline brand data bundle |
 | `/api/user-creations` | GET, POST | Session | User creations CRUD |
-| `/api/v1/templates` | POST | admin/editor | RESTful template creation |
+| `/api/v1/templates` | POST | admin/creator | RESTful template creation |
 | `/api/wordpress-sso/status` | GET | Admin | SSO monitoring dashboard data |
 | `/api/wordpress-telemetry` | POST | HMAC | Emergency login audit telemetry |
 
@@ -304,7 +304,7 @@ This handles all better-auth routes:
 ## V1 Templates API
 
 ```typescript
-// POST /api/v1/templates — Admin/editor roles only
+// POST /api/v1/templates — Admin/creator roles only
 // Body: { name, description, category, brandId, format, formatType, tags, canvasData }
 // Creates new template with status=draft
 ```

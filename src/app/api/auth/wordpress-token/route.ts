@@ -62,9 +62,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
     }
 
-    // Check 2FA requirement for admin/editor roles
+    // Check 2FA requirement for admin/creator roles
     const role = (session.user as { role?: string }).role || 'viewer'
-    if (role === 'admin' || role === 'editor') {
+    if (role === 'admin' || role === 'creator') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         return NextResponse.json(

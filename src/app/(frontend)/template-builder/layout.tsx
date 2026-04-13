@@ -43,9 +43,9 @@ export default function TemplateBuilderLayout({
     )
   }
 
-  // Check role - must be admin or editor
+  // Check role - must be admin or creator
   const userRole = session?.user?.role
-  const hasAccess = userRole === 'admin' || userRole === 'editor'
+  const hasAccess = userRole === 'admin' || userRole === 'creator'
 
   if (!hasAccess) {
     return (

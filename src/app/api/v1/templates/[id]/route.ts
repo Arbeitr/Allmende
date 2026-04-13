@@ -52,8 +52,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Check role - allow admin, editor, and creator roles
-    if (!user.role || !['admin', 'editor', 'creator'].includes(user.role)) {
+    // Check role - allow admin and creator roles
+    if (!user.role || !['admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -34,8 +34,6 @@ Three roles with hierarchical permissions (unified across better-auth, Payload, 
 }
 ```
 
-**Note**: Some asset collections check for `editor` role in access control, which may be a legacy mismatch with the `creator` role defined in Users.
-
 ## Payload Auth (Server-Side)
 
 ### In API Routes
@@ -238,8 +236,8 @@ access: {
 
 ```typescript
 access: {
-  create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-  update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+  create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+  update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
   delete: ({ req }) => req.user?.role === 'admin',
 }
 ```
@@ -263,7 +261,7 @@ access: {
 access: {
   read: ({ req }) => {
     if (!req.user) return { visibility: { equals: 'public' } }
-    if (['admin', 'editor'].includes(req.user.role || '')) return true
+    if (['admin', 'creator'].includes(req.user.role || '')) return true
     return { visibility: { in: ['public', 'authenticated'] } }
   },
 }

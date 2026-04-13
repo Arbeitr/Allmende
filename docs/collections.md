@@ -37,15 +37,15 @@ UserCreations
 | Users | `users` | Authentication, profiles | No | Self only |
 | Media | `media` | File uploads | Visibility field | Creator+ |
 | Brands | `brands` | Brand identities | Yes | Admin only |
-| ColorPalettes | `color-palettes` | Brand color schemes | Yes | Editor+ |
-| TypographySpecs | `typography-specs` | Font configurations | Yes | Editor+ |
+| ColorPalettes | `color-palettes` | Brand color schemes | Yes | Creator+ |
+| TypographySpecs | `typography-specs` | Font configurations | Yes | Creator+ |
 | LogoSets | `logo-sets` | Logo variations | Yes | Admin |
-| LayoutSystems | `layout-systems` | Grid/spacing rules | Yes | Editor+ |
-| ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Yes | Editor+ |
-| IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Yes | Editor+ |
+| LayoutSystems | `layout-systems` | Grid/spacing rules | Yes | Creator+ |
+| ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Yes | Creator+ |
+| IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Yes | Creator+ |
 | Templates | `templates` | Marketing templates | Published | Creator+ |
-| DownloadableAssets | `downloadable-assets` | Design files | Yes | Editor+ |
-| Guidelines | `guidelines` | Brand documentation | Visibility field | Editor+ |
+| DownloadableAssets | `downloadable-assets` | Design files | Yes | Creator+ |
+| Guidelines | `guidelines` | Brand documentation | Visibility field | Creator+ |
 | UserCreations | `user-creations` | User-generated content | Owner only | Owner |
 | SsoAuditLog | `sso-audit-log` | Emergency login audit | Admin only | None (programmatic) |
 
@@ -844,8 +844,8 @@ Read-only audit trail for WordPress SSO emergency logins. Entries auto-purge aft
 // Admin only
 const adminOnly = ({ req }) => req.user?.role === 'admin'
 
-// Editor or higher
-const editorOrHigher = ({ req }) => 
+// Creator or higher
+const creatorOrHigher = ({ req }) => 
   ['admin', 'creator'].includes(req.user?.role)
 
 // Authenticated

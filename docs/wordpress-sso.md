@@ -140,8 +140,6 @@ Brand Platform supports TOTP-based two-factor authentication using the better-au
 | `creator` | **Encouraged** - Prompted periodically but not required |
 | `viewer` | Optional |
 
-> **Note:** The SSO token endpoints check for `admin` or `editor` roles when enforcing 2FA. Since the actual user roles are `admin`/`creator`/`viewer`, the 2FA enforcement currently only applies to `admin` users for SSO operations. See `src/app/api/auth/wordpress-token/route.ts`.
-
 ### Enabling 2FA
 
 Users can enable 2FA through the Brand Platform dashboard:
@@ -368,7 +366,7 @@ When a user logs in via SSO:
 - **Short expiry**: Tokens expire 60 seconds after creation
 - **Signature verification**: HMAC-SHA256 with shared secret
 - **HTTPS required**: In production, tokens only accepted over HTTPS
-- **2FA check**: Admins must complete 2FA before token generation (see note on role discrepancy above)
+- **2FA check**: Admins and creators must complete 2FA before token generation
 - **Rate limiting**: 10 auth attempts per minute per IP, 5 failures → 15-minute lockout
 - **Password blocking**: SSO users cannot change passwords in WordPress
 

@@ -48,19 +48,17 @@ SsoAuditLog (standalone - no relationships)
 | Users | `users` | Auth-enabled, roles (admin/creator/viewer) | Auth required |
 | Media | `media` | Uploads (images, files) | Visibility-based |
 | Brands | `brands` | Core brand identity | Public read, admin write |
-| ColorPalettes | `color-palettes` | Brand colors | Public read, editor+ write |
-| TypographySpecs | `typography-specs` | Font configs | Public read, editor+ write |
-| LogoSets | `logo-sets` | Logo variants | Public read, editor+ write |
-| IconographyGuidelines | `iconography-guidelines` | Icon style specs | Public read, editor+ write |
-| ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | Public read, editor+ write |
-| LayoutSystems | `layout-systems` | Grid and layout specs | Public read, editor+ write |
+| ColorPalettes | `color-palettes` | Brand colors | Public read, creator+ write |
+| TypographySpecs | `typography-specs` | Font configs | Public read, creator+ write |
+| LogoSets | `logo-sets` | Logo variants | Public read, creator+ write |
+| IconographyGuidelines | `iconography-guidelines` | Icon style specs | Public read, creator+ write |
+| ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | Public read, creator+ write |
+| LayoutSystems | `layout-systems` | Grid and layout specs | Public read, creator+ write |
 | Templates | `templates` | Marketing templates | Published=public, draft=owner |
-| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, editor+ write |
+| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, creator+ write |
 | Guidelines | `guidelines` | Brand usage docs | Visibility-based |
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
-
-**Note**: Access control in asset collections checks for `admin`/`editor` roles, but the Users collection defines roles as `admin`/`creator`/`viewer`. This means the `editor` check may be a legacy mismatch.
 
 ## Users
 
@@ -154,8 +152,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -199,8 +197,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -246,8 +244,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -292,8 +290,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -330,8 +328,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -364,8 +362,8 @@ SsoAuditLog (standalone - no relationships)
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -418,7 +416,7 @@ See `template-system.instructions.md` for detailed structure.
       }
       return { status: { equals: 'published' } }
     },
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
   },
   hooks: {
     beforeChange: [/* Auto-generate preview on creation */],
@@ -455,7 +453,7 @@ See `template-system.instructions.md` for detailed structure.
   access: {
     read: ({ req }) => {
       if (!req.user) return { visibility: { equals: 'public' } }
-      if (['admin', 'editor'].includes(req.user.role || '')) return true
+      if (['admin', 'creator'].includes(req.user.role || '')) return true
       return { visibility: { in: ['public', 'authenticated'] } }
     },
   },
@@ -491,8 +489,8 @@ See `template-system.instructions.md` for detailed structure.
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -610,8 +608,8 @@ See `template-system.instructions.md` for detailed structure.
       if (['admin'].includes(req.user.role || '')) return true
       return { visibility: { in: ['public', 'authenticated'] } }
     },
-    create: ({ req }) => ['admin', 'creator', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

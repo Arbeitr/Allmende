@@ -314,7 +314,7 @@ Create a Payload CMS session from better-auth session and redirect to admin pane
 
 **`POST /api/auth/wordpress-token`**
 
-Generate JWT for WordPress SSO. Requires 2FA for admin/editor roles. Rate limited. Auto-regenerates backup codes if ≤2 remaining.
+Generate JWT for WordPress SSO. Requires 2FA for admin/creator roles. Rate limited. Auto-regenerates backup codes if ≤2 remaining.
 
 ```typescript
 // Request (no body, uses better-auth session cookie)
@@ -359,7 +359,7 @@ SSO login entry point. WordPress redirects users here with a signed challenge.
 
 **`POST /api/auth/wp-challenge`**
 
-Generate SSO response token after user authenticates. Requires 2FA for admin/editor.
+Generate SSO response token after user authenticates. Requires 2FA for admin/creator.
 
 ```typescript
 // Request
@@ -517,7 +517,7 @@ Alerts admin on successful emergency logins and suspicious activity (≥3 failed
 
 **`POST /api/v1/templates`**
 
-Create a new template. Requires Payload auth, `admin` or `editor` role.
+Create a new template. Requires Payload auth, `admin` or `creator` role.
 
 ```typescript
 // Request
@@ -570,7 +570,7 @@ Fetch template by ID. Requires Payload auth.
 
 **`PATCH /api/v1/templates/:id`**
 
-Update template fields. Requires `admin`, `editor`, or `creator` role.
+Update template fields. Requires `admin` or `creator` role.
 
 ```typescript
 // Request (all fields optional)
@@ -603,7 +603,7 @@ Delete template. Requires `admin` role.
 
 **`POST /api/v1/templates/:id/publish`**
 
-Publish a template. Requires `admin` or `editor` role. Template must have canvasData.
+Publish a template. Requires `admin` or `creator` role. Template must have canvasData.
 
 ```typescript
 // Response 200 (template with status: "published")

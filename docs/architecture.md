@@ -77,7 +77,7 @@ User → WordPress "Login with Brand Platform"
                          ▼
                Validate challenge signature + timestamp (5 min)
                Check user session (redirect to login if needed)
-               Check 2FA requirement (admin/editor roles)
+               Check 2FA requirement (admin/creator roles)
                          │
                          ▼
                Generate signed response JWT (60-second expiry)
@@ -215,7 +215,7 @@ The Payload `users` collection is synced from better-auth for admin panel access
 3. **JWT for SSO**: Single-use tokens with 60-second expiry
 4. **Password Hashing**: scrypt algorithm (Node.js native)
 5. **Role Enforcement**: Server-side checks on all protected routes
-6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/editor on SSO operations
+6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/creator on SSO operations
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
 9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL)

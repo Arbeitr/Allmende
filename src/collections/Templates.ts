@@ -37,8 +37,8 @@ export const Templates: CollectionConfig = {
       // Public sees only published
       return { status: { equals: 'published' } } as Where
     },
-    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

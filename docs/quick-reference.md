@@ -45,8 +45,8 @@ pnpm test:e2e               # Playwright E2E tests
 // Admin only
 const adminOnly = ({ req }) => req.user?.role === 'admin'
 
-// Editor or higher
-const editorOrHigher = ({ req }) => 
+// Creator or higher
+const creatorOrHigher = ({ req }) => 
   ['admin', 'creator'].includes(req.user?.role)
 
 // Owner or admin
@@ -218,7 +218,7 @@ await twoFactor.verifyTotp({ code: '123456' })
 | `/api/auth/emergency-credentials` | POST | Session | Generate emergency access |
 | `/api/health` | GET | None | Health check |
 | `/api/offline-bundle?brand=slug` | GET | None | Offline brand bundle |
-| `/api/v1/templates` | POST | Payload + admin/editor | Create template |
+| `/api/v1/templates` | POST | Payload + admin/creator | Create template |
 | `/api/v1/templates/:id` | GET/PATCH/DELETE | Payload | Template CRUD |
 | `/api/user-creations` | GET/POST | Payload | User creations |
 

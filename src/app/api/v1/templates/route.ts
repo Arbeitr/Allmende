@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'editor'].includes(user.role)) {
+    if (!user.role || !['admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

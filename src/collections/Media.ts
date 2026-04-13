@@ -24,8 +24,8 @@ export const Media: CollectionConfig = {
     },
     // Allow authenticated users to upload media
     create: ({ req: { user } }) => {
-      // Admin, creator, and editor can upload
-      if (user?.role && ['admin', 'creator', 'editor'].includes(user.role)) {
+      // Admin and creator can upload
+      if (user?.role && ['admin', 'creator'].includes(user.role)) {
         return true
       }
       return false
@@ -35,7 +35,7 @@ export const Media: CollectionConfig = {
       if (user?.role === 'admin') return true
       // For non-admins, we'd ideally check ownership, but Media doesn't track that
       // For now, allow creators to update media
-      if (user?.role && ['creator', 'editor'].includes(user.role)) {
+      if (user?.role === 'creator') {
         return true
       }
       return false
