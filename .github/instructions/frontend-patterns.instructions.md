@@ -6,28 +6,43 @@ Related: `ui-components.instructions.md`, `api-routes.instructions.md`, `templat
 
 ```
 src/app/(frontend)/
-├── layout.tsx              # Root layout: Header + CommandPalette
-├── page.tsx                # Homepage
+├── layout.tsx              # Root layout: Header + BrandProvider + PWASync + OfflineIndicator
+├── page.tsx                # Homepage (hero + quick access cards)
 ├── globals.css             # Tailwind styles
-├── templates/
-│   ├── page.tsx            # Server Component - template library
-│   ├── TemplateGrid.tsx    # Client Component - grid display
-│   ├── TemplateFilters.tsx # Client Component - category filter
-│   └── [id]/
-│       ├── edit/
-│       │   ├── page.tsx           # Server: loads template + palettes + fonts
-│       │   └── TemplateEditor.tsx # Client: Fabric.js editor
-│       └── preview/
-│           ├── page.tsx
-│           └── TemplatePreview.tsx
-├── brand/
-│   ├── page.tsx            # Brand portal index
-│   └── [slug]/
-│       └── page.tsx        # Individual guideline page
 ├── assets/
-│   └── page.tsx            # Asset downloads
-└── login/
-    └── page.tsx            # Authentication
+│   ├── page.tsx            # Asset downloads (DownloadableAssetsSection)
+│   └── AssetDetailModal    # Detail view
+├── brand/
+│   ├── page.tsx            # Brand portal index (brand selector)
+│   ├── [slug]/
+│   │   └── page.tsx        # Brand detail (colors, typography, logos, etc.)
+│   └── guidelines/
+│       └── page.tsx        # Dedicated guidelines pages
+├── dashboard/
+│   ├── page.tsx            # User dashboard
+│   ├── users/
+│   │   └── page.tsx        # Admin user management
+│   └── wordpress-sso/
+│       └── page.tsx        # SSO status & monitoring
+├── login/
+│   └── page.tsx            # better-auth sign-in form
+├── register/
+│   └── page.tsx            # better-auth sign-up form
+├── my-creations/
+│   └── page.tsx            # User's saved/exported designs
+├── settings/
+│   ├── two-factor/
+│   │   └── page.tsx        # 2FA setup/management
+│   └── emergency-access/
+│       └── page.tsx        # Emergency tokens, backup codes
+├── template-builder/
+│   └── page.tsx            # Main Fabric.js canvas editor
+├── templates/
+│   ├── page.tsx            # Template listing (grid + filters)
+│   └── [id]/
+│       └── page.tsx        # Template detail/preview
+└── ~offline/
+    └── page.tsx            # PWA offline fallback page
 ```
 
 ## Server Components (Default)
@@ -126,6 +141,9 @@ export function TemplateFilters({ selectedCategory }: TemplateFiltersProps) {
 // src/app/(frontend)/layout.tsx
 import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
+import { BrandProvider } from '@/components/brand/BrandProvider'
+import { PWASync } from '@/components/layout/PWASync'
+import { OfflineIndicator } from '@/components/layout/OfflineIndicator'
 import './globals.css'
 
 export const metadata = {
@@ -141,9 +159,13 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <CommandPalette />
+        <BrandProvider>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <CommandPalette />
+          <OfflineIndicator />
+          <PWASync />
+        </BrandProvider>
       </body>
     </html>
   )
@@ -288,15 +310,73 @@ export function UserCreations() {
 
 ```
 src/components/
-├── ui/                 # Primitives (Button, Card, Input, etc.)
-├── layout/             # Layout components (Header, Footer)
-├── brand/              # Brand-specific displays
+├── ui/                 # 23 Radix-based primitives (Button, Card, Dialog, etc.)
+├── layout/             # Layout components
+│   ├── Header.tsx
+│   ├── LanguageToggle.tsx
+│   ├── OfflineIndicator.tsx
+│   ├── PWASync.tsx
+│   └── UserMenu.tsx
+├── brand/              # Brand-specific displays (19 components)
+│   ├── BrandProvider.tsx
+│   ├── BrandSwitcher.tsx
+│   ├── BrandDetailLayout.tsx
 │   ├── ColorPaletteDisplay.tsx
 │   ├── TypographyDisplay.tsx
-│   └── LogoGallery.tsx
-└── search/             # Search components
-    └── CommandPalette.tsx
+│   ├── LogoGallery.tsx
+│   ├── IconographyDisplay.tsx
+│   ├── ImageryDisplay.tsx
+│   ├── LayoutSystemDisplay.tsx
+│   └── ...
+├── template-builder/   # Canvas editor (10 components)
+│   ├── BuilderCanvas.tsx
+│   ├── BuilderContext.tsx
+│   ├── BuilderToolbar.tsx
+│   ├── ElementConfigPanel.tsx
+│   ├── LayersPanel.tsx
+│   ├── PropertiesPanel.tsx
+│   ├── StatusBar.tsx
+│   ├── TemplateWizard.tsx
+│   └── TemplateListGrid.tsx
+├── admin/              # Payload admin custom components
+│   └── TemplateBuilder/
+├── assets/             # Asset browsing and download
+│   ├── AssetDetailModal.tsx
+│   └── DownloadableAssetsSection.tsx
+├── search/
+│   └── CommandPalette.tsx
+└── RichText.tsx        # Lexical editor wrapper
 ```
+
+## i18n (Internationalization)
+
+The project uses `next-intl` with German as default locale:
+
+```typescript
+// src/i18n/config.ts
+locales: ['de', 'en']
+defaultLocale: 'de'
+```
+
+```typescript
+// Server Components
+import { getTranslations } from 'next-intl/server'
+
+export default async function Page() {
+  const t = await getTranslations('templates')
+  return <h1>{t('title')}</h1>
+}
+
+// Client Components
+import { useTranslations } from 'next-intl'
+
+export function MyComponent() {
+  const t = useTranslations('templates')
+  return <h1>{t('title')}</h1>
+}
+```
+
+Translation files: `messages/de.json`, `messages/en.json`
 
 ## Importing Types
 
@@ -310,7 +390,15 @@ interface TemplateGridProps {
 
 ## Key Files
 
-- `src/app/(frontend)/layout.tsx` - Root layout with Header
-- `src/app/(frontend)/templates/page.tsx` - Server Component example
-- `src/app/(frontend)/templates/TemplateFilters.tsx` - Client Component example
+- `src/app/(frontend)/layout.tsx` - Root layout with Header, BrandProvider, PWASync
+- `src/app/(frontend)/page.tsx` - Homepage with quick access cards
+- `src/app/(frontend)/templates/page.tsx` - Server Component template listing
+- `src/app/(frontend)/brand/[slug]/page.tsx` - Brand detail with all guidelines
+- `src/app/(frontend)/template-builder/page.tsx` - Canvas editor
+- `src/app/(frontend)/dashboard/page.tsx` - User dashboard
 - `src/components/layout/Header.tsx` - Navigation component
+- `src/components/brand/BrandProvider.tsx` - Brand context provider
+- `src/components/brand/BrandSwitcher.tsx` - Brand selection
+- `src/lib/brand-cookie.ts` - Brand selection persistence (get/set/clear cookie)
+- `src/middleware.ts` - Brand cookie → URL rewriting (no redirect)
+- `src/i18n/config.ts` - Locale configuration (de/en)

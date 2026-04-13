@@ -121,6 +121,7 @@ Technical documentation for the Brand Platform authentication and SSO system.
 | **Canvas** | Fabric.js |
 | **UI** | Radix UI, Tailwind CSS v4, CVA |
 | **Icons** | Tabler Icons |
-| **Offline** | Service Workers, IndexedDB (idb) |
+| **i18n** | next-intl (de/en) |
+| **Offline** | Service Workers, IndexedDB (idb), Serwist |
 | **State** | React Context, use-undo, fabric-history |
 | **Testing** | Vitest (integration), Playwright (E2E) |

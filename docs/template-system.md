@@ -296,29 +296,21 @@ canvas.on('object:moving', (e) => {
 
 ## History & Undo/Redo
 
-Templates support full undo/redo functionality:
+Templates support full undo/redo via `CanvasHistoryManager`:
 
 ```typescript
-import { useUndo } from 'use-undo'
-import FabricHistory from 'fabric-history'
-
-// Initialize history
-const [state, { set, undo, redo, canUndo, canRedo }] = useUndo({
-  present: initialCanvasState
+// src/lib/canvas-history.ts
+const historyManager = new CanvasHistoryManager(canvas, {
+  maxStates: 50,        // Maximum undo states
+  debounceMs: 300,      // Debounce rapid changes
 })
 
-// Track canvas changes
-const history = new FabricHistory(canvas, {
-  maxHistoryLength: 50
-})
-
-// Undo/Redo actions
-<Button onClick={undo} disabled={!canUndo}>
-  <IconArrowBack /> Undo
-</Button>
-<Button onClick={redo} disabled={!canRedo}>
-  <IconArrowForward /> Redo
-</Button>
+// Undo/Redo
+historyManager.undo()
+historyManager.redo()
+historyManager.canUndo()
+historyManager.canRedo()
+historyManager.clear()
 ```
 
 **Tracked Actions:**
@@ -455,6 +447,26 @@ const exportTemplate = async (format: 'png' | 'jpg' | 'pdf') => {
   return dataURL
 }
 ```
+
+## Snapping System
+
+The canvas supports smart object snapping via `CanvasSnappingManager`:
+
+- **Guide detection**: Edge, center, and spacing alignment
+- **QuadTree optimization**: Efficient spatial queries for nearby objects
+- **Visual feedback**: Alignment guide lines drawn during drag
+- **Configurable**: Snap threshold, guide colors, enabled/disabled
+
+Key files: `src/lib/canvas/snap-manager.ts`, `src/lib/canvas/snap-types.ts`
+
+## Preview Generation
+
+Templates support automatic preview thumbnail generation:
+
+- **`autoGeneratePreview`**: Boolean field on Templates collection — when enabled, a `beforeChange` hook generates a thumbnail on save
+- **`RegeneratePreviewButton`**: Admin UI component (`src/components/admin/RegeneratePreviewButton.tsx`) for manually triggering preview regeneration
+
+> **Note:** Server-side preview generation via `/api/v1/templates/:id/generate-preview` returns 501 due to native module dependencies. Previews must be generated client-side in the template builder.
 
 ## Related Documentation
 

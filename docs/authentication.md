@@ -1,6 +1,6 @@
 # Authentication
 
-Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with the Admin plugin for user management.
+Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin and Two-Factor Authentication plugins.
 
 ## Configuration
 
@@ -8,7 +8,7 @@ Brand Platform uses [better-auth](https://www.better-auth.com/) for authenticati
 
 ```typescript
 import { betterAuth } from "better-auth"
-import { admin } from "better-auth/plugins"
+import { admin, twoFactor } from "better-auth/plugins"
 import { Pool } from "pg"
 
 export const auth = betterAuth({
@@ -44,22 +44,76 @@ export const auth = betterAuth({
         defaultValue: "viewer",
         input: false,  // Can't set during signup
       },
+      twoFactorEnforcedAt: {
+        type: "number",
+        required: false,
+        input: false,  // When user must enable 2FA by
+      },
+      lastTwoFactorNag: {
+        type: "number",
+        required: false,
+        input: false,  // Last 2FA nag dismissal
+      },
+      remainingBackupCodes: {
+        type: "number",
+        required: false,
+        defaultValue: 10,
+        input: false,  // Synced from WordPress telemetry
+      },
     },
   },
   
-  // Admin plugin for user management
+  // Database hooks for user lifecycle
+  databaseHooks: {
+    user: {
+      delete: {
+        before: async (user) => {
+          // Sync deletion to WordPress + Payload
+        },
+      },
+      create: {
+        after: async (user) => {
+          // Generate emergency credentials and sync to WordPress
+        },
+      },
+    },
+  },
+  
   plugins: [
+    // Admin plugin for user management
     admin({
       defaultRole: "viewer",
       adminRoles: ["admin"],
     }),
+    
+    // Two-Factor Authentication
+    twoFactor({
+      issuer: "Brand Platform",
+      totpOptions: {
+        digits: 6,
+        period: 30,
+      },
+      backupCodeOptions: {
+        amount: 10,
+        length: 10,
+      },
+      skipVerificationOnEnable: false,
+    }),
   ],
+  
+  // Password change hooks
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      // On password change: invalidate WordPress sessions
+      // and regenerate emergency credentials
+    }),
+  },
   
   // Cross-subdomain cookies (for production)
   advanced: {
     crossSubDomainCookies: {
       enabled: process.env.NODE_ENV === "production",
-      domain: ".yourdomain.com",  // Set in production
+      domain: process.env.SSO_COOKIE_DOMAIN,
     },
   },
 })
@@ -71,11 +125,14 @@ export const auth = betterAuth({
 "use client"
 
 import { createAuthClient } from "better-auth/react"
-import { adminClient } from "better-auth/client/plugins"
+import { adminClient, twoFactorClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  plugins: [adminClient()],
+  plugins: [
+    adminClient(),
+    twoFactorClient(),
+  ],
 })
 
 export const {
@@ -85,6 +142,8 @@ export const {
   useSession,
   getSession,
 } = authClient
+
+export const twoFactor = authClient.twoFactor
 ```
 
 ## Usage
@@ -250,6 +309,64 @@ await authClient.admin.impersonateUser({
 await authClient.admin.stopImpersonating()
 ```
 
+## Two-Factor Authentication
+
+### Enable 2FA
+
+```typescript
+import { twoFactor } from '@/lib/auth-client'
+
+// Enable TOTP (returns QR code URI)
+const { data } = await twoFactor.enable()
+// data.totpURI - use to generate QR code
+
+// Verify TOTP code to confirm setup
+await twoFactor.verifyTotp({ code: '123456' })
+```
+
+### Verify 2FA on Login
+
+```typescript
+// After sign-in returns 2FA challenge:
+await twoFactor.verifyTotp({ code: '123456' })
+
+// Or use backup code:
+await twoFactor.verifyBackupCode({ code: 'ABCDEFGHIJ' })
+```
+
+### 2FA Requirements
+
+| Role | 2FA Required |
+|------|-------------|
+| admin | Mandatory for WordPress SSO |
+| creator | Mandatory for WordPress SSO |
+| viewer | Optional |
+
+2FA configuration:
+- **TOTP**: 6-digit codes, 30-second window
+- **Backup codes**: 10 codes, 10 characters each
+- **Trusted devices**: Not enabled (`skipVerificationOnEnable: false`)
+
+## Payload CMS Bridge
+
+Better-auth is the primary auth system. Payload CMS has its own session for the admin panel.
+
+**Flow**: better-auth session → `/api/auth/payload-bridge` → Payload session (cookie: `payload-token`)
+
+The bridge (`src/lib/payload-auth-strategy.ts`) syncs user data and role mapping between the two systems.
+
+## Emergency Access
+
+For offline WordPress access when Brand Platform is unreachable:
+
+- **Emergency tokens**: 30-day JWTs, generated per user
+- **Backup codes**: 10 single-use codes, HMAC-verified
+- **Auto-regeneration**: New credentials on password change or when ≤2 codes remain
+
+Credentials managed at `/settings/emergency-access` and via `/api/auth/emergency-credentials`.
+
+See [WordPress SSO](wordpress-sso.md) for full details.
+
 ## Database Migration
 
 After configuring better-auth, run the migration to create/update tables:
@@ -258,7 +375,7 @@ After configuring better-auth, run the migration to create/update tables:
 pnpm dlx @better-auth/cli migrate
 ```
 
-This adds the required tables (`user`, `session`, `account`, `verification`) and the admin plugin fields (`role`, `banned`, `banReason`, `banExpires`).
+This adds the required tables (`user`, `session`, `account`, `verification`) and plugin fields (`role`, `banned`, `banReason`, `banExpires`, `twoFactorSecret`, `twoFactorBackupCodes`, etc.).
 
 ## Environment Variables
 
@@ -270,6 +387,12 @@ BETTER_AUTH_SECRET=generate-with-openssl-rand-hex-32
 
 # Frontend (for client-side)
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# WordPress SSO (optional)
+WORDPRESS_URL=http://qupils.local
+WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
+SSO_JWT_SECRET=jwt-signing-secret
+SSO_COOKIE_DOMAIN=.yourdomain.com
 ```
 
 Generate secrets:

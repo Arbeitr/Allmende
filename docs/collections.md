@@ -47,6 +47,7 @@ UserCreations
 | DownloadableAssets | `downloadable-assets` | Design files | Yes | Editor+ |
 | Guidelines | `guidelines` | Brand documentation | Visibility field | Editor+ |
 | UserCreations | `user-creations` | User-generated content | Owner only | Owner |
+| SsoAuditLog | `sso-audit-log` | Emergency login audit | Admin only | None (programmatic) |
 
 ## Core Collections
 
@@ -694,6 +695,143 @@ Design files for download (InDesign, Figma, etc.).
         { name: 'terms', type: 'textarea' },
       ],
     },
+  ],
+}
+```
+
+### IconographyGuidelines
+
+Icon style specifications and usage rules.
+
+```typescript
+{
+  slug: 'iconography-guidelines',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    {
+      name: 'style',
+      type: 'select',
+      options: ['outline', 'filled', 'duotone', 'mixed'],
+    },
+    { name: 'description', type: 'richText' },
+    {
+      name: 'specifications',
+      type: 'group',
+      fields: [
+        { name: 'strokeWidth', type: 'number' },
+        { name: 'cornerRadius', type: 'number' },
+        { name: 'gridSize', type: 'number' },
+        { name: 'padding', type: 'number' },
+        { name: 'opticalAlignment', type: 'richText' },
+      ],
+    },
+    {
+      name: 'sizingScale',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' },
+        { name: 'size', type: 'number' },
+      ],
+    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+### ImageryGuidelines
+
+Photography, illustration, and visual content direction.
+
+```typescript
+{
+  slug: 'imagery-guidelines',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'overview', type: 'richText' },
+    {
+      name: 'photographyDirection',
+      type: 'group',
+      fields: [
+        { name: 'style', type: 'richText' },
+        { name: 'lighting', type: 'richText' },
+        { name: 'colorGrading', type: 'richText' },
+        { name: 'composition', type: 'richText' },
+        { name: 'subjectGuidelines', type: 'richText' },
+      ],
+    },
+    {
+      name: 'diversityGuidelines',
+      type: 'group',
+      fields: [{ name: 'principles', type: 'richText' }],
+    },
+    // Plus illustration, video, and graphics sections
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+### LayoutSystems
+
+Grid specifications and responsive breakpoint definitions.
+
+```typescript
+{
+  slug: 'layout-systems',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'richText' },
+    {
+      name: 'gridSpecifications',
+      type: 'group',
+      fields: [
+        { name: 'columns', type: 'number' },
+        { name: 'gutterSize', type: 'number' },
+        { name: 'marginSize', type: 'number' },
+        { name: 'maxWidth', type: 'number' },
+        { name: 'gridImage', type: 'upload', relationTo: 'media' },
+      ],
+    },
+    {
+      name: 'breakpoints',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' },
+        { name: 'minWidth', type: 'number' },
+        { name: 'maxWidth', type: 'number' },
+        { name: 'columnCount', type: 'number' },
+      ],
+    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+### SsoAuditLog
+
+Read-only audit trail for WordPress SSO emergency logins. Entries auto-purge after 90 days.
+
+```typescript
+{
+  slug: 'sso-audit-log',
+  admin: { group: 'System' },
+  access: {
+    read: ({ req }) => req.user?.role === 'admin',
+    create: () => false,
+    update: () => false,
+    delete: () => false,
+  },
+  fields: [
+    { name: 'email', type: 'text', required: true, index: true },
+    { name: 'method', type: 'select', options: ['emergency_token', 'backup_code'] },
+    { name: 'success', type: 'checkbox' },
+    { name: 'ipAddress', type: 'text' },
+    { name: 'userAgent', type: 'text' },
+    { name: 'failureReason', type: 'text' },
+    { name: 'wordpressTimestamp', type: 'number' },
+    { name: 'alertsSent', type: 'checkbox' },
   ],
 }
 ```

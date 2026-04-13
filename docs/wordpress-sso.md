@@ -137,9 +137,10 @@ Brand Platform supports TOTP-based two-factor authentication using the better-au
 | Role | 2FA Requirement |
 |------|-----------------|
 | `admin` | **Mandatory** - Enforced after 7-day grace period |
-| `editor` | **Mandatory** - Enforced after 7-day grace period |
 | `creator` | **Encouraged** - Prompted periodically but not required |
 | `viewer` | Optional |
+
+> **Note:** The SSO token endpoints check for `admin` or `editor` roles when enforcing 2FA. Since the actual user roles are `admin`/`creator`/`viewer`, the 2FA enforcement currently only applies to `admin` users for SSO operations. See `src/app/api/auth/wordpress-token/route.ts`.
 
 ### Enabling 2FA
 
@@ -209,7 +210,7 @@ WordPress sends emergency login telemetry to Brand Platform hourly:
 - IP addresses and timestamps
 - Method used (token vs backup code)
 
-⚠️ **Important:** This telemetry is **advisory only** and cannot modify authentication state in Brand Platform. It's used for audit logging and security alerts.
+⚠️ **Important:** This telemetry is **advisory only** and cannot modify authentication state in Brand Platform. It's used for audit logging in the `SsoAuditLog` collection (90-day TTL, admin read-only) and security alerts.
 
 ### Token Rotation
 
@@ -367,7 +368,7 @@ When a user logs in via SSO:
 - **Short expiry**: Tokens expire 60 seconds after creation
 - **Signature verification**: HMAC-SHA256 with shared secret
 - **HTTPS required**: In production, tokens only accepted over HTTPS
-- **2FA check**: Admins/editors must complete 2FA before token generation
+- **2FA check**: Admins must complete 2FA before token generation (see note on role discrepancy above)
 - **Rate limiting**: 10 auth attempts per minute per IP, 5 failures → 15-minute lockout
 - **Password blocking**: SSO users cannot change passwords in WordPress
 

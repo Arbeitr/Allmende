@@ -219,3 +219,32 @@ const handleBanUser = async (userId: string, reason: string, days?: number) => {
 | `/` | Focus search input |
 | `Escape` | Close dialogs |
 | `←` `→` | Navigate pages |
+
+## WordPress SSO Dashboard
+
+**Location**: `/dashboard/wordpress-sso` (admin only)
+
+Displays aggregated SSO status from `/api/wordpress-sso/status`:
+- Connection health and latency to WordPress
+- Plugin version and WordPress version
+- Active emergency tokens and remaining backup codes
+- Recent audit log events
+- Configuration summary
+
+## Two-Factor Authentication Settings
+
+**Location**: `/settings/two-factor`
+
+Users can:
+- Enable/disable TOTP-based 2FA
+- Scan QR code for authenticator app setup
+- View and regenerate backup codes (10 codes, shown once)
+
+## Emergency Access
+
+**Location**: `/settings/emergency-access`
+
+Users can:
+- Generate new emergency credentials (30-day JWT + 10 backup codes)
+- Download backup codes as text file
+- View credential expiration status

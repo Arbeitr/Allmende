@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.0
+ * Version: 2.5.1
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -16,6 +16,14 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.5.1:
+ * - Fix: Login page no longer shows white space when Brand Platform is offline
+ * - Emergency login form renders correctly inside WP login form (no nested forms)
+ * - Offline notice with WP login fallback when emergency access is disabled
+ * - "Mit lokalem Konto anmelden" link added next to "Passwort vergessen?" when offline
+ * - Health check cache bypassed on login page when status is offline (immediate recovery)
+ * - JS whitelist for emergency container prevents hiding during cache transition
+ *
  * New in v2.5.0:
  * - Health endpoint returns remaining backup codes and active emergency tokens
  * - Dashboard displays aggregated emergency credential counts per SSO user
@@ -79,7 +87,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.0');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.1');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -125,6 +133,7 @@ class Brand_Platform_SSO {
         add_action('login_form', array($this, 'add_sso_button'));
         add_filter('login_message', array($this, 'show_sso_message'));
         add_action('login_enqueue_scripts', array($this, 'enqueue_login_styles'));
+        add_action('login_footer', array($this, 'add_local_login_link'));
         
         // Cleanup old tokens periodically
         add_action('wp_scheduled_delete', array($this, 'cleanup_used_tokens'));
@@ -887,8 +896,8 @@ class Brand_Platform_SSO {
      * Handle emergency login on login page init
      */
     public function handle_emergency_login() {
-        // Check for emergency login form submission
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['bp_emergency_login'])) {
+        // Check for emergency login form submission (identified by the emergency submit button)
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['bp_emergency_submit'])) {
             return;
         }
         
@@ -1088,7 +1097,13 @@ class Brand_Platform_SSO {
         // Check cache first
         $cached = get_transient($this->health_cache_transient);
         if ($cached !== false) {
-            return $cached === 'online';
+            // On the login page, recheck if cached status is "offline"
+            // so users get immediate feedback when platform recovers
+            if ($cached === 'offline' && $this->is_login_page()) {
+                delete_transient($this->health_cache_transient);
+            } else {
+                return $cached === 'online';
+            }
         }
         
         // Perform health check
@@ -1119,6 +1134,15 @@ class Brand_Platform_SSO {
         set_transient($this->health_cache_transient, $is_available ? 'online' : 'offline', $cache_ttl);
         
         return $is_available;
+    }
+    
+    /**
+     * Check if current request is the login page
+     * 
+     * @return bool
+     */
+    private function is_login_page() {
+        return isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'wp-login.php';
     }
     
     /**
@@ -2180,7 +2204,9 @@ class Brand_Platform_SSO {
                 for (var i = 0; i < children.length; i++) {
                     var child = children[i];
                     if (!child.classList.contains('brand-platform-sso-container') && 
-                        !child.classList.contains('brand-platform-fallback')) {
+                        !child.classList.contains('brand-platform-fallback') &&
+                        !child.classList.contains('brand-platform-emergency-container') &&
+                        !child.classList.contains('brand-platform-offline-notice')) {
                         child.classList.add('brand-platform-hidden');
                     }
                 }
@@ -2254,8 +2280,9 @@ class Brand_Platform_SSO {
             return false;
         }
         
-        // Show regular form if Brand Platform is offline (emergency mode)
-        if (isset($_GET['emergency']) && $_GET['emergency'] === '1') {
+        // Don't hide form when Brand Platform is offline and emergency access is disabled
+        // (users need the WP form to log in; emergency form is not available)
+        if (!$this->is_brand_platform_available() && !$this->is_emergency_access_enabled()) {
             return false;
         }
         
@@ -2279,11 +2306,31 @@ class Brand_Platform_SSO {
         $login_url = trailingslashit($platform_url) . 'login?redirect=wordpress';
         $hide_form = $this->should_hide_wp_login_form();
         $is_emergency_mode = isset($_GET['emergency']) && $_GET['emergency'] === '1';
+        $show_wp_form = isset($_GET['show_wp_form']) && $_GET['show_wp_form'] === '1';
         $platform_available = $this->is_brand_platform_available();
+        
+        // If local WP form explicitly requested, don't render any SSO/emergency UI
+        if ($show_wp_form) {
+            return;
+        }
         
         // If Brand Platform is offline and emergency mode enabled, show emergency login form
         if (!$platform_available && $this->is_emergency_access_enabled()) {
             $this->render_emergency_login_form();
+            return;
+        }
+        
+        // If Brand Platform is offline and emergency mode disabled, show offline notice
+        if (!$platform_available && !$this->is_emergency_access_enabled()) {
+            echo '<div class="brand-platform-offline-notice">';
+            echo '<strong>' . esc_html__('Brand Platform ist derzeit nicht erreichbar', 'brand-platform-sso') . '</strong>';
+            echo '<p>' . esc_html__('Bitte melden Sie sich mit Ihren WordPress-Zugangsdaten an.', 'brand-platform-sso') . '</p>';
+            echo '</div>';
+            echo '<style type="text/css">';
+            echo '.brand-platform-offline-notice { background: #fef8ee; border-left: 4px solid #f0b849; padding: 12px; margin-bottom: 20px; }';
+            echo '.brand-platform-offline-notice strong { display: block; margin-bottom: 5px; }';
+            echo '.brand-platform-offline-notice p { margin: 0; font-size: 13px; }';
+            echo '</style>';
             return;
         }
         
@@ -2332,36 +2379,33 @@ class Brand_Platform_SSO {
             </div>
             <?php endif; ?>
             
-            <form method="post" action="<?php echo esc_url(wp_login_url()); ?>">
-                <?php wp_nonce_field('bp_emergency_login', 'bp_emergency_nonce'); ?>
-                <input type="hidden" name="bp_emergency_login" value="1" />
-                <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>" />
-                
-                <p class="brand-platform-form-row">
-                    <label for="bp_emergency_email"><?php _e('E-Mail-Adresse', 'brand-platform-sso'); ?></label>
-                    <input type="email" name="bp_emergency_email" id="bp_emergency_email" class="input" required />
-                </p>
-                
-                <p class="brand-platform-form-row">
-                    <label for="bp_emergency_method"><?php _e('Anmeldemethode', 'brand-platform-sso'); ?></label>
-                    <select name="bp_emergency_method" id="bp_emergency_method" class="input">
-                        <option value="emergency_token"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></option>
-                        <option value="backup_code"><?php _e('Backup-Code', 'brand-platform-sso'); ?></option>
-                    </select>
-                </p>
-                
-                <p class="brand-platform-form-row">
-                    <label for="bp_emergency_credential" id="bp_credential_label"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></label>
-                    <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" />
-                    <span class="brand-platform-credential-hint" id="bp_credential_hint">
-                        <?php _e('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso'); ?>
-                    </span>
-                </p>
-                
-                <p class="submit">
-                    <input type="submit" class="button button-primary button-large" value="<?php esc_attr_e('Anmelden', 'brand-platform-sso'); ?>" />
-                </p>
-            </form>
+            <?php wp_nonce_field('bp_emergency_login', 'bp_emergency_nonce'); ?>
+            <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>" />
+            
+            <p class="brand-platform-form-row">
+                <label for="bp_emergency_email"><?php _e('E-Mail-Adresse', 'brand-platform-sso'); ?></label>
+                <input type="email" name="bp_emergency_email" id="bp_emergency_email" class="input" required />
+            </p>
+            
+            <p class="brand-platform-form-row">
+                <label for="bp_emergency_method"><?php _e('Anmeldemethode', 'brand-platform-sso'); ?></label>
+                <select name="bp_emergency_method" id="bp_emergency_method" class="input">
+                    <option value="emergency_token"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></option>
+                    <option value="backup_code"><?php _e('Backup-Code', 'brand-platform-sso'); ?></option>
+                </select>
+            </p>
+            
+            <p class="brand-platform-form-row">
+                <label for="bp_emergency_credential" id="bp_credential_label"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></label>
+                <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" />
+                <span class="brand-platform-credential-hint" id="bp_credential_hint">
+                    <?php _e('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso'); ?>
+                </span>
+            </p>
+            
+            <p class="submit">
+                <input type="submit" name="bp_emergency_submit" class="button button-primary button-large" value="<?php esc_attr_e('Anmelden', 'brand-platform-sso'); ?>" />
+            </p>
             
             <?php if ($platform_available): ?>
             <p class="brand-platform-emergency-back">
@@ -2456,6 +2500,29 @@ class Brand_Platform_SSO {
      * 
      * @return bool
      */
+    /**
+     * Add local account login link next to "Passwort vergessen?" when Brand Platform is offline
+     */
+    public function add_local_login_link() {
+        if ($this->is_brand_platform_available()) {
+            return;
+        }
+        ?>
+        <script type="text/javascript">
+            document.addEventListener('DOMContentLoaded', function() {
+                var lostPw = document.getElementById('nav');
+                if (!lostPw) return;
+                var sep = document.createTextNode(' | ');
+                var link = document.createElement('a');
+                link.href = '<?php echo esc_url(wp_login_url() . '?show_wp_form=1'); ?>';
+                link.textContent = '<?php echo esc_js(__('Mit lokalem Konto anmelden', 'brand-platform-sso')); ?>';
+                lostPw.appendChild(sep);
+                lostPw.appendChild(link);
+            });
+        </script>
+        <?php
+    }
+
     private function is_emergency_access_enabled() {
         if (defined('BRAND_PLATFORM_SSO_EMERGENCY_ACCESS')) {
             return (bool) BRAND_PLATFORM_SSO_EMERGENCY_ACCESS;

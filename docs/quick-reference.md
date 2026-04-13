@@ -197,6 +197,31 @@ const { data, error } = await signUp.email({
 })
 ```
 
+### Two-Factor Authentication
+
+```typescript
+import { twoFactor } from '@/lib/auth-client'
+
+// Enable 2FA (returns QR code URI)
+const { data } = await twoFactor.enable()
+
+// Verify TOTP code
+await twoFactor.verifyTotp({ code: '123456' })
+```
+
+### Key API Endpoints
+
+| Endpoint | Method | Auth | Purpose |
+|----------|--------|------|---------|
+| `/api/auth/payload-bridge` | GET | Session + admin | Create Payload session |
+| `/api/auth/wordpress-token` | POST | Session | Generate WordPress SSO JWT |
+| `/api/auth/emergency-credentials` | POST | Session | Generate emergency access |
+| `/api/health` | GET | None | Health check |
+| `/api/offline-bundle?brand=slug` | GET | None | Offline brand bundle |
+| `/api/v1/templates` | POST | Payload + admin/editor | Create template |
+| `/api/v1/templates/:id` | GET/PATCH/DELETE | Payload | Template CRUD |
+| `/api/user-creations` | GET/POST | Payload | User creations |
+
 ## Template Editing
 
 ### Initialize Canvas
@@ -537,7 +562,7 @@ pnpm build
 
 **Solution**:
 1. Check service worker is registered: Check DevTools > Application > Service Workers
-2. Verify `sw.js` exists in `public/`
+2. Verify `sw.ts` compiles to `public/sw.js` during build (Serwist)
 3. Check console for service worker errors
 4. Unregister and re-register: DevTools > Application > Service Workers > Unregister
 

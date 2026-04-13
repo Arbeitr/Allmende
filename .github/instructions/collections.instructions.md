@@ -9,6 +9,9 @@ Brands (core identity)
 ├── ColorPalettes (brand → brands)
 ├── TypographySpecs (brand → brands)
 ├── LogoSets (brand → brands)
+├── IconographyGuidelines (brand → brands)
+├── ImageryGuidelines (brand → brands)
+├── LayoutSystems (brand → brands)
 ├── Templates (brand → brands)
 ├── DownloadableAssets (brand → brands)
 └── Guidelines (brand → brands)
@@ -23,9 +26,7 @@ Templates
 DownloadableAssets
 ├── brand → Brands
 ├── previewImage → Media
-├── templateFiles[].file → Media
-├── license.approver → Users
-└── versioning.relatedAssets → DownloadableAssets (self-reference)
+└── templateFiles[].file → Media
 
 UserCreations
 ├── template → Templates
@@ -35,27 +36,31 @@ UserCreations
 
 Guidelines
 ├── featuredImage → Media
-├── sections[].colorPaletteRef → ColorPalettes
-├── sections[].typographyRef → TypographySpecs
-├── sections[].logoRef → LogoSets
-├── sections[].downloadableAssetsRef → DownloadableAssets
-└── sections[].downloads[].file → Media
+└── brand → Brands
+
+SsoAuditLog (standalone - no relationships)
 ```
 
 ## Collection Summary
 
 | Collection | Slug | Purpose | Access Pattern |
 |------------|------|---------|----------------|
-| Users | `users` | Auth-enabled, roles | Auth required |
+| Users | `users` | Auth-enabled, roles (admin/creator/viewer) | Auth required |
 | Media | `media` | Uploads (images, files) | Visibility-based |
 | Brands | `brands` | Core brand identity | Public read, admin write |
 | ColorPalettes | `color-palettes` | Brand colors | Public read, editor+ write |
 | TypographySpecs | `typography-specs` | Font configs | Public read, editor+ write |
-| LogoSets | `logo-sets` | Logo variants | Public read, admin write |
+| LogoSets | `logo-sets` | Logo variants | Public read, editor+ write |
+| IconographyGuidelines | `iconography-guidelines` | Icon style specs | Public read, editor+ write |
+| ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | Public read, editor+ write |
+| LayoutSystems | `layout-systems` | Grid and layout specs | Public read, editor+ write |
 | Templates | `templates` | Marketing templates | Published=public, draft=owner |
 | DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, editor+ write |
 | Guidelines | `guidelines` | Brand usage docs | Visibility-based |
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
+| SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
+
+**Note**: Access control in asset collections checks for `admin`/`editor` roles, but the Users collection defines roles as `admin`/`creator`/`viewer`. This means the `editor` check may be a legacy mismatch.
 
 ## Users
 
@@ -63,8 +68,20 @@ Guidelines
 // src/collections/Users.ts
 {
   slug: 'users',
-  auth: true,
-  admin: { useAsTitle: 'email' },
+  auth: {
+    strategies: [{
+      name: 'better-auth',
+      authenticate: async ({ payload, headers }) => {
+        // Validates better-auth session cookie and returns Payload user
+        // Auto-creates Payload user if none exists (synced from better-auth)
+      },
+    }],
+  },
+  admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'role', 'createdAt'] },
+  hooks: {
+    beforeChange: [/* Sync email changes to WordPress */],
+    afterDelete: [/* Sync deletion to WordPress (skips if syncedFromBetterAuth context) */],
+  },
   fields: [
     { name: 'name', type: 'text' },
     {
@@ -72,10 +89,11 @@ Guidelines
       type: 'select',
       required: true,
       defaultValue: 'viewer',
-      options: ['admin', 'editor', 'viewer'],
+      options: ['admin', 'creator', 'viewer'],
       access: { update: ({ req }) => req.user?.role === 'admin' },
     },
     { name: 'avatar', type: 'upload', relationTo: 'media' },
+    { name: 'betterAuthId', type: 'text', admin: { readOnly: true }, index: true },
   ],
 }
 ```
@@ -87,6 +105,9 @@ Guidelines
 {
   slug: 'brands',
   admin: { useAsTitle: 'name' },
+  hooks: {
+    beforeChange: [/* Auto-generate slug from name */],
+  },
   access: {
     read: () => true,
     create: ({ req }) => req.user?.role === 'admin',
@@ -95,8 +116,10 @@ Guidelines
   },
   fields: [
     { name: 'name', type: 'text', required: true },
-    { name: 'tagline', type: 'text' },
-    { name: 'description', type: 'textarea' },
+    { name: 'slug', type: 'text', unique: true, index: true },  // Auto-generated
+    { name: 'tagline', type: 'richText' },
+    { name: 'description', type: 'richText' },
+    { name: 'mission', type: 'richText' },
     {
       name: 'logo',
       type: 'group',
@@ -107,7 +130,6 @@ Guidelines
         { name: 'logomark', type: 'upload', relationTo: 'media' },
       ],
     },
-    { name: 'mission', type: 'richText' },
     {
       name: 'values',
       type: 'array',
@@ -117,6 +139,8 @@ Guidelines
         { name: 'icon', type: 'text' },  // Tabler icon name
       ],
     },
+    // Tabs: Identität (vision, selfUnderstanding, targetAudience, goals,
+    //   brandPromise, positioningStatement) + additional strategic identity tabs
   ],
 }
 ```
@@ -127,7 +151,7 @@ Guidelines
 // src/collections/ColorPalettes.ts
 {
   slug: 'color-palettes',
-  admin: { useAsTitle: 'name' },
+  admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
     read: () => true,
     create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
@@ -142,7 +166,9 @@ Guidelines
       required: true,
       options: ['primary', 'secondary', 'accent', 'neutral', 'semantic'],
     },
-    { name: 'description', type: 'textarea' },
+    { name: 'description', type: 'richText' },
+    { name: 'colorRatioGuidelines', type: 'richText' },
+    { name: 'colorOnPhotography', type: 'richText' },
     {
       name: 'colors',
       type: 'array',
@@ -150,10 +176,13 @@ Guidelines
       minRows: 1,
       fields: [
         { name: 'name', type: 'text', required: true },
-        { name: 'hex', type: 'text', required: true },  // #RRGGBB format
+        { name: 'shade', type: 'select', options: ['100'-'900'] },
+        { name: 'hex', type: 'text', required: true },  // Validated #RRGGBB
         { name: 'rgb', type: 'text' },
+        { name: 'cmyk', type: 'text' },
+        { name: 'pantone', type: 'text' },
+        { name: 'colorRatio', type: 'number' },  // Usage percentage
         { name: 'usage', type: 'textarea' },
-        { name: 'contrastColor', type: 'text' },  // For accessibility
       ],
     },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
@@ -167,6 +196,13 @@ Guidelines
 // src/collections/TypographySpecs.ts
 {
   slug: 'typography-specs',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -175,6 +211,7 @@ Guidelines
       options: ['heading', 'body', 'display', 'ui', 'caption'],
     },
     { name: 'fontFamily', type: 'text', required: true },
+    { name: 'fallbackFonts', type: 'array', fields: [{ name: 'font', type: 'text' }] },
     { name: 'fontFile', type: 'upload', relationTo: 'media' },
     { name: 'googleFontUrl', type: 'text' },
     {
@@ -182,6 +219,7 @@ Guidelines
       type: 'array',
       fields: [
         { name: 'weight', type: 'select', options: ['100'-'900'] },
+        { name: 'fontFile', type: 'upload', relationTo: 'media' },  // Per-weight file
       ],
     },
     {
@@ -205,6 +243,13 @@ Guidelines
 // src/collections/LogoSets.ts
 {
   slug: 'logo-sets',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -229,12 +274,122 @@ Guidelines
       ],
     },
     {
-      name: 'dimensions',
+      name: 'construction',
+      type: 'group',
+      fields: [/* Construction guidelines: minWidth, clearSpace, etc. */],
+    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+## IconographyGuidelines
+
+```typescript
+// src/collections/IconographyGuidelines.ts
+{
+  slug: 'iconography-guidelines',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'style', type: 'select', options: ['outline', 'filled', 'duotone', 'mixed'] },
+    { name: 'description', type: 'richText' },
+    {
+      name: 'specifications',
       type: 'group',
       fields: [
+        { name: 'strokeWidth', type: 'number' },
+        { name: 'cornerRadius', type: 'number' },
+        { name: 'gridSize', type: 'number' },
+        { name: 'padding', type: 'number' },
+        { name: 'opticalAlignment', type: 'richText' },
+      ],
+    },
+    {
+      name: 'sizingScale',
+      type: 'array',
+      fields: [/* size name, dimensions */],
+    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+## ImageryGuidelines
+
+```typescript
+// src/collections/ImageryGuidelines.ts
+{
+  slug: 'imagery-guidelines',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'overview', type: 'richText' },
+    {
+      name: 'photographyDirection',
+      type: 'group',
+      fields: [
+        { name: 'style', type: 'richText' },
+        { name: 'lighting', type: 'richText' },
+        { name: 'colorGrading', type: 'richText' },
+        { name: 'composition', type: 'richText' },
+        { name: 'subjectGuidelines', type: 'richText' },
+      ],
+    },
+    { name: 'diversityGuidelines', type: 'group', fields: [/* principles */] },
+    // Plus illustration, video, and graphics sections
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+## LayoutSystems
+
+```typescript
+// src/collections/LayoutSystems.ts
+{
+  slug: 'layout-systems',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'richText' },
+    {
+      name: 'gridSpecifications',
+      type: 'group',
+      fields: [
+        { name: 'columns', type: 'number' },
+        { name: 'gutterSize', type: 'number' },
+        { name: 'marginSize', type: 'number' },
+        { name: 'maxWidth', type: 'number' },
+        { name: 'gridImage', type: 'upload', relationTo: 'media' },
+      ],
+    },
+    {
+      name: 'breakpoints',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' },
         { name: 'minWidth', type: 'number' },
-        { name: 'clearSpace', type: 'text' },
-        { name: 'aspectRatio', type: 'text' },
+        { name: 'maxWidth', type: 'number' },
+        { name: 'columnCount', type: 'number' },
       ],
     },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
@@ -265,17 +420,29 @@ See `template-system.instructions.md` for detailed structure.
     },
     create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
   },
+  hooks: {
+    beforeChange: [/* Auto-generate preview on creation */],
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
-    { name: 'category', type: 'select', required: true },
-    { name: 'format', type: 'group' },          // width, height, preset, dpi
-    { name: 'canvasData', type: 'json' },       // Fabric.js JSON
-    { name: 'editableElements', type: 'array' }, // See template-system.instructions.md
+    { name: 'description', type: 'textarea' },
+    { name: 'category', type: 'select', required: true,
+      options: ['social-media', 'print', 'presentation', 'email', 'web-banner', 'document', 'signage', 'other'] },
+    { name: 'subcategory', type: 'text' },
+    { name: 'tags', type: 'array', fields: [{ name: 'tag', type: 'text' }] },
+    { name: 'format', type: 'group' },           // width, height, preset
+    { name: 'thumbnail', type: 'upload', relationTo: 'media' },
+    { name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true },
+    { name: 'regeneratePreview', type: 'ui' },    // Custom admin button component
+    { name: 'canvasData', type: 'json' },         // Fabric.js JSON
+    { name: 'editableElements', type: 'array' },  // See template-system.instructions.md
     { name: 'lockedElements', type: 'array' },
-    { name: 'status', type: 'select' },         // draft, published, archived
+    { name: 'constraints', type: 'json' },        // Snapping/alignment rules
+    { name: 'status', type: 'select', options: ['published', 'draft'] },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
     { name: 'createdBy', type: 'relationship', relationTo: 'users' },
   ],
+  // Custom admin view: /builder tab with TemplateBuilder component
 }
 ```
 
@@ -303,24 +470,78 @@ See `template-system.instructions.md` for detailed structure.
     {
       name: 'visibility',
       type: 'select',
+      defaultValue: 'authenticated',
       options: ['public', 'authenticated', 'internal'],
     },
-    { name: 'content', type: 'richText', required: true },
+    { name: 'excerpt', type: 'textarea' },
+    { name: 'featuredImage', type: 'upload', relationTo: 'media' },
+    { name: 'content', type: 'richText' },
+    { name: 'order', type: 'number' },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+  ],
+}
+```
+
+## DownloadableAssets
+
+```typescript
+// src/collections/DownloadableAssets.ts
+{
+  slug: 'downloadable-assets',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: () => true,
+    create: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
     {
-      name: 'sections',
+      name: 'type',
+      type: 'select',
+      options: ['business-card', 'letterhead', 'envelope', 'email-signature', 'presentation',
+                'social-media', 'document', 'poster', 'flyer', 'banner', 'name-badge', 'other'],
+    },
+    { name: 'description', type: 'richText' },
+    { name: 'previewImage', type: 'upload', relationTo: 'media' },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },
+    {
+      name: 'outputType',
+      type: 'array',
+      fields: [{ name: 'type', type: 'select',
+        options: ['print-professional', 'print-office', 'digital-screen', 'web', 'video'] }],
+    },
+    {
+      name: 'templateFiles',
       type: 'array',
       fields: [
-        {
-          name: 'sectionType',
-          type: 'select',
-          options: ['text', 'color-palette', 'typography', 'logo-gallery', 'downloads', 'do-dont'],
-        },
-        // Conditional relationship fields based on sectionType
-        { name: 'colorPaletteRef', type: 'relationship', relationTo: 'color-palettes' },
-        { name: 'typographyRef', type: 'relationship', relationTo: 'typography-specs' },
-        { name: 'logoRef', type: 'relationship', relationTo: 'logo-sets' },
+        { name: 'file', type: 'upload', relationTo: 'media' },
+        { name: 'format', type: 'text' },
+        { name: 'software', type: 'text' },
       ],
     },
+    {
+      name: 'license',
+      type: 'group',
+      fields: [
+        { name: 'scope', type: 'text' },
+        { name: 'restrictions', type: 'textarea' },
+        { name: 'attributionRequired', type: 'checkbox' },
+      ],
+    },
+    {
+      name: 'sizeSpecs',
+      type: 'group',
+      fields: [
+        { name: 'width', type: 'number' },
+        { name: 'height', type: 'number' },
+        { name: 'unit', type: 'text' },
+        { name: 'bleed', type: 'number' },
+        { name: 'colorSpace', type: 'text' },
+      ],
+    },
+    { name: 'releaseNotes', type: 'richText' },
   ],
 }
 ```
@@ -375,30 +596,76 @@ See `template-system.instructions.md` for detailed structure.
 // src/collections/Media.ts
 {
   slug: 'media',
+  admin: { group: 'Assets' },
   upload: {
     staticDir: 'media',
     mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
     imageSizes: [
       { name: 'thumbnail', width: 300, height: 300 },
-      { name: 'card', width: 600, height: 400 },
-      { name: 'hero', width: 1920, height: 1080 },
     ],
+  },
+  access: {
+    read: ({ req }) => {
+      if (!req.user) return { visibility: { equals: 'public' } }
+      if (['admin'].includes(req.user.role || '')) return true
+      return { visibility: { in: ['public', 'authenticated'] } }
+    },
+    create: ({ req }) => ['admin', 'creator', 'editor'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator', 'editor'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
     { name: 'alt', type: 'text', required: true },
     { name: 'folder', type: 'text' },
     { name: 'tags', type: 'array', fields: [{ name: 'tag', type: 'text' }] },
-    { name: 'visibility', type: 'select', options: ['public', 'authenticated', 'admin'] },
+    {
+      name: 'visibility',
+      type: 'select',
+      defaultValue: 'authenticated',
+      options: ['public', 'authenticated', 'admin'],
+    },
+    { name: 'description', type: 'textarea' },
+  ],
+}
+```
+
+## SsoAuditLog
+
+```typescript
+// src/collections/SsoAuditLog.ts
+{
+  slug: 'sso-audit-log',
+  admin: { group: 'System' },
+  access: {
+    read: ({ req }) => req.user?.role === 'admin',
+    create: () => false,  // Created programmatically only
+    update: () => false,  // Read-only
+    delete: () => false,  // Read-only
+  },
+  hooks: {
+    afterChange: [/* Auto-purge entries older than 90 days */],
+  },
+  fields: [
+    { name: 'email', type: 'text', required: true, index: true },
+    { name: 'method', type: 'select', options: ['emergency_token', 'backup_code'] },
+    { name: 'success', type: 'checkbox' },
+    { name: 'ipAddress', type: 'text' },
+    { name: 'userAgent', type: 'text' },
+    { name: 'failureReason', type: 'text' },
+    { name: 'wordpressTimestamp', type: 'number' },
+    { name: 'alertsSent', type: 'checkbox' },
   ],
 }
 ```
 
 ## Key Files
 
-All collections in `src/collections/`:
+All 14 collections in `src/collections/`:
 - `Users.ts`, `Media.ts`, `Brands.ts`
 - `ColorPalettes.ts`, `TypographySpecs.ts`, `LogoSets.ts`
-- `Templates.ts`, `Guidelines.ts`, `UserCreations.ts`
+- `IconographyGuidelines.ts`, `ImageryGuidelines.ts`, `LayoutSystems.ts`
+- `Templates.ts`, `DownloadableAssets.ts`, `Guidelines.ts`
+- `UserCreations.ts`, `SsoAuditLog.ts`
 
 Configuration: `src/payload.config.ts`
 

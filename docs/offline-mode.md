@@ -1,14 +1,15 @@
 # Offline Mode
 
-The Brand Platform supports offline functionality, allowing users to work without an internet connection.
+The Brand Platform supports offline functionality using Serwist (Workbox successor), IndexedDB with LRU eviction, and encrypted session caching.
 
 ## Overview
 
 Offline mode provides:
-- **Service Worker**: Caches static assets and API responses
-- **IndexedDB Storage**: Stores brand data, templates, and user creations
-- **Background Sync**: Queues actions when offline, syncs when online
-- **Offline UI**: Special pages and indicators for offline state
+- **Serwist Service Worker**: Declarative caching strategies for different route types
+- **IndexedDB Brand Store**: LRU-evicted brand data storage (max 3 brands)
+- **Encrypted Session Cache**: AES-GCM encrypted session with 24-hour TTL
+- **Sync Manager**: Version-based background sync with media batch downloading
+- **Offline UI**: Status indicators, reconnection handling, and offline fallback page
 
 ## Architecture
 
@@ -16,696 +17,270 @@ Offline mode provides:
 ┌─────────────────────────────────────────────────────┐
 │                   Application                       │
 │  React Components + Next.js App Router              │
+│  PWASync (root layout) + OfflineIndicator           │
 └────────────────┬────────────────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────────────────┐
-│              Offline Manager                        │
-│  - Cache Strategy                                   │
-│  - Sync Queue                                       │
-│  - Session Cache                                    │
+│              Sync Manager                           │
+│  - Version-based sync (hash comparison)             │
+│  - Batch media downloads (5 concurrent)             │
+│  - Service worker message passing                   │
 └────────────┬─────────────────────┬──────────────────┘
              │                     │
              ▼                     ▼
 ┌──────────────────────┐  ┌──────────────────────────┐
 │   Service Worker     │  │     IndexedDB            │
-│   sw.js              │  │   - brands               │
-│                      │  │   - templates            │
-│   - Cache First      │  │   - user-creations       │
-│   - Network First    │  │   - sync-queue           │
-│   - Stale Revalidate │  │   - session-cache        │
+│   Serwist (sw.ts)    │  │                          │
+│                      │  │   brand-platform-offline: │
+│   Cache stores:      │  │   - brands (LRU, max 3)  │
+│   - offline-bundles  │  │   - media (blob storage)  │
+│   - brand-pages      │  │   - metadata             │
+│   - template-pages   │  │                          │
+│   - creation-pages   │  │   brand-platform-session: │
+│   - media-cache      │  │   - keys (AES-GCM)       │
+│   - static-assets    │  │   - sessions (encrypted)  │
 └──────────────────────┘  └──────────────────────────┘
 ```
 
-## Service Worker
+## Service Worker (Serwist)
 
-### Registration
+### Configuration (`src/app/sw.ts`)
+
+The service worker uses Serwist for declarative caching instead of manual fetch event handlers. It compiles to `public/sw.js` at build time.
+
+### Caching Strategies
+
+| Route | Strategy | Behavior |
+|-------|----------|----------|
+| `/api/auth/*`, `/admin/*`, `/templates/*/edit` | Network Only | Never cached (real-time required) |
+| `/api/offline-bundle` | Network First (10s timeout) | Falls back to cache on timeout |
+| `/brand/*` | Stale While Revalidate | Returns cached, updates in background |
+| `/templates`, `/my-creations` | Stale While Revalidate | Fast loads with background refresh |
+| `/media/*`, fonts, images | Cache First | Permanent cache for performance |
+| Fallback | `/~offline` | Document requests when offline |
+
+### Service Worker Communication
 
 ```typescript
-// src/app/(frontend)/layout.tsx
-'use client'
-
-import { useEffect } from 'react'
-
-export default function RootLayout({ children }) {
-  useEffect(() => {
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((registration) => {
-          console.log('SW registered:', registration.scope)
-        })
-        .catch((error) => {
-          console.error('SW registration failed:', error)
-        })
-    }
-  }, [])
-
-  return <html>{children}</html>
-}
-```
-
-### Caching Strategy
-
-```javascript
-// public/sw.js
-const CACHE_VERSION = 'v1'
-const STATIC_CACHE = `static-${CACHE_VERSION}`
-const DYNAMIC_CACHE = `dynamic-${CACHE_VERSION}`
-const API_CACHE = `api-${CACHE_VERSION}`
-
-// Install event - cache static assets
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll([
-        '/',
-        '/offline',
-        '/manifest.json',
-        // Add critical static assets
-      ])
-    })
-  )
-  self.skipWaiting()
+// Main thread → Service Worker
+navigator.serviceWorker.controller.postMessage({
+  type: 'SYNC_BRAND',
+  slug: 'my-brand'
 })
 
-// Fetch event - caching strategy
-self.addEventListener('fetch', (event) => {
-  const { request } = event
-  const url = new URL(request.url)
-
-  // API requests - Network first, fallback to cache
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone()
-          caches.open(API_CACHE).then((cache) => {
-            cache.put(request, clone)
-          })
-          return response
-        })
-        .catch(() => {
-          return caches.match(request)
-        })
-    )
-    return
-  }
-
-  // Static assets - Cache first
-  if (request.destination === 'image' || request.destination === 'font') {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        return cached || fetch(request).then((response) => {
-          const clone = response.clone()
-          caches.open(DYNAMIC_CACHE).then((cache) => {
-            cache.put(request, clone)
-          })
-          return response
-        })
-      })
-    )
-    return
-  }
-
-  // HTML pages - Network first, fallback to offline page
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const clone = response.clone()
-        caches.open(DYNAMIC_CACHE).then((cache) => {
-          cache.put(request, clone)
-        })
-        return response
-      })
-      .catch(() => {
-        return caches.match(request).then((cached) => {
-          return cached || caches.match('/offline')
-        })
-      })
-  )
+// Service Worker → Main thread
+self.postMessage({
+  type: 'BRAND_SYNCED',
+  slug: 'my-brand',
+  success: true
 })
 ```
 
-## IndexedDB Storage
+## IndexedDB Brand Store
 
-### Brand Store
+### Configuration
 
 ```typescript
 // src/lib/offline/brand-store.ts
-import { openDB, type IDBPDatabase } from 'idb'
-
-interface BrandCache {
-  slug: string
-  name: string
-  data: any
-  cachedAt: number
-  version: string
-}
-
 const DB_NAME = 'brand-platform-offline'
 const DB_VERSION = 1
-
-async function getDB(): Promise<IDBPDatabase> {
-  return openDB(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      // Brand store
-      if (!db.objectStoreNames.contains('brands')) {
-        const brandStore = db.createObjectStore('brands', { keyPath: 'slug' })
-        brandStore.createIndex('cachedAt', 'cachedAt')
-      }
-
-      // Templates store
-      if (!db.objectStoreNames.contains('templates')) {
-        const templateStore = db.createObjectStore('templates', { keyPath: 'id' })
-        templateStore.createIndex('brandSlug', 'brandSlug')
-        templateStore.createIndex('cachedAt', 'cachedAt')
-      }
-
-      // User creations store
-      if (!db.objectStoreNames.contains('user-creations')) {
-        const creationStore = db.createObjectStore('user-creations', { keyPath: 'id' })
-        creationStore.createIndex('userId', 'userId')
-        creationStore.createIndex('synced', 'synced')
-      }
-
-      // Sync queue
-      if (!db.objectStoreNames.contains('sync-queue')) {
-        const syncStore = db.createObjectStore('sync-queue', { 
-          keyPath: 'id',
-          autoIncrement: true 
-        })
-        syncStore.createIndex('createdAt', 'createdAt')
-        syncStore.createIndex('type', 'type')
-      }
-    },
-  })
-}
-
-/**
- * Cache a brand for offline access
- */
-export async function cacheBrand(slug: string, brandData: any): Promise<void> {
-  const db = await getDB()
-  
-  await db.put('brands', {
-    slug,
-    name: brandData.name,
-    data: brandData,
-    cachedAt: Date.now(),
-    version: '1.0',
-  })
-}
-
-/**
- * Get cached brand
- */
-export async function getCachedBrand(slug: string): Promise<BrandCache | undefined> {
-  const db = await getDB()
-  return db.get('brands', slug)
-}
-
-/**
- * Get all cached brands
- */
-export async function getAllCachedBrands(): Promise<BrandCache[]> {
-  const db = await getDB()
-  return db.getAll('brands')
-}
-
-/**
- * Clear expired cache (older than 7 days)
- */
-export async function clearExpiredCache(): Promise<void> {
-  const db = await getDB()
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
-  
-  const brands = await db.getAll('brands')
-  for (const brand of brands) {
-    if (brand.cachedAt < sevenDaysAgo) {
-      await db.delete('brands', brand.slug)
-    }
-  }
-}
+const MAX_CACHED_BRANDS = 3  // Hard limit, LRU eviction
 ```
 
-### Sync Manager
+### Schema
 
 ```typescript
-// src/lib/offline/sync-manager.ts
-import { openDB } from 'idb'
-
-interface SyncAction {
-  id?: number
-  type: 'create' | 'update' | 'delete'
-  collection: string
-  data: any
-  createdAt: number
-  retryCount: number
-}
-
-/**
- * Queue action for background sync
- */
-export async function queueSyncAction(
-  type: SyncAction['type'],
-  collection: string,
-  data: any
-): Promise<void> {
-  const db = await openDB('brand-platform-offline', 1)
-  
-  await db.add('sync-queue', {
-    type,
-    collection,
-    data,
-    createdAt: Date.now(),
-    retryCount: 0,
-  })
-  
-  // Request background sync if available
-  if ('serviceWorker' in navigator && 'sync' in self.registration) {
-    const registration = await navigator.serviceWorker.ready
-    await registration.sync.register('sync-actions')
-  } else {
-    // Fallback: sync immediately
-    await processSyncQueue()
+brands: {
+  slug (key) → {
+    slug: string
+    bundle: OfflineBrandBundle     // Full denormalized data
+    cachedAt: number
+    lastAccessedAt: number         // For LRU tracking
   }
 }
 
-/**
- * Process queued sync actions
- */
-export async function processSyncQueue(): Promise<void> {
-  const db = await openDB('brand-platform-offline', 1)
-  const actions = await db.getAll('sync-queue')
-  
-  for (const action of actions) {
-    try {
-      await executeSyncAction(action)
-      await db.delete('sync-queue', action.id!)
-    } catch (error) {
-      console.error('Sync failed:', error)
-      
-      // Increment retry count
-      action.retryCount++
-      
-      if (action.retryCount >= 3) {
-        // Max retries reached, remove from queue
-        await db.delete('sync-queue', action.id!)
-      } else {
-        // Update retry count
-        await db.put('sync-queue', action)
-      }
-    }
+media: {
+  url (key) → {
+    url: string
+    blob: Blob
+    mimeType: string
+    cachedAt: number
   }
 }
 
-/**
- * Execute a sync action
- */
-async function executeSyncAction(action: SyncAction): Promise<void> {
-  const { type, collection, data } = action
-  
-  const endpoint = `/api/${collection}`
-  
-  let response: Response
-  
-  switch (type) {
-    case 'create':
-      response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-      break
-      
-    case 'update':
-      response = await fetch(`${endpoint}/${data.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-      break
-      
-    case 'delete':
-      response = await fetch(`${endpoint}/${data.id}`, {
-        method: 'DELETE',
-      })
-      break
+metadata: {
+  key (key) → {
+    key: string
+    value: unknown
   }
-  
-  if (!response.ok) {
-    throw new Error(`Sync failed: ${response.statusText}`)
-  }
-}
-
-/**
- * Get pending sync count
- */
-export async function getPendingSyncCount(): Promise<number> {
-  const db = await openDB('brand-platform-offline', 1)
-  const actions = await db.getAll('sync-queue')
-  return actions.length
 }
 ```
 
-## Session Cache
+### Key Functions
+
+| Function | Description |
+|----------|-------------|
+| `saveBrand(bundle)` | Save brand + auto-trigger LRU eviction |
+| `getBrand(slug)` | Retrieve brand, updates `lastAccessedAt` |
+| `getAllCachedBrands()` | List cached brands with metadata |
+| `getBrandVersion(slug)` | Returns version hash for sync detection |
+| `deleteBrand(slug)` | Manual deletion |
+| `evictLRUBrands()` | Keep only 3 most recently accessed brands |
+| `saveMedia(url, blob, mimeType)` | Cache individual media file |
+| `getMedia(url)` | Retrieve cached media blob |
+| `getStorageEstimate()` | Storage usage/quota percentages |
+
+### LRU Eviction
+
+When saving a brand, if the count exceeds `MAX_CACHED_BRANDS` (3), the least recently accessed brands are evicted. Uses an IndexedDB index on `lastAccessedAt` for efficient ordering.
+
+## Encrypted Session Cache
+
+### Configuration
 
 ```typescript
 // src/lib/offline/session-cache.ts
-
-interface SessionCache {
-  key: string
-  value: any
-  expiresAt: number
-}
-
-const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
-
-/**
- * Session-level caching in memory with IndexedDB fallback
- */
-class SessionCacheManager {
-  private memoryCache = new Map<string, SessionCache>()
-  
-  async get(key: string): Promise<any | null> {
-    // Check memory cache first
-    const cached = this.memoryCache.get(key)
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached.value
-    }
-    
-    // Fallback to IndexedDB
-    const db = await openDB('brand-platform-offline', 1)
-    const stored = await db.get('session-cache', key)
-    
-    if (stored && stored.expiresAt > Date.now()) {
-      // Restore to memory
-      this.memoryCache.set(key, stored)
-      return stored.value
-    }
-    
-    return null
-  }
-  
-  async set(key: string, value: any, duration = CACHE_DURATION): Promise<void> {
-    const entry: SessionCache = {
-      key,
-      value,
-      expiresAt: Date.now() + duration,
-    }
-    
-    // Store in memory
-    this.memoryCache.set(key, entry)
-    
-    // Persist to IndexedDB
-    const db = await openDB('brand-platform-offline', 1)
-    await db.put('session-cache', entry)
-  }
-  
-  async clear(): Promise<void> {
-    this.memoryCache.clear()
-    const db = await openDB('brand-platform-offline', 1)
-    await db.clear('session-cache')
-  }
-}
-
-export const sessionCache = new SessionCacheManager()
+const DB_NAME = 'brand-platform-session'
+const DB_VERSION = 1
+const SESSION_VALIDITY_MS = 24 * 60 * 60 * 1000  // 24 hours
 ```
 
-## Offline UI
+### Encryption
 
-### Offline Indicator
+- **Algorithm**: AES-GCM 256-bit
+- **IV**: Randomly generated 12-byte `Uint8Array` per encryption
+- **Key**: Non-extractable `CryptoKey` stored in IndexedDB (never leaves device)
+- **Data**: Session object JSON-stringified before encryption
 
-```tsx
-// src/components/layout/OfflineIndicator.tsx
-'use client'
+### Key Functions
 
-import { useEffect, useState } from 'react'
-import { IconWifiOff, IconWifi } from '@tabler/icons-react'
-import { toast } from 'sonner'
+| Function | Description |
+|----------|-------------|
+| `cacheSession(session)` | Encrypt and store user session |
+| `getCachedSession()` | Decrypt if valid and not expired |
+| `clearCachedSession()` | Delete from DB (logout) |
+| `hasCachedSession()` | Boolean check |
+| `getSessionTimeRemaining()` | Milliseconds until expiry |
+| `refreshSessionCache(session)` | Extend validity on reconnect |
 
-export function OfflineIndicator() {
-  const [isOnline, setIsOnline] = useState(true)
-  
-  useEffect(() => {
-    setIsOnline(navigator.onLine)
-    
-    const handleOnline = () => {
-      setIsOnline(true)
-      toast.success('You are back online')
-      
-      // Trigger background sync
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.ready.then((registration) => {
-          registration.sync.register('sync-actions')
-        })
-      }
-    }
-    
-    const handleOffline = () => {
-      setIsOnline(false)
-      toast.warning('You are offline. Some features may be limited.')
-    }
-    
-    window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
-    
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [])
-  
-  if (isOnline) return null
-  
-  return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-white shadow-lg">
-      <IconWifiOff className="h-5 w-5" />
-      <span className="text-sm font-medium">Offline Mode</span>
-    </div>
-  )
-}
-```
+## Sync Manager
 
-### Offline Page
+### Sync Strategy (`src/lib/offline/sync-manager.ts`)
 
-```tsx
-// src/app/(frontend)/~offline/page.tsx
-'use client'
+1. Check online status (`navigator.onLine`)
+2. Fetch bundle from `/api/offline-bundle?brand={slug}`
+3. Compare `bundle.version` hash with cached version
+4. If different: save bundle, cache media in background
+5. Media caching: Batch downloads in groups of 5 concurrent requests
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { IconWifiOff, IconRefresh } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
-import { getAllCachedBrands } from '@/lib/offline'
+### Key Functions
 
-export default function OfflinePage() {
-  const [cachedBrands, setCachedBrands] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
+| Function | Description |
+|----------|-------------|
+| `syncBrandIfStale(slug)` | Fetch bundle, compare hash, save if changed |
+| `syncAllCachedBrands()` | Loop all cached brands, return `{ synced, failed, skipped }` |
+| `cacheBrandForOffline(slug)` | User-triggered brand caching |
+| `registerServiceWorker()` | Register `/sw.js` and set up message listeners |
 
-  useEffect(() => {
-    getAllCachedBrands()
-      .then(setCachedBrands)
-      .finally(() => setIsLoading(false))
-  }, [])
+## Offline Bundle API
 
-  return (
-    <div className="container mx-auto px-4 py-16">
-      <div className="mx-auto max-w-2xl text-center">
-        <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-amber-100">
-          <IconWifiOff className="h-10 w-10 text-amber-600" />
-        </div>
-        
-        <h1 className="mb-4 text-3xl font-bold">You're Offline</h1>
-        <p className="mb-8 text-gray-600">
-          This page isn't available offline. Try one of these options:
-        </p>
-        
-        <div className="mb-8 flex justify-center gap-4">
-          <Button onClick={() => window.location.reload()}>
-            <IconRefresh className="mr-2 h-4 w-4" />
-            Retry
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/">Go Home</Link>
-          </Button>
-        </div>
-        
-        {cachedBrands.length > 0 && (
-          <div>
-            <h2 className="mb-4 text-xl font-semibold">Available Offline:</h2>
-            <ul className="space-y-2">
-              {cachedBrands.map((brand) => (
-                <li key={brand.slug}>
-                  <Link
-                    href={`/brand/${brand.slug}`}
-                    className="text-blue-600 hover:underline"
-                  >
-                    {brand.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-```
+**`GET /api/offline-bundle?brand={slug}`**
 
-## Usage Patterns
-
-### Cache Brand for Offline Access
+Returns denormalized bundle of all brand data for offline caching.
 
 ```typescript
-import { cacheBrand } from '@/lib/offline'
-
-// When user views a brand, cache it
-async function viewBrand(slug: string) {
-  const brand = await fetch(`/api/brands/${slug}`).then((r) => r.json())
-  
-  // Cache for offline access
-  await cacheBrand(slug, brand)
-  
-  return brand
+interface OfflineBrandBundle {
+  brand: Brand
+  colorPalettes: ColorPalette[]
+  typographySpecs: TypographySpec[]
+  logoSets: LogoSet[]
+  imageryGuidelines: ImageryGuideline[]
+  iconographyGuidelines: IconographyGuideline[]
+  layoutSystems: LayoutSystem[]
+  guidelines: Guideline[]           // Public visibility only
+  mediaManifest: string[]           // Extracted media URLs
+  version: string                   // Content hash
+  generatedAt: string               // ISO timestamp
 }
 ```
 
-### Create Content Offline
+Cache headers: `public, max-age=3600, stale-while-revalidate=86400`.
 
-```typescript
-import { queueSyncAction } from '@/lib/offline/sync-manager'
+## Offline UI Components
 
-async function createUserCreation(data: any) {
-  try {
-    // Try online first
-    const response = await fetch('/api/user-creations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    })
-    
-    if (response.ok) {
-      return await response.json()
-    }
-  } catch (error) {
-    // Queue for background sync
-    await queueSyncAction('create', 'user-creations', data)
-    
-    toast.info('Content saved locally. Will sync when online.')
-    
-    return { id: `temp-${Date.now()}`, ...data }
-  }
-}
-```
+### PWASync (`src/components/layout/PWASync.tsx`)
 
-### Check Cache Status
+Root layout component that orchestrates all offline setup:
+1. Registers service worker on mount (one-time)
+2. If online: runs `syncAllCachedBrands()`
+3. On reconnect after offline: triggers sync + session refresh
+4. Session refresh: calls `/auth/session`, re-encrypts offline session
 
-```typescript
-import { getCachedBrand } from '@/lib/offline'
-import { sessionCache } from '@/lib/offline/session-cache'
+### OfflineIndicator (`src/components/layout/OfflineIndicator.tsx`)
 
-async function loadBrand(slug: string) {
-  // Check session cache first (fastest)
-  const sessionData = await sessionCache.get(`brand:${slug}`)
-  if (sessionData) return sessionData
-  
-  try {
-    // Try network
-    const response = await fetch(`/api/brands/${slug}`)
-    const data = await response.json()
-    
-    // Cache for offline + session
-    await cacheBrand(slug, data)
-    await sessionCache.set(`brand:${slug}`, data)
-    
-    return data
-  } catch (error) {
-    // Fallback to offline cache
-    const cached = await getCachedBrand(slug)
-    
-    if (cached) {
-      toast.info('Loaded from offline cache')
-      return cached.data
-    }
-    
-    throw new Error('Brand not available offline')
-  }
-}
-```
+Visual feedback component:
+- **Offline**: Amber badge with wifi-off icon
+- **Reconnected**: Green badge (auto-dismisses after 3 seconds)
+- Exports `useOnlineStatus()` hook for other components
+- Accessible: `role="status"` + `aria-live="polite"`
 
-## Background Sync
+### Offline Page (`src/app/(frontend)/~offline/page.tsx`)
 
-### Service Worker Sync Event
+Service worker fallback for uncached document requests:
+- Lists brands available offline from `getAllCachedBrands()`
+- Shows cache timestamps
+- Links to cached brand pages
+- Retry button to check connection
 
-```javascript
-// public/sw.js
-
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-actions') {
-    event.waitUntil(syncPendingActions())
-  }
-})
-
-async function syncPendingActions() {
-  // Import sync manager
-  const { processSyncQueue } = await import('/lib/offline/sync-manager.js')
-  
-  try {
-    await processSyncQueue()
-    
-    // Notify success
-    self.registration.showNotification('Sync Complete', {
-      body: 'Your changes have been synced',
-      icon: '/icons/icon-192.png',
-    })
-  } catch (error) {
-    console.error('Background sync failed:', error)
-  }
-}
-```
-
-## Manifest Configuration
+## PWA Manifest
 
 ```json
 // public/manifest.json
 {
   "name": "Brand Platform",
-  "short_name": "Brand",
-  "description": "Create on-brand marketing materials",
+  "short_name": "Brand Platform",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#8b5cf6",
+  "theme_color": "#0f172a",
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "...", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "...", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Templates", "url": "/templates" },
+    { "name": "Brand Portal", "url": "/brand" }
   ]
 }
 ```
 
 ## Best Practices
 
-1. **Cache Strategically**: Don't cache everything - focus on brands user actively views
-2. **Expire Old Data**: Clear cache after 7 days to prevent stale data
-3. **Show Status**: Always indicate when user is offline or viewing cached data
-4. **Graceful Degradation**: Disable features that require network (e.g., real-time collaboration)
-5. **Sync Indicators**: Show pending sync count in UI
-6. **Error Handling**: Provide clear messages when actions fail offline
-7. **Testing**: Test offline mode thoroughly in dev tools
+1. **LRU Eviction**: Only 3 brands cached at a time to prevent storage bloat
+2. **Version-Based Sync**: Compare content hashes instead of fixed TTL
+3. **Encrypted Sessions**: AES-GCM with device-specific non-extractable keys
+4. **Batch Media**: Limit concurrent media downloads to 5 to prevent server overload
+5. **Graceful Degradation**: Works without service worker support
+6. **Silent Failures**: Errors logged but non-blocking (PWASync)
+7. **Show Status**: Always indicate offline state and cached data age
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `src/app/sw.ts` | Serwist service worker configuration |
+| `src/lib/offline/brand-store.ts` | IndexedDB brand storage with LRU |
+| `src/lib/offline/session-cache.ts` | Encrypted session cache (AES-GCM) |
+| `src/lib/offline/sync-manager.ts` | Background sync orchestration |
+| `src/components/layout/PWASync.tsx` | Root layout offline setup |
+| `src/components/layout/OfflineIndicator.tsx` | Online/offline status UI |
+| `src/app/(frontend)/~offline/page.tsx` | Offline fallback page |
+| `src/app/api/offline-bundle/route.ts` | Denormalized brand bundle API |
+| `public/manifest.json` | PWA manifest |
+| `public/sw.js` | Compiled service worker (build output) |
 
 ## Related Documentation
 
 - [Architecture](./architecture.md) - System design
-- [Template System](./template-system.md) - Template editing
+- [API Reference](./api-reference.md) - Offline bundle endpoint
 - [Collections](./collections.md) - Data structure

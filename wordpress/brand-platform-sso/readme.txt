@@ -3,7 +3,7 @@ Contributors: brandplatform
 Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,14 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.5.1 =
+* Fix: Login-Seite zeigt keinen weißen Bildschirm mehr wenn Brand Platform offline ist
+* Notfall-Anmeldeformular wird korrekt innerhalb des WP-Login-Formulars gerendert (kein verschachteltes Formular)
+* Offline-Hinweis mit WP-Login-Fallback wenn Notfallzugang deaktiviert ist
+* "Mit lokalem Konto anmelden"-Link neben "Passwort vergessen?" wenn offline
+* Health-Check-Cache wird auf der Login-Seite umgangen wenn Status offline ist (sofortige Erkennung)
+* JS-Whitelist für Notfall-Container verhindert Ausblenden während Cache-Übergang
 
 = 2.5.0 =
 * Health-Endpoint gibt verbleibende Backup-Codes und aktive Notfall-Tokens zurück

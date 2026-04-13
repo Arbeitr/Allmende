@@ -90,14 +90,17 @@ You are an expert Payload CMS developer. When working with Payload projects, fol
 ```
 src/
 ├── app/
-│   ├── (frontend)/          # Frontend routes
-│   └── (payload)/           # Payload admin routes
-├── collections/             # Collection configs
-├── globals/                 # Global configs
-├── components/              # Custom React components
-├── hooks/                   # Hook functions
-├── access/                  # Access control functions
-└── payload.config.ts        # Main config
+│   ├── (frontend)/          # Frontend routes (pages, templates, brand, dashboard, etc.)
+│   ├── (payload)/           # Payload admin routes
+│   └── api/                 # Custom API routes (auth, health, offline-bundle, WordPress SSO)
+├── collections/             # 14 Payload collection configs
+├── components/              # Custom React components (ui/, layout/, brand/, template-builder/, admin/, assets/)
+├── i18n/                    # next-intl config (de/en)
+├── lib/                     # Auth, canvas, offline, WordPress sync, utilities
+│   ├── canvas/              # Snapping system and canvas utilities
+│   ├── hooks/               # React hooks (useCanvasHistory, useMediaQuery)
+│   └── offline/             # PWA offline support (IDB, sync, session cache)
+└── payload.config.ts        # Main config (PostgreSQL, Lexical, 14 collections)
 ```
 
 ## Configuration

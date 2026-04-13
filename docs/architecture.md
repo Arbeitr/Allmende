@@ -15,6 +15,7 @@ Brand Platform uses **better-auth** as the single source of truth for user authe
                     │  • session           │
                     │  • account           │
                     │  • verification      │
+                    │  • twoFactor         │
                     └──────────┬───────────┘
                                │
         ┌──────────────────────┼──────────────────────┐
@@ -26,6 +27,10 @@ Brand Platform uses **better-auth** as the single source of truth for user authe
 │               │      │               │      │               │
 │  useSession() │      │ Bridge API    │      │  JWT Token    │
 │   direct ✅   │      │  → cookie     │      │  → WP session │
+│               │      │               │      │               │
+│  2FA (TOTP)   │      │  Admin only   │      │  Emergency    │
+│  Backup codes │      │               │      │  access (JWT  │
+│               │      │               │      │  + backup)    │
 └───────────────┘      └───────────────┘      └───────────────┘
 ```
 
@@ -66,21 +71,45 @@ User → /admin → Middleware checks better-auth session
 User → WordPress "Login with Brand Platform"
                          │
                          ▼
-          Redirect to localhost:3000/login?redirect=wordpress
+          WP sends signed challenge (HMAC-SHA256)
+          Redirect to /api/auth/wp-challenge
                          │
                          ▼
-               User authenticates with better-auth
+               Validate challenge signature + timestamp (5 min)
+               Check user session (redirect to login if needed)
+               Check 2FA requirement (admin/editor roles)
                          │
                          ▼
-               /api/auth/wordpress-token generates JWT
-                         │
-                         ▼
-          Redirect to qupils.local/wp-login.php?sso_token=JWT
+               Generate signed response JWT (60-second expiry)
+               Redirect to WordPress callback URL
                          │
                          ▼
                WordPress plugin validates JWT
                Creates/updates WP user
                Sets WP auth cookies ✅
+```
+
+### 4. Emergency Access (Brand Platform Offline)
+
+```
+Brand Platform down → WordPress uses emergency login
+                         │
+                ┌────────┴─────────┐
+                │                  │
+                ▼                  ▼
+        Emergency Token     Backup Code
+        (30-day JWT)        (10 single-use)
+                │                  │
+                ▼                  ▼
+        WordPress validates    WordPress validates
+        JWT locally            HMAC hash locally
+                │                  │
+                ▼                  ▼
+        Creates WP session ✅
+                │
+                ▼
+        Sends telemetry to /api/wordpress-telemetry
+        (when Brand Platform comes back online)
 ```
 
 ## Database Schema
@@ -99,6 +128,19 @@ CREATE TABLE "user" (
   banned BOOLEAN DEFAULT FALSE,
   banReason TEXT,
   banExpires TIMESTAMP,
+  twoFactorEnforcedAt BIGINT,        -- When 2FA must be enabled
+  lastTwoFactorNag BIGINT,           -- Last 2FA nag dismissal
+  remainingBackupCodes INTEGER DEFAULT 10,  -- Synced from WP telemetry
+  createdAt TIMESTAMP DEFAULT NOW(),
+  updatedAt TIMESTAMP DEFAULT NOW()
+);
+
+-- Two-factor authentication table
+CREATE TABLE "twoFactor" (
+  id TEXT PRIMARY KEY,
+  userId TEXT REFERENCES "user"(id),
+  secret TEXT NOT NULL,               -- TOTP secret (encrypted)
+  backupCodes TEXT NOT NULL,          -- JSON array of hashed codes
   createdAt TIMESTAMP DEFAULT NOW(),
   updatedAt TIMESTAMP DEFAULT NOW()
 );
@@ -173,3 +215,8 @@ The Payload `users` collection is synced from better-auth for admin panel access
 3. **JWT for SSO**: Single-use tokens with 60-second expiry
 4. **Password Hashing**: scrypt algorithm (Node.js native)
 5. **Role Enforcement**: Server-side checks on all protected routes
+6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/editor on SSO operations
+7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
+8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
+9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL)
+10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window

@@ -4,11 +4,27 @@ Related: `collections.instructions.md`, `frontend-patterns.instructions.md`, `AG
 
 ## Overview
 
-Templates use **Fabric.js** for canvas-based editing. Each template defines:
+Templates use **Fabric.js** (v6.9.1) for canvas-based editing. Each template defines:
 - Canvas dimensions and format presets
 - `canvasData`: Serialized Fabric.js JSON
 - `editableElements`: User-modifiable objects with permissions/constraints
 - `lockedElements`: Protected brand elements
+- `constraints`: Snapping and alignment rules
+
+## Template Builder Components
+
+| Component | Purpose |
+|-----------|---------|
+| `BuilderCanvas.tsx` | Main Fabric.js canvas, event handlers |
+| `BuilderContext.tsx` | Global state (canvas, selection, history) |
+| `BuilderToolbar.tsx` | Tools (select, text, shape, image, drawing) |
+| `ElementConfigPanel.tsx` | Properties editor (text, fill, stroke, effects) |
+| `LayersPanel.tsx` | Object hierarchy with lock/visibility toggles |
+| `PropertiesPanel.tsx` | Advanced styling (shadows, gradients, effects) |
+| `StatusBar.tsx` | Zoom, position, object counts |
+| `TemplateListGrid.tsx` | Template thumbnail gallery |
+| `TemplateWizard.tsx` | Template creation flow (category selection, etc.) |
+| `TemplateBuilderClient.tsx` | Client-side wrapper |
 
 ## Canvas Configuration
 
@@ -209,7 +225,51 @@ The `canvasData` field stores Fabric.js serialized JSON:
 
 ## Key Files
 
-- `src/collections/Templates.ts` - Template collection with editableElements/lockedElements
+- `src/collections/Templates.ts` - Template collection with editableElements/lockedElements/constraints
 - `src/collections/UserCreations.ts` - User-saved template modifications
-- `src/app/(frontend)/templates/[id]/edit/TemplateEditor.tsx` - Fabric.js editor component
+- `src/components/template-builder/` - All canvas editor components (10 files)
+- `src/components/admin/TemplateBuilder/` - Admin template builder with preview generation
+- `src/lib/canvas-history.ts` - Undo/redo with smart batching
+- `src/lib/canvas/snapping/` - Smart alignment and snapping system
+- `src/lib/hooks/useCanvasHistory.ts` - React hook for canvas undo/redo
 - `src/app/api/user-creations/route.ts` - Save/load API endpoints
+
+## Canvas History
+
+The `CanvasHistoryManager` provides undo/redo with smart batching:
+
+```typescript
+// src/lib/canvas-history.ts
+// - Max 50 states stored
+// - Debounced updates during drag (500ms window)
+// - Immediate capture for discrete actions (add/remove object)
+// - Full snapshot strategy optimized for <20KB JSON
+```
+
+Hook: `src/lib/hooks/useCanvasHistory.ts`
+
+## Snapping System
+
+Smart alignment guides and pixel-snap grids in `src/lib/canvas/snapping/`:
+
+- Snap to object edges, centers, and canvas bounds
+- Visual alignment guide lines
+- Constraint-based snapping rules (stored in template `constraints` JSON field)
+- Configurable snap threshold
+
+See also: `SNAP_LOCK_IMPLEMENTATION.md`, `SNAPPING_REWRITE.md`, `TESTING_SNAPPING.md`
+
+## Admin Preview Generation
+
+Templates support automatic preview thumbnail generation:
+
+```typescript
+// Template collection fields:
+{ name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true }
+{ name: 'regeneratePreview', type: 'ui' }  // Custom RegeneratePreviewButton component
+```
+
+- Preview auto-generated on template creation (in `beforeChange` hook)
+- Manual regeneration via `RegeneratePreviewButton` in admin panel
+- PNG thumbnail stored in Media collection
+- Component: `src/components/admin/TemplateBuilder/`

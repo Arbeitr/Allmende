@@ -1,6 +1,6 @@
 # API Reference
 
-Authentication and SSO API endpoints.
+Authentication, SSO, templates, offline, and platform API endpoints.
 
 ## Base URL
 
@@ -298,35 +298,23 @@ Return to admin account.
 
 ### Payload Bridge
 
-**`POST /api/auth/payload-bridge`**
+**`GET /api/auth/payload-bridge`**
 
-Create a Payload CMS session from better-auth session.
+Create a Payload CMS session from better-auth session and redirect to admin panel. Requires `admin` role.
 
 ```typescript
 // Request (no body, uses better-auth session cookie)
 
-// Response 200
-{
-  "success": true,
-  "user": {
-    "id": 1,
-    "email": "john@example.com",
-    "role": "admin"
-  }
-}
-// Also sets: payload-token cookie
-
-// Response 401
-{
-  "error": "Not authenticated"
-}
+// Response 302 → /admin (success, sets payload-token cookie)
+// Response 302 → /login (not authenticated)
+// Response 302 → /error (not admin)
 ```
 
 ### WordPress Token
 
 **`POST /api/auth/wordpress-token`**
 
-Generate JWT for WordPress SSO.
+Generate JWT for WordPress SSO. Requires 2FA for admin/editor roles. Rate limited. Auto-regenerates backup codes if ≤2 remaining.
 
 ```typescript
 // Request (no body, uses better-auth session cookie)
@@ -337,10 +325,9 @@ Generate JWT for WordPress SSO.
   "redirectUrl": "http://qupils.local/wp-login.php?sso_token=eyJ..."
 }
 
-// Response 401
-{
-  "error": "Not authenticated"
-}
+// Response 401 (not authenticated)
+// Response 403 (2FA required)
+// Response 429 (rate limited)
 ```
 
 **JWT Payload:**
@@ -355,6 +342,383 @@ Generate JWT for WordPress SSO.
   "exp": 1703001660
 }
 ```
+
+### WordPress Challenge
+
+**`GET /api/auth/wp-challenge`**
+
+SSO login entry point. WordPress redirects users here with a signed challenge.
+
+```typescript
+// Query Parameters
+?nonce=abc123&timestamp=1703001600000&callback=https://wp.example.com/sso&signature=hex...
+
+// If authenticated: 302 → callback URL with sso_response JWT
+// If not authenticated: 302 → /login with challenge params
+```
+
+**`POST /api/auth/wp-challenge`**
+
+Generate SSO response token after user authenticates. Requires 2FA for admin/editor.
+
+```typescript
+// Request
+{
+  "nonce": "abc123",
+  "timestamp": 1703001600000,
+  "callback": "https://wp.example.com/sso",
+  "signature": "hex..."
+}
+
+// Response 200
+{
+  "success": true,
+  "redirectUrl": "https://wp.example.com/sso?sso_response=eyJ..."
+}
+
+// Response 401 (invalid challenge)
+// Response 403 (2FA required)
+```
+
+Challenge validity: 5 minutes. Response token validity: 60 seconds.
+
+### Emergency Credentials
+
+**`POST /api/auth/emergency-credentials`**
+
+Generate emergency access credentials for offline WordPress access. Rate limited.
+
+```typescript
+// Request (no body, uses better-auth session cookie)
+
+// Response 200
+{
+  "success": true,
+  "token": "eyJ...",                    // 30-day JWT
+  "expiresAt": "2024-02-01T00:00:00.000Z",
+  "backupCodes": ["ABC123", ...],        // 10 codes
+  "backupCodesFormatted": "...",          // Display format
+  "backupCodesDownload": "..."            // Text file content
+}
+
+// Response 401 (not authenticated)
+// Response 429 (rate limited)
+```
+
+Credentials shown once and never stored in plain text. Syncs hashes to WordPress and invalidates previous credentials.
+
+---
+
+## Health & Monitoring Endpoints
+
+### Health Check
+
+**`GET /api/health`**
+
+Public health check for external services (WordPress) to verify platform availability.
+
+```typescript
+// Response 200
+{
+  "status": "ok",
+  "timestamp": 1703001600000,
+  "version": "1.0.0"
+}
+```
+
+CORS-enabled for `WORDPRESS_URL`. Cache: `no-store, no-cache`.
+
+### WordPress SSO Status
+
+**`GET /api/wordpress-sso/status`**
+
+Admin dashboard endpoint returning aggregated WordPress SSO status.
+
+Requires: `admin` role via better-auth session.
+
+```typescript
+// Response 200
+{
+  "connection": {
+    "reachable": true,
+    "latencyMs": 42,
+    "pluginVersion": "1.0.0",
+    "wpVersion": "6.5",
+    "ssoUsersCount": 15,
+    "remainingBackupCodes": 8,
+    "activeEmergencyTokens": 2,
+    "emergencyAccessEnabled": true,
+    "telemetryEnabled": true
+  },
+  "config": {
+    "wordpressUrl": "https://wp.example.com",
+    "ssoSecretConfigured": true,
+    "emergencyTokenDays": 30,
+    "backupCodeCount": 10
+  },
+  "userCount": 25,
+  "recentEvents": [...]  // Audit log entries
+}
+
+// Response 401 (not authenticated)
+// Response 403 (not admin)
+```
+
+Pings WordPress at `/wp-json/brand-platform-sso/v1/health` with HMAC-SHA256 signature.
+
+### WordPress Telemetry
+
+**`POST /api/wordpress-telemetry`**
+
+Receives advisory telemetry from WordPress about emergency login events. Zero-trust model: logs only, never modifies auth state.
+
+Authentication: HMAC-SHA256 signature (`X-SSO-Signature` header) + timestamp validation (5-minute window).
+
+```typescript
+// Request Headers
+X-SSO-Signature: hex...
+X-SSO-Timestamp: 1703001600000
+
+// Request Body
+{
+  "events": [
+    {
+      "email": "john@example.com",
+      "method": "emergency_token",  // or "backup_code"
+      "success": true,
+      "ip_address": "192.168.1.1",
+      "user_agent": "Mozilla/5.0...",
+      "timestamp": 1703001600000
+    }
+  ],
+  "wordpress_url": "https://wp.example.com"
+}
+
+// Response 200
+{
+  "success": true,
+  "processed": 1,
+  "alerts_sent": 0,
+  "tokens_rotated": false
+}
+
+// Response 401 (invalid signature/timestamp)
+// Response 403 (URL mismatch)
+// Response 429 (rate limited)
+```
+
+Alerts admin on successful emergency logins and suspicious activity (≥3 failed attempts). Proactively rotates credentials on suspicious activity.
+
+---
+
+## Template Endpoints
+
+### Create Template
+
+**`POST /api/v1/templates`**
+
+Create a new template. Requires Payload auth, `admin` or `editor` role.
+
+```typescript
+// Request
+{
+  "name": "Brand Flyer",
+  "description": "A4 flyer template",
+  "category": "print",
+  "brandId": 1,
+  "format": "a4",
+  "formatType": "portrait",
+  "tags": ["flyer", "print"],
+  "canvasData": { ... }
+}
+
+// Response 201
+{
+  "id": 1,
+  "name": "Brand Flyer",
+  "status": "draft",
+  "editableElements": [],
+  "lockedElements": [],
+  ...
+}
+
+// Response 401 (unauthorized)
+// Response 403 (forbidden)
+```
+
+### Get Template
+
+**`GET /api/v1/templates/:id`**
+
+Fetch template by ID. Requires Payload auth.
+
+```typescript
+// Response 200 (depth=2)
+{
+  "id": 1,
+  "name": "Brand Flyer",
+  "status": "published",
+  "canvasData": { ... },
+  "brand": { ... },
+  ...
+}
+
+// Response 404 (not found)
+```
+
+### Update Template
+
+**`PATCH /api/v1/templates/:id`**
+
+Update template fields. Requires `admin`, `editor`, or `creator` role.
+
+```typescript
+// Request (all fields optional)
+{
+  "name": "Updated Name",
+  "canvasData": { ... },
+  "status": "published"
+}
+
+// Response 200 (updated template)
+// Response 403 (forbidden)
+// Response 404 (not found)
+```
+
+### Delete Template
+
+**`DELETE /api/v1/templates/:id`**
+
+Delete template. Requires `admin` role.
+
+```typescript
+// Response 200
+{ "success": true }
+
+// Response 403 (forbidden)
+// Response 404 (not found)
+```
+
+### Publish Template
+
+**`POST /api/v1/templates/:id/publish`**
+
+Publish a template. Requires `admin` or `editor` role. Template must have canvasData.
+
+```typescript
+// Response 200 (template with status: "published")
+// Response 400 (no canvas data)
+// Response 404 (not found)
+```
+
+### Generate Preview
+
+**`POST /api/v1/templates/:id/generate-preview`**
+
+Server-side preview generation. **Currently returns 501** — native module dependencies prevent server-side implementation. Use the template builder client-side preview instead.
+
+---
+
+## Brand Endpoints
+
+### Get Brand Assets
+
+**`GET /api/brands/:id/assets`**
+
+Get all assets for a brand. Requires Payload auth.
+
+```typescript
+// Response 200
+{
+  "colorPalettes": [...],    // depth=1, limit=100
+  "typographySpecs": [...],  // depth=1, limit=100
+  "logoSets": [...]           // depth=2, limit=100
+}
+
+// Response 401 (unauthorized)
+```
+
+---
+
+## User Creation Endpoints
+
+### Create User Creation
+
+**`POST /api/user-creations`**
+
+Save a new user creation. Requires Payload auth. `createdBy` auto-populated from session.
+
+```typescript
+// Request
+{
+  "name": "My Design",
+  "template": 1,
+  "canvasData": { ... },
+  "status": "draft"  // optional, defaults to "draft"
+}
+
+// Response 201
+{ "doc": { ... } }
+
+// Response 401 (unauthorized)
+```
+
+### List User Creations
+
+**`GET /api/user-creations`**
+
+Get all creations for the authenticated user. Requires Payload auth.
+
+```typescript
+// Response 200 (sorted by -createdAt, depth=1)
+[
+  {
+    "id": 1,
+    "name": "My Design",
+    "template": { ... },
+    "status": "draft",
+    "createdBy": { ... },
+    ...
+  }
+]
+
+// Response 401 (unauthorized)
+```
+
+---
+
+## Offline Endpoints
+
+### Offline Bundle
+
+**`GET /api/offline-bundle`**
+
+Returns denormalized bundle of all brand-related data for offline caching (PWA). Public endpoint.
+
+```typescript
+// Query Parameters
+?brand=my-brand-slug  // required
+
+// Response 200
+{
+  "brand": { ... },
+  "colorPalettes": [...],
+  "typographySpecs": [...],
+  "logoSets": [...],
+  "imageryGuidelines": [...],
+  "iconographyGuidelines": [...],
+  "layoutSystems": [...],
+  "guidelines": [...],          // Public visibility only
+  "mediaManifest": ["..."],     // Array of media URLs
+  "version": "hash...",
+  "generatedAt": "2024-01-01T00:00:00.000Z"
+}
+
+// Response 400 (missing brand slug)
+// Response 404 (brand not found)
+```
+
+Cache: `public, max-age=3600, stale-while-revalidate=86400`.
 
 ---
 
@@ -395,6 +759,31 @@ All endpoints return errors in this format:
 | Sign up | 3 requests/minute per IP |
 | Password reset | 3 requests/minute per email |
 | Admin operations | 100 requests/minute per user |
+| WordPress telemetry | Per-IP rate limit |
+| WordPress token | Per-user rate limit |
+| Emergency credentials | Per-user rate limit |
+| WP challenge (POST) | Per-user rate limit |
+
+---
+
+## JWT Token Structure
+
+**WordPress SSO / WP Challenge Response Token:**
+
+```json
+{
+  "sub": "clx...",
+  "email": "john@example.com",
+  "name": "John Doe",
+  "role": "admin",
+  "type": "sso_response",
+  "jti": "unique-id",
+  "iat": 1703001600,
+  "exp": 1703001660
+}
+```
+
+Token validity: 60 seconds. Signed with HS256 using `SSO_JWT_SECRET`.
 
 ---
 

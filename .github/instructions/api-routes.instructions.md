@@ -8,15 +8,48 @@ Related: `authentication.instructions.md`, `collections.instructions.md`, `AGENT
 src/app/
 ├── api/
 │   ├── auth/
-│   │   └── [...all]/
-│   │       └── route.ts      # better-auth handler
-│   └── user-creations/
-│       └── route.ts          # Custom CRUD endpoint
+│   │   ├── [...all]/
+│   │   │   └── route.ts          # better-auth handler (sign-in, sign-up, 2FA, etc.)
+│   │   ├── payload-bridge/
+│   │   │   └── route.ts          # Bridge better-auth sessions to Payload CMS
+│   │   ├── wordpress-token/
+│   │   │   └── route.ts          # WordPress emergency token exchange
+│   │   └── wp-challenge/
+│   │       └── route.ts          # WordPress SSO challenge flow
+│   ├── health/
+│   │   └── route.ts              # Health check (for WordPress SSO plugin)
+│   ├── offline-bundle/
+│   │   └── route.ts              # PWA offline brand data bundle
+│   ├── user-creations/
+│   │   └── route.ts              # User creations CRUD
+│   ├── v1/
+│   │   └── templates/
+│   │       └── route.ts          # RESTful template creation API
+│   ├── wordpress-sso/
+│   │   └── status/
+│   │       └── route.ts          # WordPress SSO monitoring dashboard
+│   └── wordpress-telemetry/
+│       └── route.ts              # Emergency login telemetry receiver
 └── (payload)/
     └── api/
         └── [...slug]/
-            └── route.ts      # Payload REST API (auto-generated)
+            └── route.ts          # Payload REST API (auto-generated)
 ```
+
+## Route Summary
+
+| Route | Methods | Auth | Purpose |
+|-------|---------|------|---------|
+| `/api/auth/[...all]` | GET, POST | Built-in | All better-auth operations |
+| `/api/auth/payload-bridge` | POST | Session | Bridge better-auth → Payload |
+| `/api/auth/wordpress-token` | POST | HMAC | WordPress emergency token exchange |
+| `/api/auth/wp-challenge` | POST | HMAC | WordPress SSO challenge flow |
+| `/api/health` | GET | None | Health check for WordPress plugin |
+| `/api/offline-bundle` | GET | None | PWA offline brand data bundle |
+| `/api/user-creations` | GET, POST | Session | User creations CRUD |
+| `/api/v1/templates` | POST | admin/editor | RESTful template creation |
+| `/api/wordpress-sso/status` | GET | Admin | SSO monitoring dashboard data |
+| `/api/wordpress-telemetry` | POST | HMAC | Emergency login audit telemetry |
 
 ## Authentication Check Pattern
 
@@ -213,10 +246,68 @@ export const { POST, GET } = toNextJsHandler(auth)
 ```
 
 This handles all better-auth routes:
-- `POST /api/auth/sign-in`
-- `POST /api/auth/sign-up`
-- `POST /api/auth/sign-out`
-- `GET /api/auth/session`
+- `POST /api/auth/sign-in/email` - Email/password login
+- `POST /api/auth/sign-up/email` - Email/password signup
+- `POST /api/auth/sign-out` - Logout
+- `GET /api/auth/session` - Get current session
+- `POST /api/auth/2fa/*` - 2FA operations (enable, disable, verify)
+- `POST /api/auth/change-password` - Change password
+- `POST /api/auth/reset-password` - Password reset
+- `POST /api/auth/forget-password` - Forgot password flow
+- Admin operations: `list-users`, `create-user`, `set-role`, `ban-user`, etc.
+
+## Health Check
+
+```typescript
+// src/app/api/health/route.ts
+// GET /api/health — Public, no auth
+// Response: { status: "ok", timestamp, version }
+// CORS: Allows requests from WORDPRESS_URL
+// Used by WordPress SSO plugin to determine offline fallback
+```
+
+## Offline Bundle
+
+```typescript
+// GET /api/offline-bundle?brand=<slug>
+// Generates denormalized bundle of all brand data for PWA offline caching
+// Response: {
+//   brand, colorPalettes, typographySpecs, logoSets,
+//   imageryGuidelines, iconographyGuidelines, layoutSystems,
+//   guidelines, mediaManifest, version (hash), generatedAt
+// }
+```
+
+## WordPress SSO Status
+
+```typescript
+// GET /api/wordpress-sso/status — Admin only
+// Returns SSO health dashboard data:
+// {
+//   connection: { reachable, latencyMs, pluginVersion, wpVersion, ssoUsersCount },
+//   config: { wordpressUrl, ssoSecretConfigured, emergencyTokenDays, backupCodeCount },
+//   userCount, recentEvents: [audit log entries]
+// }
+```
+
+## WordPress Telemetry
+
+```typescript
+// POST /api/wordpress-telemetry
+// Auth: HMAC-SHA256 signature + timestamp (5-min window)
+// Rate limit: 60 requests/min per IP
+// Body: { events: [{ email, method, success, ip_address, user_agent, failure_reason, timestamp }], wordpress_url }
+// Zero-trust: logs data for audit, never modifies auth state
+// Actions: Create sso-audit-log entries, send admin alerts for 3+ failures
+```
+
+## V1 Templates API
+
+```typescript
+// POST /api/v1/templates — Admin/editor roles only
+// Body: { name, description, category, brandId, format, formatType, tags, canvasData }
+// Creates new template with status=draft
+```
 
 ## Error Handling Pattern
 
@@ -279,9 +370,18 @@ return NextResponse.json({ error: 'Message' }, { status: 400 })
 
 ## Key Files
 
-- `src/app/api/user-creations/route.ts` - CRUD example with auth
 - `src/app/api/auth/[...all]/route.ts` - better-auth handler
+- `src/app/api/auth/payload-bridge/route.ts` - better-auth → Payload bridge
+- `src/app/api/auth/wordpress-token/route.ts` - WordPress token exchange
+- `src/app/api/auth/wp-challenge/route.ts` - WordPress SSO challenge
+- `src/app/api/health/route.ts` - Health check for WordPress plugin
+- `src/app/api/offline-bundle/route.ts` - PWA offline brand data
+- `src/app/api/user-creations/route.ts` - User creations CRUD
+- `src/app/api/v1/templates/route.ts` - RESTful template API
+- `src/app/api/wordpress-sso/status/route.ts` - SSO monitoring
+- `src/app/api/wordpress-telemetry/route.ts` - Emergency login telemetry
 - `src/lib/auth.ts` - better-auth server config
+- `src/lib/rate-limiter.ts` - Auth & telemetry rate limiting
 
 See `AGENTS.md#endpoints` for advanced patterns including:
 - Custom Payload endpoints (added to collections)

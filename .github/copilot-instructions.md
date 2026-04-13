@@ -122,25 +122,31 @@ ask_questions([{
 
 ```
 src/
-├── app/(frontend)/     # Public pages (templates, brand portal, assets)
+├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard)
 ├── app/(payload)/      # Payload Admin panel (/admin)
-├── app/api/            # Custom API routes
-├── collections/        # 9 Payload collection configs
-├── components/         # React components (ui/, layout/, brand/)
-└── lib/                # auth.ts (better-auth), auth-client.ts, utils.ts
+├── app/api/            # Custom API routes (auth, health, offline-bundle, WordPress SSO)
+├── collections/        # 14 Payload collection configs
+├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/)
+├── i18n/               # next-intl config (de/en)
+└── lib/                # auth, canvas, offline, WordPress sync, utilities
 ```
 
-**Data flow**: Brands → ColorPalettes/TypographySpecs/LogoSets → Templates → UserCreations
+**Data flow**: Brands → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates → UserCreations
+
+**External integrations**: WordPress SSO (emergency access, telemetry), PWA offline mode (Service Worker + IndexedDB)
 
 ## Key Commands
 
 ```bash
 pnpm dev                # Start dev server
+pnpm build              # Production build
 pnpm generate:types     # Regenerate payload-types.ts after schema changes
 pnpm generate:importmap # Regenerate importMap after admin component changes
 pnpm seed               # Populate database with sample data
+pnpm seed:qupils        # Seed Qupils test data
 pnpm test:int           # Vitest integration tests
 pnpm test:e2e           # Playwright E2E tests (requires running server)
+pnpm lint               # ESLint
 tsc --noEmit            # Type-check without building
 ```
 
@@ -150,11 +156,11 @@ Topic-specific guidance in `.github/instructions/`:
 
 | File | Purpose |
 |------|---------|
-| `template-system.instructions.md` | Fabric.js canvas, editable/locked elements, constraints |
-| `authentication.instructions.md` | Dual auth system (Payload + better-auth), roles |
-| `collections.instructions.md` | All 9 collections, relationships, access patterns |
-| `frontend-patterns.instructions.md` | Server/Client components, data fetching |
-| `api-routes.instructions.md` | Custom API endpoints, auth checks |
+| `template-system.instructions.md` | Fabric.js canvas, editable/locked elements, snapping, history |
+| `authentication.instructions.md` | Dual auth (Payload + better-auth), WordPress SSO, 2FA, roles |
+| `collections.instructions.md` | All 14 collections, relationships, access patterns |
+| `frontend-patterns.instructions.md` | Server/Client components, data fetching, i18n, offline |
+| `api-routes.instructions.md` | Custom API endpoints, auth, WordPress telemetry, offline bundle |
 | `ui-components.instructions.md` | Radix UI, CVA variants, Tabler icons |
 | `testing.instructions.md` | Vitest + Playwright setup |
 

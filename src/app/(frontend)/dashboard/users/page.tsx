@@ -1,8 +1,8 @@
-"use client"
+'use client'
 
-import { useState, useEffect } from "react"
-import { useTranslations, useFormatter } from "next-intl"
-import { authClient } from "@/lib/auth-client"
+import { useState, useEffect } from 'react'
+import { useTranslations, useFormatter } from 'next-intl'
+import { authClient } from '@/lib/auth-client'
 import {
   Table,
   TableBody,
@@ -10,10 +10,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+} from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,13 +23,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from '@/components/ui/alert-dialog'
 
 interface User {
   id: string
   name: string
   email: string
-  role: "admin" | "creator" | "viewer"
+  role: 'admin' | 'creator' | 'viewer'
   emailVerified: boolean
   banned?: boolean
   createdAt: string
@@ -38,14 +38,14 @@ interface User {
 
 /**
  * Admin Users Page
- * 
+ *
  * Lists all users in the system with ability to:
  * - View user details
  * - Change user roles
  * - Create new users
  * - Ban/unban users
  * - Delete users (syncs to WordPress)
- * 
+ *
  * Uses better-auth admin plugin API
  */
 export default function AdminUsersPage() {
@@ -71,7 +71,7 @@ export default function AdminUsersPage() {
           limit: 100,
         },
       })
-      
+
       if (response.data) {
         setUsers(response.data.users as User[])
       }
@@ -87,26 +87,26 @@ export default function AdminUsersPage() {
     try {
       await authClient.admin.setRole({
         userId,
-        role: newRole as "admin" | "user", // Type assertion for better-auth
+        role: newRole as 'admin' | 'user', // Type assertion for better-auth
       })
       // Refresh the list
       fetchUsers()
     } catch (err) {
-      console.error("Failed to update role:", err)
+      console.error('Failed to update role:', err)
       alert(t('updateRoleError'))
     }
   }
 
   async function handleBanUser(userId: string) {
     if (!confirm(t('confirmBan'))) return
-    
+
     try {
       await authClient.admin.banUser({
         userId,
       })
       fetchUsers()
     } catch (err) {
-      console.error("Failed to ban user:", err)
+      console.error('Failed to ban user:', err)
       alert(t('banError'))
     }
   }
@@ -118,14 +118,14 @@ export default function AdminUsersPage() {
       })
       fetchUsers()
     } catch (err) {
-      console.error("Failed to unban user:", err)
+      console.error('Failed to unban user:', err)
       alert(t('unbanError'))
     }
   }
 
   async function handleDeleteUser() {
     if (!userToDelete) return
-    
+
     try {
       setDeleting(true)
       await authClient.admin.removeUser({
@@ -134,7 +134,7 @@ export default function AdminUsersPage() {
       setUserToDelete(null)
       fetchUsers()
     } catch (err) {
-      console.error("Failed to delete user:", err)
+      console.error('Failed to delete user:', err)
       alert(t('deleteError'))
     } finally {
       setDeleting(false)
@@ -143,49 +143,61 @@ export default function AdminUsersPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="space-y-6">
+        <div className="flex items-center gap-2">
+          <a href="/dashboard" className="text-sm text-muted-foreground hover:underline">
+            ← {t('backToDashboard')}
+          </a>
+        </div>
+        <div className="flex items-center justify-center py-12">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
-        <p className="text-destructive">{error}</p>
-        <Button onClick={fetchUsers} variant="outline" className="mt-2">
-          {tc('retry')}
-        </Button>
+      <div className="space-y-6">
+        <div className="flex items-center gap-2">
+          <a href="/dashboard" className="text-sm text-muted-foreground hover:underline">
+            ← {t('backToDashboard')}
+          </a>
+        </div>
+        <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
+          <p className="text-destructive">{error}</p>
+          <Button onClick={fetchUsers} variant="outline" className="mt-2">
+            {tc('retry')}
+          </Button>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center gap-2">
+        <a href="/dashboard" className="text-sm text-muted-foreground hover:underline">
+          ← {t('backToDashboard')}
+        </a>
+      </div>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">{t('title')}</h2>
-          <p className="text-muted-foreground">
-            {t('totalUsers', { count: users.length })}
-          </p>
+          <p className="text-muted-foreground">{t('totalUsers', { count: users.length })}</p>
         </div>
-        <Button onClick={() => setShowCreateForm(true)}>
-          {t('createUser')}
-        </Button>
+        <Button onClick={() => setShowCreateForm(true)}>{t('createUser')}</Button>
       </div>
 
       {/* Create User Form */}
       {showCreateForm && (
-        <CreateUserForm 
-          onClose={() => setShowCreateForm(false)} 
-          onCreated={fetchUsers}
-        />
+        <CreateUserForm onClose={() => setShowCreateForm(false)} onCreated={fetchUsers} />
       )}
 
       {/* Users Table */}
-      <UsersTable 
-        users={users} 
-        onRoleChange={handleRoleChange} 
+      <UsersTable
+        users={users}
+        onRoleChange={handleRoleChange}
         onBanUser={handleBanUser}
         onUnbanUser={handleUnbanUser}
         onDeleteUser={(user) => setUserToDelete(user)}
@@ -219,13 +231,13 @@ export default function AdminUsersPage() {
 /**
  * Users Table Component
  */
-function UsersTable({ 
-  users, 
-  onRoleChange, 
+function UsersTable({
+  users,
+  onRoleChange,
   onBanUser,
   onUnbanUser,
   onDeleteUser,
-}: { 
+}: {
   users: User[]
   onRoleChange: (userId: string, role: string) => void
   onBanUser: (userId: string) => void
@@ -251,13 +263,11 @@ function UsersTable({
         <TableBody>
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">
-                {user.name || "—"}
-              </TableCell>
+              <TableCell className="font-medium">{user.name || '—'}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>
-                <RoleSelect 
-                  currentRole={user.role} 
+                <RoleSelect
+                  currentRole={user.role}
                   onChange={(role) => onRoleChange(user.id, role)}
                 />
               </TableCell>
@@ -268,9 +278,7 @@ function UsersTable({
                   ) : (
                     <Badge variant="secondary">{t('unverified')}</Badge>
                   )}
-                  {user.banned && (
-                    <Badge variant="destructive">{t('banned')}</Badge>
-                  )}
+                  {user.banned && <Badge variant="destructive">{t('banned')}</Badge>}
                 </div>
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
@@ -318,15 +326,15 @@ function UsersTable({
 /**
  * Role Select Dropdown
  */
-function RoleSelect({ 
-  currentRole, 
-  onChange 
-}: { 
+function RoleSelect({
+  currentRole,
+  onChange,
+}: {
   currentRole: string
-  onChange: (role: string) => void 
+  onChange: (role: string) => void
 }) {
   const t = useTranslations('dashboard.usersPage.roles')
-  
+
   return (
     <select
       value={currentRole}
@@ -343,17 +351,11 @@ function RoleSelect({
 /**
  * Create User Form
  */
-function CreateUserForm({ 
-  onClose, 
-  onCreated 
-}: { 
-  onClose: () => void
-  onCreated: () => void 
-}) {
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [role, setRole] = useState("viewer")
+function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState('viewer')
   const [submitting, setSubmitting] = useState(false)
   const t = useTranslations('dashboard.usersPage')
   const tr = useTranslations('dashboard.usersPage.roles')
@@ -361,19 +363,19 @@ function CreateUserForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    
+
     try {
       setSubmitting(true)
       await authClient.admin.createUser({
         name,
         email,
         password,
-        role: role as "admin" | "user", // Type assertion for better-auth
+        role: role as 'admin' | 'user', // Type assertion for better-auth
       })
       onCreated()
       onClose()
     } catch (err) {
-      console.error("Failed to create user:", err)
+      console.error('Failed to create user:', err)
       alert(t('createError'))
     } finally {
       setSubmitting(false)

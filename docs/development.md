@@ -42,12 +42,14 @@ pnpm dev
 | Script | Description |
 |--------|-------------|
 | `pnpm dev` | Start development server (localhost:3000) |
+| `pnpm devsafe` | Clean `.next` cache and start dev server |
 | `pnpm build` | Build for production |
 | `pnpm start` | Run production build |
 | `pnpm generate:types` | Regenerate Payload types after schema changes |
 | `pnpm generate:importmap` | Regenerate importMap after admin component changes |
 | `pnpm seed` | Populate database with sample data |
 | `pnpm seed:qupils` | Seed Qupils-specific data |
+| `pnpm test` | Run integration + E2E tests |
 | `pnpm test:int` | Run Vitest integration tests |
 | `pnpm test:e2e` | Run Playwright E2E tests |
 | `pnpm lint` | Run ESLint |

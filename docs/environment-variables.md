@@ -42,6 +42,7 @@ BETTER_AUTH_SECRET=development-auth-secret-for-local-dev
 # WordPress SSO (for local WordPress development)
 WORDPRESS_SSO_SECRET=local-dev-sso-secret
 WORDPRESS_URL=http://qupils.local
+SSO_JWT_SECRET=local-dev-jwt-secret
 ```
 
 ## Production Setup
@@ -78,7 +79,14 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `PAYLOAD_SECRET` | Yes | Encryption key for Payload CMS |
 | `BETTER_AUTH_URL` | Yes | Base URL for better-auth |
 | `BETTER_AUTH_SECRET` | Yes | Encryption key for better-auth sessions |
-| `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO |
-| `WORDPRESS_URL` | No | WordPress site URL |
-| `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies |
-| `NEXT_PUBLIC_APP_URL` | No | Public URL (defaults to `http://localhost:3000`) |
+| `NEXT_PUBLIC_APP_URL` | No | Public URL for auth client (defaults to `http://localhost:3000`) |
+| `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
+| `WORDPRESS_URL` | No | WordPress site URL (used by SSO, health check, telemetry) |
+| `SSO_JWT_SECRET` | No | JWT signing secret for WordPress SSO tokens |
+| `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies (production) |
+| `WORDPRESS_SSO_SOFT_DELETE` | No | Use soft delete instead of hard delete for WP users |
+| `S3_BUCKET` | No | S3 bucket name (if using S3 storage adapter) |
+| `S3_ACCESS_KEY_ID` | No | S3 access key (if using S3 storage adapter) |
+| `S3_SECRET_ACCESS_KEY` | No | S3 secret key (if using S3 storage adapter) |
+| `S3_REGION` | No | S3 region (if using S3 storage adapter) |
+| `S3_ENDPOINT` | No | S3 endpoint URL (if using S3-compatible storage) |

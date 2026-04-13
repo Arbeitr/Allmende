@@ -4,16 +4,17 @@ Related: `api-routes.instructions.md`, `collections.instructions.md`, `AGENTS.md
 
 ## Dual Auth Architecture
 
-The platform uses **two authentication systems**:
+The platform uses **two authentication systems** bridged together:
 
 | System | Purpose | Where Used |
 |--------|---------|------------|
-| **Payload CMS Auth** | Admin panel, API routes, Server Components | `/admin`, API routes, server-side |
-| **better-auth** | Frontend sessions, SSO-ready | Client components, frontend auth UI |
+| **better-auth** | Primary auth, sessions, 2FA, admin operations | Frontend, API routes |
+| **Payload CMS Auth** | Admin panel access (bridged from better-auth) | `/admin`, server-side operations |
+| **WordPress SSO** | Emergency access, cross-platform login | WordPress sites |
 
 ## Roles
 
-Three roles with hierarchical permissions:
+Three roles with hierarchical permissions (unified across better-auth, Payload, WordPress):
 
 ```typescript
 // src/collections/Users.ts
@@ -24,7 +25,7 @@ Three roles with hierarchical permissions:
   defaultValue: 'viewer',
   options: [
     { label: 'Admin', value: 'admin' },     // Full access
-    { label: 'Editor', value: 'editor' },   // Create/edit content
+    { label: 'Creator', value: 'creator' }, // Create/edit content
     { label: 'Viewer', value: 'viewer' },   // Read-only access
   ],
   access: {
@@ -32,6 +33,8 @@ Three roles with hierarchical permissions:
   },
 }
 ```
+
+**Note**: Some asset collections check for `editor` role in access control, which may be a legacy mismatch with the `creator` role defined in Users.
 
 ## Payload Auth (Server-Side)
 
@@ -92,6 +95,8 @@ export default async function Page() {
 // src/lib/auth.ts
 import { betterAuth } from "better-auth"
 import { Pool } from "pg"
+import { admin } from "better-auth/plugins/admin"
+import { twoFactor } from "better-auth/plugins"
 
 export const auth = betterAuth({
   database: new Pool({
@@ -122,6 +127,33 @@ export const auth = betterAuth({
         defaultValue: "viewer",
         input: false,  // Prevent role setting during signup
       },
+      twoFactorEnforcedAt: { type: "number", required: false },
+      lastTwoFactorNag: { type: "number", required: false },
+      remainingBackupCodes: { type: "number", required: false },
+    },
+  },
+  
+  plugins: [
+    admin({
+      defaultRole: "viewer",
+      adminRoles: ["admin"],
+    }),
+    twoFactor({
+      issuer: "Brand Platform",
+      totpOptions: { digits: 6, period: 30 },
+      backupCodeOptions: { length: 10, characterLength: 10 },
+      skipVerificationOnEnable: false,
+    }),
+  ],
+  
+  databaseHooks: {
+    user: {
+      delete: { before: async (user) => {
+        // Sync deletion to WordPress + delete Payload user
+      }},
+      create: { after: async (user) => {
+        // Generate emergency credentials + sync to WordPress
+      }},
     },
   },
 })
@@ -136,12 +168,15 @@ export type User = typeof auth.$Infer.Session.user
 // src/lib/auth-client.ts
 "use client"
 import { createAuthClient } from "better-auth/react"
+import { adminClient, twoFactorClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  plugins: [adminClient(), twoFactorClient()],
 })
 
 export const { signIn, signUp, signOut, useSession, getSession } = authClient
+export const twoFactor = authClient.twoFactor
 ```
 
 ### API Handler
@@ -246,14 +281,85 @@ BETTER_AUTH_URL=http://localhost:3000
 
 # Database (shared)
 DATABASE_URI=postgresql://user:pass@localhost:5432/brand_platform
+
+# WordPress SSO
+WORDPRESS_URL=https://your-wordpress-site.com
+SSO_SHARED_SECRET=shared-secret-for-hmac-signing
+EMERGENCY_TOKEN_SECRET=secret-for-emergency-jwt-tokens
 ```
+
+## Payload ↔ better-auth Bridge
+
+```typescript
+// src/lib/payload-auth-strategy.ts
+// Custom strategy that validates better-auth session cookies for Payload admin access
+
+// Flow:
+// 1. User logs in via better-auth (frontend)
+// 2. better-auth sets session cookie
+// 3. Payload validates cookie via custom strategy
+// 4. If no Payload user exists, auto-creates from better-auth data
+// 5. Returns Payload user for admin panel access
+
+// Key functions:
+getBetterAuthSession(headers)        // Extract session from request
+findOrCreatePayloadUser(payload, betterAuthUser)  // Sync to Payload
+authenticateWithBetterAuth(payload, headers)       // Main auth strategy
+```
+
+## WordPress SSO & Emergency Access
+
+### Emergency Access System
+
+When the Brand Platform is unreachable, WordPress provides emergency fallback login:
+
+```typescript
+// src/lib/emergency-tokens.ts
+
+// Emergency Tokens: 30-day signed JWTs, HMAC hash stored in WordPress
+// Backup Codes: 10 one-time 8-char codes, PBKDF2 hashed
+// Generated on: user creation, password changes
+// Synced to WordPress (push-only, no reverse hashes)
+```
+
+### WordPress Telemetry
+
+WordPress sends emergency login telemetry back to the Brand Platform:
+
+- **Endpoint**: `POST /api/wordpress-telemetry`
+- **Auth**: HMAC-SHA256 signature + timestamp (5-min window)
+- **Data**: Emergency login events (email, method, success, IP, user agent)
+- **Actions**: Audit logging, admin alerts for suspicious activity, credential regeneration
+- **Security**: Zero-trust — logs data for audit but never modifies auth state
+
+### SSO Audit Log
+
+Emergency logins are tracked in the `sso-audit-log` collection:
+- Admin read-only, auto-purged after 90 days
+- See `collections.instructions.md#ssoauditlog`
+
+## Two-Factor Authentication (2FA)
+
+The platform supports TOTP-based 2FA with backup codes:
+
+- **TOTP**: 6 digits, 30-second period
+- **Backup codes**: 10 codes, 10 chars each
+- **Skip verification**: Trusted devices remembered for 30 days
+- **Frontend setup**: `/settings/two-factor`
+- **Client API**: `authClient.twoFactor` (enable, disable, verify)
 
 ## Key Files
 
-- `src/collections/Users.ts` - User collection with roles
-- `src/lib/auth.ts` - better-auth server configuration
-- `src/lib/auth-client.ts` - better-auth client hooks
+- `src/collections/Users.ts` - User collection with roles and auth strategy
+- `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin)
+- `src/lib/auth-client.ts` - better-auth client hooks (2FA, admin)
+- `src/lib/payload-auth-strategy.ts` - Payload ↔ better-auth bridge
+- `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation
+- `src/lib/wordpress-sync.ts` - WordPress user lifecycle sync
 - `src/app/api/auth/[...all]/route.ts` - better-auth API handler
+- `src/app/api/wordpress-telemetry/route.ts` - Emergency login telemetry
+- `src/app/api/wordpress-sso/status/route.ts` - SSO monitoring dashboard
+- `src/collections/SsoAuditLog.ts` - Emergency login audit trail
 
 ## Security Notes
 

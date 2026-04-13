@@ -477,6 +477,7 @@
       }
     },
     "usersPage": {
+      "backToDashboard": "Zurück zum Dashboard",
       "title": "Benutzer",
       "totalUsers": "{count} Benutzer insgesamt",
       "createUser": "Benutzer erstellen",

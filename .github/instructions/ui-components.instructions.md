@@ -14,20 +14,65 @@ Related: `frontend-patterns.instructions.md`
 
 ```
 src/components/
-├── ui/                 # Primitives
+├── ui/                 # 23 Radix-based primitives
+│   ├── accordion.tsx
+│   ├── alert.tsx
+│   ├── alert-dialog.tsx
+│   ├── avatar.tsx
+│   ├── badge.tsx
 │   ├── button.tsx
 │   ├── card.tsx
+│   ├── checkbox.tsx
 │   ├── command.tsx
 │   ├── dialog.tsx
-│   └── input.tsx
+│   ├── dropdown-menu.tsx
+│   ├── input.tsx
+│   ├── label.tsx
+│   ├── scroll-area.tsx
+│   ├── select.tsx
+│   ├── separator.tsx
+│   ├── sheet.tsx
+│   ├── slider.tsx
+│   ├── stepper.tsx
+│   ├── switch.tsx
+│   ├── table.tsx
+│   ├── tabs.tsx
+│   └── tooltip.tsx
 ├── layout/             # Layout components
-│   └── Header.tsx
-├── brand/              # Brand display components
+│   ├── Header.tsx
+│   ├── LanguageToggle.tsx
+│   ├── OfflineIndicator.tsx
+│   ├── PWASync.tsx
+│   └── UserMenu.tsx
+├── brand/              # Brand display components (19)
+│   ├── BrandCacheProvider.tsx
+│   ├── BrandDetailLayout.tsx
+│   ├── BrandHero.tsx
+│   ├── BrandLink.tsx
+│   ├── BrandProvider.tsx
+│   ├── BrandSectionCard.tsx
+│   ├── BrandSwitcher.tsx
+│   ├── ClearBrandFilter.tsx
 │   ├── ColorPaletteDisplay.tsx
+│   ├── ColorSwatchThumbnail.tsx
+│   ├── IconographyDisplay.tsx
+│   ├── ImageryDisplay.tsx
+│   ├── LayoutSystemDisplay.tsx
+│   ├── LogoGallery.tsx
+│   ├── PersonalityTraits.tsx
+│   ├── SidebarNav.tsx
+│   ├── TonalityMatrix.tsx
 │   ├── TypographyDisplay.tsx
-│   └── LogoGallery.tsx
-└── search/
-    └── CommandPalette.tsx
+│   └── ValuesGrid.tsx
+├── template-builder/   # Canvas editor (see template-system.instructions.md)
+├── admin/              # Custom Payload admin components
+│   └── TemplateBuilder/
+├── assets/             # Asset management
+│   ├── AssetDetailModal.tsx
+│   └── DownloadableAssetsSection.tsx
+├── search/
+│   └── CommandPalette.tsx
+└── RichText.tsx        # Lexical editor wrapper
 ```
 
 ## Utility Function: `cn()`
@@ -401,6 +446,12 @@ export function Header() {
 
 - `src/components/ui/button.tsx` - CVA pattern example
 - `src/components/ui/card.tsx` - Compound component pattern
+- `src/components/ui/stepper.tsx` - Multi-step wizard component
 - `src/components/layout/Header.tsx` - Navigation with active states
+- `src/components/layout/UserMenu.tsx` - Auth-aware user dropdown
+- `src/components/layout/LanguageToggle.tsx` - i18n locale switcher
+- `src/components/layout/OfflineIndicator.tsx` - PWA offline status
 - `src/components/search/CommandPalette.tsx` - Keyboard shortcuts + fuzzy search
-- `src/lib/utils.ts` - `cn()` utility function
+- `src/components/brand/BrandSwitcher.tsx` - Brand selection component
+- `src/components/assets/AssetDetailModal.tsx` - Asset detail view
+- `src/lib/utils.ts` - `cn()` utility function, `throttle`, `debounce`
