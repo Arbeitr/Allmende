@@ -49,6 +49,7 @@
       "invalidTotpCode": "Invalid authentication code. Please try again.",
       "banned": "Your account has been banned. Please contact support if you believe this is an error.",
       "tokenFailed": "Failed to create authentication token. Please try again.",
+      "twoFactorRequired": "Two-factor authentication must be enabled for WordPress SSO. Please set it up in your security settings first.",
       "connectionFailed": "Failed to connect to authentication service. Please try again.",
       "generic": "An error occurred. Please try again."
     },
@@ -58,6 +59,7 @@
       "codeLabel": "Authentication code",
       "codeHint": "Enter the 6-digit code from your authenticator app",
       "verify": "Verify",
+      "setup": "Set up 2FA",
       "backToLogin": "Back to login"
     }
   },

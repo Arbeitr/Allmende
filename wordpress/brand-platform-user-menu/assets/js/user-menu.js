@@ -55,9 +55,12 @@
 
     if (!restUrl) return
 
+    // WordPress REST API requires X-WP-Nonce header for cookie auth
+    var nonce = typeof bpumData !== 'undefined' && bpumData.nonce ? bpumData.nonce : ''
+
     fetch(restUrl, {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'X-WP-Nonce': nonce },
     })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status)

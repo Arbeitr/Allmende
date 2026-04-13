@@ -49,6 +49,7 @@
       "invalidTotpCode": "Ungültiger Authentifizierungscode. Bitte versuchen Sie es erneut.",
       "banned": "Ihr Konto wurde gesperrt. Bitte kontaktieren Sie den Support, wenn Sie glauben, dass dies ein Fehler ist.",
       "tokenFailed": "Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+      "twoFactorRequired": "Zwei-Faktor-Authentifizierung muss für WordPress SSO aktiviert sein. Bitte richten Sie diese zuerst in Ihren Sicherheitseinstellungen ein.",
       "connectionFailed": "Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
     },
@@ -58,6 +59,7 @@
       "codeLabel": "Authentifizierungscode",
       "codeHint": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein",
       "verify": "Verifizieren",
+      "setup": "2FA einrichten",
       "backToLogin": "Zurück zur Anmeldung"
     }
   },
@@ -566,7 +568,8 @@
       "restoreLocalChanges": "Lokale Änderungen wiederherstellen?",
       "restoreLocalChangesDescription": "Sie haben ungespeicherte lokale Änderungen von {time}. Möchten Sie diese wiederherstellen?",
       "restore": "Wiederherstellen",
-      "discardLocal": "Lokal verwerfen",      "settings": {
+      "discardLocal": "Lokal verwerfen",
+      "settings": {
         "title": "Vorlageneinstellungen",
         "description": "Konfigurieren Sie die Marke und andere Einstellungen für diese Vorlage.",
         "brand": "Zugehörige Marke",
@@ -580,7 +583,8 @@
         "save": "Änderungen speichern",
         "saving": "Speichern...",
         "cancel": "Abbrechen"
-      },      "toolbar": {
+      },
+      "toolbar": {
         "select": "Auswählen",
         "pan": "Schwenken",
         "undo": "Rückgängig",

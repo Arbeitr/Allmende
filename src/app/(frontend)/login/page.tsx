@@ -4,7 +4,14 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { IconMail, IconLock, IconLoader2, IconBrandWordpress, IconRefresh, IconShieldLock } from '@tabler/icons-react'
+import {
+  IconMail,
+  IconLock,
+  IconLoader2,
+  IconBrandWordpress,
+  IconRefresh,
+  IconShieldLock,
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -25,7 +32,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [wordpressRedirectState, setWordpressRedirectState] = useState<RedirectState>(
-    isWordPressRedirect ? 'checking' : 'none'
+    isWordPressRedirect ? 'checking' : 'none',
   )
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
   const [totpCode, setTotpCode] = useState('')
@@ -44,8 +51,13 @@ export default function LoginPage() {
         window.location.href = redirectUrl
         return true
       } else {
+        const errorData = await tokenRes.json().catch(() => null)
         setWordpressRedirectState('error')
-        setError('tokenFailed')
+        if (errorData?.requiresTwoFactor) {
+          setError('twoFactorRequired')
+        } else {
+          setError('tokenFailed')
+        }
         return false
       }
     } catch {
@@ -102,7 +114,7 @@ export default function LoginPage() {
           await handleWordPressRedirect()
           return
         }
-        
+
         // Normal redirect
         router.push(redirect)
         router.refresh()
@@ -136,7 +148,7 @@ export default function LoginPage() {
           await handleWordPressRedirect()
           return
         }
-        
+
         // Normal redirect
         router.push(redirect)
         router.refresh()
@@ -159,13 +171,11 @@ export default function LoginPage() {
             </div>
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
             <h2 className="mb-2 text-xl font-semibold">
-              {wordpressRedirectState === 'checking' 
-                ? t('checkingAuth') 
+              {wordpressRedirectState === 'checking'
+                ? t('checkingAuth')
                 : t('redirectingToWordpress')}
             </h2>
-            <p className="text-center text-sm text-muted-foreground">
-              {t('pleaseWait')}
-            </p>
+            <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
           </CardContent>
         </Card>
       </div>
@@ -186,15 +196,22 @@ export default function LoginPage() {
               {error ? t(`errors.${error}`) : t('redirectError')}
             </p>
             <div className="flex gap-3">
-              <Button onClick={() => handleWordPressRedirect()} variant="default">
-                <IconRefresh className="mr-2 h-4 w-4" />
-                {t('retry')}
-              </Button>
-              <Button 
+              {error === 'twoFactorRequired' ? (
+                <Button onClick={() => router.push('/settings/two-factor')} variant="default">
+                  <IconShieldLock className="mr-2 h-4 w-4" />
+                  {t('twoFactor.setup')}
+                </Button>
+              ) : (
+                <Button onClick={() => handleWordPressRedirect()} variant="default">
+                  <IconRefresh className="mr-2 h-4 w-4" />
+                  {t('retry')}
+                </Button>
+              )}
+              <Button
                 onClick={() => {
                   setWordpressRedirectState('none')
                   setError('')
-                }} 
+                }}
                 variant="outline"
               >
                 {t('manualLogin')}
@@ -222,9 +239,7 @@ export default function LoginPage() {
             <>
               <CardTitle className="text-2xl">{t('title')}</CardTitle>
               <CardDescription>
-                {isWordPressRedirect 
-                  ? t('descriptionWordpress')
-                  : t('description')}
+                {isWordPressRedirect ? t('descriptionWordpress') : t('description')}
               </CardDescription>
             </>
           )}
@@ -258,9 +273,7 @@ export default function LoginPage() {
                     required
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t('twoFactor.codeHint')}
-                </p>
+                <p className="text-xs text-muted-foreground">{t('twoFactor.codeHint')}</p>
               </div>
 
               <Button type="submit" className="w-full" disabled={loading || totpCode.length !== 6}>
@@ -268,10 +281,10 @@ export default function LoginPage() {
                 {t('twoFactor.verify')}
               </Button>
 
-              <Button 
-                type="button" 
-                variant="ghost" 
-                className="w-full" 
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
                 onClick={() => {
                   setTwoFactorRequired(false)
                   setTotpCode('')

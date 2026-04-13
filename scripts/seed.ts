@@ -9,17 +9,16 @@ import { auth } from '../src/lib/auth'
  */
 async function createAdminUser() {
   console.log('Checking admin user in better-auth...')
-  
+
   const pool = new Pool({
     connectionString: process.env.DATABASE_URI,
   })
 
   try {
     // Check if admin user already exists
-    const existingUser = await pool.query(
-      'SELECT id FROM "user" WHERE email = $1',
-      ['admin@example.com']
-    )
+    const existingUser = await pool.query('SELECT id FROM "user" WHERE email = $1', [
+      'admin@example.com',
+    ])
 
     if (existingUser.rows.length === 0) {
       // Use better-auth's API to create the user with proper password hashing
@@ -33,16 +32,26 @@ async function createAdminUser() {
 
       if (result.user) {
         // Update the user's role to admin
-        await pool.query(
-          'UPDATE "user" SET role = $1 WHERE email = $2',
-          ['admin', 'admin@example.com']
-        )
+        await pool.query('UPDATE "user" SET role = $1 WHERE email = $2', [
+          'admin',
+          'admin@example.com',
+        ])
         console.log('✅ Admin user created: admin@example.com / admin123')
       } else {
         console.error('❌ Failed to create admin user')
       }
     } else {
       console.log('ℹ️  Admin user already exists')
+    }
+
+    // Ensure 2FA is disabled for the default admin user
+    const adminUser = await pool.query('SELECT id FROM "user" WHERE email = $1', [
+      'admin@example.com',
+    ])
+    if (adminUser.rows.length > 0) {
+      const adminId = adminUser.rows[0].id
+      await pool.query('DELETE FROM "twoFactor" WHERE "userId" = $1', [adminId])
+      await pool.query('UPDATE "user" SET "twoFactorEnabled" = false WHERE id = $1', [adminId])
     }
   } finally {
     await pool.end()
@@ -51,7 +60,7 @@ async function createAdminUser() {
 
 async function seed() {
   console.log('🌱 Starting seed...')
-  
+
   const payload = await getPayload({ config: await config })
 
   // Always try to create admin user first (even if other data exists)
@@ -69,7 +78,7 @@ async function seed() {
 
   // 1. Create Color Palettes
   console.log('Creating color palettes...')
-  
+
   const primaryPalette = await payload.create({
     collection: 'color-palettes',
     data: {
@@ -77,9 +86,27 @@ async function seed() {
       type: 'primary',
       description: 'Main brand colors for primary actions and key brand elements',
       colors: [
-        { name: 'Brand Blue', hex: '#0066CC', rgb: 'rgb(0, 102, 204)', usage: 'Primary buttons, links, and key brand elements', contrastColor: '#FFFFFF' },
-        { name: 'Brand Blue Dark', hex: '#004D99', rgb: 'rgb(0, 77, 153)', usage: 'Hover states and emphasis', contrastColor: '#FFFFFF' },
-        { name: 'Brand Blue Light', hex: '#3399FF', rgb: 'rgb(51, 153, 255)', usage: 'Backgrounds and highlights', contrastColor: '#000000' },
+        {
+          name: 'Brand Blue',
+          hex: '#0066CC',
+          rgb: 'rgb(0, 102, 204)',
+          usage: 'Primary buttons, links, and key brand elements',
+          contrastColor: '#FFFFFF',
+        },
+        {
+          name: 'Brand Blue Dark',
+          hex: '#004D99',
+          rgb: 'rgb(0, 77, 153)',
+          usage: 'Hover states and emphasis',
+          contrastColor: '#FFFFFF',
+        },
+        {
+          name: 'Brand Blue Light',
+          hex: '#3399FF',
+          rgb: 'rgb(51, 153, 255)',
+          usage: 'Backgrounds and highlights',
+          contrastColor: '#000000',
+        },
       ],
     },
   })
@@ -91,9 +118,27 @@ async function seed() {
       type: 'secondary',
       description: 'Supporting colors for variety and visual interest',
       colors: [
-        { name: 'Teal', hex: '#00A3A3', rgb: 'rgb(0, 163, 163)', usage: 'Secondary actions and accents', contrastColor: '#FFFFFF' },
-        { name: 'Coral', hex: '#FF6B6B', rgb: 'rgb(255, 107, 107)', usage: 'Highlights and call-to-actions', contrastColor: '#000000' },
-        { name: 'Purple', hex: '#7C3AED', rgb: 'rgb(124, 58, 237)', usage: 'Creative and premium elements', contrastColor: '#FFFFFF' },
+        {
+          name: 'Teal',
+          hex: '#00A3A3',
+          rgb: 'rgb(0, 163, 163)',
+          usage: 'Secondary actions and accents',
+          contrastColor: '#FFFFFF',
+        },
+        {
+          name: 'Coral',
+          hex: '#FF6B6B',
+          rgb: 'rgb(255, 107, 107)',
+          usage: 'Highlights and call-to-actions',
+          contrastColor: '#000000',
+        },
+        {
+          name: 'Purple',
+          hex: '#7C3AED',
+          rgb: 'rgb(124, 58, 237)',
+          usage: 'Creative and premium elements',
+          contrastColor: '#FFFFFF',
+        },
       ],
     },
   })
@@ -108,7 +153,12 @@ async function seed() {
         { name: 'Black', hex: '#171717', usage: 'Primary text', contrastColor: '#FFFFFF' },
         { name: 'Gray 700', hex: '#404040', usage: 'Secondary text', contrastColor: '#FFFFFF' },
         { name: 'Gray 500', hex: '#737373', usage: 'Muted text', contrastColor: '#FFFFFF' },
-        { name: 'Gray 200', hex: '#E5E5E5', usage: 'Borders and dividers', contrastColor: '#000000' },
+        {
+          name: 'Gray 200',
+          hex: '#E5E5E5',
+          usage: 'Borders and dividers',
+          contrastColor: '#000000',
+        },
         { name: 'Gray 100', hex: '#F5F5F5', usage: 'Subtle backgrounds', contrastColor: '#000000' },
         { name: 'White', hex: '#FFFFFF', usage: 'Primary backgrounds', contrastColor: '#000000' },
       ],
@@ -117,18 +167,16 @@ async function seed() {
 
   // 2. Create Typography Specs
   console.log('Creating typography specs...')
-  
+
   await payload.create({
     collection: 'typography-specs',
     data: {
       name: 'Display',
       category: 'display',
       fontFamily: 'Playfair Display',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap',
-      weights: [
-        { weight: '700' },
-        { weight: '600' },
-      ],
+      googleFontUrl:
+        'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap',
+      weights: [{ weight: '700' }, { weight: '600' }],
       styles: {
         fontSize: '3rem',
         lineHeight: '1.1',
@@ -143,11 +191,9 @@ async function seed() {
       name: 'Heading',
       category: 'heading',
       fontFamily: 'Poppins',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap',
-      weights: [
-        { weight: '600' },
-        { weight: '500' },
-      ],
+      googleFontUrl:
+        'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap',
+      weights: [{ weight: '600' }, { weight: '500' }],
       styles: {
         fontSize: '1.5rem',
         lineHeight: '1.3',
@@ -162,11 +208,9 @@ async function seed() {
       name: 'Body',
       category: 'body',
       fontFamily: 'Inter',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
-      weights: [
-        { weight: '400' },
-        { weight: '500' },
-      ],
+      googleFontUrl:
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+      weights: [{ weight: '400' }, { weight: '500' }],
       styles: {
         fontSize: '1rem',
         lineHeight: '1.5',
@@ -181,10 +225,9 @@ async function seed() {
       name: 'Caption',
       category: 'caption',
       fontFamily: 'Roboto Mono',
-      googleFontUrl: 'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap',
-      weights: [
-        { weight: '400' },
-      ],
+      googleFontUrl:
+        'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap',
+      weights: [{ weight: '400' }],
       styles: {
         fontSize: '0.875rem',
         lineHeight: '1.4',
@@ -213,7 +256,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Welcome to the Brand Platform. This guide will help you understand and apply our brand consistently across all touchpoints.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'Welcome to the Brand Platform. This guide will help you understand and apply our brand consistently across all touchpoints.',
+                },
+              ],
             },
             {
               type: 'heading',
@@ -224,7 +272,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'We believe in creating exceptional experiences that empower people to achieve more. Our brand reflects this commitment through clarity, consistency, and quality.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'We believe in creating exceptional experiences that empower people to achieve more. Our brand reflects this commitment through clarity, consistency, and quality.',
+                },
+              ],
             },
             {
               type: 'heading',
@@ -235,7 +288,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: '• Innovation - We push boundaries and embrace new ideas\n• Trust - We build relationships through transparency\n• Excellence - We strive for the highest quality in everything we do' }],
+              children: [
+                {
+                  type: 'text',
+                  text: '• Innovation - We push boundaries and embrace new ideas\n• Trust - We build relationships through transparency\n• Excellence - We strive for the highest quality in everything we do',
+                },
+              ],
             },
           ],
           direction: 'ltr',
@@ -264,7 +322,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Our color palette is designed to be distinctive, accessible, and versatile. Use these colors consistently to strengthen brand recognition.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'Our color palette is designed to be distinctive, accessible, and versatile. Use these colors consistently to strengthen brand recognition.',
+                },
+              ],
             },
           ],
           direction: 'ltr',
@@ -290,15 +353,18 @@ async function seed() {
           colorPaletteRef: [neutralPalette.id],
         },
         {
-          sectionTitle: 'Do\'s and Don\'ts',
+          sectionTitle: "Do's and Don'ts",
           sectionType: 'do-dont',
           doDontItems: [
             { type: 'do', description: 'Use primary blue for main call-to-action buttons' },
-            { type: 'do', description: 'Ensure sufficient contrast for accessibility (4.5:1 minimum)' },
+            {
+              type: 'do',
+              description: 'Ensure sufficient contrast for accessibility (4.5:1 minimum)',
+            },
             { type: 'do', description: 'Use neutrals for body text and backgrounds' },
-            { type: 'dont', description: 'Don\'t use colors outside the approved palette' },
-            { type: 'dont', description: 'Don\'t place low-contrast text on colored backgrounds' },
-            { type: 'dont', description: 'Don\'t modify or alter the brand colors' },
+            { type: 'dont', description: "Don't use colors outside the approved palette" },
+            { type: 'dont', description: "Don't place low-contrast text on colored backgrounds" },
+            { type: 'dont', description: "Don't modify or alter the brand colors" },
           ],
         },
       ],
@@ -322,7 +388,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Typography is a key element of our brand identity. We use Inter as our primary typeface for its excellent readability and modern feel.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'Typography is a key element of our brand identity. We use Inter as our primary typeface for its excellent readability and modern feel.',
+                },
+              ],
             },
             {
               type: 'heading',
@@ -333,7 +404,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Our type scale is designed for clarity and hierarchy. Use display sizes for hero sections, headings for section titles, body for content, and captions for supporting text.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'Our type scale is designed for clarity and hierarchy. Use display sizes for hero sections, headings for section titles, body for content, and captions for supporting text.',
+                },
+              ],
             },
           ],
           direction: 'ltr',
@@ -362,7 +438,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Our logo is the most recognizable element of our brand. Follow these guidelines to ensure it\'s always presented correctly.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: "Our logo is the most recognizable element of our brand. Follow these guidelines to ensure it's always presented correctly.",
+                },
+              ],
             },
             {
               type: 'heading',
@@ -373,7 +454,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'Always maintain minimum clear space around the logo equal to the height of the logomark. This ensures the logo maintains its impact and legibility.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'Always maintain minimum clear space around the logo equal to the height of the logomark. This ensures the logo maintains its impact and legibility.',
+                },
+              ],
             },
             {
               type: 'heading',
@@ -384,7 +470,12 @@ async function seed() {
             {
               type: 'paragraph',
               version: 1,
-              children: [{ type: 'text', text: 'The logo should never be displayed smaller than 100px wide for digital or 25mm for print to maintain legibility.' }],
+              children: [
+                {
+                  type: 'text',
+                  text: 'The logo should never be displayed smaller than 100px wide for digital or 25mm for print to maintain legibility.',
+                },
+              ],
             },
           ],
           direction: 'ltr',
@@ -395,17 +486,17 @@ async function seed() {
       },
       sections: [
         {
-          sectionTitle: 'Logo Don\'ts',
+          sectionTitle: "Logo Don'ts",
           sectionType: 'do-dont',
           doDontItems: [
             { type: 'do', description: 'Use approved logo files from the asset library' },
             { type: 'do', description: 'Maintain proper clear space around the logo' },
             { type: 'do', description: 'Use the correct color version for each background' },
-            { type: 'dont', description: 'Don\'t stretch or distort the logo' },
-            { type: 'dont', description: 'Don\'t add effects like shadows or gradients' },
-            { type: 'dont', description: 'Don\'t change the logo colors' },
-            { type: 'dont', description: 'Don\'t rotate the logo' },
-            { type: 'dont', description: 'Don\'t place the logo on busy backgrounds' },
+            { type: 'dont', description: "Don't stretch or distort the logo" },
+            { type: 'dont', description: "Don't add effects like shadows or gradients" },
+            { type: 'dont', description: "Don't change the logo colors" },
+            { type: 'dont', description: "Don't rotate the logo" },
+            { type: 'dont', description: "Don't place the logo on busy backgrounds" },
           ],
         },
       ],
@@ -429,12 +520,7 @@ async function seed() {
         preset: 'instagram-post',
         dpi: 72,
       },
-      tags: [
-        { tag: 'instagram' },
-        { tag: 'social' },
-        { tag: 'announcement' },
-        { tag: 'square' },
-      ],
+      tags: [{ tag: 'instagram' }, { tag: 'social' }, { tag: 'announcement' }, { tag: 'square' }],
       canvasData: {
         version: '6.0.0',
         objects: [
@@ -540,9 +626,7 @@ async function seed() {
           },
         },
       ],
-      lockedElements: [
-        { elementId: 'background', reason: 'Brand background color' },
-      ],
+      lockedElements: [{ elementId: 'background', reason: 'Brand background color' }],
     },
   })
 
@@ -560,11 +644,7 @@ async function seed() {
         preset: 'linkedin-banner',
         dpi: 72,
       },
-      tags: [
-        { tag: 'linkedin' },
-        { tag: 'banner' },
-        { tag: 'professional' },
-      ],
+      tags: [{ tag: 'linkedin' }, { tag: 'banner' }, { tag: 'professional' }],
       canvasData: {
         version: '6.0.0',
         objects: [
@@ -637,9 +717,7 @@ async function seed() {
           },
         },
       ],
-      lockedElements: [
-        { elementId: 'background', reason: 'Brand background' },
-      ],
+      lockedElements: [{ elementId: 'background', reason: 'Brand background' }],
     },
   })
 
@@ -653,7 +731,7 @@ async function seed() {
   console.log('  - 1 Admin User (admin@example.com / admin123)')
   console.log('')
   console.log('You can now browse the platform at http://localhost:3000')
-  
+
   process.exit(0)
 }
 
