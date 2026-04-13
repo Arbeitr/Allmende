@@ -21,13 +21,17 @@ interface SsoStatus {
     pluginVersion: string | null
     wpVersion: string | null
     ssoUsersCount: number | null
+    remainingBackupCodes: number | null
+    activeEmergencyTokens: number | null
     emergencyAccessEnabled: boolean | null
+    telemetryEnabled: boolean | null
+    userDeletionEnabled: boolean | null
+    softDelete: boolean | null
     error: string | null
   }
   config: {
     wordpressUrl: string | null
     ssoSecretConfigured: boolean
-    softDelete: boolean
     emergencyTokenDays: number
     backupCodeCount: number
   }
@@ -191,10 +195,34 @@ export default function WordPressSsoPage() {
                   </Badge>
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t('config.softDelete')}</dt>
-                <dd>{status.config.softDelete ? t('config.enabled') : t('config.disabled')}</dd>
-              </div>
+              {status.connection.softDelete !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('config.softDelete')}</dt>
+                  <dd>
+                    {status.connection.softDelete ? t('config.enabled') : t('config.disabled')}
+                  </dd>
+                </div>
+              )}
+              {status.connection.telemetryEnabled !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('config.telemetry')}</dt>
+                  <dd>
+                    {status.connection.telemetryEnabled
+                      ? t('config.enabled')
+                      : t('config.disabled')}
+                  </dd>
+                </div>
+              )}
+              {status.connection.userDeletionEnabled !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('config.userDeletion')}</dt>
+                  <dd>
+                    {status.connection.userDeletionEnabled
+                      ? t('config.enabled')
+                      : t('config.disabled')}
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t('config.emergencyTokenDays')}</dt>
                 <dd>{t('config.days', { count: status.config.emergencyTokenDays })}</dd>
@@ -223,6 +251,18 @@ export default function WordPressSsoPage() {
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('sync.wordpressUsers')}</dt>
                   <dd className="font-semibold">{status.connection.ssoUsersCount}</dd>
+                </div>
+              )}
+              {status.connection.remainingBackupCodes !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('sync.remainingBackupCodes')}</dt>
+                  <dd className="font-semibold">{status.connection.remainingBackupCodes}</dd>
+                </div>
+              )}
+              {status.connection.activeEmergencyTokens !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('sync.activeEmergencyTokens')}</dt>
+                  <dd className="font-semibold">{status.connection.activeEmergencyTokens}</dd>
                 </div>
               )}
               {status.connection.emergencyAccessEnabled !== null && (

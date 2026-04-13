@@ -3,7 +3,7 @@ Contributors: brandplatform
 Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 2.2.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,22 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.5.0 =
+* Health-Endpoint gibt verbleibende Backup-Codes und aktive Notfall-Tokens zurück
+* Dashboard zeigt aggregierte Notfall-Zugangsdaten pro SSO-Benutzer
+
+= 2.4.0 =
+* Health-Endpoint gibt zusätzlich Telemetrie-, Benutzer-Löschung- und Soft-Delete-Status zurück
+* SSO-Benutzeranzahl-Abfrage korrigiert (meta_key _brand_platform_sso statt _brand_platform_origin)
+* Notfallzugang-Status nutzt korrekt die gespeicherte Einstellung statt Inline-Logik
+
+= 2.3.1 =
+* Fix: Health-Check-Endpoint wird nun immer registriert (war fälschlich durch die Benutzer-Löschung-Einstellung blockiert)
+
+= 2.3.0 =
+* HMAC-authentifizierter Health-Check-Endpoint (GET /wp-json/brand-platform-sso/v1/health)
+* Gibt Plugin-Version, WordPress-Version, Anzahl SSO-Benutzer und Notfallzugang-Status zurück
 
 = 2.2.0 =
 * Anwendungspasswörter für Nicht-Administratoren deaktiviert (erzwingt SSO-Authentifizierung)

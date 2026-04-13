@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.3.0
+ * Version: 2.5.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -15,6 +15,18 @@
  * Required Constants (wp-config.php):
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+ * 
+ * New in v2.5.0:
+ * - Health endpoint returns remaining backup codes and active emergency tokens
+ * - Dashboard displays aggregated emergency credential counts per SSO user
+ * 
+ * New in v2.4.0:
+ * - Health endpoint returns telemetry, user deletion, and soft delete status
+ * - Fix: SSO user count query uses correct meta key (_brand_platform_sso)
+ * - Fix: Emergency access status uses stored setting instead of inline logic
+ * 
+ * New in v2.3.1:
+ * - Fix: Health check endpoint now always registered (was incorrectly gated by user deletion setting)
  * 
  * New in v2.3.0:
  * - HMAC-authenticated health check endpoint (GET /wp-json/brand-platform-sso/v1/health)
@@ -44,6 +56,22 @@
  * - Password operation blocking for SSO users
  * - Telemetry push to Brand Platform
  * - Challenge-response authentication flow
+ * 
+ * New in v1.5.0:
+ * - User sync: deletion and deactivation of SSO users
+ * - Hard delete: fully remove user, reassign content to fallback admin
+ * - Soft delete: deactivate user instead of deleting (login blocked)
+ * - Automatic reactivation on next SSO login
+ * - REST endpoints: /delete-user, /reactivate-user
+ * - HMAC-SHA256 signed webhooks for secure communication
+ * - Admin settings for deletion mode and fallback user
+ * 
+ * New in v1.0.0:
+ * - Initial release
+ * - JWT token validation
+ * - User creation and role mapping
+ * - Admin settings page
+ * - Login form integration
  */
 
 if (!defined('ABSPATH')) {
@@ -51,7 +79,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.3.0');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.0');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -213,6 +241,13 @@ class Brand_Platform_SSO {
             'permission_callback' => array($this, 'verify_sso_signature'),
         ));
         
+        // Health check endpoint (always enabled, uses separate signature verification without email)
+        register_rest_route('brand-platform-sso/v1', '/health', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'handle_health_check'),
+            'permission_callback' => array($this, 'verify_health_signature'),
+        ));
+        
         // Only register deletion endpoints if feature is enabled
         if (!$this->is_user_deletion_enabled()) {
             return;
@@ -230,13 +265,6 @@ class Brand_Platform_SSO {
             'methods' => 'POST',
             'callback' => array($this, 'handle_reactivate_user'),
             'permission_callback' => array($this, 'verify_sso_signature'),
-        ));
-        
-        // Health check endpoint (uses separate signature verification without email)
-        register_rest_route('brand-platform-sso/v1', '/health', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'handle_health_check'),
-            'permission_callback' => array($this, 'verify_health_signature'),
         ));
     }
     
@@ -1409,14 +1437,34 @@ class Brand_Platform_SSO {
     public function handle_health_check($request) {
         global $wpdb;
         
-        // Count SSO-managed users (users with Brand Platform origin meta)
+        // Count SSO-managed users (users with _brand_platform_sso meta)
         $sso_users_count = $wpdb->get_var(
-            "SELECT COUNT(DISTINCT user_id) FROM {$wpdb->usermeta} WHERE meta_key = '_brand_platform_origin' AND meta_value = '1'"
+            "SELECT COUNT(DISTINCT user_id) FROM {$wpdb->usermeta} WHERE meta_key = '_brand_platform_sso' AND meta_value = '1'"
         );
         
+        // Count remaining backup codes across all SSO users
+        $remaining_backup_codes = $wpdb->get_var(
+            "SELECT COALESCE(SUM(CAST(rm.meta_value AS UNSIGNED)), 0)
+             FROM {$wpdb->usermeta} rm
+             INNER JOIN {$wpdb->usermeta} sm ON rm.user_id = sm.user_id
+             WHERE rm.meta_key = '_remaining_backup_codes'
+             AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'"
+        );
+        
+        // Count active (non-expired) emergency tokens
+        $now_ms = time() * 1000;
+        $active_emergency_tokens = $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT th.user_id)
+             FROM {$wpdb->usermeta} th
+             INNER JOIN {$wpdb->usermeta} te ON th.user_id = te.user_id AND te.meta_key = '_emergency_token_expires'
+             INNER JOIN {$wpdb->usermeta} sm ON th.user_id = sm.user_id AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'
+             WHERE th.meta_key = '_emergency_token_hash' AND th.meta_value != ''
+             AND CAST(te.meta_value AS UNSIGNED) >= %d",
+            $now_ms
+        ));
+        
         // Check if emergency access is enabled
-        $emergency_access_enabled = !defined('BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS') 
-            || BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS;
+        $emergency_access_enabled = $this->is_emergency_access_enabled();
         
         return new WP_REST_Response(array(
             'active' => true,
@@ -1424,7 +1472,12 @@ class Brand_Platform_SSO {
             'php_version' => phpversion(),
             'wp_version' => get_bloginfo('version'),
             'sso_users_count' => intval($sso_users_count),
+            'remaining_backup_codes' => intval($remaining_backup_codes),
+            'active_emergency_tokens' => intval($active_emergency_tokens),
             'emergency_access_enabled' => (bool) $emergency_access_enabled,
+            'telemetry_enabled' => (bool) $this->is_telemetry_enabled(),
+            'user_deletion_enabled' => (bool) $this->is_user_deletion_enabled(),
+            'soft_delete' => (bool) $this->get_default_soft_delete(),
         ), 200);
     }
     

@@ -37,7 +37,6 @@ export async function GET() {
   const ssoConfig = {
     wordpressUrl: wordpressUrl || null,
     ssoSecretConfigured: Boolean(ssoSecret),
-    softDelete: process.env.WORDPRESS_SSO_SOFT_DELETE === 'true',
     emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
     backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
   }
@@ -73,7 +72,12 @@ async function checkWordPressHealth(
   pluginVersion: string | null
   wpVersion: string | null
   ssoUsersCount: number | null
+  remainingBackupCodes: number | null
+  activeEmergencyTokens: number | null
   emergencyAccessEnabled: boolean | null
+  telemetryEnabled: boolean | null
+  userDeletionEnabled: boolean | null
+  softDelete: boolean | null
   error: string | null
 }> {
   if (!wordpressUrl || !ssoSecret) {
@@ -83,7 +87,12 @@ async function checkWordPressHealth(
       pluginVersion: null,
       wpVersion: null,
       ssoUsersCount: null,
+      remainingBackupCodes: null,
+      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
+      telemetryEnabled: null,
+      userDeletionEnabled: null,
+      softDelete: null,
       error: 'WordPress SSO not configured',
     }
   }
@@ -119,7 +128,12 @@ async function checkWordPressHealth(
         pluginVersion: null,
         wpVersion: null,
         ssoUsersCount: null,
+        remainingBackupCodes: null,
+        activeEmergencyTokens: null,
         emergencyAccessEnabled: null,
+        telemetryEnabled: null,
+        userDeletionEnabled: null,
+        softDelete: null,
         error: `HTTP ${response.status}`,
       }
     }
@@ -132,7 +146,12 @@ async function checkWordPressHealth(
       pluginVersion: data.plugin_version || null,
       wpVersion: data.wp_version || null,
       ssoUsersCount: data.sso_users_count ?? null,
+      remainingBackupCodes: data.remaining_backup_codes ?? null,
+      activeEmergencyTokens: data.active_emergency_tokens ?? null,
       emergencyAccessEnabled: data.emergency_access_enabled ?? null,
+      telemetryEnabled: data.telemetry_enabled ?? null,
+      userDeletionEnabled: data.user_deletion_enabled ?? null,
+      softDelete: data.soft_delete ?? null,
       error: null,
     }
   } catch (err) {
@@ -143,7 +162,12 @@ async function checkWordPressHealth(
       pluginVersion: null,
       wpVersion: null,
       ssoUsersCount: null,
+      remainingBackupCodes: null,
+      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
+      telemetryEnabled: null,
+      userDeletionEnabled: null,
+      softDelete: null,
       error: err instanceof Error ? err.message : 'Unknown error',
     }
   }

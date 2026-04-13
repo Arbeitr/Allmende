@@ -439,13 +439,15 @@
       },
       "config": {
         "title": "Configuration",
-        "description": "Current SSO settings from environment",
+        "description": "Current SSO settings from WordPress",
         "ssoSecret": "SSO Secret",
         "configured": "Configured",
         "notConfigured": "Not configured",
         "softDelete": "Soft Delete",
         "enabled": "Enabled",
         "disabled": "Disabled",
+        "telemetry": "Telemetry",
+        "userDeletion": "User Deletion",
         "emergencyTokenDays": "Emergency Token Validity",
         "days": "{count} days",
         "backupCodeCount": "Backup Code Count"
@@ -455,6 +457,8 @@
         "pushOnly": "Sync is push-only (Brand Platform → WordPress)",
         "brandPlatformUsers": "Brand Platform Users",
         "wordpressUsers": "WordPress SSO Users",
+        "remainingBackupCodes": "Remaining Backup Codes",
+        "activeEmergencyTokens": "Active Emergency Tokens",
         "emergencyAccess": "Emergency Access"
       },
       "audit": {
