@@ -61,22 +61,6 @@ export default function DashboardLayout({
           {t('description')}
         </p>
       </div>
-      
-      {/* Admin Navigation */}
-      <nav className="mb-8 flex gap-4 border-b pb-4">
-        <a 
-          href="/dashboard" 
-          className="text-sm font-medium hover:text-primary"
-        >
-          {t('overview')}
-        </a>
-        <a 
-          href="/dashboard/users" 
-          className="text-sm font-medium hover:text-primary"
-        >
-          {t('users')}
-        </a>
-      </nav>
 
       {children}
     </div>

@@ -3,7 +3,16 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { IconKey, IconLogin, IconLogout, IconPalette, IconSettings, IconShieldLock, IconUser } from '@tabler/icons-react'
+import {
+  IconKey,
+  IconLogin,
+  IconLogout,
+  IconPalette,
+  IconSettings,
+  IconShieldLock,
+  IconTool,
+  IconUser,
+} from '@tabler/icons-react'
 import { useSession, signOut } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarImage, AvatarFallback, getAvatarUrl } from '@/components/ui/avatar'
@@ -61,9 +70,7 @@ export function UserMenu() {
         <Button variant="ghost" className="relative h-9 w-9 rounded-full p-0">
           <Avatar className="h-9 w-9">
             <AvatarImage src={avatarUrl} alt={userName} />
-            <AvatarFallback>
-              {userName.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
+            <AvatarFallback>{userName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
@@ -72,9 +79,7 @@ export function UserMenu() {
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">{userName}</p>
             {user.email && (
-              <p className="text-xs leading-none text-muted-foreground">
-                {user.email}
-              </p>
+              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
             )}
           </div>
         </DropdownMenuLabel>
@@ -93,6 +98,14 @@ export function UserMenu() {
             </Link>
           </DropdownMenuItem>
         )}
+        {isAdmin && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin" className="flex w-full cursor-pointer items-center">
+              <IconTool className="mr-2 h-4 w-4" />
+              {t('adminPanel')}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/settings/two-factor" className="flex w-full cursor-pointer items-center">
@@ -101,7 +114,10 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/settings/emergency-access" className="flex w-full cursor-pointer items-center">
+          <Link
+            href="/settings/emergency-access"
+            className="flex w-full cursor-pointer items-center"
+          >
             <IconKey className="mr-2 h-4 w-4" />
             {t('emergencyAccess')}
           </Link>

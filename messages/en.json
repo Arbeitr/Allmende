@@ -12,6 +12,7 @@
     "logout": "Log out",
     "myCreations": "My Creations",
     "dashboard": "Dashboard",
+    "adminPanel": "Admin Panel",
     "twoFactorAuth": "Two-Factor Auth",
     "emergencyAccess": "Emergency Access",
     "loading": "Loading...",
