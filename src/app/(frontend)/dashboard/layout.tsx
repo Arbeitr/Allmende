@@ -1,26 +1,22 @@
-"use client"
+'use client'
 
-import { useSession } from "@/lib/auth-client"
-import { useTranslations } from "next-intl"
-import { redirect } from "next/navigation"
-import { useEffect } from "react"
+import { useSession } from '@/lib/auth-client'
+import { useTranslations } from 'next-intl'
+import { redirect } from 'next/navigation'
+import { useEffect } from 'react'
 
 /**
  * Dashboard Layout with Role Guard
- * 
+ *
  * This layout wraps all /dashboard/* routes and ensures only users
  * with the "admin" role can access them.
- * 
+ *
  * Non-authenticated users are redirected to /login
  * Non-admin users are redirected to / with an error
- * 
+ *
  * Note: /admin is reserved for Payload CMS admin panel
  */
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession()
   const t = useTranslations('dashboard')
 
@@ -28,10 +24,10 @@ export default function DashboardLayout({
     if (!isPending) {
       if (!session?.user) {
         // Not logged in - redirect to login
-        redirect("/login?redirect=/dashboard")
-      } else if (session.user.role !== "admin") {
+        redirect('/login?redirect=/dashboard')
+      } else if (session.user.role !== 'admin') {
         // Logged in but not admin - redirect home
-        redirect("/?error=unauthorized")
+        redirect('/?error=unauthorized')
       }
     }
   }, [session, isPending])
@@ -49,7 +45,7 @@ export default function DashboardLayout({
   }
 
   // Don't render until we confirm user is admin
-  if (!session?.user || session.user.role !== "admin") {
+  if (!session?.user || session.user.role !== 'admin') {
     return null
   }
 
@@ -57,9 +53,7 @@ export default function DashboardLayout({
     <div className="container mx-auto py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="text-muted-foreground">
-          {t('description')}
-        </p>
+        <p className="text-muted-foreground">{t('description')}</p>
       </div>
 
       {children}
