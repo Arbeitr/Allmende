@@ -1,6 +1,7 @@
 import * as migration_20251219_221935_initial from './20251219_221935_initial';
 import * as migration_20251220_142704 from './20251220_142704';
 import * as migration_20260107_121547_auto_generate_preview from './20260107_121547_auto_generate_preview';
+import * as migration_20260413_141116_sso_audit_log from './20260413_141116_sso_audit_log';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20260107_121547_auto_generate_preview.up,
     down: migration_20260107_121547_auto_generate_preview.down,
-    name: '20260107_121547_auto_generate_preview'
+    name: '20260107_121547_auto_generate_preview',
+  },
+  {
+    up: migration_20260413_141116_sso_audit_log.up,
+    down: migration_20260413_141116_sso_audit_log.down,
+    name: '20260413_141116_sso_audit_log'
   },
 ];

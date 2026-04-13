@@ -422,7 +422,56 @@
     "contentManagement": "Inhaltsverwaltung",
     "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
     "wordpressSso": "WordPress SSO",
-    "wordpressSsoDesc": "Single Sign-On aktiviert für qupils.local",
+    "wordpressSsoDesc": "WordPress SSO-Einstellungen verwalten",
+    "wordpressSsoPage": {
+      "backToDashboard": "Zurück zum Dashboard",
+      "fetchError": "SSO-Status konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "connection": {
+        "title": "Verbindungsstatus",
+        "reachable": "Mit WordPress verbunden",
+        "unreachable": "WordPress nicht erreichbar",
+        "url": "WordPress URL",
+        "latency": "Latenz",
+        "pluginVersion": "Plugin-Version",
+        "wpVersion": "WordPress-Version",
+        "errorLabel": "Fehler"
+      },
+      "config": {
+        "title": "Konfiguration",
+        "description": "Aktuelle SSO-Einstellungen aus der Umgebung",
+        "ssoSecret": "SSO-Geheimnis",
+        "configured": "Konfiguriert",
+        "notConfigured": "Nicht konfiguriert",
+        "softDelete": "Soft Delete",
+        "enabled": "Aktiviert",
+        "disabled": "Deaktiviert",
+        "emergencyTokenDays": "Notfall-Token Gültigkeit",
+        "days": "{count} Tage",
+        "backupCodeCount": "Anzahl Backup-Codes"
+      },
+      "sync": {
+        "title": "Benutzer-Synchronisation",
+        "pushOnly": "Synchronisation ist Push-only (Brand Platform → WordPress)",
+        "brandPlatformUsers": "Brand Platform Benutzer",
+        "wordpressUsers": "WordPress SSO-Benutzer",
+        "emergencyAccess": "Notfallzugang"
+      },
+      "audit": {
+        "title": "Audit-Log",
+        "description": "Letzte Notfall-Login-Ereignisse von WordPress",
+        "noEvents": "Keine Notfall-Login-Ereignisse aufgezeichnet",
+        "email": "E-Mail",
+        "method": "Methode",
+        "result": "Ergebnis",
+        "ip": "IP-Adresse",
+        "timestamp": "Zeitpunkt",
+        "emergencyToken": "Notfall-Token",
+        "backupCode": "Backup-Code",
+        "success": "Erfolgreich",
+        "failure": "Fehlgeschlagen"
+      }
+    },
     "usersPage": {
       "title": "Benutzer",
       "totalUsers": "{count} Benutzer insgesamt",

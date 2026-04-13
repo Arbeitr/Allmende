@@ -16,25 +16,21 @@
  * - Therefore: log, alert, but never trust for auth decisions
  */
 
-import { NextResponse } from "next/server"
-import { getPayload } from "payload"
-import config from "@payload-config"
-import * as crypto from "crypto"
-import {
-  checkTelemetryRateLimit,
-  getClientIP,
-  getRateLimitHeaders,
-} from "@/lib/rate-limiter"
-import { generateAndSyncEmergencyCredentials } from "@/lib/auth"
+import { NextResponse } from 'next/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import * as crypto from 'crypto'
+import { checkTelemetryRateLimit, getClientIP, getRateLimitHeaders } from '@/lib/rate-limiter'
+import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
 
-export const dynamic = "force-dynamic"
-export const runtime = "nodejs"
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
 
 // Types for telemetry events
 interface EmergencyLoginEvent {
   user_id?: number
   email: string
-  method: "emergency_token" | "backup_code"
+  method: 'emergency_token' | 'backup_code'
   success: boolean
   ip_address: string
   user_agent: string
@@ -63,70 +59,54 @@ export async function POST(request: Request) {
   const rateLimitResult = await checkTelemetryRateLimit(ip)
   if (!rateLimitResult.allowed) {
     return NextResponse.json(
-      { error: "Rate limit exceeded" },
+      { error: 'Rate limit exceeded' },
       {
         status: 429,
         headers: getRateLimitHeaders(rateLimitResult),
-      }
+      },
     )
   }
 
   // Verify HMAC signature
-  const signature = request.headers.get("X-SSO-Signature")
-  const timestamp = request.headers.get("X-SSO-Timestamp")
+  const signature = request.headers.get('X-SSO-Signature')
+  const timestamp = request.headers.get('X-SSO-Timestamp')
 
   if (!signature || !timestamp) {
-    return NextResponse.json(
-      { error: "Missing authentication headers" },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Missing authentication headers' }, { status: 401 })
   }
 
   // Check timestamp (5 minute window)
   const timestampMs = parseInt(timestamp, 10)
   const now = Date.now()
   if (Math.abs(now - timestampMs) > 5 * 60 * 1000) {
-    return NextResponse.json(
-      { error: "Timestamp out of range" },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Timestamp out of range' }, { status: 401 })
   }
 
   let payload: TelemetryPayload
   try {
     payload = await request.json()
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON payload" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 })
   }
 
   // Verify signature
   const secret = process.env.WORDPRESS_SSO_SECRET
   if (!secret) {
-    console.error("[Telemetry] WORDPRESS_SSO_SECRET not configured")
-    return NextResponse.json(
-      { error: "SSO not configured" },
-      { status: 500 }
-    )
+    console.error('[Telemetry] WORDPRESS_SSO_SECRET not configured')
+    return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
   }
 
   // Signature is computed over wordpress_url:timestamp
   const expectedSignature = crypto
-    .createHmac("sha256", secret)
+    .createHmac('sha256', secret)
     .update(`${payload.wordpress_url}:${timestamp}`)
-    .digest("hex")
+    .digest('hex')
 
-  if (!crypto.timingSafeEqual(
-    Buffer.from(signature, "hex"),
-    Buffer.from(expectedSignature, "hex")
-  )) {
+  if (
+    !crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSignature, 'hex'))
+  ) {
     console.warn(`[Telemetry] Invalid signature from IP ${ip}`)
-    return NextResponse.json(
-      { error: "Invalid signature" },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
   // Validate WordPress URL matches configured URL
@@ -136,17 +116,13 @@ export async function POST(request: Request) {
       const payloadUrl = new URL(payload.wordpress_url)
       const configuredUrl = new URL(configuredWordPressUrl)
       if (payloadUrl.origin !== configuredUrl.origin) {
-        console.warn(`[Telemetry] URL mismatch: ${payload.wordpress_url} vs ${configuredWordPressUrl}`)
-        return NextResponse.json(
-          { error: "WordPress URL mismatch" },
-          { status: 403 }
+        console.warn(
+          `[Telemetry] URL mismatch: ${payload.wordpress_url} vs ${configuredWordPressUrl}`,
         )
+        return NextResponse.json({ error: 'WordPress URL mismatch' }, { status: 403 })
       }
     } catch {
-      return NextResponse.json(
-        { error: "Invalid WordPress URL" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Invalid WordPress URL' }, { status: 400 })
     }
   }
 
@@ -173,10 +149,33 @@ export async function POST(request: Request) {
  */
 async function processEvents(
   events: EmergencyLoginEvent[],
-  sourceIP: string
+  sourceIP: string,
 ): Promise<{ processed: number; alertsSent: number; tokensRotated: number }> {
   let alertsSent = 0
   let tokensRotated = 0
+
+  const payloadCms = await getPayload({ config })
+
+  // Persist events to SsoAuditLog collection
+  for (const event of events) {
+    try {
+      await payloadCms.create({
+        collection: 'sso-audit-log',
+        data: {
+          email: event.email,
+          method: event.method,
+          success: event.success,
+          ipAddress: event.ip_address,
+          userAgent: event.user_agent,
+          failureReason: event.failure_reason || undefined,
+          wordpressTimestamp: event.timestamp,
+          alertsSent: false,
+        },
+      })
+    } catch (err) {
+      console.error(`[Telemetry] Failed to persist audit log for ${event.email}:`, err)
+    }
+  }
 
   // Group events by email to detect patterns
   const eventsByEmail = new Map<string, EmergencyLoginEvent[]>()
@@ -188,8 +187,8 @@ async function processEvents(
 
     // Log each event
     console.log(
-      `[Telemetry] Emergency ${event.method} ${event.success ? "SUCCESS" : "FAILURE"} ` +
-      `for ${event.email} from ${event.ip_address} at ${new Date(event.timestamp).toISOString()}`
+      `[Telemetry] Emergency ${event.method} ${event.success ? 'SUCCESS' : 'FAILURE'} ` +
+        `for ${event.email} from ${event.ip_address} at ${new Date(event.timestamp).toISOString()}`,
     )
 
     if (!event.success && event.failure_reason) {
@@ -205,7 +204,7 @@ async function processEvents(
     // Alert on any successful emergency login (unusual activity)
     if (successfulAttempts > 0) {
       await sendAdminAlert({
-        type: "emergency_login",
+        type: 'emergency_login',
         email,
         message: `User ${email} logged in via emergency access (${successfulAttempts} successful attempt(s))`,
         events: userEvents.filter((e) => e.success),
@@ -217,11 +216,11 @@ async function processEvents(
     // Proactively rotate token if multiple failures detected
     if (failedAttempts >= FAILED_ATTEMPTS_THRESHOLD) {
       console.warn(
-        `[Telemetry] ${failedAttempts} failed emergency login attempts for ${email} - rotating token`
+        `[Telemetry] ${failedAttempts} failed emergency login attempts for ${email} - rotating token`,
       )
 
       await sendAdminAlert({
-        type: "suspicious_activity",
+        type: 'suspicious_activity',
         email,
         message: `Suspicious activity detected: ${failedAttempts} failed emergency login attempts for ${email}`,
         events: userEvents.filter((e) => !e.success),
@@ -253,7 +252,7 @@ async function processEvents(
  * notification system, Slack, email, etc.
  */
 async function sendAdminAlert(alert: {
-  type: "emergency_login" | "suspicious_activity"
+  type: 'emergency_login' | 'suspicious_activity'
   email: string
   message: string
   events: EmergencyLoginEvent[]
@@ -283,7 +282,7 @@ async function rotateEmergencyCredentials(email: string): Promise<boolean> {
 
     // Find user by email
     const users = await payload.find({
-      collection: "users",
+      collection: 'users',
       where: { email: { equals: email } },
       limit: 1,
     })
@@ -313,10 +312,10 @@ export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Origin": process.env.WORDPRESS_URL || "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-SSO-Signature, X-SSO-Timestamp",
-      "Access-Control-Max-Age": "86400",
+      'Access-Control-Allow-Origin': process.env.WORDPRESS_URL || '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, X-SSO-Signature, X-SSO-Timestamp',
+      'Access-Control-Max-Age': '86400',
     },
   })
 }

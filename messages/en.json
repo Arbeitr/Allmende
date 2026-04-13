@@ -422,7 +422,56 @@
     "contentManagement": "Content Management",
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
-    "wordpressSsoDesc": "Single sign-on enabled for qupils.local",
+    "wordpressSsoDesc": "Manage WordPress SSO settings",
+    "wordpressSsoPage": {
+      "backToDashboard": "Back to Dashboard",
+      "fetchError": "Failed to load SSO status",
+      "retry": "Retry",
+      "connection": {
+        "title": "Connection Status",
+        "reachable": "Connected to WordPress",
+        "unreachable": "WordPress unreachable",
+        "url": "WordPress URL",
+        "latency": "Latency",
+        "pluginVersion": "Plugin Version",
+        "wpVersion": "WordPress Version",
+        "errorLabel": "Error"
+      },
+      "config": {
+        "title": "Configuration",
+        "description": "Current SSO settings from environment",
+        "ssoSecret": "SSO Secret",
+        "configured": "Configured",
+        "notConfigured": "Not configured",
+        "softDelete": "Soft Delete",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "emergencyTokenDays": "Emergency Token Validity",
+        "days": "{count} days",
+        "backupCodeCount": "Backup Code Count"
+      },
+      "sync": {
+        "title": "User Sync",
+        "pushOnly": "Sync is push-only (Brand Platform → WordPress)",
+        "brandPlatformUsers": "Brand Platform Users",
+        "wordpressUsers": "WordPress SSO Users",
+        "emergencyAccess": "Emergency Access"
+      },
+      "audit": {
+        "title": "Audit Log",
+        "description": "Recent emergency login events from WordPress",
+        "noEvents": "No emergency login events recorded",
+        "email": "Email",
+        "method": "Method",
+        "result": "Result",
+        "ip": "IP Address",
+        "timestamp": "Time",
+        "emergencyToken": "Emergency Token",
+        "backupCode": "Backup Code",
+        "success": "Success",
+        "failure": "Failed"
+      }
+    },
     "usersPage": {
       "title": "Users",
       "totalUsers": "{count} user(s) total",

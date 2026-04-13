@@ -1,0 +1,150 @@
+import { NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import * as crypto from 'crypto'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * GET /api/wordpress-sso/status
+ *
+ * Returns aggregated WordPress SSO status for the admin dashboard.
+ * Admin-only endpoint.
+ */
+export async function GET() {
+  // Verify admin session
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  })
+
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  if (session.user.role !== 'admin') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const wordpressUrl = process.env.WORDPRESS_URL
+  const ssoSecret = process.env.WORDPRESS_SSO_SECRET
+
+  // 1. Connection health check — ping the WP plugin health endpoint
+  const connection = await checkWordPressHealth(wordpressUrl, ssoSecret)
+
+  // 2. Configuration (view-only, secret never exposed)
+  const ssoConfig = {
+    wordpressUrl: wordpressUrl || null,
+    ssoSecretConfigured: Boolean(ssoSecret),
+    softDelete: process.env.WORDPRESS_SSO_SOFT_DELETE === 'true',
+    emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
+    backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
+  }
+
+  // 3. User count
+  const payload = await getPayload({ config })
+  const usersResult = await payload.count({ collection: 'users' })
+
+  // 4. Recent audit log events
+  const auditLog = await payload.find({
+    collection: 'sso-audit-log',
+    sort: '-createdAt',
+    limit: 20,
+  })
+
+  return NextResponse.json({
+    connection,
+    config: ssoConfig,
+    userCount: usersResult.totalDocs,
+    recentEvents: auditLog.docs,
+  })
+}
+
+/**
+ * Check WordPress SSO plugin health via authenticated endpoint
+ */
+async function checkWordPressHealth(
+  wordpressUrl: string | undefined,
+  ssoSecret: string | undefined,
+): Promise<{
+  reachable: boolean
+  latencyMs: number | null
+  pluginVersion: string | null
+  wpVersion: string | null
+  ssoUsersCount: number | null
+  emergencyAccessEnabled: boolean | null
+  error: string | null
+}> {
+  if (!wordpressUrl || !ssoSecret) {
+    return {
+      reachable: false,
+      latencyMs: null,
+      pluginVersion: null,
+      wpVersion: null,
+      ssoUsersCount: null,
+      emergencyAccessEnabled: null,
+      error: 'WordPress SSO not configured',
+    }
+  }
+
+  const timestamp = Date.now().toString()
+  const signature = crypto
+    .createHmac('sha256', ssoSecret)
+    .update(`health:${timestamp}`)
+    .digest('hex')
+
+  const start = performance.now()
+
+  try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 5000)
+
+    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/health`, {
+      method: 'GET',
+      headers: {
+        'X-SSO-Signature': signature,
+        'X-SSO-Timestamp': timestamp,
+      },
+      signal: controller.signal,
+    })
+
+    clearTimeout(timeout)
+    const latencyMs = Math.round(performance.now() - start)
+
+    if (!response.ok) {
+      return {
+        reachable: false,
+        latencyMs,
+        pluginVersion: null,
+        wpVersion: null,
+        ssoUsersCount: null,
+        emergencyAccessEnabled: null,
+        error: `HTTP ${response.status}`,
+      }
+    }
+
+    const data = await response.json()
+
+    return {
+      reachable: true,
+      latencyMs,
+      pluginVersion: data.plugin_version || null,
+      wpVersion: data.wp_version || null,
+      ssoUsersCount: data.sso_users_count ?? null,
+      emergencyAccessEnabled: data.emergency_access_enabled ?? null,
+      error: null,
+    }
+  } catch (err) {
+    const latencyMs = Math.round(performance.now() - start)
+    return {
+      reachable: false,
+      latencyMs,
+      pluginVersion: null,
+      wpVersion: null,
+      ssoUsersCount: null,
+      emergencyAccessEnabled: null,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }
+  }
+}

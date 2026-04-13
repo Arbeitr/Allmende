@@ -1,24 +1,24 @@
-import { Metadata } from "next"
+import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | Brand Platform",
-  description: "Admin dashboard for managing users and system settings",
+  title: 'Admin Dashboard | Brand Platform',
+  description: 'Admin dashboard for managing users and system settings',
 }
 
 /**
  * Admin Dashboard Overview Page
- * 
+ *
  * Shows quick stats and links to admin functions.
  * The actual role checking is done in the layout.
  */
 export default async function AdminPage() {
   const t = await getTranslations('dashboard')
-  
+
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {/* Users Card */}
-      <a 
+      <a
         href="/dashboard/users"
         className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
       >
@@ -44,15 +44,13 @@ export default async function AdminPage() {
           </div>
           <div>
             <h3 className="font-semibold">{t('userManagement')}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t('userManagementDesc')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('userManagementDesc')}</p>
           </div>
         </div>
       </a>
 
       {/* Payload Admin Card */}
-      <a 
+      <a
         href="/admin"
         target="_blank"
         rel="noopener noreferrer"
@@ -79,15 +77,17 @@ export default async function AdminPage() {
           </div>
           <div>
             <h3 className="font-semibold">{t('contentManagement')}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t('contentManagementDesc')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('contentManagementDesc')}</p>
           </div>
         </div>
       </a>
 
-      {/* WordPress SSO Info Card */}
-      <div className="rounded-lg border bg-card p-6">
+      {/* WordPress SSO Card */}
+      <a
+        href="/dashboard/wordpress-sso"
+        className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+      >
+        {' '}
         <div className="flex items-center gap-4">
           <div className="rounded-full bg-purple-100 p-3">
             <svg
@@ -109,12 +109,10 @@ export default async function AdminPage() {
           </div>
           <div>
             <h3 className="font-semibold">{t('wordpressSso')}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t('wordpressSsoDesc')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
           </div>
         </div>
-      </div>
+      </a>
     </div>
   )
 }

@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.2.0
+ * Version: 2.3.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -15,6 +15,10 @@
  * Required Constants (wp-config.php):
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
+ * 
+ * New in v2.3.0:
+ * - HMAC-authenticated health check endpoint (GET /wp-json/brand-platform-sso/v1/health)
+ * - Returns plugin version, WP version, SSO user count, emergency access status
  * 
  * New in v2.2.0:
  * - Application passwords disabled for non-admin users (enforces SSO authentication)
@@ -47,7 +51,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.2.0');
+define('BRAND_PLATFORM_SSO_VERSION', '2.3.0');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -226,6 +230,13 @@ class Brand_Platform_SSO {
             'methods' => 'POST',
             'callback' => array($this, 'handle_reactivate_user'),
             'permission_callback' => array($this, 'verify_sso_signature'),
+        ));
+        
+        // Health check endpoint (uses separate signature verification without email)
+        register_rest_route('brand-platform-sso/v1', '/health', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'handle_health_check'),
+            'permission_callback' => array($this, 'verify_health_signature'),
         ));
     }
     
@@ -1323,6 +1334,104 @@ class Brand_Platform_SSO {
      * @param WP_REST_Request $request
      * @return bool|WP_Error
      */
+    // =========================================================================
+    // Health Check
+    // =========================================================================
+    
+    /**
+     * Verify HMAC signature for health check endpoint
+     * 
+     * Uses "health:{timestamp}" as the HMAC message since there is no email context.
+     * 
+     * @param WP_REST_Request $request
+     * @return true|WP_Error
+     */
+    public function verify_health_signature($request) {
+        $signature = $request->get_header('X-SSO-Signature');
+        $timestamp = $request->get_header('X-SSO-Timestamp');
+        
+        if (empty($signature) || empty($timestamp)) {
+            return new WP_Error(
+                'missing_signature',
+                'Missing signature or timestamp headers',
+                array('status' => 401)
+            );
+        }
+        
+        // Verify timestamp is within 5 minutes
+        $timestamp_int = intval($timestamp);
+        $current_time = time() * 1000;
+        $time_diff = abs($current_time - $timestamp_int);
+        
+        if ($time_diff > 5 * 60 * 1000) {
+            return new WP_Error(
+                'expired_signature',
+                'Signature timestamp expired',
+                array('status' => 401)
+            );
+        }
+        
+        // Get secret
+        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
+            ? BRAND_PLATFORM_SSO_SECRET 
+            : get_option('brand_platform_sso_secret', '');
+        
+        if (empty($secret)) {
+            return new WP_Error(
+                'config_error',
+                'SSO secret not configured',
+                array('status' => 500)
+            );
+        }
+        
+        // Verify signature: HMAC-SHA256(health:timestamp, secret)
+        $expected_signature = hash_hmac('sha256', 'health:' . $timestamp, $secret);
+        
+        if (!hash_equals($expected_signature, $signature)) {
+            return new WP_Error(
+                'invalid_signature',
+                'Invalid signature',
+                array('status' => 401)
+            );
+        }
+        
+        return true;
+    }
+    
+    /**
+     * Handle health check request from Brand Platform
+     * 
+     * Returns plugin status information for the SSO dashboard.
+     * 
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    public function handle_health_check($request) {
+        global $wpdb;
+        
+        // Count SSO-managed users (users with Brand Platform origin meta)
+        $sso_users_count = $wpdb->get_var(
+            "SELECT COUNT(DISTINCT user_id) FROM {$wpdb->usermeta} WHERE meta_key = '_brand_platform_origin' AND meta_value = '1'"
+        );
+        
+        // Check if emergency access is enabled
+        $emergency_access_enabled = !defined('BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS') 
+            || BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS;
+        
+        return new WP_REST_Response(array(
+            'active' => true,
+            'plugin_version' => BRAND_PLATFORM_SSO_VERSION,
+            'php_version' => phpversion(),
+            'wp_version' => get_bloginfo('version'),
+            'sso_users_count' => intval($sso_users_count),
+            'emergency_access_enabled' => (bool) $emergency_access_enabled,
+        ), 200);
+    }
+    
+    // =========================================================================
+    // Signature Verification
+    // =========================================================================
+    
     public function verify_sso_signature($request) {
         $signature = $request->get_header('X-SSO-Signature');
         $timestamp = $request->get_header('X-SSO-Timestamp');

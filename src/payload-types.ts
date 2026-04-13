@@ -80,6 +80,7 @@ export interface Config {
     templates: Template;
     guidelines: Guideline;
     'user-creations': UserCreation;
+    'sso-audit-log': SsoAuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +101,7 @@ export interface Config {
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     guidelines: GuidelinesSelect<false> | GuidelinesSelect<true>;
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
+    'sso-audit-log': SsoAuditLogSelect<false> | SsoAuditLogSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2341,6 +2343,23 @@ export interface UserCreation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sso-audit-log".
+ */
+export interface SsoAuditLog {
+  id: number;
+  email: string;
+  method: 'emergency_token' | 'backup_code';
+  success: boolean;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  failureReason?: string | null;
+  wordpressTimestamp?: number | null;
+  alertsSent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -2414,6 +2433,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'user-creations';
         value: number | UserCreation;
+      } | null)
+    | ({
+        relationTo: 'sso-audit-log';
+        value: number | SsoAuditLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3245,6 +3268,22 @@ export interface UserCreationsSelect<T extends boolean = true> {
         id?: T;
       };
   createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sso-audit-log_select".
+ */
+export interface SsoAuditLogSelect<T extends boolean = true> {
+  email?: T;
+  method?: T;
+  success?: T;
+  ipAddress?: T;
+  userAgent?: T;
+  failureReason?: T;
+  wordpressTimestamp?: T;
+  alertsSent?: T;
   updatedAt?: T;
   createdAt?: T;
 }

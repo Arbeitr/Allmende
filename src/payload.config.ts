@@ -18,6 +18,7 @@ import { IconographyGuidelines } from './collections/IconographyGuidelines'
 import { LayoutSystems } from './collections/LayoutSystems'
 import { ImageryGuidelines } from './collections/ImageryGuidelines'
 import { DownloadableAssets } from './collections/DownloadableAssets'
+import { SsoAuditLog } from './collections/SsoAuditLog'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -46,6 +47,7 @@ export default buildConfig({
     Templates,
     Guidelines,
     UserCreations,
+    SsoAuditLog,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
