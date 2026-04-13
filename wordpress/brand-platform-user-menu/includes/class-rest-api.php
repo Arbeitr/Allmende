@@ -60,6 +60,9 @@ class BPUM_Rest_API {
             $role_label = self::get_role_label($role);
             $is_admin = in_array('administrator', (array) $user->roles, true);
 
+            // Check if user was created via Brand Platform SSO
+            $is_local = !get_user_meta($user->ID, '_brand_platform_user_id', true);
+
             // Admin gets /dashboard, others get Brand Platform home
             $dashboard_url = '';
             $dashboard_label = '';
@@ -84,6 +87,7 @@ class BPUM_Rest_API {
                 'role'            => $role,
                 'role_label'      => $role_label,
                 'is_admin'        => $is_admin,
+                'is_local'        => $is_local,
                 'dashboard_url'   => $dashboard_url,
                 'dashboard_label' => $dashboard_label,
                 'two_factor_url'  => !empty($platform_url) ? $platform_url . '/settings/two-factor' : '',

@@ -4,7 +4,7 @@ Tags: login, logout, user menu, avatar, navigation
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 
 Adds a Brand Platform-styled login/logout button with avatar dropdown to WordPress navigation menus.
@@ -15,9 +15,11 @@ Brand Platform User Menu adds a login/logout element to any WordPress navigation
 
 * **Logged out**: A styled "Login" button that directs users to the WordPress login page (where the Brand Platform SSO button is available if the SSO plugin is active).
 * **Logged in**: A circular avatar with the user's initials that opens a dropdown menu containing:
-  * User name and email
+  * User name with role badge (Admin, Creator, Viewer, or WordPress role name)
+  * Email address
   * Link to Brand Platform Dashboard (admins) or Brand Platform home (other roles)
-  * Role badge (Admin, Creator, Viewer, or WordPress role name)
+  * Link to 2FA settings
+  * Link to Notfallzugang (emergency access)
   * Logout button
 
 **Cache-safe**: Uses JavaScript-based rendering so full-page caching plugins (WP Super Cache, W3 Total Cache, LiteSpeed, Cloudflare, etc.) work correctly.
@@ -70,6 +72,26 @@ No. It works standalone. If the SSO plugin is active, the Brand Platform URL is 
 Yes. It supports both `prefers-color-scheme: dark` and Blocksy's `[data-theme="dark"]` attribute.
 
 == Changelog ==
+
+= 1.4.0 =
+* Added "Local" badge for WordPress-only accounts not linked via Brand Platform SSO
+* Moved role badge and extra badges into a dedicated badges row below name/email
+* Added visual divider between user info and badges row
+
+= 1.3.0 =
+* Role badge now displayed inline next to user name (right-aligned)
+* Replaced dashboard icon with home icon
+* Replaced emergency access icon with alert-triangle
+
+= 1.2.0 =
+* Added 2FA link to dropdown menu (links to Brand Platform 2FA settings)
+* Added Notfallzugang link to dropdown menu (links to Brand Platform emergency access)
+
+= 1.1.0 =
+* Added settings checkbox to hide WordPress admin bar "My Account" menu on the frontend
+
+= 1.0.1 =
+* Fixed authentication: added X-WP-Nonce header for WordPress REST API cookie auth
 
 = 1.0.0 =
 * Initial release

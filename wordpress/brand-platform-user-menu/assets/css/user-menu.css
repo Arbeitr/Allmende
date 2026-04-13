@@ -161,6 +161,19 @@
     gap: 8px;
 }
 
+.bp-badges-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.bp-header-divider {
+    width: 70%;
+    border: none;
+    border-top: 1px solid #e5e5e5;
+    margin: 4px 0 2px;
+}
+
 .bp-user-name {
     font-size: 14px;
     font-weight: 600;
@@ -293,6 +306,12 @@
     color: #525252;
 }
 
+/* Local account — orange/amber */
+.bp-badge-local {
+    background-color: #f59e0b;
+    color: #fff;
+}
+
 /* ==========================================================================
    Dark Mode
    Supports Blocksy [data-theme="dark"] and prefers-color-scheme
@@ -339,6 +358,10 @@
 
     :root:not([data-theme="light"]) .bp-dropdown-divider {
         background-color: #333;
+    }
+
+    :root:not([data-theme="light"]) .bp-header-divider {
+        border-top-color: #333;
     }
 
     :root:not([data-theme="light"]) .bp-badge-subscriber,
@@ -389,6 +412,10 @@
 
 [data-theme="dark"] .bp-dropdown-divider {
     background-color: #333;
+}
+
+[data-theme="dark"] .bp-header-divider {
+    border-top-color: #333;
 }
 
 [data-theme="dark"] .bp-badge-subscriber,

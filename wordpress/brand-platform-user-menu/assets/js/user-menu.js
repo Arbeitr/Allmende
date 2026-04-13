@@ -143,18 +143,35 @@
     nameSpan.textContent = data.display_name || ''
     nameRow.appendChild(nameSpan)
 
-    var badge = document.createElement('span')
-    var badgeClass = ROLE_CLASSES[data.role] || 'bp-badge-default'
-    badge.className = 'bp-badge ' + badgeClass
-    badge.textContent = data.role_label || data.role || ''
-    nameRow.appendChild(badge)
-
     header.appendChild(nameRow)
 
     var emailSpan = document.createElement('span')
     emailSpan.className = 'bp-user-email'
     emailSpan.textContent = data.email || ''
     header.appendChild(emailSpan)
+
+    // Badges row (role + extra badges like Local)
+    var headerDivider = document.createElement('hr')
+    headerDivider.className = 'bp-header-divider'
+    header.appendChild(headerDivider)
+
+    var badgesRow = document.createElement('div')
+    badgesRow.className = 'bp-badges-row'
+
+    var badge = document.createElement('span')
+    var badgeClass = ROLE_CLASSES[data.role] || 'bp-badge-default'
+    badge.className = 'bp-badge ' + badgeClass
+    badge.textContent = data.role_label || data.role || ''
+    badgesRow.appendChild(badge)
+
+    if (data.is_local) {
+      var localBadge = document.createElement('span')
+      localBadge.className = 'bp-badge bp-badge-local'
+      localBadge.textContent = 'Local'
+      badgesRow.appendChild(localBadge)
+    }
+
+    header.appendChild(badgesRow)
 
     dropdown.appendChild(header)
 
