@@ -90,6 +90,7 @@ class BPUM_Rest_API {
                 'is_local'        => $is_local,
                 'dashboard_url'   => $dashboard_url,
                 'dashboard_label' => $dashboard_label,
+                'change_password_url' => !empty($platform_url) ? $platform_url . '/settings/password' : '',
                 'two_factor_url'  => !empty($platform_url) ? $platform_url . '/settings/two-factor' : '',
                 'emergency_url'   => !empty($platform_url) ? $platform_url . '/settings/emergency-access' : '',
                 'logout_url'      => wp_logout_url($redirect_to),

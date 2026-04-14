@@ -23,6 +23,7 @@
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1-8.5 15a12 12 0 0 1-8.5-15a12 12 0 0 0 8.5-3"/><path d="M12 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/><path d="M12 12l0 2.5"/></svg>',
     emergency:
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87l-8.106-13.536a1.914 1.914 0 0 0-3.274 0z"/><path d="M12 16h.01"/></svg>',
+    lock: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" ry="2"/><path d="M12 3a4 4 0 0 0-4 4v4h8v-4a4 4 0 0 0-4-4z"/></svg>',
   }
 
   // =========================================================================
@@ -191,6 +192,14 @@
       dropdown.appendChild(createDivider())
     }
 
+    // Change password link
+    if (data.change_password_url) {
+      var pwItem = createMenuItem(ICONS.lock, 'Passwort ändern', data.change_password_url)
+      pwItem.setAttribute('target', '_blank')
+      pwItem.setAttribute('rel', 'noopener')
+      dropdown.appendChild(pwItem)
+    }
+
     // 2FA link
     if (data.two_factor_url) {
       var tfaItem = createMenuItem(ICONS.twoFactor, '2FA', data.two_factor_url)
@@ -207,7 +216,7 @@
       dropdown.appendChild(emergencyItem)
     }
 
-    if (data.two_factor_url || data.emergency_url) {
+    if (data.change_password_url || data.two_factor_url || data.emergency_url) {
       dropdown.appendChild(createDivider())
     }
 
