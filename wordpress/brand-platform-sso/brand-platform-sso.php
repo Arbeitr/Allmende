@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.1
+ * Version: 2.5.2
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -16,6 +16,9 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.5.2:
+ * - Bulk actions and role change controls hidden on users list page (managed via Brand Platform)
+ *
  * New in v2.5.1:
  * - Fix: Login page no longer shows white space when Brand Platform is offline
  * - Emergency login form renders correctly inside WP login form (no nested forms)
@@ -87,7 +90,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.1');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.2');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -742,6 +745,11 @@ class Brand_Platform_SSO {
             }
             .column-brand_platform {
                 width: 160px;
+            }
+            /* Hide bulk actions and role change controls - managed via Brand Platform */
+            .bulkactions,
+            .tablenav .actions:not(.bulkactions) {
+                display: none !important;
             }
         </style>
         <?php

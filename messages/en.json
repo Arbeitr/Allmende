@@ -14,6 +14,7 @@
     "dashboard": "Dashboard",
     "adminPanel": "Admin Panel",
     "twoFactorAuth": "Two-Factor Auth",
+    "changePassword": "Change Password",
     "emergencyAccess": "Emergency Access",
     "loading": "Loading...",
     "save": "Save",
@@ -848,6 +849,22 @@
       "disableFailed": "Failed to disable 2FA. Please check your password.",
       "invalidCode": "Please enter a valid 6-digit code.",
       "passwordRequired": "Please enter your password."
+    }
+  },
+  "changePassword": {
+    "title": "Change Password",
+    "description": "Update your account password",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "minLength": "Minimum 8 characters",
+    "submitButton": "Change Password",
+    "success": "Your password has been changed successfully. All other sessions have been signed out.",
+    "errors": {
+      "currentPasswordRequired": "Please enter your current password.",
+      "minLength": "Password must be at least 8 characters.",
+      "passwordsMismatch": "New passwords do not match.",
+      "changeFailed": "Failed to change password. Please check your current password and try again."
     }
   },
   "emergencyAccess": {

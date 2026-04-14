@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   IconKey,
+  IconLock,
   IconLogin,
   IconLogout,
   IconPalette,
@@ -107,6 +108,12 @@ export function UserMenu() {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings/password" className="flex w-full cursor-pointer items-center">
+            <IconLock className="mr-2 h-4 w-4" />
+            {t('changePassword')}
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings/two-factor" className="flex w-full cursor-pointer items-center">
             <IconShieldLock className="mr-2 h-4 w-4" />
