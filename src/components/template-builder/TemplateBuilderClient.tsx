@@ -234,17 +234,10 @@ function BuilderLayout({
             {builderMode === 'configure' && selectedObjectId ? (
               <ElementConfigPanel />
             ) : (
-              <>
-                <PropertiesPanel
-                  colorPalettes={colorPalettes}
-                  typographySpecs={typographySpecs}
-                />
-                {selectedObjectId && (
-                  <div className="border-t">
-                    <ElementConfigPanel />
-                  </div>
-                )}
-              </>
+              <PropertiesPanel
+                colorPalettes={colorPalettes}
+                typographySpecs={typographySpecs}
+              />
             )}
           </div>
         </div>

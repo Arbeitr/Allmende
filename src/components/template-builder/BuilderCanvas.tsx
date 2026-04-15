@@ -85,6 +85,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       enableRetinaScaling: true, // High-DPI support
     })
 
+    // Guard against React StrictMode double-mount disposing the canvas
+    // while async loadFromJSON is still in-flight
+    let disposed = false
+
     // Store template dimensions on canvas for access from other components
     ;(fabricCanvas as any)._templateWidth = width
     ;(fabricCanvas as any)._templateHeight = height
@@ -97,22 +101,23 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       fabricCanvas
         .loadFromJSON(template.canvasData as object)
         .then(() => {
-          if (fabricCanvas.getContext()) {
-            // Sync background color from loaded canvas data
-            const loadedBg = fabricCanvas.backgroundColor
-            syncBackgroundColor(typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null)
+          if (disposed || !fabricCanvas.getContext()) return
 
-            // Render the canvas first
-            fabricCanvas.renderAll()
+          // Sync background color from loaded canvas data
+          const loadedBg = fabricCanvas.backgroundColor
+          syncBackgroundColor(typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null)
 
-            // IMPORTANT: Refresh objects AFTER canvas is fully loaded
-            // Schedule for next tick to ensure canvas state is fully updated
-            requestAnimationFrame(() => {
-              refreshObjects()
-            })
-          }
+          // Render the canvas first
+          fabricCanvas.renderAll()
+
+          // IMPORTANT: Refresh objects AFTER canvas is fully loaded
+          // Schedule for next tick to ensure canvas state is fully updated
+          requestAnimationFrame(() => {
+            if (!disposed) refreshObjects()
+          })
         })
         .catch((err) => {
+          if (disposed) return
           console.error('Failed to load canvas data:', err)
           // Still try to refresh objects even on error
           refreshObjects()
@@ -298,6 +303,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
     // Cleanup
     return () => {
+      disposed = true
       // Explicitly remove event listeners before dispose
       fabricCanvas.off('mouse:down')
       fabricCanvas.off('mouse:up')
@@ -665,6 +671,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   const constraintOverlays = useMemo(() => {
     if (!showConstraints || !canvas) return []
 
+    const zoom = canvas.getZoom()
+
     return canvas
       .getObjects()
       .map((obj) => {
@@ -672,7 +680,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         if (!id) return null
 
         const config = getElementConfig(id)
-        const bounds = obj.getBoundingRect()
 
         // Count active constraints
         let constraintCount = 0
@@ -686,12 +693,20 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           if (c.minHeight || c.maxHeight) constraintCount++
         }
 
+        // Use actual object geometry (not axis-aligned bounding rect)
+        const left = (obj.left ?? 0) * zoom
+        const top = (obj.top ?? 0) * zoom
+        const w = (obj.width ?? 0) * (obj.scaleX ?? 1) * zoom
+        const h = (obj.height ?? 0) * (obj.scaleY ?? 1) * zoom
+        const angle = obj.angle ?? 0
+
         return {
           id,
-          x: bounds.left,
-          y: bounds.top,
-          width: bounds.width,
-          height: bounds.height,
+          left,
+          top,
+          width: w,
+          height: h,
+          angle,
           type: config?.type || ('unconfigured' as const),
           constraintCount,
           lockReason: config?.lockReason,
@@ -700,10 +715,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       })
       .filter(Boolean) as Array<{
       id: string
-      x: number
-      y: number
+      left: number
+      top: number
       width: number
       height: number
+      angle: number
       type: 'editable' | 'locked' | 'unconfigured'
       constraintCount: number
       lockReason?: string
@@ -785,27 +801,40 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
               {constraintOverlays.map((overlay) => {
                 const borderColor =
                   overlay.type === 'locked'
-                    ? '#ef4444' // red
+                    ? '#ef4444'
                     : overlay.type === 'editable'
-                      ? '#22c55e' // green
-                      : '#a1a1aa' // zinc (unconfigured)
+                      ? '#22c55e'
+                      : '#a1a1aa'
                 const bgColor =
                   overlay.type === 'locked'
-                    ? 'rgba(239,68,68,0.85)'
+                    ? 'rgba(239,68,68,0.9)'
                     : overlay.type === 'editable'
-                      ? 'rgba(34,197,94,0.85)'
-                      : 'rgba(161,161,170,0.85)'
+                      ? 'rgba(34,197,94,0.9)'
+                      : 'rgba(161,161,170,0.9)'
 
-                // Badge label
-                const label =
-                  overlay.type === 'locked' ? '🔒' : overlay.type === 'editable' ? '✏️' : '?'
+                const badgeText =
+                  overlay.type === 'locked'
+                    ? 'Locked'
+                    : overlay.type === 'editable'
+                      ? 'Editable'
+                      : 'No config'
+                const badgeLabel =
+                  overlay.constraintCount > 0
+                    ? `${badgeText} · ${overlay.constraintCount}`
+                    : badgeText
+
+                // Approximate badge width from text length
+                const badgeW = badgeLabel.length * 6 + 14
 
                 return (
-                  <g key={`constraint-${overlay.id}`}>
+                  <g
+                    key={`constraint-${overlay.id}`}
+                    transform={`rotate(${overlay.angle}, ${overlay.left}, ${overlay.top})`}
+                  >
                     {/* Border outline */}
                     <rect
-                      x={overlay.x + 0.5}
-                      y={overlay.y + 0.5}
+                      x={overlay.left + 0.5}
+                      y={overlay.top + 0.5}
                       width={Math.max(overlay.width - 1, 0)}
                       height={Math.max(overlay.height - 1, 0)}
                       fill="none"
@@ -815,22 +844,25 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                       rx={2}
                     />
 
-                    {/* Type badge (top-left) */}
+                    {/* Type badge (inside top-left) */}
                     <rect
-                      x={overlay.x}
-                      y={overlay.y - 20}
-                      width={overlay.constraintCount > 0 ? 52 : 24}
-                      height={18}
+                      x={overlay.left + 3}
+                      y={overlay.top + 3}
+                      width={badgeW}
+                      height={16}
                       rx={3}
                       fill={bgColor}
                     />
-                    <text x={overlay.x + 4} y={overlay.y - 6} fontSize={11} fill="white">
-                      {label}
-                      {overlay.constraintCount > 0 && (
-                        <tspan dx={2} fontSize={10} fill="rgba(255,255,255,0.9)">
-                          +{overlay.constraintCount}
-                        </tspan>
-                      )}
+                    <text
+                      x={overlay.left + 10}
+                      y={overlay.top + 14.5}
+                      fontSize={9.5}
+                      fontFamily="Inter, system-ui, sans-serif"
+                      fontWeight={600}
+                      fill="white"
+                      letterSpacing={0.3}
+                    >
+                      {badgeLabel}
                     </text>
                   </g>
                 )
