@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import type { Template, ColorPalette, TypographySpec, UserCreation } from '@/payload-types'
+import { ExportDialog } from '@/components/template-builder/ExportDialog'
 
 // Extend FabricObject type to include name
 declare module 'fabric' {
@@ -402,21 +403,7 @@ export function CreationEditor({
     }
   }
 
-  // Export as image
-  const handleExport = (format: 'png' | 'jpeg') => {
-    if (!fabricRef.current) return
-
-    const dataUrl = fabricRef.current.toDataURL({
-      format,
-      quality: 1,
-      multiplier: 2,
-    })
-
-    const link = document.createElement('a')
-    link.download = `${creationName}.${format === 'jpeg' ? 'jpg' : format}`
-    link.href = dataUrl
-    link.click()
-  }
+  const [exportOpen, setExportOpen] = useState(false)
 
   const editableInfo = getEditableInfo()
   const isTextSelected = selectedObject instanceof Textbox
@@ -448,9 +435,9 @@ export function CreationEditor({
           />
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleExport('png')}>
+          <Button variant="outline" onClick={() => setExportOpen(true)}>
             <IconDownload className="mr-2 h-4 w-4" />
-            Export PNG
+            Export
           </Button>
           <Button onClick={handleSave} disabled={saving}>
             <IconDeviceFloppy className="mr-2 h-4 w-4" />
@@ -653,6 +640,16 @@ export function CreationEditor({
           <span className="w-12 text-right tabular-nums">{zoom}%</span>
         </div>
       </div>
+
+      <ExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        canvas={fabricRef.current}
+        fileName={creationName}
+        templateDpi={template.format?.dpi}
+        canvasWidth={template.format?.width || 800}
+        canvasHeight={template.format?.height || 600}
+      />
     </div>
   )
 }
