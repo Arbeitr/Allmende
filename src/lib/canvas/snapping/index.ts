@@ -85,7 +85,7 @@ export class SnapManager {
   /**
    * Detect alignment guides for a moving object
    */
-  detectGuides(movingObj: FabricObject): AlignmentGuide[] {
+  detectGuides(movingObj: FabricObject, zoomLevel: number = 1): AlignmentGuide[] {
     DEBUG.time('detectGuides')
     const guides: AlignmentGuide[] = []
 
@@ -96,6 +96,7 @@ export class SnapManager {
         this.canvas.getWidth(),
         this.canvas.getHeight(),
         this.config.previewDistance,
+        zoomLevel,
       )
       guides.push(...canvasGuides)
       DEBUG.log('detect', `Canvas guides: ${canvasGuides.length}`, canvasGuides)
@@ -109,6 +110,7 @@ export class SnapManager {
         movingObj,
         nearbyObjects,
         this.config.previewDistance,
+        zoomLevel,
       )
       guides.push(...edgeGuides)
 
@@ -130,9 +132,9 @@ export class SnapManager {
   /**
    * Apply snapping to an object based on detected guides
    */
-  applySnap(obj: FabricObject, guides: AlignmentGuide[]): SnapResult | null {
+  applySnap(obj: FabricObject, guides: AlignmentGuide[], zoomLevel: number = 1): SnapResult | null {
     DEBUG.time('applySnap')
-    const result = this.snapCalculator.calculateSnapPosition(obj, guides)
+    const result = this.snapCalculator.calculateSnapPosition(obj, guides, zoomLevel)
     
     if (result) {
       const delta = {

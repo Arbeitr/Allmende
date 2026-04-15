@@ -321,8 +321,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     const activeObject = canvas.getActiveObject()
     if (!activeObject) return
 
-    const canvasWidth = canvas.width || 800
-    const canvasHeight = canvas.height || 600
+    const canvasWidth = (canvas as any)._templateWidth || 800
+    const canvasHeight = (canvas as any)._templateHeight || 600
 
     switch (alignment) {
       case 'left':

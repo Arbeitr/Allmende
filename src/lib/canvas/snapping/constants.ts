@@ -21,16 +21,14 @@ export const GUIDE_COLORS = {
 } as const
 
 /**
- * Snap zone thresholds (pixels)
- * Optimized to match Figma industry standards
+ * Snap zone thresholds (pixels, before zoom scaling)
+ * Industry standard: tldraw, Excalidraw, Penpot all use ~8px magnetic zone
  */
 export const SNAP_ZONES = {
-  /** Distance where guide preview appears (Figma standard) */
-  PREVIEW: 12,
-  /** Distance where hard magnetic snap occurs (engage) - Figma-tight precision */
-  MAGNETIC: 5,
-  /** Distance required to break locked snap (hysteresis) - 4x engage distance */
-  BREAK: 20,
+  /** Distance where guide preview appears */
+  PREVIEW: 16,
+  /** Distance where hard magnetic snap occurs */
+  MAGNETIC: 8,
   /** Maximum distance to detect nearby objects */
   NEAR_MISS: 40,
   /** Minimum distance between guides to merge them */
@@ -38,19 +36,12 @@ export const SNAP_ZONES = {
 } as const
 
 /**
- * Snap lock configuration for temporal resistance
- * Optimized for professional UX feel (Figma-like behavior)
+ * Apply zoom scaling to a snap threshold.
+ * Keeps the screen-pixel snap zone constant regardless of zoom level.
  */
-export const SNAP_LOCK = {
-  /** Duration of full snap lock (100% resistance) - longer for stability */
-  DURATION: 200,
-  /** Duration of lock decay fade (100% → 0%) - shorter for responsiveness */
-  DECAY: 100,
-  /** Distance multiplier to break locked snap (2x = 30px break vs 15px engage) */
-  BREAK_MULTIPLIER: 2.0,
-  /** Resistance multiplier during lock (3x harder to break for strong "sticky" feel) */
-  RESISTANCE: 3.0,
-} as const
+export function zoomScaled(threshold: number, zoomLevel: number): number {
+  return threshold / Math.max(zoomLevel, 0.1)
+}
 
 /**
  * Visual styles for different guide states

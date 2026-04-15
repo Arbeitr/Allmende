@@ -46,6 +46,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     redo,
     canUndo,
     canRedo,
+    captureHistory,
     gridEnabled,
     gridSpacing,
     snapEnabled,
@@ -183,54 +184,15 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       const obj = e.target
       if (!obj) return
 
-      // Update coordinates to get accurate corner positions
+      // 1. Update coordinates to get accurate corner positions
       obj.setCoords()
 
       // Check for keyboard modifiers
       const isShiftPressed = e.e?.shiftKey
       const isCtrlPressed = e.e?.ctrlKey || e.e?.metaKey
 
-      // Apply snapping (unless Shift is held to disable)
-      if (snapEnabled && !isShiftPressed) {
-        // Temporarily set grid-only mode if Ctrl is held
-        if (isCtrlPressed && gridEnabled) {
-          manager.updateConfig({
-            snapToObjects: false,
-            snapToCanvas: false,
-            snapToGrid: true,
-          })
-        }
-
-        // Detect guides and apply snapping
-        const guides = manager.detectGuides(obj)
-        const snapResult = manager.applySnap(obj, guides)
-        
-        if (snapResult) {
-          obj.set(snapResult.position)
-          obj.setCoords()
-        }
-
-        // Update guide rendering
-        const svgLines = manager.renderGuides(guides)
-        setGuideLines(svgLines)
-
-        // Restore config if it was modified
-        if (isCtrlPressed && gridEnabled) {
-          manager.updateConfig({
-            snapToObjects: snapEnabled,
-            snapToCanvas: snapEnabled,
-            snapToGrid: gridEnabled,
-          })
-        }
-      } else {
-        // Snapping disabled - clear guides
-        setGuideLines([])
-      }
-
-      // Get corner points in canvas coordinates (not screen pixels)
+      // 2. Bounds constraint FIRST — keep object within canvas
       const coords = obj.getCoords()
-
-      // Find bounding box from corners
       const xs = coords.map((p) => p.x)
       const ys = coords.map((p) => p.y)
       const minX = Math.min(...xs)
@@ -238,7 +200,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       const minY = Math.min(...ys)
       const maxY = Math.max(...ys)
 
-      // Calculate adjustment needed to keep within bounds
       let dx = 0
       let dy = 0
 
@@ -253,13 +214,57 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           left: (obj.left || 0) + dx,
           top: (obj.top || 0) + dy,
         })
+        obj.setCoords()
+      }
+
+      // 3. Snap detection + apply (on bounded position)
+      const currentZoom = fabricCanvas.getZoom()
+
+      if (snapEnabled && !isShiftPressed) {
+        // Temporarily set grid-only mode if Ctrl is held
+        if (isCtrlPressed && gridEnabled) {
+          manager.updateConfig({
+            snapToObjects: false,
+            snapToCanvas: false,
+            snapToGrid: true,
+          })
+        }
+
+        // Detect guides at bounded position
+        const guides = manager.detectGuides(obj, currentZoom)
+        const snapResult = manager.applySnap(obj, guides, currentZoom)
+        
+        if (snapResult) {
+          obj.set(snapResult.position)
+          obj.setCoords()
+        }
+
+        // 4. Re-detect guides at snapped position for accurate rendering
+        const finalGuides = manager.detectGuides(obj, currentZoom)
+
+        // 5. Render guides from post-snap position
+        const svgLines = manager.renderGuides(finalGuides)
+        setGuideLines(svgLines)
+
+        // Restore config if it was modified
+        if (isCtrlPressed && gridEnabled) {
+          manager.updateConfig({
+            snapToObjects: snapEnabled,
+            snapToCanvas: snapEnabled,
+            snapToGrid: gridEnabled,
+          })
+        }
+      } else {
+        // Snapping disabled - clear guides
+        setGuideLines([])
       }
     })
 
-    // Clear guides and end drag on mouse up
+    // Clear guides, end drag, and capture history on mouse up
     fabricCanvas.on('mouse:up', () => {
       manager.endDrag()
       setGuideLines([])
+      captureHistory('Drag completed', true)
     })
 
     // Object modification events

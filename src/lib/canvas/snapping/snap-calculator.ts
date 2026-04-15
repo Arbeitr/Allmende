@@ -1,65 +1,85 @@
 import type { Object as FabricObject } from 'fabric'
 import type { AlignmentGuide, SnapResult, SnapConfig } from './types'
-import { SNAP_ZONES, SIGNIFICANT_SNAP_PRIORITIES, DEBUG } from './constants'
+import { SNAP_ZONES, SIGNIFICANT_SNAP_PRIORITIES, DEBUG, zoomScaled } from './constants'
 
 /**
- * Simple binary snapping calculator
- * Within 5px = 100% snap, outside = no snap
+ * Simple binary snapping calculator with edge-aware math
+ * Within magnetic zone = 100% snap, outside = no snap
  */
 export class SnapCalculator {
   constructor(private config: SnapConfig) {}
 
   /**
-   * Calculate snapped position with binary hard snap
-   * No interpolation, no temporal resistance - just precise snapping
+   * Calculate snapped position using the guide's snapEdge
+   * to determine which part of the object aligns to the guide position
    */
-  calculateSnapPosition(obj: FabricObject, guides: AlignmentGuide[]): SnapResult | null {
+  calculateSnapPosition(obj: FabricObject, guides: AlignmentGuide[], zoomLevel: number = 1): SnapResult | null {
     if (guides.length === 0) return null
 
     const bounds = obj.getBoundingRect()
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
+    const scaledMagnetic = zoomScaled(SNAP_ZONES.MAGNETIC, zoomLevel)
 
-    // Only snap if within MAGNETIC zone (5px) - already sorted by priority
+    // Only snap if within MAGNETIC zone - already sorted by priority
     const bestVertical = guides.find((g) => 
-      g.type === 'vertical' && g.distance < SNAP_ZONES.MAGNETIC
+      g.type === 'vertical' && g.distance < scaledMagnetic
     )
     const bestHorizontal = guides.find((g) => 
-      g.type === 'horizontal' && g.distance < SNAP_ZONES.MAGNETIC
+      g.type === 'horizontal' && g.distance < scaledMagnetic
     )
 
     if (!bestVertical && !bestHorizontal) return null
 
-    // Binary snap: 100% snap to exact position (no interpolation)
     let snappedLeft = bounds.left
     let snappedTop = bounds.top
     const appliedGuides: AlignmentGuide[] = []
     let isSignificant = false
 
-    // Vertical snap (X axis)
+    // Vertical snap (X axis) — use snapEdge for correct positioning
     if (bestVertical) {
-      // Snap object center exactly to guide position
-      snappedLeft = bestVertical.position - bounds.width / 2
+      switch (bestVertical.snapEdge) {
+        case 'left':
+          snappedLeft = bestVertical.position
+          break
+        case 'right':
+          snappedLeft = bestVertical.position - bounds.width
+          break
+        case 'centerX':
+        default:
+          snappedLeft = bestVertical.position - bounds.width / 2
+          break
+      }
       appliedGuides.push(bestVertical)
       
       if (SIGNIFICANT_SNAP_PRIORITIES.includes(bestVertical.priority)) {
         isSignificant = true
       }
       
-      DEBUG.log('snap', `⚡ X: ${objCenterX.toFixed(1)} → ${bestVertical.position.toFixed(1)} (${bestVertical.distance.toFixed(1)}px)`)
+      DEBUG.log('snap', `⚡ X[${bestVertical.snapEdge}]: ${objCenterX.toFixed(1)} → ${bestVertical.position.toFixed(1)} (${bestVertical.distance.toFixed(1)}px)`)
     }
 
-    // Horizontal snap (Y axis)
+    // Horizontal snap (Y axis) — use snapEdge for correct positioning
     if (bestHorizontal) {
-      // Snap object center exactly to guide position
-      snappedTop = bestHorizontal.position - bounds.height / 2
+      switch (bestHorizontal.snapEdge) {
+        case 'top':
+          snappedTop = bestHorizontal.position
+          break
+        case 'bottom':
+          snappedTop = bestHorizontal.position - bounds.height
+          break
+        case 'centerY':
+        default:
+          snappedTop = bestHorizontal.position - bounds.height / 2
+          break
+      }
       appliedGuides.push(bestHorizontal)
       
       if (SIGNIFICANT_SNAP_PRIORITIES.includes(bestHorizontal.priority)) {
         isSignificant = true
       }
       
-      DEBUG.log('snap', `⚡ Y: ${objCenterY.toFixed(1)} → ${bestHorizontal.position.toFixed(1)} (${bestHorizontal.distance.toFixed(1)}px)`)
+      DEBUG.log('snap', `⚡ Y[${bestHorizontal.snapEdge}]: ${objCenterY.toFixed(1)} → ${bestHorizontal.position.toFixed(1)} (${bestHorizontal.distance.toFixed(1)}px)`)
     }
 
     return {

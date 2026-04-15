@@ -75,6 +75,7 @@ interface BuilderContextValue {
   redo: () => void
   canUndo: boolean
   canRedo: boolean
+  captureHistory: (label?: string, immediate?: boolean) => void
 
   // Grid
   gridEnabled: boolean
@@ -659,6 +660,7 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     redo,
     canUndo,
     canRedo,
+    captureHistory,
     gridEnabled,
     setGridEnabled,
     gridSpacing,

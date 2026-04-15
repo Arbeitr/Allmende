@@ -38,6 +38,8 @@ export interface AlignmentGuide {
   priority: GuidePriority
   /** Type of guide for visual distinction */
   guideType: 'canvas' | 'edge' | 'center' | 'spacing'
+  /** Which edge of the moving object triggered this guide */
+  snapEdge: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
   /** Source object that generated this guide (if applicable) */
   sourceObject?: FabricObject
 }
