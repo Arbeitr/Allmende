@@ -58,11 +58,15 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
     if (!canvas || !component.canvasData) return
 
     try {
-      const { Group } = await import('fabric')
+      const { Group, util } = await import('fabric')
 
-      // Load the group from canvas data
       const groupData = component.canvasData as Record<string, unknown>
-      const group = await Group.fromObject(groupData)
+      const childData = (groupData.objects as Record<string, unknown>[]) || []
+
+      // Enliven individual objects then wrap in a Group
+      // (Group.fromObject doesn't auto-calculate bounds from children)
+      const children = await util.enlivenObjects(childData)
+      const group = new Group(children as import('fabric').FabricObject[])
 
       // Set a unique name linking back to the component
       ;(group as any).name = `component-${component.id}-${Date.now()}`
