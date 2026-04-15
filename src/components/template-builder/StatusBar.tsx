@@ -9,6 +9,7 @@ import {
   IconLoader2,
   IconGridDots,
   IconMagnet,
+  IconEye,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -45,6 +46,8 @@ export function StatusBar({ template }: StatusBarProps) {
     setSnapEnabled,
     snapThreshold,
     setSnapThreshold,
+    showConstraints,
+    setShowConstraints,
   } = useBuilder()
 
   const width = template.format?.width || 800
@@ -134,6 +137,33 @@ export function StatusBar({ template }: StatusBarProps) {
             </Select>
           </>
         )}
+
+        <Separator orientation="vertical" className="h-4" />
+
+        {/* Show Constraints Toggle */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="constraints-toggle"
+                checked={showConstraints}
+                onCheckedChange={setShowConstraints}
+              />
+              <Label
+                htmlFor="constraints-toggle"
+                className="cursor-pointer text-xs text-muted-foreground"
+              >
+                <span className="flex items-center gap-1.5">
+                  <IconEye className="h-3.5 w-3.5" />
+                  {t('constraints')}
+                </span>
+              </Label>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t('constraintsTooltip')}</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Center - Save status */}

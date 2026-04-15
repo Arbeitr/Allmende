@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { BuilderCanvas } from './BuilderCanvas'
 import { BuilderToolbar } from './BuilderToolbar'
 import { LayersPanel } from './LayersPanel'
+import { ComponentsPanel } from './ComponentsPanel'
 import { PropertiesPanel } from './PropertiesPanel'
 import { ElementConfigPanel } from './ElementConfigPanel'
 import { StatusBar } from './StatusBar'
@@ -160,16 +161,50 @@ function BuilderLayout({
   logoSets,
 }: TemplateBuilderClientProps) {
   const t = useTranslations('templateBuilder.builder.properties')
-  const { selectedObjectId } = useBuilder()
+  const { selectedObjectId, builderMode } = useBuilder()
+  const [leftTab, setLeftTab] = useState<'layers' | 'components'>('layers')
+
+  const brandId =
+    template.brand && typeof template.brand === 'object'
+      ? template.brand.id
+      : template.brand
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden">
       <BuilderHeader template={template} brand={brand} brands={brands} />
 
       <div className="flex min-h-0 flex-1">
-        {/* Left Panel - Layers */}
-        <div className="w-64 flex-shrink-0 border-r bg-background overflow-y-auto">
-          <LayersPanel />
+        {/* Left Panel - Layers / Components */}
+        <div className="w-64 flex-shrink-0 border-r bg-background flex flex-col">
+          <div className="flex border-b">
+            <button
+              onClick={() => setLeftTab('layers')}
+              className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+                leftTab === 'layers'
+                  ? 'border-b-2 border-primary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('layers')}
+            </button>
+            <button
+              onClick={() => setLeftTab('components')}
+              className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+                leftTab === 'components'
+                  ? 'border-b-2 border-primary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('components')}
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {leftTab === 'layers' ? (
+              <LayersPanel />
+            ) : (
+              <ComponentsPanel brandId={brandId ?? undefined} />
+            )}
+          </div>
         </div>
 
         {/* Center - Canvas */}
@@ -196,14 +231,20 @@ function BuilderLayout({
         {/* Right Panel - Properties & Config */}
         <div className="w-80 flex-shrink-0 border-l bg-background overflow-y-auto">
           <div className="flex flex-col">
-            <PropertiesPanel
-              colorPalettes={colorPalettes}
-              typographySpecs={typographySpecs}
-            />
-            {selectedObjectId && (
-              <div className="border-t">
-                <ElementConfigPanel />
-              </div>
+            {builderMode === 'configure' && selectedObjectId ? (
+              <ElementConfigPanel />
+            ) : (
+              <>
+                <PropertiesPanel
+                  colorPalettes={colorPalettes}
+                  typographySpecs={typographySpecs}
+                />
+                {selectedObjectId && (
+                  <div className="border-t">
+                    <ElementConfigPanel />
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -220,7 +261,7 @@ export function TemplateBuilderClient(props: TemplateBuilderClientProps) {
   }
 
   return (
-    <BuilderProvider template={props.template}>
+    <BuilderProvider template={props.template} colorPalettes={props.colorPalettes} typographySpecs={props.typographySpecs}>
       <BuilderLayout {...props} />
     </BuilderProvider>
   )

@@ -19,6 +19,7 @@ import { LayoutSystems } from './collections/LayoutSystems'
 import { ImageryGuidelines } from './collections/ImageryGuidelines'
 import { DownloadableAssets } from './collections/DownloadableAssets'
 import { SsoAuditLog } from './collections/SsoAuditLog'
+import { ComponentLibraries } from './collections/ComponentLibraries'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -48,6 +49,7 @@ export default buildConfig({
     Guidelines,
     UserCreations,
     SsoAuditLog,
+    ComponentLibraries,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

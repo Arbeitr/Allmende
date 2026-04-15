@@ -12,7 +12,7 @@ import {
   type SetStateAction,
 } from 'react'
 import type { Canvas as FabricCanvas, FabricObject } from 'fabric'
-import type { Template } from '@/payload-types'
+import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { debounce, getDeviceMemory } from '@/lib/utils'
 import { useCanvasHistory } from '@/lib/hooks/useCanvasHistory'
 
@@ -27,6 +27,8 @@ export interface ElementConfig {
     minHeight?: number
     maxHeight?: number
     maxCharacters?: number
+    minFontSize?: number
+    maxFontSize?: number
     allowedColors?: string[]
     allowedFonts?: string[]
   }
@@ -109,6 +111,16 @@ interface BuilderContextValue {
 
   // Template reference
   template: Template
+
+  // Brand data
+  colorPalettes: ColorPalette[]
+  typographySpecs: TypographySpec[]
+
+  // Builder mode
+  builderMode: 'design' | 'configure'
+  setBuilderMode: (mode: 'design' | 'configure') => void
+  showConstraints: boolean
+  setShowConstraints: (show: boolean) => void
 }
 
 const BuilderContext = createContext<BuilderContextValue | null>(null)
@@ -124,9 +136,11 @@ export function useBuilder() {
 interface BuilderProviderProps {
   children: ReactNode
   template: Template
+  colorPalettes?: ColorPalette[]
+  typographySpecs?: TypographySpec[]
 }
 
-export function BuilderProvider({ children, template }: BuilderProviderProps) {
+export function BuilderProvider({ children, template, colorPalettes = [], typographySpecs = [] }: BuilderProviderProps) {
   const [canvas, setCanvas] = useState<FabricCanvas | null>(null)
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null)
   const [objects, setObjects] = useState<ObjectInfo[]>([])
@@ -146,6 +160,10 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
   const [snapEnabled, setSnapEnabled] = useState(true)
   const [snapThreshold, setSnapThreshold] = useState(8)
 
+  // Builder mode
+  const [builderMode, setBuilderMode] = useState<'design' | 'configure'>('design')
+  const [showConstraints, setShowConstraints] = useState(false)
+
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null)
 
   // Initialize element configs from template
@@ -161,14 +179,17 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
         if (elem.permissions?.canRotate) permissions.push('rotate')
         if (elem.permissions?.canEditContent) permissions.push('editText')
         if (elem.permissions?.canChangeColor) permissions.push('changeColor')
+        if (elem.permissions?.canChangeFont) permissions.push('changeFont')
         
         configs[elem.elementId] = {
           type: 'editable',
           permissions,
           constraints: {
             maxCharacters: elem.constraints?.maxCharacters ?? undefined,
-            allowedColors: elem.constraints?.allowedColors?.map((c: unknown) => typeof c === 'string' ? c : '') ?? undefined,
-            allowedFonts: elem.constraints?.allowedFonts?.map((f: unknown) => typeof f === 'string' ? f : '') ?? undefined,
+            minFontSize: elem.constraints?.minFontSize ?? undefined,
+            maxFontSize: elem.constraints?.maxFontSize ?? undefined,
+            allowedColors: elem.constraints?.allowedColors?.map((c: unknown) => typeof c === 'string' ? c : String(typeof c === 'object' && c !== null && 'id' in c ? c.id : c)) ?? undefined,
+            allowedFonts: elem.constraints?.allowedFonts?.map((f: unknown) => typeof f === 'string' ? f : String(typeof f === 'object' && f !== null && 'id' in f ? f.id : f)) ?? undefined,
           },
         }
       }
@@ -398,6 +419,8 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
         }
         constraints: {
           maxCharacters?: number
+          minFontSize?: number
+          maxFontSize?: number
           allowedColors?: string[]
           allowedFonts?: string[]
         }
@@ -420,10 +443,12 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
               canResize: permissions.includes('resize'),
               canRotate: permissions.includes('rotate'),
               canChangeColor: permissions.includes('changeColor'),
-              canChangeFont: false,
+              canChangeFont: permissions.includes('changeFont'),
             },
             constraints: {
               maxCharacters: config.constraints?.maxCharacters,
+              minFontSize: config.constraints?.minFontSize,
+              maxFontSize: config.constraints?.maxFontSize,
               allowedColors: config.constraints?.allowedColors,
               allowedFonts: config.constraints?.allowedFonts,
             },
@@ -684,6 +709,12 @@ export function BuilderProvider({ children, template }: BuilderProviderProps) {
     bringToFront,
     sendToBack,
     template,
+    colorPalettes,
+    typographySpecs,
+    builderMode,
+    setBuilderMode,
+    showConstraints,
+    setShowConstraints,
   }
 
   return <BuilderContext.Provider value={value}>{children}</BuilderContext.Provider>

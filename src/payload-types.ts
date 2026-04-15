@@ -81,6 +81,7 @@ export interface Config {
     guidelines: Guideline;
     'user-creations': UserCreation;
     'sso-audit-log': SsoAuditLog;
+    'component-libraries': ComponentLibrary;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -102,6 +103,7 @@ export interface Config {
     guidelines: GuidelinesSelect<false> | GuidelinesSelect<true>;
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
     'sso-audit-log': SsoAuditLogSelect<false> | SsoAuditLogSelect<true>;
+    'component-libraries': ComponentLibrariesSelect<false> | ComponentLibrariesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2359,6 +2361,53 @@ export interface SsoAuditLog {
   createdAt: string;
 }
 /**
+ * Reusable brand components for template building
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "component-libraries".
+ */
+export interface ComponentLibrary {
+  id: number;
+  name: string;
+  /**
+   * The brand this component belongs to
+   */
+  brand: number | Brand;
+  category: 'header' | 'footer' | 'card' | 'button' | 'social' | 'custom';
+  description?: string | null;
+  /**
+   * Fabric.js Group serialization data
+   */
+  canvasData:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Define which properties users can customize in this component
+   */
+  overridableFields?:
+    | {
+        /**
+         * Fabric.js object name/id within the group
+         */
+        objectId: string;
+        allowedProperties?: ('text' | 'fill' | 'fontFamily' | 'fontSize' | 'src')[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Preview image for the component library panel
+   */
+  thumbnail?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2437,6 +2486,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'sso-audit-log';
         value: number | SsoAuditLog;
+      } | null)
+    | ({
+        relationTo: 'component-libraries';
+        value: number | ComponentLibrary;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3284,6 +3337,27 @@ export interface SsoAuditLogSelect<T extends boolean = true> {
   failureReason?: T;
   wordpressTimestamp?: T;
   alertsSent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "component-libraries_select".
+ */
+export interface ComponentLibrariesSelect<T extends boolean = true> {
+  name?: T;
+  brand?: T;
+  category?: T;
+  description?: T;
+  canvasData?: T;
+  overridableFields?:
+    | T
+    | {
+        objectId?: T;
+        allowedProperties?: T;
+        id?: T;
+      };
+  thumbnail?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -625,6 +625,9 @@
       "restoreLocalChangesDescription": "You have unsaved local changes from {time}. Would you like to restore them?",
       "restore": "Restore",
       "discardLocal": "Discard Local",
+      "noComponents": "No components available for this brand",
+      "searchComponents": "Search components...",
+      "noSearchResults": "No components match your search",
       "settings": {
         "title": "Template Settings",
         "description": "Configure the brand and other settings for this template.",
@@ -658,7 +661,11 @@
         "alignMiddle": "Align Middle",
         "alignBottom": "Align Bottom",
         "distributeHorizontally": "Distribute Horizontally",
-        "distributeVertically": "Distribute Vertically"
+        "distributeVertically": "Distribute Vertically",
+        "designMode": "Design",
+        "designModeTooltip": "Free editing — add and modify elements",
+        "configureMode": "Configure",
+        "configureModeTooltip": "Set up editability and constraints for end users"
       },
       "layers": {
         "title": "Layers",
@@ -676,6 +683,8 @@
       "properties": {
         "title": "Properties",
         "description": "Edit selected element",
+        "layers": "Layers",
+        "components": "Components",
         "noSelection": "Select an element to edit its properties",
         "canvasSettings": "Canvas Settings",
         "canvasSettingsDescription": "Adjust background and canvas options",
@@ -746,6 +755,7 @@
           "rotate": "Rotate",
           "editText": "Edit Text",
           "changeColor": "Change Color",
+          "changeFont": "Change Font",
           "delete": "Delete"
         },
         "constraints": "Constraints",
@@ -777,7 +787,9 @@
         "zoom": "{zoom}%",
         "saving": "Saving...",
         "saved": "All changes saved",
-        "unsavedChanges": "Unsaved changes"
+        "unsavedChanges": "Unsaved changes",
+        "constraints": "Constraints",
+        "constraintsTooltip": "Show element editability and constraint indicators"
       },
       "shortcuts": {
         "title": "Keyboard Shortcuts",

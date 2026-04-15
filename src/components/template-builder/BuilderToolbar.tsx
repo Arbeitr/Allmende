@@ -17,6 +17,8 @@ import {
   IconAlignBoxBottomCenter,
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconBrush,
+  IconSettings,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -44,7 +46,7 @@ interface BuilderToolbarProps {
 
 export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: BuilderToolbarProps) {
   const t = useTranslations('templateBuilder.builder.toolbar')
-  const { canvas, addObject, selectedObjectId, undo, redo, canUndo, canRedo } = useBuilder()
+  const { canvas, addObject, selectedObjectId, undo, redo, canUndo, canRedo, builderMode, setBuilderMode, setShowConstraints } = useBuilder()
 
   // Generate unique ID
   const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
@@ -562,6 +564,46 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
             </div>
           </>
         )}
+
+        <Separator orientation="vertical" className="mx-1 h-6" />
+
+        {/* Design / Configure Mode Toggle */}
+        <div className="flex items-center rounded-md border bg-muted/50 p-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={builderMode === 'design' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 gap-1.5 px-2.5 text-xs"
+                onClick={() => {
+                  setBuilderMode('design')
+                  setShowConstraints(false)
+                }}
+              >
+                <IconBrush className="h-3.5 w-3.5" />
+                {t('designMode')}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('designModeTooltip')}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={builderMode === 'configure' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 gap-1.5 px-2.5 text-xs"
+                onClick={() => {
+                  setBuilderMode('configure')
+                  setShowConstraints(true)
+                }}
+              >
+                <IconSettings className="h-3.5 w-3.5" />
+                {t('configureMode')}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('configureModeTooltip')}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
     </TooltipProvider>
   )

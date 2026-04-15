@@ -51,6 +51,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     gridSpacing,
     snapEnabled,
     snapThreshold,
+    showConstraints,
+    getElementConfig,
+    objects,
   } = useBuilder()
 
   // Batch canvas renders with RAF
@@ -91,28 +94,29 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
     // Load existing canvas data
     if (template.canvasData && fabricCanvas.getContext()) {
-      fabricCanvas.loadFromJSON(template.canvasData as object).then(() => {
-        if (fabricCanvas.getContext()) {
-          // Sync background color from loaded canvas data
-          const loadedBg = fabricCanvas.backgroundColor
-          syncBackgroundColor(
-            typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
-          )
-          
-          // Render the canvas first
-          fabricCanvas.renderAll()
-          
-          // IMPORTANT: Refresh objects AFTER canvas is fully loaded
-          // Schedule for next tick to ensure canvas state is fully updated
-          requestAnimationFrame(() => {
-            refreshObjects()
-          })
-        }
-      }).catch((err) => {
-        console.error('Failed to load canvas data:', err)
-        // Still try to refresh objects even on error
-        refreshObjects()
-      })
+      fabricCanvas
+        .loadFromJSON(template.canvasData as object)
+        .then(() => {
+          if (fabricCanvas.getContext()) {
+            // Sync background color from loaded canvas data
+            const loadedBg = fabricCanvas.backgroundColor
+            syncBackgroundColor(typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null)
+
+            // Render the canvas first
+            fabricCanvas.renderAll()
+
+            // IMPORTANT: Refresh objects AFTER canvas is fully loaded
+            // Schedule for next tick to ensure canvas state is fully updated
+            requestAnimationFrame(() => {
+              refreshObjects()
+            })
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to load canvas data:', err)
+          // Still try to refresh objects even on error
+          refreshObjects()
+        })
     } else {
       // No existing data, set default white background
       fabricCanvas.backgroundColor = '#ffffff'
@@ -130,7 +134,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       try {
         const { canvasJSON, savedAt } = JSON.parse(localDraft)
         const templateUpdatedAt = new Date(template.updatedAt).getTime()
-        
+
         if (savedAt > templateUpdatedAt) {
           // Local draft is newer, prompt user (handled in parent)
           // For now, just load from template
@@ -179,7 +183,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     fabricCanvas.on('mouse:down', () => {
       manager.startDrag()
     })
-    
+
     fabricCanvas.on('object:moving', (e) => {
       const obj = e.target
       if (!obj) return
@@ -233,7 +237,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         // Detect guides at bounded position
         const guides = manager.detectGuides(obj, currentZoom)
         const snapResult = manager.applySnap(obj, guides, currentZoom)
-        
+
         if (snapResult) {
           obj.set(snapResult.position)
           obj.setCoords()
@@ -313,13 +317,13 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   // Ensure objects list is refreshed when canvas becomes available
   useEffect(() => {
     if (!canvas) return
-    
+
     // Refresh once when canvas is initially set
     // This catches cases where the async loadFromJSON might not trigger refreshObjects
     const timer = setTimeout(() => {
       refreshObjects()
     }, 150)
-    
+
     return () => clearTimeout(timer)
   }, [canvas]) // Only depend on canvas, not refreshObjects to avoid loops
 
@@ -342,13 +346,13 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
-      
+
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
         width: canvasWidth * finalScale,
         height: canvasHeight * finalScale,
       })
-      
+
       canvas.renderAll()
     }
 
@@ -393,7 +397,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         if (e.key === 'z' || e.key === 'Z') {
           e.preventDefault()
           if (undoRedoTimer) return // debounce active
-          undoRedoTimer = setTimeout(() => { undoRedoTimer = null }, UNDO_REDO_DEBOUNCE_MS)
+          undoRedoTimer = setTimeout(() => {
+            undoRedoTimer = null
+          }, UNDO_REDO_DEBOUNCE_MS)
           if (e.shiftKey) {
             if (canRedo) {
               redo()
@@ -420,7 +426,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         if (e.key === 'y' && !e.shiftKey) {
           e.preventDefault()
           if (undoRedoTimer) return // debounce active
-          undoRedoTimer = setTimeout(() => { undoRedoTimer = null }, UNDO_REDO_DEBOUNCE_MS)
+          undoRedoTimer = setTimeout(() => {
+            undoRedoTimer = null
+          }, UNDO_REDO_DEBOUNCE_MS)
           if (canRedo) {
             redo()
             toast.info('Redone', { duration: 1000 })
@@ -489,10 +497,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
         const templateWidth = template.format?.width || 800
         const templateHeight = template.format?.height || 600
-        
+
         const currentLeft = activeObject.left || 0
         const currentTop = activeObject.top || 0
-        
+
         let newLeft = currentLeft
         let newTop = currentTop
 
@@ -510,30 +518,30 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
             newLeft = currentLeft + nudge
             break
         }
-        
+
         // Apply tentative position to check bounds
         activeObject.set({ left: newLeft, top: newTop })
         activeObject.setCoords()
-        
+
         // Get corner points in canvas coordinates
         const coords = activeObject.getCoords()
-        const xs = coords.map(p => p.x)
-        const ys = coords.map(p => p.y)
+        const xs = coords.map((p) => p.x)
+        const ys = coords.map((p) => p.y)
         const minX = Math.min(...xs)
         const maxX = Math.max(...xs)
         const minY = Math.min(...ys)
         const maxY = Math.max(...ys)
-        
+
         // Adjust if out of bounds
         let dx = 0
         let dy = 0
-        
+
         if (minX < 0) dx = -minX
         else if (maxX > templateWidth) dx = templateWidth - maxX
-        
+
         if (minY < 0) dy = -minY
         else if (maxY > templateHeight) dy = templateHeight - maxY
-        
+
         if (dx !== 0 || dy !== 0) {
           activeObject.set({
             left: newLeft + dx,
@@ -590,10 +598,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     const tileSize = spacing * 4 // 4x4 grid cells per tile for memoization
     gridCanvas.width = tileSize
     gridCanvas.height = tileSize
-    
+
     const ctx = gridCanvas.getContext('2d')
     if (!ctx) return gridCanvas
-    
+
     // Fill with user's background color (or transparent)
     if (bgColor) {
       ctx.fillStyle = bgColor
@@ -601,10 +609,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     } else {
       ctx.clearRect(0, 0, tileSize, tileSize)
     }
-    
+
     ctx.strokeStyle = 'rgba(255, 0, 127, 0.15)' // Magenta grid with transparency
     ctx.lineWidth = 1
-    
+
     // Draw vertical lines
     for (let x = 0; x <= tileSize; x += spacing) {
       ctx.beginPath()
@@ -612,7 +620,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       ctx.lineTo(x, tileSize)
       ctx.stroke()
     }
-    
+
     // Draw horizontal lines
     for (let y = 0; y <= tileSize; y += spacing) {
       ctx.beginPath()
@@ -620,10 +628,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       ctx.lineTo(tileSize, y)
       ctx.stroke()
     }
-    
+
     return gridCanvas
   }, [])
-  
+
   // Memoize grid pattern
   const gridPattern = useMemo(() => {
     if (!gridEnabled || !canvas) return null
@@ -633,16 +641,16 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   // Apply grid pattern to canvas background
   useEffect(() => {
     if (!canvas || !gridEnabled || !gridPattern) return
-    
+
     // Create a Fabric.js Pattern from the HTML canvas
     const pattern = new Pattern({
       source: gridPattern,
       repeat: 'repeat',
     })
-    
+
     canvas.backgroundColor = pattern
     canvas.renderAll()
-    
+
     return () => {
       // Restore user's background color (or transparent if none set)
       canvas.backgroundColor = backgroundColor || ''
@@ -652,6 +660,56 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
   // Calculate current zoom for overlay positioning
   const currentZoom = canvas?.getZoom() || 1
+
+  // Compute constraint overlay data for each canvas object
+  const constraintOverlays = useMemo(() => {
+    if (!showConstraints || !canvas) return []
+
+    return canvas
+      .getObjects()
+      .map((obj) => {
+        const id = (obj as any).name as string | undefined
+        if (!id) return null
+
+        const config = getElementConfig(id)
+        const bounds = obj.getBoundingRect()
+
+        // Count active constraints
+        let constraintCount = 0
+        if (config?.constraints) {
+          const c = config.constraints
+          if (c.maxCharacters) constraintCount++
+          if (c.minFontSize || c.maxFontSize) constraintCount++
+          if (c.allowedColors?.length) constraintCount++
+          if (c.allowedFonts?.length) constraintCount++
+          if (c.minWidth || c.maxWidth) constraintCount++
+          if (c.minHeight || c.maxHeight) constraintCount++
+        }
+
+        return {
+          id,
+          x: bounds.left,
+          y: bounds.top,
+          width: bounds.width,
+          height: bounds.height,
+          type: config?.type || ('unconfigured' as const),
+          constraintCount,
+          lockReason: config?.lockReason,
+          permissionCount: config?.permissions?.length || 0,
+        }
+      })
+      .filter(Boolean) as Array<{
+      id: string
+      x: number
+      y: number
+      width: number
+      height: number
+      type: 'editable' | 'locked' | 'unconfigured'
+      constraintCount: number
+      lockReason?: string
+      permissionCount: number
+    }>
+  }, [showConstraints, canvas, objects, getElementConfig])
 
   return (
     <>
@@ -680,43 +738,107 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
             style={
               backgroundColor === null
                 ? {
-                    backgroundImage:
-                      'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                    backgroundImage: 'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
                     backgroundSize: '16px 16px',
                   }
                 : undefined
             }
           >
             <canvas ref={canvasRef} />
+          </div>
+
+          {/* SVG Overlay for alignment guides */}
+          {canvas && (
+            <svg
+              className="pointer-events-none absolute left-0 top-0"
+              style={{
+                width: (template.format?.width || 800) * currentZoom,
+                height: (template.format?.height || 600) * currentZoom,
+              }}
+            >
+              {/* Smart alignment guides - solid for hard snap, dashed for preview */}
+              {guideLines.map((line, i) => (
+                <line
+                  key={`guide-${i}`}
+                  x1={line.x1 * currentZoom}
+                  y1={line.y1 * currentZoom}
+                  x2={line.x2 * currentZoom}
+                  y2={line.y2 * currentZoom}
+                  stroke={line.color}
+                  strokeWidth={line.strokeWidth}
+                  strokeDasharray={line.strokeDasharray}
+                  className={line.className}
+                />
+              ))}
+            </svg>
+          )}
+
+          {/* SVG Overlay for constraint indicators */}
+          {showConstraints && canvas && constraintOverlays.length > 0 && (
+            <svg
+              className="pointer-events-none absolute left-0 top-0"
+              style={{
+                width: (template.format?.width || 800) * currentZoom,
+                height: (template.format?.height || 600) * currentZoom,
+              }}
+            >
+              {constraintOverlays.map((overlay) => {
+                const borderColor =
+                  overlay.type === 'locked'
+                    ? '#ef4444' // red
+                    : overlay.type === 'editable'
+                      ? '#22c55e' // green
+                      : '#a1a1aa' // zinc (unconfigured)
+                const bgColor =
+                  overlay.type === 'locked'
+                    ? 'rgba(239,68,68,0.85)'
+                    : overlay.type === 'editable'
+                      ? 'rgba(34,197,94,0.85)'
+                      : 'rgba(161,161,170,0.85)'
+
+                // Badge label
+                const label =
+                  overlay.type === 'locked' ? '🔒' : overlay.type === 'editable' ? '✏️' : '?'
+
+                return (
+                  <g key={`constraint-${overlay.id}`}>
+                    {/* Border outline */}
+                    <rect
+                      x={overlay.x + 0.5}
+                      y={overlay.y + 0.5}
+                      width={Math.max(overlay.width - 1, 0)}
+                      height={Math.max(overlay.height - 1, 0)}
+                      fill="none"
+                      stroke={borderColor}
+                      strokeWidth={2}
+                      strokeDasharray={overlay.type === 'locked' ? '6,3' : 'none'}
+                      rx={2}
+                    />
+
+                    {/* Type badge (top-left) */}
+                    <rect
+                      x={overlay.x}
+                      y={overlay.y - 20}
+                      width={overlay.constraintCount > 0 ? 52 : 24}
+                      height={18}
+                      rx={3}
+                      fill={bgColor}
+                    />
+                    <text x={overlay.x + 4} y={overlay.y - 6} fontSize={11} fill="white">
+                      {label}
+                      {overlay.constraintCount > 0 && (
+                        <tspan dx={2} fontSize={10} fill="rgba(255,255,255,0.9)">
+                          +{overlay.constraintCount}
+                        </tspan>
+                      )}
+                    </text>
+                  </g>
+                )
+              })}
+            </svg>
+          )}
         </div>
-        
-        {/* SVG Overlay for alignment guides */}
-        {canvas && (
-          <svg
-            className="pointer-events-none absolute left-0 top-0"
-            style={{
-              width: (template.format?.width || 800) * currentZoom,
-              height: (template.format?.height || 600) * currentZoom,
-            }}
-          >
-            {/* Smart alignment guides - solid for hard snap, dashed for preview */}
-            {guideLines.map((line, i) => (
-              <line
-                key={`guide-${i}`}
-                x1={line.x1 * currentZoom}
-                y1={line.y1 * currentZoom}
-                x2={line.x2 * currentZoom}
-                y2={line.y2 * currentZoom}
-                stroke={line.color}
-                strokeWidth={line.strokeWidth}
-                strokeDasharray={line.strokeDasharray}
-                className={line.className}
-              />
-            ))}
-          </svg>
-        )}
       </div>
-    </div>
     </>
   )
 }

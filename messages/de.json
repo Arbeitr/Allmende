@@ -625,6 +625,9 @@
       "restoreLocalChangesDescription": "Sie haben ungespeicherte lokale Änderungen von {time}. Möchten Sie diese wiederherstellen?",
       "restore": "Wiederherstellen",
       "discardLocal": "Lokal verwerfen",
+      "noComponents": "Keine Komponenten für diese Marke verfügbar",
+      "searchComponents": "Komponenten suchen...",
+      "noSearchResults": "Keine Komponenten gefunden",
       "settings": {
         "title": "Vorlageneinstellungen",
         "description": "Konfigurieren Sie die Marke und andere Einstellungen für diese Vorlage.",
@@ -658,7 +661,11 @@
         "alignMiddle": "Vertikal zentrieren",
         "alignBottom": "Unten ausrichten",
         "distributeHorizontally": "Horizontal verteilen",
-        "distributeVertically": "Vertikal verteilen"
+        "distributeVertically": "Vertikal verteilen",
+        "designMode": "Design",
+        "designModeTooltip": "Freie Bearbeitung — Elemente hinzufügen und ändern",
+        "configureMode": "Konfigurieren",
+        "configureModeTooltip": "Bearbeitbarkeit und Einschränkungen für Endbenutzer einrichten"
       },
       "layers": {
         "title": "Ebenen",
@@ -676,6 +683,8 @@
       "properties": {
         "title": "Eigenschaften",
         "description": "Ausgewähltes Element bearbeiten",
+        "layers": "Ebenen",
+        "components": "Komponenten",
         "noSelection": "Wählen Sie ein Element aus, um seine Eigenschaften zu bearbeiten",
         "canvasSettings": "Canvas-Einstellungen",
         "canvasSettingsDescription": "Hintergrund und Canvas-Optionen anpassen",
@@ -746,6 +755,7 @@
           "rotate": "Drehen",
           "editText": "Text bearbeiten",
           "changeColor": "Farbe ändern",
+          "changeFont": "Schriftart ändern",
           "delete": "Löschen"
         },
         "constraints": "Einschränkungen",
@@ -777,7 +787,9 @@
         "zoom": "{zoom}%",
         "saving": "Wird gespeichert...",
         "saved": "Alle Änderungen gespeichert",
-        "unsavedChanges": "Ungespeicherte Änderungen"
+        "unsavedChanges": "Ungespeicherte Änderungen",
+        "constraints": "Einschränkungen",
+        "constraintsTooltip": "Bearbeitbarkeit und Einschränkungen der Elemente anzeigen"
       },
       "shortcuts": {
         "title": "Tastenkürzel",
