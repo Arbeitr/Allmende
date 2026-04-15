@@ -70,7 +70,9 @@ function getObjectIcon(type: string) {
 interface SortableLayerItemProps {
   object: ObjectInfo
   isSelected: boolean
+  selectedChildId: string | null
   onSelect: () => void
+  onSelectChild: (childId: string) => void
   onToggleVisibility: () => void
   onToggleLock: () => void
   onDelete: () => void
@@ -80,7 +82,9 @@ interface SortableLayerItemProps {
 function SortableLayerItem({
   object,
   isSelected,
+  selectedChildId,
   onSelect,
+  onSelectChild,
   onToggleVisibility,
   onToggleLock,
   onDelete,
@@ -210,13 +214,19 @@ function SortableLayerItem({
       {hasChildren && expanded && (
         <div className="ml-6 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
           {object.children!.map((child) => (
-            <div
+            <button
               key={child.id}
-              className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground"
+              className={cn(
+                'flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors',
+                selectedChildId === child.id
+                  ? 'bg-primary/10 text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+              )}
+              onClick={() => onSelectChild(child.id)}
             >
               <span>{getObjectIcon(child.type)}</span>
               <span className="truncate">{child.name}</span>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -292,11 +302,24 @@ export function LayersPanel() {
   const handleSelect = (id: string) => {
     if (!canvas) return
 
-    const obj = canvas.getObjects().find((o: any) => o.name === id)
-    if (obj) {
-      canvas.setActiveObject(obj)
-      canvas.renderAll()
-      setSelectedObjectId(id)
+    // Search top-level objects and inside groups
+    for (const obj of canvas.getObjects()) {
+      if ((obj as any).name === id) {
+        canvas.setActiveObject(obj)
+        canvas.renderAll()
+        setSelectedObjectId(id)
+        return
+      }
+      // Search inside groups
+      if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+        const child = (obj as any)._objects.find((c: any) => c.name === id)
+        if (child) {
+          canvas.setActiveObject(child)
+          canvas.renderAll()
+          setSelectedObjectId(id)
+          return
+        }
+      }
     }
   }
 
@@ -405,7 +428,9 @@ export function LayersPanel() {
                       key={object.id}
                       object={object}
                       isSelected={selectedObjectId === object.id}
+                      selectedChildId={selectedObjectId}
                       onSelect={() => handleSelect(object.id)}
+                      onSelectChild={(childId) => handleSelect(childId)}
                       onToggleVisibility={() => handleToggleVisibility(object.id)}
                       onToggleLock={() => handleToggleLock(object.id)}
                       onDelete={() => deleteObject(object.id)}

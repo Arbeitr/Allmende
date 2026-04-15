@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import type { FabricObject } from 'fabric'
 import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -69,6 +70,25 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   // Track if transparent is selected
   const isTransparent = backgroundColor === null
 
+  // Recursively find an object by name, searching inside groups
+  const findObjectByName = useCallback(
+    (name: string): FabricObject | undefined => {
+      if (!canvas) return undefined
+      const search = (objects: FabricObject[]): FabricObject | undefined => {
+        for (const obj of objects) {
+          if ((obj as any).name === name) return obj
+          if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+            const found = search((obj as any)._objects)
+            if (found) return found
+          }
+        }
+        return undefined
+      }
+      return search(canvas.getObjects())
+    },
+    [canvas]
+  )
+
   // Update local state when selection changes
   useEffect(() => {
     if (!canvas || !selectedObjectId) {
@@ -76,7 +96,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
       return
     }
 
-    const obj = canvas.getObjects().find((o: any) => o.name === selectedObjectId)
+    const obj = findObjectByName(selectedObjectId)
     if (!obj) {
       setProperties(null)
       return
@@ -126,13 +146,13 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
       obj.off('scaling', handleModified)
       obj.off('rotating', handleModified)
     }
-  }, [canvas, selectedObjectId])
+  }, [canvas, selectedObjectId, findObjectByName])
 
   const updateProperty = useCallback(
     (key: string, value: number | string) => {
       if (!canvas || !selectedObjectId) return
 
-      const obj = canvas.getObjects().find((o: any) => o.name === selectedObjectId)
+      const obj = findObjectByName(selectedObjectId)
       if (!obj) return
 
       // Handle special cases
@@ -196,7 +216,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
       // Update local state
       setProperties((prev) => (prev ? { ...prev, [key]: value } : null))
     },
-    [canvas, selectedObjectId, setHasUnsavedChanges]
+    [canvas, selectedObjectId, setHasUnsavedChanges, findObjectByName]
   )
 
   if (!properties) {

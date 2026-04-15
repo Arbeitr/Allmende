@@ -168,6 +168,17 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       setSelectedObjectId(null)
     })
 
+    // Sub-target selection: when clicking a child inside an interactive group
+    fabricCanvas.on('mouse:down', (e) => {
+      if (e.subTargets && e.subTargets.length > 0) {
+        const subTarget = e.subTargets[0]
+        const name = (subTarget as any).name
+        if (name) {
+          setSelectedObjectId(name)
+        }
+      }
+    })
+
     // Constrain objects within canvas bounds during movement
     const templateWidth = template.format?.width || 800
     const templateHeight = template.format?.height || 600
@@ -667,6 +678,57 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   // Calculate current zoom for overlay positioning
   const currentZoom = canvas?.getZoom() || 1
 
+  // Compute sub-element highlight when a child inside a group is selected
+  const [subElementHighlight, setSubElementHighlight] = useState<{
+    cx: number; cy: number; width: number; height: number; angle: number
+  } | null>(null)
+
+  useEffect(() => {
+    const computeHighlight = () => {
+      if (!canvas || !selectedObjectId) {
+        setSubElementHighlight(null)
+        return
+      }
+      const z = canvas.getZoom()
+      for (const obj of canvas.getObjects()) {
+        if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+          const child = (obj as any)._objects.find((c: any) => c.name === selectedObjectId)
+          if (child) {
+            const matrix = child.calcTransformMatrix()
+            const w = (child.width || 0) * (child.scaleX || 1)
+            const h = (child.height || 0) * (child.scaleY || 1)
+            const cx = matrix[4]
+            const cy = matrix[5]
+            const angle = (child.getTotalAngle?.() ?? child.angle ?? 0)
+            setSubElementHighlight({
+              cx: cx * z, cy: cy * z,
+              width: w * z, height: h * z,
+              angle,
+            })
+            return
+          }
+        }
+      }
+      setSubElementHighlight(null)
+    }
+
+    computeHighlight()
+
+    if (!canvas) return
+    // Update highlight when objects move/scale
+    canvas.on('object:moving', computeHighlight)
+    canvas.on('object:scaling', computeHighlight)
+    canvas.on('object:rotating', computeHighlight)
+    canvas.on('object:modified', computeHighlight)
+
+    return () => {
+      canvas.off('object:moving', computeHighlight)
+      canvas.off('object:scaling', computeHighlight)
+      canvas.off('object:rotating', computeHighlight)
+      canvas.off('object:modified', computeHighlight)
+    }
+  }, [canvas, selectedObjectId])
+
   // Compute constraint overlay data for each canvas object
   const constraintOverlays = useMemo(() => {
     if (!showConstraints || !canvas) return []
@@ -786,6 +848,30 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                   className={line.className}
                 />
               ))}
+            </svg>
+          )}
+
+          {/* SVG Overlay for sub-element selection highlight */}
+          {subElementHighlight && (
+            <svg
+              className="pointer-events-none absolute left-0 top-0"
+              style={{
+                width: (template.format?.width || 800) * currentZoom,
+                height: (template.format?.height || 600) * currentZoom,
+              }}
+            >
+              <rect
+                x={subElementHighlight.cx - subElementHighlight.width / 2}
+                y={subElementHighlight.cy - subElementHighlight.height / 2}
+                width={subElementHighlight.width}
+                height={subElementHighlight.height}
+                fill="none"
+                stroke="#2563eb"
+                strokeWidth={1.5}
+                strokeDasharray="4,3"
+                rx={1}
+                transform={`rotate(${subElementHighlight.angle}, ${subElementHighlight.cx}, ${subElementHighlight.cy})`}
+              />
             </svg>
           )}
 

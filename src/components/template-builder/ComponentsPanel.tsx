@@ -38,7 +38,7 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
     const fetchComponents = async () => {
       try {
         const res = await fetch(
-          `/api/component-libraries?where[brand][equals]=${brandId}&limit=100&sort=category`
+          `/api/component-libraries?where[brand][equals]=${brandId}&limit=100&sort=category`,
         )
         if (res.ok) {
           const data = await res.json()
@@ -63,10 +63,11 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
       const groupData = component.canvasData as Record<string, unknown>
       const childData = (groupData.objects as Record<string, unknown>[]) || []
 
-      // Enliven individual objects then wrap in a Group
-      // (Group.fromObject doesn't auto-calculate bounds from children)
-      const children = await util.enlivenObjects(childData)
-      const group = new Group(children as import('fabric').FabricObject[])
+      // Enliven child objects, then wrap in an interactive Group
+      const children = (await util.enlivenObjects(childData)) as import('fabric').FabricObject[]
+      const group = new Group(children, {
+        subTargetCheck: true, // Allow clicking children inside the group
+      })
 
       // Set a unique name linking back to the component
       ;(group as any).name = `component-${component.id}-${Date.now()}`
@@ -93,7 +94,7 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
 
   // Filter and group by category
   const filtered = components.filter((c) =>
-    search ? c.name.toLowerCase().includes(search.toLowerCase()) : true
+    search ? c.name.toLowerCase().includes(search.toLowerCase()) : true,
   )
 
   const grouped = filtered.reduce<Record<string, ComponentLibrary[]>>((acc, comp) => {
