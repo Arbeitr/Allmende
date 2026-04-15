@@ -125,13 +125,13 @@ src/
 ├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard)
 ├── app/(payload)/      # Payload Admin panel (/admin)
 ├── app/api/            # Custom API routes (auth, health, offline-bundle, WordPress SSO)
-├── collections/        # 14 Payload collection configs
+├── collections/        # 15 Payload collection configs
 ├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/)
 ├── i18n/               # next-intl config (de/en)
 └── lib/                # auth, canvas, offline, WordPress sync, utilities
 ```
 
-**Data flow**: Brands → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates → UserCreations
+**Data flow**: Brands → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates + ComponentLibraries → UserCreations
 
 **External integrations**: WordPress SSO (emergency access, telemetry), PWA offline mode (Service Worker + IndexedDB)
 
@@ -156,9 +156,9 @@ Topic-specific guidance in `.github/instructions/`:
 
 | File | Purpose |
 |------|---------|
-| `template-system.instructions.md` | Fabric.js canvas, editable/locked elements, snapping, history |
+| `template-system.instructions.md` | Fabric.js canvas, builder modes, component groups, snapping, history, export |
 | `authentication.instructions.md` | Dual auth (Payload + better-auth), WordPress SSO, 2FA, roles |
-| `collections.instructions.md` | All 14 collections, relationships, access patterns |
+| `collections.instructions.md` | All 15 collections, relationships, access patterns |
 | `frontend-patterns.instructions.md` | Server/Client components, data fetching, i18n, offline |
 | `api-routes.instructions.md` | Custom API endpoints, auth, WordPress telemetry, offline bundle |
 | `ui-components.instructions.md` | Radix UI, CVA variants, Tabler icons |

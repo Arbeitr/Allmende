@@ -38,6 +38,10 @@ Guidelines
 ├── featuredImage → Media
 └── brand → Brands
 
+ComponentLibraries
+├── brand → Brands
+└── thumbnail → Media
+
 SsoAuditLog (standalone - no relationships)
 ```
 
@@ -58,6 +62,7 @@ SsoAuditLog (standalone - no relationships)
 | DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, creator+ write |
 | Guidelines | `guidelines` | Brand usage docs | Visibility-based |
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
+| ComponentLibraries | `component-libraries` | Reusable brand template components | Public read, creator+ write |
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
 
 ## Users
@@ -627,6 +632,55 @@ See `template-system.instructions.md` for detailed structure.
 }
 ```
 
+## ComponentLibraries
+
+```typescript
+// src/collections/ComponentLibraries.ts
+{
+  slug: 'component-libraries',
+  admin: { useAsTitle: 'name', description: 'Reusable brand components for template building' },
+  access: {
+    read: ({ req }) => {
+      if (req.user?.role === 'admin') return true
+      if (req.user) return true
+      return { _status: { equals: 'published' } }
+    },
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'brand', type: 'relationship', relationTo: 'brands', required: true },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      options: ['header', 'footer', 'card', 'button', 'social', 'custom'],
+      defaultValue: 'custom',
+    },
+    { name: 'description', type: 'textarea' },
+    { name: 'canvasData', type: 'json', required: true },  // Fabric.js Group serialization
+    {
+      name: 'overridableFields',
+      type: 'array',
+      fields: [
+        { name: 'objectId', type: 'text', required: true },
+        { name: 'allowedProperties', type: 'select', hasMany: true,
+          options: ['text', 'fill', 'fontFamily', 'fontSize', 'src'] },
+      ],
+    },
+    { name: 'thumbnail', type: 'upload', relationTo: 'media' },
+  ],
+}
+```
+
+- **Purpose**: Stores reusable brand-scoped Fabric.js component groups for the template builder
+- **Access**: Authenticated users can read; creators/admins can create/update; admins can delete
+- **canvasData**: Serialized Fabric.js Group (children array with type, position, style properties)
+- **overridableFields**: Defines which child object properties users can customize per component
+- **category**: Categorizes components in the ComponentsPanel (header, footer, card, button, social, custom)
+
 ## SsoAuditLog
 
 ```typescript
@@ -658,12 +712,12 @@ See `template-system.instructions.md` for detailed structure.
 
 ## Key Files
 
-All 14 collections in `src/collections/`:
+All 15 collections in `src/collections/`:
 - `Users.ts`, `Media.ts`, `Brands.ts`
 - `ColorPalettes.ts`, `TypographySpecs.ts`, `LogoSets.ts`
 - `IconographyGuidelines.ts`, `ImageryGuidelines.ts`, `LayoutSystems.ts`
 - `Templates.ts`, `DownloadableAssets.ts`, `Guidelines.ts`
-- `UserCreations.ts`, `SsoAuditLog.ts`
+- `UserCreations.ts`, `ComponentLibraries.ts`, `SsoAuditLog.ts`
 
 Configuration: `src/payload.config.ts`
 
