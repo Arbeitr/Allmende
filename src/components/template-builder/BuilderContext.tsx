@@ -42,6 +42,7 @@ export interface ObjectInfo {
   type: string
   visible: boolean
   locked: boolean
+  children?: ObjectInfo[]
 }
 
 interface BuilderContextValue {
@@ -264,14 +265,26 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
   const refreshObjects = useCallback(() => {
     if (!canvas) return
 
+    const mapObject = (obj: FabricObject, index: number): ObjectInfo => {
+      const info: ObjectInfo = {
+        id: (obj as any).name || `object-${index}`,
+        name: (obj as any).name || `${obj.type}-${index}`,
+        type: obj.type || 'unknown',
+        visible: obj.visible !== false,
+        locked: obj.selectable === false,
+      }
+      // Include children for group objects
+      if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+        const children = (obj as any)._objects as FabricObject[]
+        if (children?.length) {
+          info.children = children.map((child, i) => mapObject(child, i))
+        }
+      }
+      return info
+    }
+
     const canvasObjects = canvas.getObjects()
-    const objectsList = canvasObjects.map((obj, index) => ({
-      id: (obj as any).name || `object-${index}`,
-      name: (obj as any).name || `${obj.type}-${index}`,
-      type: obj.type || 'unknown',
-      visible: obj.visible !== false,
-      locked: obj.selectable === false,
-    }))
+    const objectsList = canvasObjects.map((obj, index) => mapObject(obj, index))
 
     setObjects(objectsList)
   }, [canvas])

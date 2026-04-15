@@ -15,6 +15,9 @@ import {
   IconCircle,
   IconLine,
   IconPhoto,
+  IconFolder,
+  IconChevronRight,
+  IconChevronDown,
 } from '@tabler/icons-react'
 import {
   DndContext,
@@ -56,6 +59,9 @@ function getObjectIcon(type: string) {
       return <IconLine className="h-4 w-4" />
     case 'image':
       return <IconPhoto className="h-4 w-4" />
+    case 'Group':
+    case 'group':
+      return <IconFolder className="h-4 w-4" />
     default:
       return <IconRectangle className="h-4 w-4" />
   }
@@ -80,6 +86,7 @@ function SortableLayerItem({
   onDelete,
   onDuplicate,
 }: SortableLayerItemProps) {
+  const [expanded, setExpanded] = useState(false)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: object.id,
   })
@@ -89,96 +96,130 @@ function SortableLayerItem({
     transition,
   }
 
+  const hasChildren = object.children && object.children.length > 0
+
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        'group flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors',
-        isSelected
-          ? 'border-primary bg-primary/10'
-          : 'border-transparent hover:border-border hover:bg-muted/50',
-        isDragging && 'opacity-30',
-        !object.visible && 'opacity-50'
-      )}
-    >
-      {/* Drag handle */}
-      <button
-        className="cursor-grab touch-none text-muted-foreground hover:text-foreground"
-        {...attributes}
-        {...listeners}
+    <div ref={setNodeRef} style={style}>
+      <div
+        className={cn(
+          'group flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors',
+          isSelected
+            ? 'border-primary bg-primary/10'
+            : 'border-transparent hover:border-border hover:bg-muted/50',
+          isDragging && 'opacity-30',
+          !object.visible && 'opacity-50'
+        )}
       >
-        <IconGripVertical className="h-4 w-4" />
-      </button>
+        {/* Drag handle */}
+        <button
+          className="cursor-grab touch-none text-muted-foreground hover:text-foreground"
+          {...attributes}
+          {...listeners}
+        >
+          <IconGripVertical className="h-4 w-4" />
+        </button>
 
-      {/* Icon and name */}
-      <button
-        className="flex flex-1 items-center gap-2 overflow-hidden text-left"
-        onClick={onSelect}
-      >
-        <span className="text-muted-foreground">{getObjectIcon(object.type)}</span>
-        <span className="truncate">{object.name}</span>
-      </button>
+        {/* Expand/collapse for groups */}
+        {hasChildren ? (
+          <button
+            className="text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation()
+              setExpanded(!expanded)
+            }}
+          >
+            {expanded ? (
+              <IconChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <IconChevronRight className="h-3.5 w-3.5" />
+            )}
+          </button>
+        ) : null}
 
-      {/* Actions - visible on hover */}
-      <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+        {/* Icon and name */}
+        <button
+          className="flex flex-1 items-center gap-2 overflow-hidden text-left"
+          onClick={onSelect}
+        >
+          <span className="text-muted-foreground">{getObjectIcon(object.type)}</span>
+          <span className="truncate">{object.name}</span>
+        </button>
+
+        {/* Actions - visible on hover */}
+        <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleVisibility()
+            }}
+          >
+            {object.visible ? (
+              <IconEye className="h-3.5 w-3.5" />
+            ) : (
+              <IconEyeOff className="h-3.5 w-3.5" />
+            )}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleLock()
+            }}
+          >
+            {object.locked ? (
+              <IconLock className="h-3.5 w-3.5" />
+            ) : (
+              <IconLockOpen className="h-3.5 w-3.5" />
+            )}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDuplicate()
+            }}
+          >
+            <IconCopy className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+
+        {/* Delete button - always visible */}
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6"
+          className="h-6 w-6 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={(e) => {
             e.stopPropagation()
-            onToggleVisibility()
+            onDelete()
           }}
         >
-          {object.visible ? (
-            <IconEye className="h-3.5 w-3.5" />
-          ) : (
-            <IconEyeOff className="h-3.5 w-3.5" />
-          )}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
-          onClick={(e) => {
-            e.stopPropagation()
-            onToggleLock()
-          }}
-        >
-          {object.locked ? (
-            <IconLock className="h-3.5 w-3.5" />
-          ) : (
-            <IconLockOpen className="h-3.5 w-3.5" />
-          )}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDuplicate()
-          }}
-        >
-          <IconCopy className="h-3.5 w-3.5" />
+          <IconTrash className="h-3.5 w-3.5" />
         </Button>
       </div>
 
-      {/* Delete button - always visible */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={(e) => {
-          e.stopPropagation()
-          onDelete()
-        }}
-      >
-        <IconTrash className="h-3.5 w-3.5" />
-      </Button>
+      {/* Children (group contents) */}
+      {hasChildren && expanded && (
+        <div className="ml-6 mt-0.5 flex flex-col gap-0.5 border-l pl-2">
+          {object.children!.map((child) => (
+            <div
+              key={child.id}
+              className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground"
+            >
+              <span>{getObjectIcon(child.type)}</span>
+              <span className="truncate">{child.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
