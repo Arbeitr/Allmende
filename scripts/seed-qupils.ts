@@ -879,6 +879,149 @@ async function seedQuPiLs() {
   console.log(`✅ Created ${5} downloadable assets`)
 
   // ==========================================
+  // 7. CREATE COMPONENT LIBRARIES
+  // ==========================================
+  console.log('Creating component library entries...')
+
+  await payload.create({
+    collection: 'component-libraries',
+    data: {
+      name: 'Hessen-Blau Header',
+      brand: brand.id,
+      category: 'header',
+      description: 'Standard header bar with brand colors for internal documents',
+      canvasData: {
+        type: 'group',
+        objects: [
+          {
+            type: 'rect',
+            left: 0,
+            top: 0,
+            width: 800,
+            height: 80,
+            fill: '#3057a4',
+            name: 'header-bg',
+          },
+          {
+            type: 'text',
+            left: 24,
+            top: 24,
+            text: 'Titel hier eingeben',
+            fontSize: 28,
+            fontFamily: 'Inter',
+            fill: '#ffffff',
+            name: 'header-title',
+          },
+        ],
+      },
+      overridableFields: [
+        { objectId: 'header-title', allowedProperties: ['text', 'fontSize'] },
+      ],
+    },
+  })
+
+  await payload.create({
+    collection: 'component-libraries',
+    data: {
+      name: 'Hessen-Blau Footer',
+      brand: brand.id,
+      category: 'footer',
+      description: 'Standard footer with contact info placeholder',
+      canvasData: {
+        type: 'group',
+        objects: [
+          {
+            type: 'rect',
+            left: 0,
+            top: 0,
+            width: 800,
+            height: 60,
+            fill: '#0f203e',
+            name: 'footer-bg',
+          },
+          {
+            type: 'text',
+            left: 24,
+            top: 18,
+            text: 'QuPiLs – Queer Professionals im Landesdienst',
+            fontSize: 14,
+            fontFamily: 'Inter',
+            fill: '#CBD5E8',
+            name: 'footer-text',
+          },
+        ],
+      },
+      overridableFields: [
+        { objectId: 'footer-text', allowedProperties: ['text'] },
+      ],
+    },
+  })
+
+  await payload.create({
+    collection: 'component-libraries',
+    data: {
+      name: 'Regenbogen-Akzent',
+      brand: brand.id,
+      category: 'custom',
+      description: 'Rainbow accent bar for pride-themed materials',
+      canvasData: {
+        type: 'group',
+        objects: [
+          { type: 'rect', left: 0, top: 0, width: 160, height: 8, fill: '#e30a13', name: 'bar-red' },
+          { type: 'rect', left: 160, top: 0, width: 160, height: 8, fill: '#f28b1a', name: 'bar-orange' },
+          { type: 'rect', left: 320, top: 0, width: 160, height: 8, fill: '#fdeb1d', name: 'bar-yellow' },
+          { type: 'rect', left: 480, top: 0, width: 160, height: 8, fill: '#088236', name: 'bar-green' },
+          { type: 'rect', left: 640, top: 0, width: 160, height: 8, fill: '#3057a4', name: 'bar-blue' },
+        ],
+      },
+      overridableFields: [],
+    },
+  })
+
+  await payload.create({
+    collection: 'component-libraries',
+    data: {
+      name: 'Social-Media CTA',
+      brand: brand.id,
+      category: 'social',
+      description: 'Call-to-action button for social media graphics',
+      canvasData: {
+        type: 'group',
+        objects: [
+          {
+            type: 'rect',
+            left: 0,
+            top: 0,
+            width: 220,
+            height: 48,
+            rx: 8,
+            ry: 8,
+            fill: '#3057a4',
+            name: 'cta-bg',
+          },
+          {
+            type: 'text',
+            left: 24,
+            top: 12,
+            text: 'Mehr erfahren',
+            fontSize: 18,
+            fontFamily: 'Inter',
+            fill: '#ffffff',
+            fontWeight: 'bold',
+            name: 'cta-text',
+          },
+        ],
+      },
+      overridableFields: [
+        { objectId: 'cta-text', allowedProperties: ['text', 'fontSize'] },
+        { objectId: 'cta-bg', allowedProperties: ['fill'] },
+      ],
+    },
+  })
+
+  console.log('✅ Created 4 component library entries')
+
+  // ==========================================
   // SUMMARY
   // ==========================================
   console.log('')
@@ -891,6 +1034,7 @@ async function seedQuPiLs() {
   console.log(`Iconography Guidelines: 1`)
   console.log(`Layout System: 1`)
   console.log(`Downloadable Assets: 5 (Visitenkarte, Briefbogen, Signatur, Präsentation, Social Media)`)
+  console.log(`Component Libraries: 4 (Header, Footer, Regenbogen-Akzent, Social CTA)`)
   console.log('================================================')
 
   process.exit(0)
