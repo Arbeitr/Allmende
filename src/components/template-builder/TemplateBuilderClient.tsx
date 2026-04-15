@@ -107,13 +107,15 @@ function BuilderHeader({ template, brand, brands }: BuilderHeaderProps) {
             <>
               <div className="h-4 w-px bg-border" />
               <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                {brand.logo?.primary && typeof brand.logo.primary === 'object' && brand.logo.primary.url && (
-                  <img
-                    src={brand.logo.primary.url}
-                    alt=""
-                    className="h-4 w-4 rounded object-contain"
-                  />
-                )}
+                {brand.logo?.primary &&
+                  typeof brand.logo.primary === 'object' &&
+                  brand.logo.primary.url && (
+                    <img
+                      src={brand.logo.primary.url}
+                      alt=""
+                      className="h-4 w-4 rounded object-contain"
+                    />
+                  )}
                 {brand.name}
               </span>
             </>
@@ -165,9 +167,7 @@ function BuilderLayout({
   const [leftTab, setLeftTab] = useState<'layers' | 'components'>('layers')
 
   const brandId =
-    template.brand && typeof template.brand === 'object'
-      ? template.brand.id
-      : template.brand
+    template.brand && typeof template.brand === 'object' ? template.brand.id : template.brand
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden">
@@ -175,7 +175,7 @@ function BuilderLayout({
 
       <div className="flex min-h-0 flex-1">
         {/* Left Panel - Layers / Components */}
-        <div className="w-64 flex-shrink-0 border-r bg-background flex flex-col">
+        <div className="w-64 flex-shrink-0 overflow-hidden border-r bg-background flex flex-col">
           <div className="flex border-b">
             <button
               onClick={() => setLeftTab('layers')}
@@ -198,7 +198,7 @@ function BuilderLayout({
               {t('components')}
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-hidden">
             {leftTab === 'layers' ? (
               <LayersPanel />
             ) : (
@@ -234,10 +234,7 @@ function BuilderLayout({
             {builderMode === 'configure' && selectedObjectId ? (
               <ElementConfigPanel />
             ) : (
-              <PropertiesPanel
-                colorPalettes={colorPalettes}
-                typographySpecs={typographySpecs}
-              />
+              <PropertiesPanel colorPalettes={colorPalettes} typographySpecs={typographySpecs} />
             )}
           </div>
         </div>
@@ -254,7 +251,11 @@ export function TemplateBuilderClient(props: TemplateBuilderClientProps) {
   }
 
   return (
-    <BuilderProvider template={props.template} colorPalettes={props.colorPalettes} typographySpecs={props.typographySpecs}>
+    <BuilderProvider
+      template={props.template}
+      colorPalettes={props.colorPalettes}
+      typographySpecs={props.typographySpecs}
+    >
       <BuilderLayout {...props} />
     </BuilderProvider>
   )

@@ -41,7 +41,6 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useBuilder, type ObjectInfo } from './BuilderContext'
 
 function getObjectIcon(type: string) {
@@ -103,20 +102,20 @@ function SortableLayerItem({
   const hasChildren = object.children && object.children.length > 0
 
   return (
-    <div ref={setNodeRef} style={style}>
+    <div ref={setNodeRef} style={style} className="overflow-hidden">
       <div
         className={cn(
-          'group flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors',
+          'group flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors',
           isSelected
             ? 'border-primary bg-primary/10'
             : 'border-transparent hover:border-border hover:bg-muted/50',
           isDragging && 'opacity-30',
-          !object.visible && 'opacity-50'
+          !object.visible && 'opacity-50',
         )}
       >
         {/* Drag handle */}
         <button
-          className="cursor-grab touch-none text-muted-foreground hover:text-foreground"
+          className="flex-shrink-0 cursor-grab touch-none text-muted-foreground hover:text-foreground"
           {...attributes}
           {...listeners}
         >
@@ -142,15 +141,15 @@ function SortableLayerItem({
 
         {/* Icon and name */}
         <button
-          className="flex flex-1 items-center gap-2 overflow-hidden text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left"
           onClick={onSelect}
         >
-          <span className="text-muted-foreground">{getObjectIcon(object.type)}</span>
-          <span className="truncate">{object.name}</span>
+          <span className="flex-shrink-0 text-muted-foreground">{getObjectIcon(object.type)}</span>
+          <span className="block truncate">{object.name}</span>
         </button>
 
         {/* Actions - visible on hover */}
-        <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="hidden flex-shrink-0 items-center gap-0.5 group-hover:flex">
           <Button
             variant="ghost"
             size="icon"
@@ -200,7 +199,7 @@ function SortableLayerItem({
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="h-6 w-6 flex-shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={(e) => {
             e.stopPropagation()
             onDelete()
@@ -217,10 +216,10 @@ function SortableLayerItem({
             <button
               key={child.id}
               className={cn(
-                'flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors',
+                'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors',
                 selectedChildId === child.id
                   ? 'bg-primary/10 text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
               )}
               onClick={() => onSelectChild(child.id)}
             >
@@ -237,9 +236,7 @@ function SortableLayerItem({
 // Static layer item for drag overlay (no sortable functionality)
 function DragOverlayItem({ object }: { object: ObjectInfo }) {
   return (
-    <div
-      className="flex items-center gap-2 rounded-md border border-primary bg-card px-2 py-1.5 text-sm shadow-xl ring-2 ring-primary/20"
-    >
+    <div className="flex items-center gap-2 rounded-md border border-primary bg-card px-2 py-1.5 text-sm shadow-xl ring-2 ring-primary/20">
       <IconGripVertical className="h-4 w-4 text-muted-foreground" />
       <span className="text-muted-foreground">{getObjectIcon(object.type)}</span>
       <span className="truncate">{object.name}</span>
@@ -263,7 +260,7 @@ function DeleteDropZone({ isActive }: { isActive: boolean }) {
           ? 'border-destructive bg-destructive/20 text-destructive'
           : isActive
             ? 'border-destructive/50 bg-destructive/10 text-destructive/70'
-            : 'border-muted-foreground/30 text-muted-foreground'
+            : 'border-muted-foreground/30 text-muted-foreground',
       )}
     >
       <IconTrash className={cn('h-5 w-5', isOver && 'animate-bounce')} />
@@ -275,9 +272,17 @@ function DeleteDropZone({ isActive }: { isActive: boolean }) {
 }
 export function LayersPanel() {
   const t = useTranslations('templateBuilder.builder.layers')
-  const { canvas, objects, selectedObjectId, setSelectedObjectId, deleteObject, duplicateObject, setHasUnsavedChanges, refreshObjects } =
-    useBuilder()
-  
+  const {
+    canvas,
+    objects,
+    selectedObjectId,
+    setSelectedObjectId,
+    deleteObject,
+    duplicateObject,
+    setHasUnsavedChanges,
+    refreshObjects,
+  } = useBuilder()
+
   const [activeId, setActiveId] = useState<string | null>(null)
 
   // Force refresh objects when component mounts or canvas changes
@@ -296,7 +301,7 @@ export function LayersPanel() {
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+    }),
   )
 
   const handleSelect = (id: string) => {
@@ -379,14 +384,14 @@ export function LayersPanel() {
     // Move object in canvas stack
     const obj = canvasObjects[oldIndex]
     canvas.remove(obj)
-    
+
     // Insert at new position
     if (newIndex > oldIndex) {
       canvas.insertAt(newIndex, obj as any)
     } else {
       canvas.insertAt(newIndex, obj as any)
     }
-    
+
     canvas.renderAll()
     setHasUnsavedChanges(true)
     refreshObjects()
@@ -394,7 +399,7 @@ export function LayersPanel() {
 
   // Reverse objects so top layer is first in list
   const sortedObjects = [...objects].reverse()
-  const activeObject = activeId ? objects.find(o => o.id === activeId) : null
+  const activeObject = activeId ? objects.find((o) => o.id === activeId) : null
 
   return (
     <div className="flex h-full flex-col">
@@ -405,9 +410,7 @@ export function LayersPanel() {
 
       {sortedObjects.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            {t('empty')}
-          </div>
+          <div className="py-8 text-center text-sm text-muted-foreground">{t('empty')}</div>
         </div>
       ) : (
         <DndContext
@@ -416,13 +419,13 @@ export function LayersPanel() {
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <ScrollArea className="flex-1">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <div className="p-2">
               <SortableContext
                 items={sortedObjects.map((o) => o.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 overflow-hidden">
                   {sortedObjects.map((object) => (
                     <SortableLayerItem
                       key={object.id}
@@ -440,10 +443,10 @@ export function LayersPanel() {
                 </div>
               </SortableContext>
             </div>
-          </ScrollArea>
-          
+          </div>
+
           <DeleteDropZone isActive={!!activeId} />
-          
+
           <DragOverlay dropAnimation={null}>
             {activeObject ? <DragOverlayItem object={activeObject} /> : null}
           </DragOverlay>
