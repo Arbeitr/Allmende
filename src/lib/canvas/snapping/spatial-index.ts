@@ -17,9 +17,12 @@ export class SpatialIndex {
   private readonly cacheTTL = 16 // milliseconds (1 frame @ 60fps)
 
   constructor(width: number, height: number) {
+    // Guard against zero/negative dimensions
+    const safeWidth = Math.max(width, 1)
+    const safeHeight = Math.max(height, 1)
     this.tree = new Quadtree({
-      width,
-      height,
+      width: safeWidth,
+      height: safeHeight,
       maxObjects: 8, // Sweet spot for 20-200 objects
       maxLevels: 5,
     })
@@ -115,7 +118,8 @@ export class SpatialIndex {
    * Rebuild the spatial index with new objects
    */
   rebuild(objects: FabricObject[]): void {
-    this.clear()
+    this.tree.clear()
+    this.cache.clear() // Immediately invalidate cache on rebuild
     objects.forEach((obj) => this.insert(obj))
   }
 }

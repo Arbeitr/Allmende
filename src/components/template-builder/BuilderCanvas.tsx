@@ -294,6 +294,17 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
     // Cleanup
     return () => {
+      // Explicitly remove event listeners before dispose
+      fabricCanvas.off('mouse:down')
+      fabricCanvas.off('mouse:up')
+      fabricCanvas.off('object:moving')
+      fabricCanvas.off('object:modified')
+      fabricCanvas.off('object:added')
+      fabricCanvas.off('object:removed')
+      fabricCanvas.off('selection:created')
+      fabricCanvas.off('selection:updated')
+      fabricCanvas.off('selection:cleared')
+      manager.dispose()
       fabricCanvas.dispose()
       setCanvas(null)
     }
@@ -353,6 +364,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
   useEffect(() => {
     if (!canvas) return
 
+    let undoRedoTimer: ReturnType<typeof setTimeout> | null = null
+    const UNDO_REDO_DEBOUNCE_MS = 200
+
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't handle shortcuts when typing in inputs
       if (
@@ -378,6 +392,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         // Ctrl+Z - Undo, Ctrl+Shift+Z - Redo
         if (e.key === 'z' || e.key === 'Z') {
           e.preventDefault()
+          if (undoRedoTimer) return // debounce active
+          undoRedoTimer = setTimeout(() => { undoRedoTimer = null }, UNDO_REDO_DEBOUNCE_MS)
           if (e.shiftKey) {
             if (canRedo) {
               redo()
@@ -403,6 +419,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         // Ctrl+Y - Redo (Windows standard)
         if (e.key === 'y' && !e.shiftKey) {
           e.preventDefault()
+          if (undoRedoTimer) return // debounce active
+          undoRedoTimer = setTimeout(() => { undoRedoTimer = null }, UNDO_REDO_DEBOUNCE_MS)
           if (canRedo) {
             redo()
             toast.info('Redone', { duration: 1000 })
@@ -529,7 +547,10 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      if (undoRedoTimer) clearTimeout(undoRedoTimer)
+    }
   }, [
     canvas,
     selectedObjectId,

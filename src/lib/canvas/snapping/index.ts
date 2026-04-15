@@ -22,40 +22,54 @@ export class SnapManager {
   private animationManager: AnimationManager
   private accessibilityManager: AccessibilityManager
 
-  private canvas: FabricCanvas
+  private canvas: FabricCanvas | null
   private config: SnapConfig
   private activeGuides: AlignmentGuide[] = []
   private isDragging = false
+  private disposed = false
 
   constructor(canvas: FabricCanvas, config: SnapConfig) {
     this.canvas = canvas
-    this.config = config
+    this.config = {
+      enabled: config.enabled ?? true,
+      previewDistance: config.previewDistance > 0 ? config.previewDistance : 16,
+      snapToObjects: config.snapToObjects ?? true,
+      snapToCanvas: config.snapToCanvas ?? true,
+      snapToGrid: config.snapToGrid ?? false,
+      debug: config.debug,
+    }
 
-    const canvasWidth = canvas.getWidth()
-    const canvasHeight = canvas.getHeight()
+    const canvasWidth = canvas.getWidth() || 1
+    const canvasHeight = canvas.getHeight() || 1
 
     this.spatialIndex = new SpatialIndex(canvasWidth, canvasHeight)
     this.guideDetector = new GuideDetector()
-    this.snapCalculator = new SnapCalculator(config)
+    this.snapCalculator = new SnapCalculator(this.config)
     this.animationManager = new AnimationManager()
     this.accessibilityManager = new AccessibilityManager()
     
     // Enable debug mode if configured
-    if (config.debug) {
+    if (this.config.debug) {
       DEBUG.setEnabled(true)
       DEBUG.log('manager', 'SnapManager initialized', {
         canvasSize: `${canvasWidth}x${canvasHeight}`,
-        config,
+        config: this.config,
       })
     }
+  }
+
+  /** Check if the manager and canvas are in a usable state */
+  private isValid(): boolean {
+    return !this.disposed && this.canvas !== null
   }
 
   /**
    * Rebuild the spatial index with current canvas objects
    */
   rebuildIndex(): void {
+    if (!this.isValid()) return
     DEBUG.time('rebuildIndex')
-    const objects = this.canvas.getObjects().filter((obj) => {
+    const objects = this.canvas!.getObjects().filter((obj) => {
       // Exclude selection boxes, guides, and other non-content objects
       return obj.selectable !== false && obj.evented !== false
     })
@@ -86,6 +100,7 @@ export class SnapManager {
    * Detect alignment guides for a moving object
    */
   detectGuides(movingObj: FabricObject, zoomLevel: number = 1): AlignmentGuide[] {
+    if (!this.isValid()) return []
     DEBUG.time('detectGuides')
     const guides: AlignmentGuide[] = []
 
@@ -93,8 +108,8 @@ export class SnapManager {
     if (this.config.snapToCanvas) {
       const canvasGuides = this.guideDetector.detectCanvasGuides(
         movingObj,
-        this.canvas.getWidth(),
-        this.canvas.getHeight(),
+        this.canvas!.getWidth(),
+        this.canvas!.getHeight(),
         this.config.previewDistance,
         zoomLevel,
       )
@@ -133,6 +148,7 @@ export class SnapManager {
    * Apply snapping to an object based on detected guides
    */
   applySnap(obj: FabricObject, guides: AlignmentGuide[], zoomLevel: number = 1): SnapResult | null {
+    if (!this.isValid()) return null
     DEBUG.time('applySnap')
     const result = this.snapCalculator.calculateSnapPosition(obj, guides, zoomLevel)
     
@@ -190,6 +206,9 @@ export class SnapManager {
    * Clean up resources
    */
   dispose(): void {
+    this.disposed = true
+    this.canvas = null
+    this.activeGuides = []
     this.accessibilityManager.dispose()
     this.spatialIndex.clear()
   }

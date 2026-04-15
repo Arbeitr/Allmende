@@ -17,6 +17,10 @@ export class SnapCalculator {
     if (guides.length === 0) return null
 
     const bounds = obj.getBoundingRect()
+    // Guard against NaN/undefined bounds
+    if (!bounds || !isFinite(bounds.left) || !isFinite(bounds.top) || !isFinite(bounds.width) || !isFinite(bounds.height)) {
+      return null
+    }
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
     const scaledMagnetic = zoomScaled(SNAP_ZONES.MAGNETIC, zoomLevel)

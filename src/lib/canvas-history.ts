@@ -36,7 +36,7 @@ export class CanvasHistoryManager {
   init(canvasData: any, elementConfigs: Record<string, any>) {
     this.present = {
       canvasData,
-      elementConfigs: { ...elementConfigs },
+      elementConfigs: structuredClone(elementConfigs),
       timestamp: Date.now(),
     }
     this.past = []
@@ -85,7 +85,7 @@ export class CanvasHistoryManager {
 
       this.present = {
         canvasData,
-        elementConfigs: { ...elementConfigs },
+        elementConfigs: structuredClone(elementConfigs),
         timestamp: Date.now(),
         operationName,
       }

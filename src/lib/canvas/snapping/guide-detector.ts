@@ -9,14 +9,14 @@ import { SNAP_ZONES, compareGuidePriority, MAX_VISIBLE_GUIDES, zoomScaled } from
 function generateGuideId(guide: Partial<AlignmentGuide>, sourceObj?: FabricObject): string {
   let sourceId = 'canvas'
   if (sourceObj) {
-    const bounds = sourceObj.getBoundingRect()
-    // Create a stable ID from object position and size
-    sourceId = `obj-${bounds.left.toFixed(0)}-${bounds.top.toFixed(0)}-${bounds.width.toFixed(0)}-${bounds.height.toFixed(0)}`
+    // Use stable object name/ID instead of bounds (which change during drag)
+    sourceId = (sourceObj as any).name || (sourceObj as any).id || 'unknown'
   }
   const parts = [
     guide.type,
     guide.position?.toFixed(1),
     guide.guideType,
+    guide.snapEdge,
     sourceId,
   ]
   return parts.join('-')
@@ -254,8 +254,12 @@ export class GuideDetector {
   filterAndPrioritize(guides: AlignmentGuide[]): AlignmentGuide[] {
     if (guides.length === 0) return guides
 
+    // Filter out any guides with NaN/invalid position
+    const valid = guides.filter((g) => g && isFinite(g.position) && isFinite(g.distance))
+    if (valid.length === 0) return []
+
     // Sort by priority
-    const sorted = [...guides].sort(compareGuidePriority)
+    const sorted = [...valid].sort(compareGuidePriority)
 
     // Merge guides that are very close together
     const merged: AlignmentGuide[] = []

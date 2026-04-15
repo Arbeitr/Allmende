@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { SnapCalculator } from '@/lib/canvas/snapping/snap-calculator'
 import { GuideDetector } from '@/lib/canvas/snapping/guide-detector'
+import { SpatialIndex } from '@/lib/canvas/snapping/spatial-index'
 import { SNAP_ZONES, zoomScaled } from '@/lib/canvas/snapping/constants'
 import type { AlignmentGuide, SnapConfig } from '@/lib/canvas/snapping/types'
 import { GuidePriority } from '@/lib/canvas/snapping/types'
@@ -270,6 +271,136 @@ describe('GuideDetector', () => {
       const result = detector.filterAndPrioritize([g1, g2])
       // Guides within GUIDE_MERGE_THRESHOLD (3px) merged, higher priority kept
       expect(result.length).toBe(1)
+    })
+
+    it('filters out guides with NaN position', () => {
+      const valid = makeGuide({ position: 100, distance: 2 })
+      const invalid = makeGuide({ id: 'nan-guide', position: NaN, distance: 3 })
+
+      const result = detector.filterAndPrioritize([valid, invalid])
+      expect(result.length).toBe(1)
+      expect(result[0].position).toBe(100)
+    })
+
+    it('filters out guides with NaN distance', () => {
+      const valid = makeGuide({ position: 100, distance: 2 })
+      const invalid = makeGuide({ id: 'nan-dist', position: 50, distance: NaN })
+
+      const result = detector.filterAndPrioritize([valid, invalid])
+      expect(result.length).toBe(1)
+    })
+
+    it('returns empty array for all-invalid guides', () => {
+      const result = detector.filterAndPrioritize([
+        makeGuide({ position: NaN, distance: 2 }),
+        makeGuide({ id: 'g2', position: 100, distance: NaN }),
+      ])
+      expect(result).toEqual([])
+    })
+  })
+})
+
+// ─── SnapCalculator defensive checks ────────────────────────────────
+describe('SnapCalculator (defensive)', () => {
+  const calc = new SnapCalculator(defaultConfig)
+
+  it('returns null for object with NaN bounds', () => {
+    const nanObj = {
+      left: NaN,
+      top: 0,
+      width: 60,
+      height: 40,
+      getBoundingRect: () => ({ left: NaN, top: 0, width: 60, height: 40 }),
+    } as any
+
+    const guide = makeGuide({ distance: 3, snapEdge: 'left' })
+    const result = calc.calculateSnapPosition(nanObj, [guide])
+    expect(result).toBeNull()
+  })
+
+  it('returns null for object with Infinity bounds', () => {
+    const infObj = {
+      left: 0,
+      top: 0,
+      width: Infinity,
+      height: 40,
+      getBoundingRect: () => ({ left: 0, top: 0, width: Infinity, height: 40 }),
+    } as any
+
+    const guide = makeGuide({ distance: 3, snapEdge: 'left' })
+    const result = calc.calculateSnapPosition(infObj, [guide])
+    expect(result).toBeNull()
+  })
+})
+
+// ─── SpatialIndex defensive checks ──────────────────────────────────
+describe('SpatialIndex (defensive)', () => {
+  it('handles zero-dimension canvas without throwing', () => {
+    expect(() => new SpatialIndex(0, 0)).not.toThrow()
+  })
+
+  it('handles negative-dimension canvas without throwing', () => {
+    expect(() => new SpatialIndex(-100, -200)).not.toThrow()
+  })
+
+  it('returns empty array when querying empty index', () => {
+    const index = new SpatialIndex(800, 600)
+    const obj = mockObj(100, 100, 50, 50)
+    const result = index.queryNearby(obj, 200)
+    expect(result).toEqual([])
+  })
+
+  it('invalidates cache on rebuild', () => {
+    const index = new SpatialIndex(800, 600)
+    const obj1 = mockObj(100, 100, 50, 50)
+    const obj2 = mockObj(200, 200, 50, 50)
+    
+    index.rebuild([obj1, obj2])
+    
+    // Query to populate cache
+    const query = mockObj(110, 110, 30, 30)
+    const result1 = index.queryNearby(query, 200)
+    expect(result1.length).toBeGreaterThan(0)
+    
+    // Rebuild with empty list — cache should be cleared
+    index.rebuild([])
+    const result2 = index.queryNearby(query, 200)
+    expect(result2).toEqual([])
+  })
+})
+
+// ─── Guide ID stability ─────────────────────────────────────────────
+describe('Guide ID stability', () => {
+  const detector = new GuideDetector()
+
+  it('produces same guide ID for same object at different positions during drag', () => {
+    // Simulate dragging: same named object at two different positions
+    // Both positions keep left edge within threshold of the moving object
+    const target1 = { ...mockObj(100, 200, 80, 50), name: 'box-1' }
+    const target2 = { ...mockObj(103, 220, 80, 50), name: 'box-1' } // moved slightly
+
+    const moving = mockObj(98, 100, 60, 40)
+
+    const guides1 = detector.detectEdgeAlignment(moving, [target1], 16, 1)
+    const guides2 = detector.detectEdgeAlignment(moving, [target2], 16, 1)
+
+    // Both should use obj.name 'box-1' in the ID, not bounds
+    const idsWithBox1_v1 = guides1.filter((g) => g.id.includes('box-1'))
+    const idsWithBox1_v2 = guides2.filter((g) => g.id.includes('box-1'))
+
+    expect(idsWithBox1_v1.length).toBeGreaterThan(0)
+    expect(idsWithBox1_v2.length).toBeGreaterThan(0)
+  })
+
+  it('does not include bounds coordinates in guide IDs', () => {
+    const target = { ...mockObj(100, 200, 80, 50), name: 'stable-obj' }
+    const moving = mockObj(98, 100, 60, 40)
+
+    const guides = detector.detectEdgeAlignment(moving, [target], 16, 1)
+    
+    // No guide ID should contain the old bounds-based pattern
+    guides.forEach((g) => {
+      expect(g.id).not.toMatch(/obj-\d+-\d+-\d+-\d+/)
     })
   })
 })

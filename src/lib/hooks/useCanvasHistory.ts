@@ -34,7 +34,10 @@ export function useCanvasHistory(
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
   const [currentOperation, setCurrentOperation] = useState<string | undefined>()
-  const [isRestoring, setIsRestoring] = useState(false) // Track undo/redo operations
+  const [isRestoring, setIsRestoring] = useState(false)
+  // Synchronous guard — prevents race conditions from rapid undo/redo calls
+  const isRestoringRef = useRef(false)
+  const initCalledRef = useRef(false)
 
   // Initialize history manager
   useEffect(() => {
@@ -56,9 +59,11 @@ export function useCanvasHistory(
     }
   }, [])
 
-  // Initialize history with current state
+  // Initialize history with current state (guarded against duplicate calls)
   const initHistory = useCallback(
     (canvasData: any, configs: Record<string, any>) => {
+      if (initCalledRef.current) return
+      initCalledRef.current = true
       managerRef.current?.init(canvasData, configs)
       updateFlags()
     },
@@ -68,13 +73,13 @@ export function useCanvasHistory(
   // Capture current canvas state
   const captureHistory = useCallback(
     (operationName?: string, immediate = false) => {
-      if (!canvas || !managerRef.current || isRestoring) return // Skip during undo/redo
+      if (!canvas || !managerRef.current || isRestoringRef.current) return
 
       const canvasData = canvas.toObject(['name'])
       managerRef.current.capture(canvasData, elementConfigs, operationName, immediate)
       updateFlags()
     },
-    [canvas, elementConfigs, updateFlags, isRestoring],
+    [canvas, elementConfigs, updateFlags],
   )
 
   // Mark drag operations for smart batching
@@ -88,12 +93,13 @@ export function useCanvasHistory(
 
   // Undo action
   const undo = useCallback(async () => {
-    if (!canvas || !managerRef.current) return
+    if (!canvas || !managerRef.current || isRestoringRef.current) return
 
     const state = managerRef.current.undo()
     if (!state) return
 
-    setIsRestoring(true) // Set flag before restoration
+    isRestoringRef.current = true
+    setIsRestoring(true)
     try {
       await canvas.loadFromJSON(state.canvasData)
       canvas.renderAll()
@@ -102,19 +108,24 @@ export function useCanvasHistory(
       updateFlags()
     } catch (error) {
       console.error('Failed to restore canvas from history:', error)
+      // Undo the pointer move so the state isn't lost
+      managerRef.current.redo()
+      updateFlags()
     } finally {
-      setIsRestoring(false) // Clear flag after restoration
+      isRestoringRef.current = false
+      setIsRestoring(false)
     }
   }, [canvas, setElementConfigs, refreshObjects, updateFlags])
 
   // Redo action
   const redo = useCallback(async () => {
-    if (!canvas || !managerRef.current) return
+    if (!canvas || !managerRef.current || isRestoringRef.current) return
 
     const state = managerRef.current.redo()
     if (!state) return
 
-    setIsRestoring(true) // Set flag before restoration
+    isRestoringRef.current = true
+    setIsRestoring(true)
     try {
       await canvas.loadFromJSON(state.canvasData)
       canvas.renderAll()
@@ -123,8 +134,12 @@ export function useCanvasHistory(
       updateFlags()
     } catch (error) {
       console.error('Failed to restore canvas from history:', error)
+      // Undo the pointer move so the state isn't lost
+      managerRef.current.undo()
+      updateFlags()
     } finally {
-      setIsRestoring(false) // Clear flag after restoration
+      isRestoringRef.current = false
+      setIsRestoring(false)
     }
   }, [canvas, setElementConfigs, refreshObjects, updateFlags])
 
