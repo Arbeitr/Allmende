@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { searchPlugin } from '@payloadcms/plugin-search'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -20,6 +21,7 @@ import { ImageryGuidelines } from './collections/ImageryGuidelines'
 import { DownloadableAssets } from './collections/DownloadableAssets'
 import { SsoAuditLog } from './collections/SsoAuditLog'
 import { ComponentLibraries } from './collections/ComponentLibraries'
+import { extractPlainText } from './lib/utils/extract-plain-text'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -64,5 +66,273 @@ export default buildConfig({
     push: false,
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    searchPlugin({
+      collections: [
+        'color-palettes',
+        'templates',
+        'logo-sets',
+        'typography-specs',
+        'guidelines',
+        'downloadable-assets',
+        'iconography-guidelines',
+        'imagery-guidelines',
+        'layout-systems',
+      ],
+      defaultPriorities: {
+        'color-palettes': 10,
+        templates: 10,
+        'logo-sets': 20,
+        'typography-specs': 20,
+        guidelines: 30,
+        'downloadable-assets': 30,
+        'iconography-guidelines': 40,
+        'imagery-guidelines': 40,
+        'layout-systems': 40,
+      },
+      searchOverrides: {
+        fields: ({ defaultFields }) => [
+          ...defaultFields,
+          {
+            name: 'description',
+            type: 'textarea',
+            label: 'Search Description',
+            admin: { readOnly: true },
+          },
+          {
+            name: 'metadata',
+            type: 'json',
+            label: 'Display Metadata',
+            admin: { readOnly: true },
+          },
+          {
+            name: 'slug',
+            type: 'text',
+            label: 'Slug',
+            index: true,
+            admin: { readOnly: true },
+          },
+          {
+            name: 'brandSlug',
+            type: 'text',
+            label: 'Brand Slug',
+            index: true,
+            admin: { readOnly: true },
+          },
+        ],
+      },
+      beforeSync: async ({ originalDoc, searchDoc, payload }) => {
+        const collection = searchDoc.doc.relationTo as string
+
+        // Resolve brand slug — brand can be an object (populated) or a string/number (ID)
+        let brandSlug: string | undefined
+        const brand = originalDoc?.brand
+        if (brand && typeof brand === 'object' && 'slug' in brand) {
+          brandSlug = brand.slug as string
+        } else if (brand) {
+          // Brand is just an ID — look up the slug
+          try {
+            const brandDoc = await payload.findByID({
+              collection: 'brands',
+              id: brand as number,
+              depth: 0,
+            })
+            brandSlug = brandDoc?.slug as string | undefined
+          } catch {
+            // Brand not found — leave brandSlug undefined
+          }
+        }
+
+        switch (collection) {
+          case 'color-palettes': {
+            const colors = (originalDoc?.colors || []) as Array<{
+              name?: string
+              hex?: string
+              rgb?: string
+              cmyk?: string
+              pantone?: string
+              shade?: string
+              contrastColor?: string
+              usage?: string
+              colorRatio?: number
+            }>
+            const colorDescParts = colors.map((c) => {
+              const parts = [c.name, c.hex, c.pantone].filter(Boolean)
+              return parts.join(' ')
+            })
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [
+                originalDoc?.type,
+                ...colorDescParts,
+                extractPlainText(originalDoc?.colorRatioGuidelines),
+              ]
+                .filter(Boolean)
+                .join(', '),
+              metadata: JSON.stringify({
+                type: originalDoc?.type,
+                colors: colors.map((c) => ({
+                  name: c.name,
+                  hex: c.hex,
+                  rgb: c.rgb,
+                  cmyk: c.cmyk,
+                  pantone: c.pantone,
+                  shade: c.shade,
+                  contrastColor: c.contrastColor,
+                })),
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'templates': {
+            const tags = (originalDoc?.tags || []) as Array<{ tag?: string }>
+            const thumbnailValue = originalDoc?.thumbnail
+            const thumbnailUrl =
+              thumbnailValue && typeof thumbnailValue === 'object' && 'url' in thumbnailValue
+                ? (thumbnailValue.url as string)
+                : undefined
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [
+                originalDoc?.description,
+                originalDoc?.category,
+                originalDoc?.subcategory,
+                ...tags.map((t) => t.tag),
+              ]
+                .filter(Boolean)
+                .join(', '),
+              metadata: JSON.stringify({
+                category: originalDoc?.category,
+                subcategory: originalDoc?.subcategory,
+                status: originalDoc?.status,
+                thumbnailUrl,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'logo-sets': {
+            const pngFile = originalDoc?.files?.png
+            const svgFile = originalDoc?.files?.svg
+            const thumbFile = pngFile || svgFile
+            const logoThumbUrl =
+              thumbFile && typeof thumbFile === 'object' && 'url' in thumbFile
+                ? (thumbFile.url as string)
+                : undefined
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [originalDoc?.variant, originalDoc?.format].filter(Boolean).join(', '),
+              metadata: JSON.stringify({
+                variant: originalDoc?.variant,
+                format: originalDoc?.format,
+                thumbnailUrl: logoThumbUrl,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'typography-specs': {
+            const weights = (originalDoc?.weights || []) as Array<{ weight?: string }>
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [
+                originalDoc?.fontFamily,
+                originalDoc?.category,
+                ...weights.map((w) => w.weight),
+              ]
+                .filter(Boolean)
+                .join(', '),
+              metadata: JSON.stringify({
+                fontFamily: originalDoc?.fontFamily,
+                category: originalDoc?.category,
+                weights: weights.map((w) => w.weight).filter(Boolean),
+                googleFontUrl: originalDoc?.googleFontUrl,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'guidelines': {
+            return {
+              ...searchDoc,
+              title: originalDoc?.title || searchDoc.title,
+              description: [originalDoc?.category, originalDoc?.slug].filter(Boolean).join(', '),
+              slug: originalDoc?.slug,
+              metadata: JSON.stringify({
+                slug: originalDoc?.slug,
+                category: originalDoc?.category,
+                visibility: originalDoc?.visibility,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'downloadable-assets': {
+            const previewImg = originalDoc?.previewImage
+            const previewUrl =
+              previewImg && typeof previewImg === 'object' && 'url' in previewImg
+                ? (previewImg.url as string)
+                : undefined
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [originalDoc?.type, extractPlainText(originalDoc?.description)]
+                .filter(Boolean)
+                .join(', '),
+              metadata: JSON.stringify({
+                type: originalDoc?.type,
+                previewUrl,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'iconography-guidelines': {
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: [originalDoc?.style, extractPlainText(originalDoc?.description)]
+                .filter(Boolean)
+                .join(', '),
+              metadata: JSON.stringify({
+                style: originalDoc?.style,
+              }),
+              brandSlug,
+            }
+          }
+
+          case 'imagery-guidelines': {
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: extractPlainText(originalDoc?.overview) || '',
+              metadata: JSON.stringify({}),
+              brandSlug,
+            }
+          }
+
+          case 'layout-systems': {
+            return {
+              ...searchDoc,
+              title: originalDoc?.name || searchDoc.title,
+              description: extractPlainText(originalDoc?.description) || '',
+              metadata: JSON.stringify({}),
+              brandSlug,
+            }
+          }
+
+          default:
+            return {
+              ...searchDoc,
+              brandSlug,
+            }
+        }
+      },
+    }),
+  ],
 })

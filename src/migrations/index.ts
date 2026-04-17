@@ -3,6 +3,7 @@ import * as migration_20251220_142704 from './20251220_142704';
 import * as migration_20260107_121547_auto_generate_preview from './20260107_121547_auto_generate_preview';
 import * as migration_20260413_141116_sso_audit_log from './20260413_141116_sso_audit_log';
 import * as migration_20260415_131056_component_libraries_and_template_fields from './20260415_131056_component_libraries_and_template_fields';
+import * as migration_20260417_214359_search_plugin from './20260417_214359_search_plugin';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20260415_131056_component_libraries_and_template_fields.up,
     down: migration_20260415_131056_component_libraries_and_template_fields.down,
-    name: '20260415_131056_component_libraries_and_template_fields'
+    name: '20260415_131056_component_libraries_and_template_fields',
+  },
+  {
+    up: migration_20260417_214359_search_plugin.up,
+    down: migration_20260417_214359_search_plugin.down,
+    name: '20260417_214359_search_plugin'
   },
 ];

@@ -26,6 +26,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@payloadcms/db-postgres": "3.68.5",
     "@payloadcms/next": "3.68.5",
+    "@payloadcms/plugin-search": "^3.68.5",
     "@payloadcms/richtext-lexical": "3.68.5",
     "@payloadcms/ui": "3.68.5",
     "@radix-ui/react-accordion": "^1.2.12",

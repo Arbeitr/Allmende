@@ -82,6 +82,7 @@ export interface Config {
     'user-creations': UserCreation;
     'sso-audit-log': SsoAuditLog;
     'component-libraries': ComponentLibrary;
+    search: Search;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,6 +105,7 @@ export interface Config {
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
     'sso-audit-log': SsoAuditLogSelect<false> | SsoAuditLogSelect<true>;
     'component-libraries': ComponentLibrariesSelect<false> | ComponentLibrariesSelect<true>;
+    search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2408,6 +2410,68 @@ export interface ComponentLibrary {
   createdAt: string;
 }
 /**
+ * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search".
+ */
+export interface Search {
+  id: number;
+  title?: string | null;
+  priority?: number | null;
+  doc:
+    | {
+        relationTo: 'color-palettes';
+        value: number | ColorPalette;
+      }
+    | {
+        relationTo: 'templates';
+        value: number | Template;
+      }
+    | {
+        relationTo: 'logo-sets';
+        value: number | LogoSet;
+      }
+    | {
+        relationTo: 'typography-specs';
+        value: number | TypographySpec;
+      }
+    | {
+        relationTo: 'guidelines';
+        value: number | Guideline;
+      }
+    | {
+        relationTo: 'downloadable-assets';
+        value: number | DownloadableAsset;
+      }
+    | {
+        relationTo: 'iconography-guidelines';
+        value: number | IconographyGuideline;
+      }
+    | {
+        relationTo: 'imagery-guidelines';
+        value: number | ImageryGuideline;
+      }
+    | {
+        relationTo: 'layout-systems';
+        value: number | LayoutSystem;
+      };
+  description?: string | null;
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  slug?: string | null;
+  brandSlug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2490,6 +2554,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'component-libraries';
         value: number | ComponentLibrary;
+      } | null)
+    | ({
+        relationTo: 'search';
+        value: number | Search;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3358,6 +3426,21 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
         id?: T;
       };
   thumbnail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search_select".
+ */
+export interface SearchSelect<T extends boolean = true> {
+  title?: T;
+  priority?: T;
+  doc?: T;
+  description?: T;
+  metadata?: T;
+  slug?: T;
+  brandSlug?: T;
   updatedAt?: T;
   createdAt?: T;
 }

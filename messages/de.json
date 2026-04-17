@@ -524,13 +524,39 @@
   },
   "search": {
     "noResults": "Keine Ergebnisse gefunden.",
+    "searching": "Suche läuft…",
+    "clear": "Löschen",
+    "recentSearches": "Letzte Suchen",
+    "clearRecent": "Löschen",
+    "copiedColor": "{color} kopiert",
+    "tabs": {
+      "all": "Alle",
+      "colors": "Farben",
+      "templates": "Vorlagen",
+      "logos": "Logos",
+      "typography": "Typografie",
+      "guidelines": "Richtlinien",
+      "assets": "Assets",
+      "iconography": "Ikonografie",
+      "imagery": "Bildsprache",
+      "layouts": "Layouts"
+    },
     "groups": {
       "pages": "Seiten",
       "templates": "Vorlagen",
       "guidelines": "Richtlinien",
       "colors": "Farben",
       "typography": "Typografie",
-      "logos": "Logos"
+      "logos": "Logos",
+      "assets": "Assets",
+      "iconography": "Ikonografie",
+      "imagery": "Bildsprache",
+      "layouts": "Layouts"
+    },
+    "keyboard": {
+      "navigate": "Navigieren",
+      "select": "Auswählen",
+      "close": "Schließen"
     }
   },
   "templateBuilder": {

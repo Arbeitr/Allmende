@@ -524,13 +524,39 @@
   },
   "search": {
     "noResults": "No results found.",
+    "searching": "Searching…",
+    "clear": "Clear",
+    "recentSearches": "Recent Searches",
+    "clearRecent": "Clear",
+    "copiedColor": "Copied {color}",
+    "tabs": {
+      "all": "All",
+      "colors": "Colors",
+      "templates": "Templates",
+      "logos": "Logos",
+      "typography": "Typography",
+      "guidelines": "Guidelines",
+      "assets": "Assets",
+      "iconography": "Iconography",
+      "imagery": "Imagery",
+      "layouts": "Layouts"
+    },
     "groups": {
       "pages": "Pages",
       "templates": "Templates",
       "guidelines": "Guidelines",
       "colors": "Colors",
       "typography": "Typography",
-      "logos": "Logos"
+      "logos": "Logos",
+      "assets": "Assets",
+      "iconography": "Iconography",
+      "imagery": "Imagery",
+      "layouts": "Layouts"
+    },
+    "keyboard": {
+      "navigate": "Navigate",
+      "select": "Select",
+      "close": "Close"
     }
   },
   "templateBuilder": {
