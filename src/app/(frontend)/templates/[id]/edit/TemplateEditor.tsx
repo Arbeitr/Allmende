@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Canvas, FabricObject, Textbox, FabricImage } from 'fabric'
 import {
@@ -14,6 +14,8 @@ import {
   IconLockOpen,
   IconMinus,
   IconPlus,
+  IconArrowBackUp,
+  IconArrowForwardUp,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +23,8 @@ import { Slider } from '@/components/ui/slider'
 import { toast } from 'sonner'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { ExportDialog } from '@/components/template-builder/ExportDialog'
+import { SnapManager } from '@/lib/canvas/snapping'
+import type { SVGLineData } from '@/lib/canvas/snapping'
 
 // Extend FabricObject type to include name
 declare module 'fabric' {
@@ -97,6 +101,66 @@ export function TemplateEditor({
     height: number
     angle: number
   } | null>(null)
+
+  // Undo/Redo state — lightweight canvas-only snapshots
+  const historyRef = useRef<{ past: object[]; future: object[] }>({ past: [], future: [] })
+  const isRestoringRef = useRef(false)
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
+
+  // Snapping state
+  const snapManagerRef = useRef<SnapManager | null>(null)
+  const [guideLines, setGuideLines] = useState<SVGLineData[]>([])
+
+  const captureHistory = useCallback(() => {
+    if (isRestoringRef.current || !fabricRef.current) return
+    const snapshot = fabricRef.current.toObject(['name'])
+    historyRef.current.past.push(snapshot)
+    if (historyRef.current.past.length > 50) historyRef.current.past.shift()
+    historyRef.current.future = []
+    setCanUndo(true)
+    setCanRedo(false)
+  }, [])
+
+  const undo = useCallback(async () => {
+    const canvas = fabricRef.current
+    if (!canvas || isRestoringRef.current || historyRef.current.past.length === 0) return
+    isRestoringRef.current = true
+    const currentState = canvas.toObject(['name'])
+    historyRef.current.future.push(currentState)
+    const prevState = historyRef.current.past.pop()!
+    try {
+      await canvas.loadFromJSON(prevState)
+      canvas.renderAll()
+    } catch (err) {
+      console.error('Undo failed:', err)
+      historyRef.current.past.push(prevState)
+      historyRef.current.future.pop()
+    }
+    setCanUndo(historyRef.current.past.length > 0)
+    setCanRedo(historyRef.current.future.length > 0)
+    isRestoringRef.current = false
+  }, [])
+
+  const redo = useCallback(async () => {
+    const canvas = fabricRef.current
+    if (!canvas || isRestoringRef.current || historyRef.current.future.length === 0) return
+    isRestoringRef.current = true
+    const currentState = canvas.toObject(['name'])
+    historyRef.current.past.push(currentState)
+    const nextState = historyRef.current.future.pop()!
+    try {
+      await canvas.loadFromJSON(nextState)
+      canvas.renderAll()
+    } catch (err) {
+      console.error('Redo failed:', err)
+      historyRef.current.future.push(nextState)
+      historyRef.current.past.pop()
+    }
+    setCanUndo(historyRef.current.past.length > 0)
+    setCanRedo(historyRef.current.future.length > 0)
+    isRestoringRef.current = false
+  }, [])
 
   // Memoize editable elements map (#4)
   const editableMap = useMemo(() => {
@@ -215,6 +279,17 @@ export function TemplateEditor({
 
           applyConstraintsRecursively(canvas.getObjects())
           canvas.renderAll()
+
+          // Initialize SnapManager after canvas is loaded
+          const manager = new SnapManager(canvas, {
+            enabled: true,
+            previewDistance: 12,
+            snapToObjects: true,
+            snapToCanvas: true,
+            snapToGrid: false,
+          })
+          snapManagerRef.current = manager
+          manager.rebuildIndex()
         })
         .catch((err) => {
           if (disposed) return
@@ -225,8 +300,14 @@ export function TemplateEditor({
       setBackgroundColor('#ffffff')
     }
 
+    const templateWidth = template.format?.width || 800
+    const templateHeight = template.format?.height || 600
+
     // Sub-element selection: detect clicks on children inside groups (#7)
     canvas.on('mouse:down', (e) => {
+      // Start drag for snap manager
+      snapManagerRef.current?.startDrag()
+
       if (e.subTargets && e.subTargets.length > 0) {
         const subTarget = e.subTargets[0]
         const name = (subTarget as any).name
@@ -238,6 +319,56 @@ export function TemplateEditor({
           }
         }
       }
+    })
+
+    // Snapping + bounds constraint on object movement
+    canvas.on('object:moving', (e) => {
+      const obj = e.target
+      if (!obj) return
+
+      obj.setCoords()
+
+      // Bounds constraint — keep object within canvas
+      const coords = obj.getCoords()
+      const xs = coords.map((p) => p.x)
+      const ys = coords.map((p) => p.y)
+      const minX = Math.min(...xs)
+      const maxX = Math.max(...xs)
+      const minY = Math.min(...ys)
+      const maxY = Math.max(...ys)
+
+      let dx = 0
+      let dy = 0
+      if (minX < 0) dx = -minX
+      else if (maxX > templateWidth) dx = templateWidth - maxX
+      if (minY < 0) dy = -minY
+      else if (maxY > templateHeight) dy = templateHeight - maxY
+
+      if (dx !== 0 || dy !== 0) {
+        obj.set({ left: (obj.left || 0) + dx, top: (obj.top || 0) + dy })
+        obj.setCoords()
+      }
+
+      // Smart snapping
+      const manager = snapManagerRef.current
+      if (manager) {
+        const currentZoom = canvas.getZoom()
+        const guides = manager.detectGuides(obj, currentZoom)
+        const snapResult = manager.applySnap(obj, guides, currentZoom)
+        if (snapResult) {
+          obj.set(snapResult.position)
+          obj.setCoords()
+        }
+        const finalGuides = manager.detectGuides(obj, currentZoom)
+        const svgLines = manager.renderGuides(finalGuides)
+        setGuideLines(svgLines)
+      }
+    })
+
+    // Clear guides and capture history on mouse up
+    canvas.on('mouse:up', () => {
+      snapManagerRef.current?.endDrag()
+      setGuideLines([])
     })
 
     // Selection events
@@ -273,6 +404,12 @@ export function TemplateEditor({
       }
     })
 
+    // Capture history on meaningful modifications
+    canvas.on('object:modified', () => {
+      captureHistory()
+      snapManagerRef.current?.rebuildIndex()
+    })
+
     // Enforce minFontSize / maxFontSize constraints on scaling (#8)
     canvas.on('object:scaling', (e) => {
       const obj = e.target
@@ -294,9 +431,10 @@ export function TemplateEditor({
 
     return () => {
       disposed = true
+      snapManagerRef.current = null
       canvas.dispose()
     }
-  }, [template, editableMap, lockedSet])
+  }, [template, editableMap, lockedSet, captureHistory])
 
   // Compute sub-element highlight when a child inside a group is selected
   useEffect(() => {
@@ -406,6 +544,103 @@ export function TemplateEditor({
     return () => container.removeEventListener('wheel', handleWheel)
   }, [])
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't handle shortcuts when typing in inputs
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return
+      }
+
+      const canvas = fabricRef.current
+      if (!canvas) return
+
+      // Ctrl/Cmd shortcuts
+      if (e.ctrlKey || e.metaKey) {
+        // Ctrl+Z / Ctrl+Shift+Z — Undo / Redo
+        if (e.key === 'z' || e.key === 'Z') {
+          e.preventDefault()
+          if (e.shiftKey) {
+            if (canRedo) redo()
+          } else {
+            if (canUndo) undo()
+          }
+          return
+        }
+        // Ctrl+Y — Redo (Windows)
+        if (e.key === 'y' && !e.shiftKey) {
+          e.preventDefault()
+          if (canRedo) redo()
+          return
+        }
+      }
+
+      // Escape — Deselect
+      if (e.key === 'Escape') {
+        canvas.discardActiveObject()
+        canvas.renderAll()
+        setSelectedObject(null)
+        return
+      }
+
+      // Arrow keys — Nudge selected editable object
+      const activeObject = canvas.getActiveObject()
+      if (
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) &&
+        activeObject
+      ) {
+        // Only nudge if object has canMove permission
+        const name = (activeObject as any).name || ''
+        const config = editableMap.get(name)
+        if (!config?.permissions.canMove) return
+
+        e.preventDefault()
+        const nudge = e.shiftKey ? 10 : 1
+        const templateWidth = template.format?.width || 800
+        const templateHeight = template.format?.height || 600
+
+        const currentLeft = activeObject.left || 0
+        const currentTop = activeObject.top || 0
+        let newLeft = currentLeft
+        let newTop = currentTop
+
+        switch (e.key) {
+          case 'ArrowUp': newTop -= nudge; break
+          case 'ArrowDown': newTop += nudge; break
+          case 'ArrowLeft': newLeft -= nudge; break
+          case 'ArrowRight': newLeft += nudge; break
+        }
+
+        activeObject.set({ left: newLeft, top: newTop })
+        activeObject.setCoords()
+
+        // Bounds check
+        const coords = activeObject.getCoords()
+        const xs = coords.map((p) => p.x)
+        const ys = coords.map((p) => p.y)
+        let dx = 0, dy = 0
+        if (Math.min(...xs) < 0) dx = -Math.min(...xs)
+        else if (Math.max(...xs) > templateWidth) dx = templateWidth - Math.max(...xs)
+        if (Math.min(...ys) < 0) dy = -Math.min(...ys)
+        else if (Math.max(...ys) > templateHeight) dy = templateHeight - Math.max(...ys)
+
+        if (dx !== 0 || dy !== 0) {
+          activeObject.set({ left: newLeft + dx, top: newTop + dy })
+        }
+
+        canvas.renderAll()
+        captureHistory()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [canUndo, canRedo, undo, redo, editableMap, template.format, captureHistory])
+
   // Apply edit constraints to an object
   const applyConstraints = (obj: FabricObject, config: EditableElement) => {
     const { permissions } = config
@@ -451,6 +686,7 @@ export function TemplateEditor({
     setTextContent(value)
     selectedObject.set('text', value)
     fabricRef.current?.renderAll()
+    captureHistory()
   }
 
   // Handle font change
@@ -471,6 +707,7 @@ export function TemplateEditor({
     // Force Fabric to recalculate text dimensions
     selectedObject.initDimensions()
     fabricRef.current?.renderAll()
+    captureHistory()
   }
 
   // Handle color change
@@ -486,6 +723,7 @@ export function TemplateEditor({
       selectedObject.set('fill', color)
     }
     fabricRef.current?.renderAll()
+    captureHistory()
   }
 
   // Handle image replacement
@@ -523,6 +761,7 @@ export function TemplateEditor({
         canvas.insertAt(zIndex, img as any)
         canvas.setActiveObject(img)
         canvas.renderAll()
+        captureHistory()
       }
     }
     reader.readAsDataURL(file)
@@ -594,7 +833,7 @@ export function TemplateEditor({
   const currentZoom = fabricRef.current?.getZoom() ?? 1
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
       {/* Header */}
       <header className="flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-4">
@@ -606,6 +845,28 @@ export function TemplateEditor({
             onChange={(e) => setCreationName(e.target.value)}
             className="w-64"
           />
+          <div className="flex items-center gap-1 border-l pl-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={undo}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+            >
+              <IconArrowBackUp className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={redo}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Shift+Z)"
+            >
+              <IconArrowForwardUp className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setExportOpen(true)}>
@@ -619,11 +880,11 @@ export function TemplateEditor({
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Canvas area */}
         <div
           ref={containerRef}
-          className="flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
+          className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
         >
           <div
             className="relative shadow-lg"
@@ -660,11 +921,35 @@ export function TemplateEditor({
                 />
               </svg>
             )}
+            {/* Smart alignment guides overlay */}
+            {guideLines.length > 0 && (
+              <svg
+                className="pointer-events-none absolute left-0 top-0"
+                style={{
+                  width: (template.format?.width || 800) * currentZoom,
+                  height: (template.format?.height || 600) * currentZoom,
+                }}
+              >
+                {guideLines.map((line, i) => (
+                  <line
+                    key={`guide-${i}`}
+                    x1={line.x1 * currentZoom}
+                    y1={line.y1 * currentZoom}
+                    x2={line.x2 * currentZoom}
+                    y2={line.y2 * currentZoom}
+                    stroke={line.color}
+                    strokeWidth={line.strokeWidth}
+                    strokeDasharray={line.strokeDasharray}
+                    className={line.className}
+                  />
+                ))}
+              </svg>
+            )}
           </div>
         </div>
 
         {/* Sidebar */}
-        <aside className="w-80 border-l bg-background p-4 overflow-y-auto overflow-x-hidden">
+        <aside className="w-80 shrink-0 border-l bg-background p-4 overflow-y-auto overflow-x-hidden">
           {selectedObject ? (
             <div className="space-y-6">
               <div>
@@ -802,7 +1087,7 @@ export function TemplateEditor({
       </div>
 
       {/* Status bar with zoom controls */}
-      <div className="flex h-10 items-center justify-between border-t bg-muted/30 px-4 text-sm">
+      <div className="flex h-10 shrink-0 items-center justify-between border-t bg-muted/30 px-4 text-sm">
         {/* Left side - Canvas info */}
         <div className="flex items-center gap-4 text-muted-foreground">
           <span>
