@@ -16,6 +16,8 @@ import {
   IconPlus,
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconCheck,
+  IconLoader2,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -89,6 +91,7 @@ export function TemplateEditor({
   const fabricRef = useRef<Canvas | null>(null)
   const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null)
   const [saving, setSaving] = useState(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [creationName, setCreationName] = useState(`${template.name} - Copy`)
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
@@ -120,6 +123,7 @@ export function TemplateEditor({
     historyRef.current.future = []
     setCanUndo(true)
     setCanRedo(false)
+    setHasUnsavedChanges(true)
   }, [])
 
   const undo = useCallback(async () => {
@@ -790,6 +794,7 @@ export function TemplateEditor({
       if (response.ok) {
         const data = await response.json()
         toast.success('Creation saved!')
+        setHasUnsavedChanges(false)
         router.push(`/my-creations/${data.doc.id}/edit`)
       } else {
         toast.error('Failed to save. Please try again.')
@@ -1093,6 +1098,26 @@ export function TemplateEditor({
           <span>
             {template.format?.width || 800} × {template.format?.height || 600} px
           </span>
+        </div>
+
+        {/* Center - Save status */}
+        <div className="flex items-center gap-2">
+          {saving ? (
+            <>
+              <IconLoader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              <span className="text-muted-foreground">Saving...</span>
+            </>
+          ) : hasUnsavedChanges ? (
+            <>
+              <IconDeviceFloppy className="h-4 w-4 text-amber-500" />
+              <span className="text-amber-500">Unsaved changes</span>
+            </>
+          ) : (
+            <>
+              <IconCheck className="h-4 w-4 text-green-500" />
+              <span className="text-green-500">Saved</span>
+            </>
+          )}
         </div>
 
         {/* Right side - Zoom controls */}
