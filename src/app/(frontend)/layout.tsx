@@ -8,6 +8,7 @@ import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
 import { BrandProvider } from '@/components/brand/BrandProvider'
 import { PWASync } from '@/components/layout/PWASync'
+import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
   title: 'Brand Platform',
@@ -26,9 +27,7 @@ export const metadata: Metadata = {
       { url: '/icons/manifest-icon-192.maskable.png', sizes: '192x192', type: 'image/png' },
       { url: '/icons/manifest-icon-512.maskable.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [
-      { url: '/icons/apple-icon-180.png', sizes: '180x180', type: 'image/png' },
-    ],
+    apple: [{ url: '/icons/apple-icon-180.png', sizes: '180x180', type: 'image/png' }],
   },
 }
 
@@ -56,6 +55,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
               <main className="flex-1">{children}</main>
               <CommandPalette />
               <PWASync />
+              <Toaster position="bottom-right" />
             </BrandProvider>
           </Suspense>
         </NextIntlClientProvider>

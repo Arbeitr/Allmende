@@ -141,7 +141,12 @@ interface BuilderProviderProps {
   typographySpecs?: TypographySpec[]
 }
 
-export function BuilderProvider({ children, template, colorPalettes = [], typographySpecs = [] }: BuilderProviderProps) {
+export function BuilderProvider({
+  children,
+  template,
+  colorPalettes = [],
+  typographySpecs = [],
+}: BuilderProviderProps) {
   const [canvas, setCanvas] = useState<FabricCanvas | null>(null)
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null)
   const [objects, setObjects] = useState<ObjectInfo[]>([])
@@ -181,7 +186,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         if (elem.permissions?.canEditContent) permissions.push('editText')
         if (elem.permissions?.canChangeColor) permissions.push('changeColor')
         if (elem.permissions?.canChangeFont) permissions.push('changeFont')
-        
+
         configs[elem.elementId] = {
           type: 'editable',
           permissions,
@@ -189,8 +194,18 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
             maxCharacters: elem.constraints?.maxCharacters ?? undefined,
             minFontSize: elem.constraints?.minFontSize ?? undefined,
             maxFontSize: elem.constraints?.maxFontSize ?? undefined,
-            allowedColors: elem.constraints?.allowedColors?.map((c: unknown) => typeof c === 'string' ? c : String(typeof c === 'object' && c !== null && 'id' in c ? c.id : c)) ?? undefined,
-            allowedFonts: elem.constraints?.allowedFonts?.map((f: unknown) => typeof f === 'string' ? f : String(typeof f === 'object' && f !== null && 'id' in f ? f.id : f)) ?? undefined,
+            allowedColors:
+              elem.constraints?.allowedColors?.map((c: unknown) =>
+                typeof c === 'string'
+                  ? c
+                  : String(typeof c === 'object' && c !== null && 'id' in c ? c.id : c),
+              ) ?? undefined,
+            allowedFonts:
+              elem.constraints?.allowedFonts?.map((f: unknown) =>
+                typeof f === 'string'
+                  ? f
+                  : String(typeof f === 'object' && f !== null && 'id' in f ? f.id : f),
+              ) ?? undefined,
           },
         }
       }
@@ -220,14 +235,14 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
     autoSaveTimerRef.current = setTimeout(() => {
       // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
       const canvasJSON = canvas.toObject(['name'])
-      
+
       localStorage.setItem(
         `template-builder-${template.id}`,
         JSON.stringify({
           canvasJSON,
           elementConfigs,
           savedAt: Date.now(),
-        })
+        }),
       )
       setLocalDraftSavedAt(new Date())
     }, 30000) // 30 seconds
@@ -245,14 +260,14 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       if (hasUnsavedChanges && canvas) {
         // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
         const canvasJSON = canvas.toObject(['name'])
-        
+
         localStorage.setItem(
           `template-builder-${template.id}`,
           JSON.stringify({
             canvasJSON,
             elementConfigs,
             savedAt: Date.now(),
-          })
+          }),
         )
         setLocalDraftSavedAt(new Date())
       }
@@ -290,16 +305,8 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
   }, [canvas])
 
   // Undo/Redo with new history manager (must come after refreshObjects is defined)
-  const {
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-    captureHistory,
-    initHistory,
-    startDrag,
-    endDrag,
-  } = useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
+  const { undo, redo, canUndo, canRedo, captureHistory, initHistory, startDrag, endDrag } =
+    useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
 
   const selectedObject =
     canvas?.getObjects().find((obj) => (obj as any).name === selectedObjectId) || null
@@ -312,10 +319,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
     setHasUnsavedChanges(true)
   }, [])
 
-  const getElementConfig = useCallback(
-    (id: string) => elementConfigs[id],
-    [elementConfigs]
-  )
+  const getElementConfig = useCallback((id: string) => elementConfigs[id], [elementConfigs])
 
   // Update background color on canvas (user action - marks unsaved)
   const updateBackgroundColor = useCallback(
@@ -326,7 +330,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       setBackgroundColor(color)
       setHasUnsavedChanges(true)
     },
-    [canvas]
+    [canvas],
   )
 
   // Sync background color from canvas (e.g., after loading from JSON - no unsaved mark)
@@ -342,14 +346,14 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
   const generatePreviewThumbnail = async (
     sourceCanvas: FabricCanvas,
     templateId: string | number,
-    format?: { width?: number | null; height?: number | null } | null
+    format?: { width?: number | null; height?: number | null } | null,
   ) => {
     // Calculate scale to create a reasonably sized thumbnail
     const maxDimension = 600 // Max thumbnail dimension
     const canvasWidth = format?.width || sourceCanvas.width || 800
     const canvasHeight = format?.height || sourceCanvas.height || 600
     const scale = Math.min(maxDimension / canvasWidth, maxDimension / canvasHeight, 0.5)
-    
+
     // Export the actual canvas as PNG at reduced scale
     // This works client-side because fonts and images are already loaded
     const dataUrl = sourceCanvas.toDataURL({
@@ -357,7 +361,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       quality: 0.8,
       multiplier: scale,
     })
-    
+
     // Convert data URL to Blob with correct MIME type
     // We need to manually parse the data URL to ensure correct type
     const base64Data = dataUrl.split(',')[1]
@@ -367,32 +371,35 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       arrayBuffer[i] = binaryData.charCodeAt(i)
     }
     const blob = new Blob([arrayBuffer], { type: 'image/png' })
-    
+
     // Create FormData for upload
     // Payload expects file metadata as JSON in the _payload field
     const formData = new FormData()
     formData.append('file', blob, `template-${templateId}-preview.png`)
-    formData.append('_payload', JSON.stringify({
-      alt: `Preview thumbnail for template ${templateId}`,
-      folder: 'thumbnails',
-      visibility: 'public',
-    }))
-    
+    formData.append(
+      '_payload',
+      JSON.stringify({
+        alt: `Preview thumbnail for template ${templateId}`,
+        folder: 'thumbnails',
+        visibility: 'public',
+      }),
+    )
+
     // Upload to media collection
     const uploadResponse = await fetch('/api/media', {
       method: 'POST',
       body: formData,
     })
-    
+
     if (!uploadResponse.ok) {
       const errorData = await uploadResponse.json().catch(() => ({}))
       console.error('[Preview] Upload failed:', uploadResponse.status, errorData)
       throw new Error(`Failed to upload preview thumbnail: ${JSON.stringify(errorData)}`)
     }
-    
+
     const mediaDoc = await uploadResponse.json()
     const thumbnailId = mediaDoc.doc?.id || mediaDoc.id
-    
+
     // Update template with new thumbnail
     const updateResponse = await fetch(`/api/v1/templates/${templateId}`, {
       method: 'PATCH',
@@ -401,7 +408,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         thumbnail: thumbnailId,
       }),
     })
-    
+
     if (!updateResponse.ok) {
       const errorText = await updateResponse.text()
       console.error('[Preview] Template update failed:', errorText)
@@ -434,8 +441,8 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
           maxCharacters?: number
           minFontSize?: number
           maxFontSize?: number
-          allowedColors?: string[]
-          allowedFonts?: string[]
+          allowedColors?: number[]
+          allowedFonts?: number[]
         }
       }> = []
       const lockedElements: Array<{
@@ -462,8 +469,8 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
               maxCharacters: config.constraints?.maxCharacters,
               minFontSize: config.constraints?.minFontSize,
               maxFontSize: config.constraints?.maxFontSize,
-              allowedColors: config.constraints?.allowedColors,
-              allowedFonts: config.constraints?.allowedFonts,
+              allowedColors: config.constraints?.allowedColors?.map(Number),
+              allowedFonts: config.constraints?.allowedFonts?.map(Number),
             },
           })
         } else if (config.type === 'locked') {
@@ -485,7 +492,9 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       })
 
       if (!response.ok) {
-        throw new Error('Failed to save template')
+        const errorBody = await response.json().catch(() => ({}))
+        const detail = errorBody?.error || errorBody?.message || response.statusText
+        throw new Error(`Failed to save template: ${response.status} ${detail}`)
       }
 
       // Generate preview thumbnail if autoGeneratePreview is enabled
@@ -527,7 +536,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
       setHasUnsavedChanges(true)
       setSelectedObjectId(info.id)
     },
-    [refreshObjects]
+    [refreshObjects],
   )
 
   const deleteObject = useCallback(
@@ -552,7 +561,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         })
       }
     },
-    [canvas, selectedObjectId, refreshObjects]
+    [canvas, selectedObjectId, refreshObjects],
   )
 
   const duplicateObject = useCallback(
@@ -577,7 +586,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         })
       }
     },
-    [canvas, refreshObjects]
+    [canvas, refreshObjects],
   )
 
   const bringForward = useCallback(
@@ -591,7 +600,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         setHasUnsavedChanges(true)
       }
     },
-    [canvas, refreshObjects]
+    [canvas, refreshObjects],
   )
 
   const sendBackward = useCallback(
@@ -605,7 +614,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         setHasUnsavedChanges(true)
       }
     },
-    [canvas, refreshObjects]
+    [canvas, refreshObjects],
   )
 
   const bringToFront = useCallback(
@@ -619,7 +628,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         setHasUnsavedChanges(true)
       }
     },
-    [canvas, refreshObjects]
+    [canvas, refreshObjects],
   )
 
   const sendToBack = useCallback(
@@ -633,7 +642,7 @@ export function BuilderProvider({ children, template, colorPalettes = [], typogr
         setHasUnsavedChanges(true)
       }
     },
-    [canvas, refreshObjects]
+    [canvas, refreshObjects],
   )
 
   // Capture history on canvas modifications

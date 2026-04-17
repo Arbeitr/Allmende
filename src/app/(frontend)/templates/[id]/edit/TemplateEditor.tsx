@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Canvas, FabricObject, Textbox, FabricImage } from 'fabric'
 import {
@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
+import { toast } from 'sonner'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { ExportDialog } from '@/components/template-builder/ExportDialog'
 
@@ -57,6 +58,21 @@ interface EditableElement {
   }
 }
 
+// Recursively find an object by name, searching inside groups (#6 helper)
+function findObjectByName(canvas: Canvas, name: string): FabricObject | undefined {
+  const search = (objects: FabricObject[]): FabricObject | undefined => {
+    for (const obj of objects) {
+      if ((obj as any).name === name) return obj
+      if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+        const found = search((obj as any)._objects)
+        if (found) return found
+      }
+    }
+    return undefined
+  }
+  return search(canvas.getObjects())
+}
+
 export function TemplateEditor({
   template,
   colorPalettes,
@@ -74,21 +90,34 @@ export function TemplateEditor({
   const [selectedFont, setSelectedFont] = useState('')
   const [zoom, setZoom] = useState(100)
   const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
+  const [subElementHighlight, setSubElementHighlight] = useState<{
+    cx: number
+    cy: number
+    width: number
+    height: number
+    angle: number
+  } | null>(null)
 
-  // Build editable elements map
-  const editableMap = new Map<string, EditableElement>()
-  template.editableElements?.forEach((el) => {
-    editableMap.set(el.elementId, el as EditableElement)
-  })
+  // Memoize editable elements map (#4)
+  const editableMap = useMemo(() => {
+    const map = new Map<string, EditableElement>()
+    template.editableElements?.forEach((el) => {
+      map.set(el.elementId, el as EditableElement)
+    })
+    return map
+  }, [template.editableElements])
 
-  // Locked elements set
-  const lockedSet = new Set(template.lockedElements?.map((el) => el.elementId) || [])
+  // Memoize locked elements set (#4)
+  const lockedSet = useMemo(
+    () => new Set(template.lockedElements?.map((el) => el.elementId) || []),
+    [template.lockedElements],
+  )
 
   // Load fonts from typography specs
   useEffect(() => {
     const loadFonts = async () => {
       const fontPromises: Promise<void>[] = []
-      
+
       typographySpecs.forEach((spec) => {
         if (spec.googleFontUrl) {
           // Load Google Font stylesheet
@@ -100,14 +129,12 @@ export function TemplateEditor({
             link.href = spec.googleFontUrl
             document.head.appendChild(link)
           }
-          
+
           // Wait for the font to be ready
-          fontPromises.push(
-            document.fonts.load(`16px "${spec.fontFamily}"`).then(() => {})
-          )
+          fontPromises.push(document.fonts.load(`16px "${spec.fontFamily}"`).then(() => {}))
         }
       })
-      
+
       // Wait for all fonts to load, then re-render canvas if it exists
       await Promise.allSettled(fontPromises)
       if (fabricRef.current) {
@@ -120,13 +147,16 @@ export function TemplateEditor({
         fabricRef.current.renderAll()
       }
     }
-    
+
     loadFonts()
   }, [typographySpecs])
 
   // Initialize Fabric.js canvas
   useEffect(() => {
     if (!canvasRef.current) return
+
+    // StrictMode disposal guard (#1)
+    let disposed = false
 
     const canvas = new Canvas(canvasRef.current, {
       width: template.format?.width || 800,
@@ -138,50 +168,77 @@ export function TemplateEditor({
 
     fabricRef.current = canvas
 
+    // Recursively apply constraints to all objects including group children (#2)
+    const applyConstraintsRecursively = (objects: FabricObject[]) => {
+      for (const obj of objects) {
+        const objName = (obj as any).name || ''
+
+        if (lockedSet.has(objName)) {
+          obj.set({
+            selectable: false,
+            evented: false,
+            hasControls: false,
+            hasBorders: false,
+            lockMovementX: true,
+            lockMovementY: true,
+            lockRotation: true,
+            lockScalingX: true,
+            lockScalingY: true,
+          })
+        } else if (editableMap.has(objName)) {
+          applyConstraints(obj, editableMap.get(objName)!)
+        } else {
+          obj.set({
+            selectable: false,
+            evented: false,
+          })
+        }
+
+        // Recurse into groups — enable subTargetCheck so children are clickable
+        if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+          ;(obj as any).subTargetCheck = true
+          applyConstraintsRecursively((obj as any)._objects)
+        }
+      }
+    }
+
     // Load canvas data from template
     if (template.canvasData) {
-      canvas.loadFromJSON(template.canvasData as object).then(() => {
-        // Sync background color state from loaded canvas
-        const loadedBg = canvas.backgroundColor
-        setBackgroundColor(
-          typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null
-        )
-        
-        // Apply edit constraints to each object
-        canvas.getObjects().forEach((obj) => {
-          const objName = obj.name || ''
-          
-          if (lockedSet.has(objName)) {
-            // Fully lock this object
-            obj.set({
-              selectable: false,
-              evented: false,
-              hasControls: false,
-              hasBorders: false,
-              lockMovementX: true,
-              lockMovementY: true,
-              lockRotation: true,
-              lockScalingX: true,
-              lockScalingY: true,
-            })
-          } else if (editableMap.has(objName)) {
-            const config = editableMap.get(objName)!
-            applyConstraints(obj, config)
-          } else {
-            // Default: lock everything not explicitly editable
-            obj.set({
-              selectable: false,
-              evented: false,
-            })
-          }
+      canvas
+        .loadFromJSON(template.canvasData as object)
+        .then(() => {
+          if (disposed) return // StrictMode guard (#1)
+
+          // Sync background color state from loaded canvas
+          const loadedBg = canvas.backgroundColor
+          setBackgroundColor(typeof loadedBg === 'string' && loadedBg !== '' ? loadedBg : null)
+
+          applyConstraintsRecursively(canvas.getObjects())
+          canvas.renderAll()
         })
-        canvas.renderAll()
-      })
+        .catch((err) => {
+          if (disposed) return
+          console.error('Failed to load canvas data:', err)
+        })
     } else {
-      // No canvas data, set default white background
       canvas.backgroundColor = '#ffffff'
       setBackgroundColor('#ffffff')
     }
+
+    // Sub-element selection: detect clicks on children inside groups (#7)
+    canvas.on('mouse:down', (e) => {
+      if (e.subTargets && e.subTargets.length > 0) {
+        const subTarget = e.subTargets[0]
+        const name = (subTarget as any).name
+        if (name && editableMap.has(name)) {
+          setSelectedObject(subTarget)
+          if (subTarget instanceof Textbox) {
+            setTextContent(subTarget.text || '')
+            setSelectedFont(subTarget.fontFamily || '')
+          }
+        }
+      }
+    })
 
     // Selection events
     canvas.on('selection:created', (e) => {
@@ -216,10 +273,82 @@ export function TemplateEditor({
       }
     })
 
+    // Enforce minFontSize / maxFontSize constraints on scaling (#8)
+    canvas.on('object:scaling', (e) => {
+      const obj = e.target
+      if (!obj || !(obj instanceof Textbox)) return
+      const name = (obj as any).name || ''
+      const config = editableMap.get(name)
+      if (!config) return
+      const fontSize = obj.fontSize || 16
+      const effectiveSize = fontSize * (obj.scaleY || 1)
+      if (config.constraints.minFontSize && effectiveSize < config.constraints.minFontSize) {
+        const minScale = config.constraints.minFontSize / fontSize
+        obj.set({ scaleX: minScale, scaleY: minScale })
+      }
+      if (config.constraints.maxFontSize && effectiveSize > config.constraints.maxFontSize) {
+        const maxScale = config.constraints.maxFontSize / fontSize
+        obj.set({ scaleX: maxScale, scaleY: maxScale })
+      }
+    })
+
     return () => {
+      disposed = true
       canvas.dispose()
     }
-  }, [template])
+  }, [template, editableMap, lockedSet])
+
+  // Compute sub-element highlight when a child inside a group is selected
+  useEffect(() => {
+    const canvas = fabricRef.current
+    const computeHighlight = () => {
+      if (!canvas || !selectedObject) {
+        setSubElementHighlight(null)
+        return
+      }
+      const z = canvas.getZoom()
+      // Check if selectedObject is a sub-element inside a group
+      for (const obj of canvas.getObjects()) {
+        if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+          const child = (obj as any)._objects.find(
+            (c: any) => c === selectedObject || c.name === (selectedObject as any).name,
+          )
+          if (child) {
+            const matrix = child.calcTransformMatrix()
+            const w = (child.width || 0) * (child.scaleX || 1)
+            const h = (child.height || 0) * (child.scaleY || 1)
+            const cx = matrix[4]
+            const cy = matrix[5]
+            const angle = child.getTotalAngle?.() ?? child.angle ?? 0
+            setSubElementHighlight({
+              cx: cx * z,
+              cy: cy * z,
+              width: w * z,
+              height: h * z,
+              angle,
+            })
+            return
+          }
+        }
+      }
+      setSubElementHighlight(null)
+    }
+
+    computeHighlight()
+
+    if (!canvas) return
+    canvas.on('object:moving', computeHighlight)
+    canvas.on('object:scaling', computeHighlight)
+    canvas.on('object:rotating', computeHighlight)
+    canvas.on('object:modified', computeHighlight)
+
+    return () => {
+      canvas.off('object:moving', computeHighlight)
+      canvas.off('object:scaling', computeHighlight)
+      canvas.off('object:rotating', computeHighlight)
+      canvas.off('object:modified', computeHighlight)
+    }
+  }, [selectedObject])
 
   // Fit canvas to container and handle zoom
   useEffect(() => {
@@ -241,13 +370,13 @@ export function TemplateEditor({
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
-      
+
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
         width: canvasWidth * finalScale,
         height: canvasHeight * finalScale,
       })
-      
+
       canvas.renderAll()
     }
 
@@ -289,7 +418,7 @@ export function TemplateEditor({
       lockRotation: !permissions.canRotate,
       lockScalingX: !permissions.canResize,
       lockScalingY: !permissions.canResize,
-      hasControls: permissions.canResize || permissions.canRotate,
+      hasControls: !!(permissions.canResize || permissions.canRotate),
     })
 
     // For images with aspect ratio lock
@@ -303,17 +432,17 @@ export function TemplateEditor({
     }
   }
 
-  // Get editable info for selected object
-  const getEditableInfo = useCallback(() => {
+  // Get editable info for selected object (#3 — removed stale useCallback)
+  const getEditableInfo = () => {
     if (!selectedObject) return null
     const objName = selectedObject.name || ''
     return editableMap.get(objName) || null
-  }, [selectedObject])
+  }
 
   // Handle text change
   const handleTextChange = (value: string) => {
     if (!selectedObject || !(selectedObject instanceof Textbox)) return
-    
+
     const config = getEditableInfo()
     if (config?.constraints.maxCharacters && value.length > config.constraints.maxCharacters) {
       return // Don't allow exceeding max characters
@@ -330,14 +459,14 @@ export function TemplateEditor({
     if (!fontFamily) return // Don't process empty selection
 
     setSelectedFont(fontFamily)
-    
+
     // Wait for font to be loaded before applying
     try {
       await document.fonts.load(`16px "${fontFamily}"`)
     } catch {
       // Font might not be available, continue anyway
     }
-    
+
     selectedObject.set('fontFamily', fontFamily)
     // Force Fabric to recalculate text dimensions
     selectedObject.initDimensions()
@@ -347,7 +476,7 @@ export function TemplateEditor({
   // Handle color change
   const handleColorChange = (color: string) => {
     if (!selectedObject) return
-    
+
     const config = getEditableInfo()
     if (!config?.permissions.canChangeColor) return
 
@@ -370,7 +499,7 @@ export function TemplateEditor({
     reader.onload = async (e) => {
       const dataUrl = e.target?.result as string
       const img = await FabricImage.fromURL(dataUrl)
-      
+
       // Preserve position and size
       img.set({
         left: selectedObject.left,
@@ -388,8 +517,10 @@ export function TemplateEditor({
 
       const canvas = fabricRef.current
       if (canvas) {
+        // Preserve z-order: insert at same index (#11)
+        const zIndex = canvas.getObjects().indexOf(selectedObject)
         canvas.remove(selectedObject)
-        canvas.add(img)
+        canvas.insertAt(zIndex, img as any)
         canvas.setActiveObject(img)
         canvas.renderAll()
       }
@@ -405,7 +536,7 @@ export function TemplateEditor({
     try {
       // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
       const canvasData = fabricRef.current.toObject(['name'])
-      
+
       const response = await fetch('/api/user-creations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -419,10 +550,14 @@ export function TemplateEditor({
 
       if (response.ok) {
         const data = await response.json()
+        toast.success('Creation saved!')
         router.push(`/my-creations/${data.doc.id}/edit`)
+      } else {
+        toast.error('Failed to save. Please try again.')
       }
     } catch (error) {
       console.error('Failed to save:', error)
+      toast.error('Network error. Please check your connection.')
     } finally {
       setSaving(false)
     }
@@ -437,13 +572,26 @@ export function TemplateEditor({
   // Get allowed colors for selected object
   const getAllowedColors = () => {
     if (!editableInfo?.constraints.allowedColors) return colorPalettes
-    
+
     const allowedIds = editableInfo.constraints.allowedColors
     if (typeof allowedIds[0] === 'string') {
       return colorPalettes.filter((p) => (allowedIds as string[]).includes(String(p.id)))
     }
     return allowedIds as ColorPalette[]
   }
+
+  // Get allowed fonts for selected object (#9)
+  const getAllowedFonts = () => {
+    if (!editableInfo?.constraints.allowedFonts) return typographySpecs
+
+    const allowedIds = editableInfo.constraints.allowedFonts
+    if (typeof allowedIds[0] === 'string') {
+      return typographySpecs.filter((s) => (allowedIds as string[]).includes(String(s.id)))
+    }
+    return allowedIds as TypographySpec[]
+  }
+
+  const currentZoom = fabricRef.current?.getZoom() ?? 1
 
   return (
     <div className="flex h-screen flex-col">
@@ -478,23 +626,45 @@ export function TemplateEditor({
           className="flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
         >
           <div
-            className="shadow-lg"
+            className="relative shadow-lg"
             style={
               backgroundColor === null
                 ? {
-                    backgroundImage:
-                      'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
+                    backgroundImage: 'repeating-conic-gradient(#d4d4d4 0% 25%, #ffffff 0% 50%)',
                     backgroundSize: '16px 16px',
                   }
                 : undefined
             }
           >
             <canvas ref={canvasRef} />
+            {/* Sub-element highlight overlay */}
+            {subElementHighlight && (
+              <svg
+                className="pointer-events-none absolute left-0 top-0"
+                style={{
+                  width: (template.format?.width || 800) * currentZoom,
+                  height: (template.format?.height || 600) * currentZoom,
+                }}
+              >
+                <rect
+                  x={subElementHighlight.cx - subElementHighlight.width / 2}
+                  y={subElementHighlight.cy - subElementHighlight.height / 2}
+                  width={subElementHighlight.width}
+                  height={subElementHighlight.height}
+                  fill="none"
+                  stroke="#2563eb"
+                  strokeWidth={1.5}
+                  strokeDasharray="4,3"
+                  rx={1}
+                  transform={`rotate(${subElementHighlight.angle}, ${subElementHighlight.cx}, ${subElementHighlight.cy})`}
+                />
+              </svg>
+            )}
           </div>
         </div>
 
         {/* Sidebar */}
-        <aside className="w-80 border-l bg-background p-4 overflow-y-auto overflow-x-visible">
+        <aside className="w-80 border-l bg-background p-4 overflow-y-auto overflow-x-hidden">
           {selectedObject ? (
             <div className="space-y-6">
               <div>
@@ -549,7 +719,7 @@ export function TemplateEditor({
                           onClick={() => handleColorChange(color.hex)}
                           title={color.name}
                         />
-                      ))
+                      )),
                     )}
                   </div>
                 </div>
@@ -592,7 +762,7 @@ export function TemplateEditor({
                     }}
                   >
                     <option value="">Select a font...</option>
-                    {typographySpecs.map((spec) => (
+                    {getAllowedFonts().map((spec) => (
                       <option key={spec.id} value={spec.fontFamily || ''}>
                         {spec.name} {spec.fontFamily ? `(${spec.fontFamily})` : ''}
                       </option>
@@ -604,9 +774,7 @@ export function TemplateEditor({
           ) : (
             <div className="text-center text-muted-foreground">
               <p className="text-sm">Select an element to edit</p>
-              <p className="mt-2 text-xs">
-                Only highlighted elements can be customized.
-              </p>
+              <p className="mt-2 text-xs">Only highlighted elements can be customized.</p>
             </div>
           )}
 
@@ -616,7 +784,9 @@ export function TemplateEditor({
             <dl className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Size</dt>
-                <dd>{template.format?.width} × {template.format?.height} px</dd>
+                <dd>
+                  {template.format?.width} × {template.format?.height} px
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Category</dt>
