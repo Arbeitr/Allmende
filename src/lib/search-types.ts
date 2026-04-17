@@ -90,13 +90,13 @@ export interface SearchResult {
   id: string
   title: string
   description?: string
-  metadata?: string // JSON string — parse with parseMetadata()
+  metadata?: Record<string, unknown> | string | null // JSON field — can be object or string
   slug?: string
   brandSlug?: string
   priority?: number
   doc: {
     relationTo: string
-    value: string | { id: string }
+    value: string | number | { id: string }
   }
   updatedAt: string
   createdAt: string
@@ -117,17 +117,21 @@ export interface SearchResponse {
 
 // -- Helpers --
 
-export function parseMetadata<T = Record<string, unknown>>(metadataStr?: string): T | null {
-  if (!metadataStr) return null
+export function parseMetadata<T = Record<string, unknown>>(
+  metadata?: Record<string, unknown> | string | null,
+): T | null {
+  if (!metadata) return null
+  if (typeof metadata === 'object') return metadata as T
   try {
-    return JSON.parse(metadataStr) as T
+    return JSON.parse(metadata) as T
   } catch {
     return null
   }
 }
 
 export function getDocId(doc: SearchResult['doc']): string {
-  return typeof doc.value === 'string' ? doc.value : doc.value.id
+  if (typeof doc.value === 'string' || typeof doc.value === 'number') return String(doc.value)
+  return doc.value.id
 }
 
 /**
