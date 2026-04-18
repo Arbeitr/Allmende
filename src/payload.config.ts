@@ -188,11 +188,23 @@ export default buildConfig({
 
           case 'templates': {
             const tags = (originalDoc?.tags || []) as Array<{ tag?: string }>
+            // Resolve thumbnail URL from upload relation
+            let thumbnailUrl: string | undefined
             const thumbnailValue = originalDoc?.thumbnail
-            const thumbnailUrl =
-              thumbnailValue && typeof thumbnailValue === 'object' && 'url' in thumbnailValue
-                ? (thumbnailValue.url as string)
-                : undefined
+            if (thumbnailValue && typeof thumbnailValue === 'object' && 'url' in thumbnailValue) {
+              thumbnailUrl = thumbnailValue.url as string
+            } else if (thumbnailValue) {
+              try {
+                const mediaDoc = await payload.findByID({
+                  collection: 'media',
+                  id: thumbnailValue as number,
+                  depth: 0,
+                })
+                thumbnailUrl = mediaDoc?.url as string | undefined
+              } catch {
+                // Media not found
+              }
+            }
             return {
               ...searchDoc,
               title: originalDoc?.name || searchDoc.title,
@@ -217,11 +229,22 @@ export default buildConfig({
           case 'logo-sets': {
             const pngFile = originalDoc?.files?.png
             const svgFile = originalDoc?.files?.svg
-            const thumbFile = pngFile || svgFile
-            const logoThumbUrl =
-              thumbFile && typeof thumbFile === 'object' && 'url' in thumbFile
-                ? (thumbFile.url as string)
-                : undefined
+            const thumbFileValue = pngFile || svgFile
+            let logoThumbUrl: string | undefined
+            if (thumbFileValue && typeof thumbFileValue === 'object' && 'url' in thumbFileValue) {
+              logoThumbUrl = thumbFileValue.url as string
+            } else if (thumbFileValue) {
+              try {
+                const mediaDoc = await payload.findByID({
+                  collection: 'media',
+                  id: thumbFileValue as number,
+                  depth: 0,
+                })
+                logoThumbUrl = mediaDoc?.url as string | undefined
+              } catch {
+                // Media not found
+              }
+            }
             return {
               ...searchDoc,
               title: originalDoc?.name || searchDoc.title,
@@ -274,10 +297,21 @@ export default buildConfig({
 
           case 'downloadable-assets': {
             const previewImg = originalDoc?.previewImage
-            const previewUrl =
-              previewImg && typeof previewImg === 'object' && 'url' in previewImg
-                ? (previewImg.url as string)
-                : undefined
+            let previewUrl: string | undefined
+            if (previewImg && typeof previewImg === 'object' && 'url' in previewImg) {
+              previewUrl = previewImg.url as string
+            } else if (previewImg) {
+              try {
+                const mediaDoc = await payload.findByID({
+                  collection: 'media',
+                  id: previewImg as number,
+                  depth: 0,
+                })
+                previewUrl = mediaDoc?.url as string | undefined
+              } catch {
+                // Media not found
+              }
+            }
             return {
               ...searchDoc,
               title: originalDoc?.name || searchDoc.title,
