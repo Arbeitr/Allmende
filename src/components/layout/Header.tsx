@@ -31,7 +31,7 @@ export function Header() {
   const canAccessBuilder = session?.user?.role && ['admin', 'creator'].includes(session.user.role)
 
   const navigation = [
-    { name: t('templates'), href: '/templates', icon: IconTemplate },
+    ...(session ? [{ name: t('templates'), href: '/templates', icon: IconTemplate }] : []),
     { name: t('brandPortal'), href: '/brand', icon: IconBook2 },
     { name: t('assets'), href: '/assets', icon: IconPalette },
   ]

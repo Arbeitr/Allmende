@@ -32,20 +32,17 @@ export const Templates: CollectionConfig = {
         or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
       }
 
+      // Unauthenticated users cannot see templates
+      if (!req.user) return false
+
       // Authenticated users see published or their own, brand-scoped
-      if (req.user) {
-        return {
-          and: [
-            {
-              or: [{ status: { equals: 'published' } }, { createdBy: { equals: req.user.id } }],
-            },
-            brandConstraint,
-          ],
-        } as Where
-      }
-      // Public sees only published, brand-scoped
       return {
-        and: [{ status: { equals: 'published' } }, brandConstraint],
+        and: [
+          {
+            or: [{ status: { equals: 'published' } }, { createdBy: { equals: req.user.id } }],
+          },
+          brandConstraint,
+        ],
       } as Where
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),

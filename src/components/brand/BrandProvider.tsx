@@ -84,18 +84,6 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     fetchBrands()
   }, [initialBrands.length])
 
-  // Auto-select single brand - only when brands change
-  useEffect(() => {
-    if (brands.length === 1 && !brandParam && brands[0]?.slug) {
-      const slug = brands[0].slug
-      setBrandCookie(slug)
-      const params = new URLSearchParams(searchParams.toString())
-      params.set('brand', slug)
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brands.length, brandParam, pathname])
-
   // Sync cookie with URL param when it changes (and update local state)
   useEffect(() => {
     if (brandParamFromUrl) {

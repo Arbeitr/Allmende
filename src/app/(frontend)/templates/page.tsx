@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import { getTranslations } from 'next-intl/server'
 import { headers as getHeaders } from 'next/headers'
+import { redirect } from 'next/navigation'
 import config from '@/payload.config'
 import { TemplateGrid } from './TemplateGrid'
 import { TemplateFilters } from './TemplateFilters'
@@ -23,6 +24,11 @@ export default async function TemplatesPage({
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
 
+  // Templates require authentication
+  if (!user) {
+    redirect('/login')
+  }
+
   // If brand slug provided, get the brand ID for filtering
   let brandId: number | null = null
   let brandName: string | null = null
@@ -38,6 +44,22 @@ export default async function TemplatesPage({
     if (brands.docs[0]) {
       brandId = brands.docs[0].id
       brandName = brands.docs[0].name
+    } else {
+      // Fallback: allow unlisted brands accessed via direct URL
+      const unlisted = await payload.find({
+        collection: 'brands',
+        where: {
+          and: [
+            { slug: { equals: brandSlug } },
+            { accessLevel: { equals: 'unlisted' } },
+          ],
+        },
+        limit: 1,
+      })
+      if (unlisted.docs[0]) {
+        brandId = unlisted.docs[0].id
+        brandName = unlisted.docs[0].name
+      }
     }
   }
 
@@ -58,6 +80,8 @@ export default async function TemplatesPage({
     where: { and: filters },
     limit: 50,
     sort: '-createdAt',
+    user,
+    overrideAccess: false,
   })
 
   // Get unique categories for filters

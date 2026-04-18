@@ -47,6 +47,22 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
     if (brands.docs[0]) {
       brandId = brands.docs[0].id
       brandName = brands.docs[0].name
+    } else {
+      // Fallback: allow unlisted brands accessed via direct URL
+      const unlisted = await payload.find({
+        collection: 'brands',
+        where: {
+          and: [
+            { slug: { equals: brandSlug } },
+            { accessLevel: { equals: 'unlisted' } },
+          ],
+        },
+        limit: 1,
+      })
+      if (unlisted.docs[0]) {
+        brandId = unlisted.docs[0].id
+        brandName = unlisted.docs[0].name
+      }
     }
   }
 

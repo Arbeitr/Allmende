@@ -14,7 +14,12 @@ export const metadata = {
   description: 'Explore brand guidelines, assets, and resources',
 }
 
-export default async function BrandPortalPage() {
+export default async function BrandPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ brand?: string }>
+}) {
+  const { brand: brandSlug } = await searchParams
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
   const headers = await getHeaders()
@@ -31,9 +36,19 @@ export default async function BrandPortalPage() {
     overrideAccess: false,
   })
 
-  // If only one brand exists, redirect directly to that brand's page
-  if (brands.docs.length === 1 && brands.docs[0].slug) {
-    redirect(`/brand/${brands.docs[0].slug}`)
+  // If a brand slug is explicitly requested via URL, include unlisted brands
+  if (brandSlug && !brands.docs.some((b) => b.slug === brandSlug)) {
+    const unlisted = await payload.find({
+      collection: 'brands',
+      where: {
+        and: [{ slug: { equals: brandSlug } }, { accessLevel: { equals: 'unlisted' } }],
+      },
+      limit: 1,
+      depth: 1,
+    })
+    if (unlisted.docs[0]) {
+      brands.docs.push(unlisted.docs[0])
+    }
   }
 
   // If no brands exist, show empty state
@@ -67,7 +82,7 @@ export default async function BrandPortalPage() {
           const primaryLogo = brand.logo?.primary as Media | null
 
           return (
-            <Link key={brand.id} href={`/brand/${brand.slug}`}>
+            <Link key={brand.id} href={`/brand/${brand.slug}?brand=${brand.slug}`}>
               <Card className="group h-full transition-all hover:shadow-lg hover:border-primary/50">
                 <CardHeader className="text-center">
                   {/* Logo */}

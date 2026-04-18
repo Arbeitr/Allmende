@@ -7,15 +7,39 @@ import type { Access, CollectionConfig, Where } from 'payload'
  * - Viewer: public + unlisted
  * - Anonymous: public only
  */
-const readAccess: Access = ({ req: { user } }) => {
+const readAccess: Access = async ({ req }) => {
+  const { user } = req
   // Admin sees everything
   if (user?.role === 'admin') return true
 
-  // Creator sees public + unlisted + member brands
+  // Creator sees public + unlisted + private brands they are a member of
   if (user?.role === 'creator') {
-    return {
-      or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { members: { contains: user.id } }],
-    } as Where
+    // First get private brands where user is a member (separate query to avoid JOIN issues)
+    const memberBrands = await req.payload.find({
+      collection: 'brands',
+      where: {
+        and: [
+          { accessLevel: { equals: 'private' } },
+          { members: { equals: user.id } },
+        ],
+      },
+      limit: 0,
+      depth: 0,
+      select: { name: true },
+      overrideAccess: true,
+    })
+    const memberBrandIds = memberBrands.docs.map((b) => b.id)
+
+    if (memberBrandIds.length > 0) {
+      return {
+        or: [
+          { accessLevel: { in: ['public', 'unlisted'] } },
+          { id: { in: memberBrandIds } },
+        ],
+      } as Where
+    }
+
+    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
   }
 
   // Viewer (authenticated) sees public + unlisted
