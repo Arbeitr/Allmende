@@ -248,6 +248,14 @@ export interface Brand {
    * Auto-generated from name. Used in URLs like /brand/[slug]
    */
   slug?: string | null;
+  /**
+   * Controls who can see this brand in listings and via direct URL
+   */
+  accessLevel: 'public' | 'unlisted' | 'private';
+  /**
+   * Users with access to this brand (relevant for private/unlisted brands)
+   */
+  members?: (number | User)[] | null;
   tagline?: string | null;
   description?: string | null;
   logo?: {
@@ -2695,6 +2703,8 @@ export interface MediaSelect<T extends boolean = true> {
 export interface BrandsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  accessLevel?: T;
+  members?: T;
   tagline?: T;
   description?: T;
   logo?:

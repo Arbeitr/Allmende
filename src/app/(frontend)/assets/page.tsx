@@ -1,8 +1,15 @@
 import { getPayload } from 'payload'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { headers as getHeaders } from 'next/headers'
 import config from '@/payload.config'
-import { IconDownload, IconPalette, IconTypography, IconPhoto, IconFileDownload } from '@tabler/icons-react'
+import {
+  IconDownload,
+  IconPalette,
+  IconTypography,
+  IconPhoto,
+  IconFileDownload,
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
@@ -22,16 +29,20 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
   const { brand: brandSlug } = await searchParams
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('assets')
+  const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
 
   // If brand slug provided, get the brand ID for filtering
   let brandId: number | null = null
   let brandName: string | null = null
-  
+
   if (brandSlug) {
     const brands = await payload.find({
       collection: 'brands',
       where: { slug: { equals: brandSlug } },
       limit: 1,
+      user,
+      overrideAccess: false,
     })
     if (brands.docs[0]) {
       brandId = brands.docs[0].id
@@ -40,9 +51,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
   }
 
   // Build filter for brand-scoped queries
-  const brandFilter: Where = brandId 
-    ? { brand: { equals: brandId } }
-    : {}
+  const brandFilter: Where = brandId ? { brand: { equals: brandId } } : {}
 
   // Fetch all assets (filtered by brand if provided)
   const [logos, colorPalettes, typography, downloadableAssets] = await Promise.all([
@@ -56,10 +65,8 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
     <div className="container py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t('description')}
-        </p>
-        
+        <p className="mt-2 text-muted-foreground">{t('description')}</p>
+
         {/* Brand filter indicator */}
         {brandName && (
           <ClearBrandFilter
@@ -76,7 +83,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
           <IconPhoto className="h-5 w-5 text-primary" />
           <h2 className="text-xl font-semibold">{t('logos')}</h2>
         </div>
-        
+
         {logos.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
@@ -88,7 +95,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
             {logos.docs.map((logo) => {
               const svgFile = logo.files?.svg as any
               const pngFile = logo.files?.png as any
-              
+
               return (
                 <Card key={logo.id}>
                   <CardHeader>
@@ -130,7 +137,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
           <IconPalette className="h-5 w-5 text-primary" />
           <h2 className="text-xl font-semibold">{t('colorPalettes')}</h2>
         </div>
-        
+
         {colorPalettes.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
@@ -143,9 +150,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
               <Card key={palette.id}>
                 <CardHeader>
                   <CardTitle className="text-base">{palette.name}</CardTitle>
-                  {palette.description && (
-                    <CardDescription>{palette.description}</CardDescription>
-                  )}
+                  {palette.description && <CardDescription>{palette.description}</CardDescription>}
                 </CardHeader>
                 <CardContent>
                   <div className="flex flex-wrap gap-3">
@@ -173,7 +178,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
           <IconTypography className="h-5 w-5 text-primary" />
           <h2 className="text-xl font-semibold">{t('typography')}</h2>
         </div>
-        
+
         {typography.docs.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
@@ -189,10 +194,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
                   <CardDescription>{spec.fontFamily}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p
-                    className="text-2xl"
-                    style={{ fontFamily: spec.fontFamily }}
-                  >
+                  <p className="text-2xl" style={{ fontFamily: spec.fontFamily }}>
                     {t('sampleText')}
                   </p>
                   {spec.googleFontUrl && (
@@ -218,13 +220,19 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
         <h3 className="mb-4 font-semibold">{t('needMoreDetails')}</h3>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" asChild>
-            <Link href={brandSlug ? `/brand/${brandSlug}/logos` : '/brand'}>{t('logoGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/logos` : '/brand'}>
+              {t('logoGuidelines')}
+            </Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href={brandSlug ? `/brand/${brandSlug}/colors` : '/brand'}>{t('colorGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/colors` : '/brand'}>
+              {t('colorGuidelines')}
+            </Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link href={brandSlug ? `/brand/${brandSlug}/typography` : '/brand'}>{t('typographyGuidelines')}</Link>
+            <Link href={brandSlug ? `/brand/${brandSlug}/typography` : '/brand'}>
+              {t('typographyGuidelines')}
+            </Link>
           </Button>
         </div>
       </section>

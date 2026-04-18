@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 
 export const Templates: CollectionConfig = {
   slug: 'templates',
@@ -22,20 +23,30 @@ export const Templates: CollectionConfig = {
     },
   },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       // Admin can see all
       if (req.user?.role === 'admin') return true
-      // Authenticated users see published or their own
+
+      const brandIds = await getAccessibleBrandIds(req)
+      const brandConstraint: Where = {
+        or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
+      }
+
+      // Authenticated users see published or their own, brand-scoped
       if (req.user) {
         return {
-          or: [
-            { status: { equals: 'published' } },
-            { createdBy: { equals: req.user.id } },
+          and: [
+            {
+              or: [{ status: { equals: 'published' } }, { createdBy: { equals: req.user.id } }],
+            },
+            brandConstraint,
           ],
         } as Where
       }
-      // Public sees only published
-      return { status: { equals: 'published' } } as Where
+      // Public sees only published, brand-scoped
+      return {
+        and: [{ status: { equals: 'published' } }, brandConstraint],
+      } as Where
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
@@ -62,7 +73,8 @@ export const Templates: CollectionConfig = {
       relationTo: 'media',
       label: 'Thumbnail Preview',
       admin: {
-        description: 'Preview image shown in template library. Auto-generated from canvas if enabled.',
+        description:
+          'Preview image shown in template library. Auto-generated from canvas if enabled.',
         condition: (data) => data?.autoGeneratePreview === false,
       },
     },
@@ -72,7 +84,8 @@ export const Templates: CollectionConfig = {
       label: 'Auto-generate Preview',
       defaultValue: true,
       admin: {
-        description: 'Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.',
+        description:
+          'Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.',
       },
     },
     {

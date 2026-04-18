@@ -1,4 +1,31 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
+
+/**
+ * Brand read access control:
+ * - Admin: all brands
+ * - Creator: public + unlisted + brands they are a member of
+ * - Viewer: public + unlisted
+ * - Anonymous: public only
+ */
+const readAccess: Access = ({ req: { user } }) => {
+  // Admin sees everything
+  if (user?.role === 'admin') return true
+
+  // Creator sees public + unlisted + member brands
+  if (user?.role === 'creator') {
+    return {
+      or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { members: { contains: user.id } }],
+    } as Where
+  }
+
+  // Viewer (authenticated) sees public + unlisted
+  if (user) {
+    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
+  }
+
+  // Anonymous sees only public brands
+  return { accessLevel: { equals: 'public' } } as Where
+}
 
 // Helper function to generate URL-friendly slugs
 function slugify(text: string): string {
@@ -21,7 +48,7 @@ export const Brands: CollectionConfig = {
     description: 'Core brand identity configuration',
   },
   access: {
-    read: () => true, // Brand data is public
+    read: readAccess,
     create: ({ req }) => req.user?.role === 'admin',
     update: ({ req }) => req.user?.role === 'admin',
     delete: ({ req }) => req.user?.role === 'admin',
@@ -30,7 +57,10 @@ export const Brands: CollectionConfig = {
     beforeChange: [
       ({ data, operation }) => {
         // Auto-generate slug from name if not provided
-        if (data && (operation === 'create' || (operation === 'update' && data.name && !data.slug))) {
+        if (
+          data &&
+          (operation === 'create' || (operation === 'update' && data.name && !data.slug))
+        ) {
           if (data.name && !data.slug) {
             data.slug = slugify(data.name)
           }
@@ -55,6 +85,39 @@ export const Brands: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Auto-generated from name. Used in URLs like /brand/[slug]',
+      },
+    },
+    {
+      name: 'accessLevel',
+      type: 'select',
+      required: true,
+      defaultValue: 'public',
+      label: 'Access Level',
+      options: [
+        { label: 'Public (listed & accessible)', value: 'public' },
+        { label: 'Unlisted (URL-only, not listed)', value: 'unlisted' },
+        { label: 'Private (members only)', value: 'private' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Controls who can see this brand in listings and via direct URL',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'members',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      label: 'Members',
+      admin: {
+        position: 'sidebar',
+        description: 'Users with access to this brand (relevant for private/unlisted brands)',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
       },
     },
     {
@@ -407,7 +470,8 @@ export const Brands: CollectionConfig = {
               type: 'richText',
               label: 'Namensverwendung',
               admin: {
-                description: 'Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")',
+                description:
+                  'Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")',
               },
             },
             {

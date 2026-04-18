@@ -34,7 +34,7 @@ function generateVersionHash(data: object): string {
   let hash = 0
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
+    hash = (hash << 5) - hash + char
     hash = hash & hash // Convert to 32bit integer
   }
   return Math.abs(hash).toString(16)
@@ -45,10 +45,10 @@ function generateVersionHash(data: object): string {
  */
 function extractMediaUrls(data: unknown, urls: Set<string> = new Set()): Set<string> {
   if (!data) return urls
-  
+
   if (typeof data === 'object') {
     if (Array.isArray(data)) {
-      data.forEach(item => extractMediaUrls(item, urls))
+      data.forEach((item) => extractMediaUrls(item, urls))
     } else {
       const obj = data as Record<string, unknown>
       // Check for media object with url property
@@ -63,10 +63,10 @@ function extractMediaUrls(data: unknown, urls: Set<string> = new Set()): Set<str
         }
       }
       // Recurse into object properties
-      Object.values(obj).forEach(value => extractMediaUrls(value, urls))
+      Object.values(obj).forEach((value) => extractMediaUrls(value, urls))
     }
   }
-  
+
   return urls
 }
 
@@ -80,13 +80,11 @@ export async function GET(request: Request) {
     const brandSlug = searchParams.get('brand')
 
     if (!brandSlug) {
-      return NextResponse.json(
-        { error: 'Brand slug is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Brand slug is required' }, { status: 400 })
     }
 
     const payload = await getPayload({ config: await config })
+    const { user } = await payload.auth({ headers: request.headers })
 
     // Fetch brand with depth for nested relationships
     const brandResult = await payload.find({
@@ -94,13 +92,12 @@ export async function GET(request: Request) {
       where: { slug: { equals: brandSlug } },
       depth: 2,
       limit: 1,
+      user,
+      overrideAccess: false,
     })
 
     if (brandResult.docs.length === 0) {
-      return NextResponse.json(
-        { error: 'Brand not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Brand not found' }, { status: 404 })
     }
 
     const brand = brandResult.docs[0]
@@ -158,10 +155,7 @@ export async function GET(request: Request) {
             { brand: { equals: brand.id } },
             // Only include public guidelines for offline (not internal-only)
             {
-              or: [
-                { visibility: { equals: 'public' } },
-                { visibility: { exists: false } },
-              ],
+              or: [{ visibility: { equals: 'public' } }, { visibility: { exists: false } }],
             },
           ],
         },
@@ -199,9 +193,6 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error('Error generating offline bundle:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate offline bundle' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to generate offline bundle' }, { status: 500 })
   }
 }

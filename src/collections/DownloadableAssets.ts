@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { brandScopedRead } from '@/lib/access/brand-access'
 
 export const DownloadableAssets: CollectionConfig = {
   slug: 'downloadable-assets',
@@ -9,7 +10,7 @@ export const DownloadableAssets: CollectionConfig = {
     group: 'Assets',
   },
   access: {
-    read: () => true,
+    read: brandScopedRead,
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',

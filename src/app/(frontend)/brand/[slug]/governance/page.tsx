@@ -1,7 +1,9 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { RichText } from '@/components/RichText'
 import { IconUser, IconMail, IconBuilding } from '@tabler/icons-react'
@@ -11,13 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -26,44 +24,38 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function GovernancePage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function GovernancePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  // Fetch brand with full depth for governance content
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 2,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
   if (!brand) notFound()
 
-  const hasGovernanceContent = brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
+  const hasGovernanceContent =
+    brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
   if (!hasGovernanceContent) notFound()
 
   // Check what other pages exist for prev/next navigation
-  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines || brand.inclusiveImageryNotes
-  
+  const hasAccessibility =
+    brand.colorContrastNotes ||
+    brand.fontAccessibility ||
+    brand.altTextGuidelines ||
+    brand.inclusiveImageryNotes
+
   const [guidelines, hasVoice] = await Promise.all([
     payload.find({
       collection: 'guidelines',
       where: {
-        and: [
-          { brand: { equals: brand.id } },
-          { showInNav: { equals: true } },
-        ],
+        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
       },
       limit: 1,
     }),
-    Promise.resolve(brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines),
+    Promise.resolve(
+      brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines,
+    ),
   ])
 
   // Determine previous page in navigation order
@@ -80,7 +72,8 @@ export default async function GovernancePage({
     return null
   }
 
-  const hasBrandContact = brand.brandContact?.name || brand.brandContact?.email || brand.brandContact?.department
+  const hasBrandContact =
+    brand.brandContact?.name || brand.brandContact?.email || brand.brandContact?.department
 
   return (
     <BrandDetailLayout
@@ -112,7 +105,7 @@ export default async function GovernancePage({
                     <IconMail className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <div className="text-sm text-muted-foreground">{t('governance.email')}</div>
-                      <a 
+                      <a
                         href={`mailto:${brand.brandContact.email}`}
                         className="font-medium text-primary hover:underline"
                       >
@@ -125,7 +118,9 @@ export default async function GovernancePage({
                   <div className="flex items-center gap-3">
                     <IconBuilding className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <div className="text-sm text-muted-foreground">{t('governance.department')}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t('governance.department')}
+                      </div>
                       <div className="font-medium">{brand.brandContact.department}</div>
                     </div>
                   </div>

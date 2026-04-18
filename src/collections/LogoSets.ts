@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { brandScopedRead } from '@/lib/access/brand-access'
 
 export const LogoSets: CollectionConfig = {
   slug: 'logo-sets',
@@ -9,7 +10,7 @@ export const LogoSets: CollectionConfig = {
     group: 'Assets',
   },
   access: {
-    read: () => true,
+    read: brandScopedRead,
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -115,7 +116,8 @@ export const LogoSets: CollectionConfig = {
           type: 'number',
           label: 'Clear Space Ratio',
           admin: {
-            description: 'Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)',
+            description:
+              'Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)',
             step: 0.1,
           },
         },

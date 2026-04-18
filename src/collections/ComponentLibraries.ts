@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 
 export const ComponentLibraries: CollectionConfig = {
   slug: 'component-libraries',
@@ -8,10 +9,17 @@ export const ComponentLibraries: CollectionConfig = {
     description: 'Reusable brand components for template building',
   },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       if (req.user?.role === 'admin') return true
-      if (req.user) return true
-      return { _status: { equals: 'published' } } as Where
+
+      const brandIds = await getAccessibleBrandIds(req)
+      const brandConstraint: Where = { brand: { in: brandIds } }
+
+      if (req.user) return brandConstraint
+
+      return {
+        and: [{ _status: { equals: 'published' } }, brandConstraint],
+      } as Where
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),

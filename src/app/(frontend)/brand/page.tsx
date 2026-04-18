@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { IconChevronRight, IconBuilding } from '@tabler/icons-react'
@@ -16,12 +17,18 @@ export const metadata = {
 export default async function BrandPortalPage() {
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  // Fetch all brands
+  // Get current user for access-controlled brand listing
+  const { user } = await payload.auth({ headers })
+
+  // Fetch brands respecting access control
   const brands = await payload.find({
     collection: 'brands',
     limit: 100,
     depth: 1,
+    user: user ?? undefined,
+    overrideAccess: false,
   })
 
   // If only one brand exists, redirect directly to that brand's page
@@ -35,15 +42,11 @@ export default async function BrandPortalPage() {
       <div className="container py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('description')}
-          </p>
+          <p className="mt-2 text-muted-foreground">{t('description')}</p>
         </div>
         <div className="rounded-lg border border-dashed p-12 text-center">
           <h3 className="text-lg font-medium">{t('noBrands')}</h3>
-          <p className="mt-1 text-muted-foreground">
-            {t('noBrandsDesc')}
-          </p>
+          <p className="mt-1 text-muted-foreground">{t('noBrandsDesc')}</p>
         </div>
       </div>
     )
@@ -83,9 +86,7 @@ export default async function BrandPortalPage() {
                   </div>
                   <CardTitle className="text-xl">{brand.name}</CardTitle>
                   {brand.tagline && (
-                    <CardDescription className="mt-1">
-                      {brand.tagline}
-                    </CardDescription>
+                    <CardDescription className="mt-1">{brand.tagline}</CardDescription>
                   )}
                 </CardHeader>
                 <CardContent className="text-center">

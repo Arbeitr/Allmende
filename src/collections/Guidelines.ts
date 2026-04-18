@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 
 export const Guidelines: CollectionConfig = {
   slug: 'guidelines',
@@ -8,18 +9,29 @@ export const Guidelines: CollectionConfig = {
     description: 'Brand guidelines and documentation pages',
   },
   access: {
-    read: ({ req }) => {
-      // Public pages visible to everyone
-      // Authenticated pages visible to logged-in users
-      // Internal pages visible to admin/creator only
-      if (!req.user) {
-        return { visibility: { equals: 'public' } }
+    read: async ({ req }) => {
+      // Admins see everything
+      if (req.user?.role === 'admin') return true
+
+      // Get accessible brand IDs for brand scoping
+      const brandIds = await getAccessibleBrandIds(req)
+      const brandConstraint: Where = {
+        or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
       }
-      if (['admin', 'creator'].includes(req.user.role || '')) {
-        return true
+
+      // Creators see all visibility levels, but brand-scoped
+      if (req.user?.role === 'creator') return brandConstraint
+
+      // Authenticated users: public + authenticated visibility, brand-scoped
+      if (req.user) {
+        return {
+          and: [{ visibility: { in: ['public', 'authenticated'] } }, brandConstraint],
+        }
       }
+
+      // Anonymous: public visibility only, brand-scoped
       return {
-        visibility: { in: ['public', 'authenticated'] },
+        and: [{ visibility: { equals: 'public' } }, brandConstraint],
       }
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
@@ -139,7 +151,7 @@ export const Guidelines: CollectionConfig = {
             { label: 'Typography Reference', value: 'typography' },
             { label: 'Logo Gallery', value: 'logo-gallery' },
             { label: 'Download Section', value: 'downloads' },
-            { label: 'Do & Don\'t', value: 'do-dont' },
+            { label: "Do & Don't", value: 'do-dont' },
             { label: 'Personality Traits', value: 'personality-traits' },
             { label: 'Tonality Matrix', value: 'tonality-matrix' },
             { label: 'Imagery Guidelines', value: 'imagery-reference' },
@@ -222,9 +234,12 @@ export const Guidelines: CollectionConfig = {
           relationTo: 'brands',
           label: 'Brand (for personality/tonality/accessibility)',
           admin: {
-            condition: (data, siblingData) => 
-              ['personality-traits', 'tonality-matrix', 'accessibility-info'].includes(siblingData?.sectionType || ''),
-            description: 'Select the brand to display personality traits, tonality matrix, or accessibility info from',
+            condition: (data, siblingData) =>
+              ['personality-traits', 'tonality-matrix', 'accessibility-info'].includes(
+                siblingData?.sectionType || '',
+              ),
+            description:
+              'Select the brand to display personality traits, tonality matrix, or accessibility info from',
           },
         },
         {
@@ -257,7 +272,7 @@ export const Guidelines: CollectionConfig = {
         {
           name: 'doDontItems',
           type: 'array',
-          label: 'Do & Don\'t Items',
+          label: "Do & Don't Items",
           admin: {
             condition: (data, siblingData) => siblingData?.sectionType === 'do-dont',
           },
@@ -268,7 +283,7 @@ export const Guidelines: CollectionConfig = {
               required: true,
               options: [
                 { label: 'Do', value: 'do' },
-                { label: 'Don\'t', value: 'dont' },
+                { label: "Don't", value: 'dont' },
               ],
             },
             {
