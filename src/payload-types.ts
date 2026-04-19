@@ -692,6 +692,130 @@ export interface Brand {
    * Datum der letzten Guideline-Überprüfung
    */
   lastReviewed?: string | null;
+  startPageHero?: {
+    enabled?: boolean | null;
+    /**
+     * Override hero title. Falls back to brand name if empty.
+     */
+    title?: string | null;
+    /**
+     * Override hero subtitle. Falls back to brand tagline if empty.
+     */
+    subtitle?: string | null;
+    backgroundType?: ('default' | 'color' | 'image') | null;
+    /**
+     * Hex color (e.g. #1a2b3c)
+     */
+    backgroundColor?: string | null;
+    backgroundImage?: (number | null) | Media;
+    ctaButtons?:
+      | {
+          label: string;
+          url: string;
+          variant?: ('default' | 'outline') | null;
+          icon?:
+            | (
+                | 'template'
+                | 'book'
+                | 'palette'
+                | 'download'
+                | 'link'
+                | 'home'
+                | 'mail'
+                | 'photo'
+                | 'file-text'
+                | 'star'
+                | 'heart'
+                | 'settings'
+                | 'user'
+                | 'search'
+                | 'calendar'
+                | 'message'
+                | 'bell'
+                | 'globe'
+                | 'rocket'
+                | 'brush'
+                | 'layout'
+                | 'folder'
+                | 'shield'
+                | 'bulb'
+                | 'arrow-right'
+              )
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  startPageAnnouncements?: {
+    enabled?: boolean | null;
+    items?:
+      | {
+          title: string;
+          content?: {
+            root: {
+              type: string;
+              children: {
+                type: any;
+                version: number;
+                [k: string]: unknown;
+              }[];
+              direction: ('ltr' | 'rtl') | null;
+              format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+              indent: number;
+              version: number;
+            };
+            [k: string]: unknown;
+          } | null;
+          type?: ('info' | 'warning' | 'success') | null;
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  startPageQuickLinks?: {
+    enabled?: boolean | null;
+    links?:
+      | {
+          title: string;
+          description?: string | null;
+          url: string;
+          icon?:
+            | (
+                | 'template'
+                | 'book'
+                | 'palette'
+                | 'download'
+                | 'link'
+                | 'home'
+                | 'mail'
+                | 'photo'
+                | 'file-text'
+                | 'star'
+                | 'heart'
+                | 'settings'
+                | 'user'
+                | 'search'
+                | 'calendar'
+                | 'message'
+                | 'bell'
+                | 'globe'
+                | 'rocket'
+                | 'brush'
+                | 'layout'
+                | 'folder'
+                | 'shield'
+                | 'bulb'
+                | 'arrow-right'
+              )
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  startPageRecentActivity?: {
+    enabled?: boolean | null;
+    itemCount?: number | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -2795,6 +2919,59 @@ export interface BrandsSelect<T extends boolean = true> {
       };
   usageRights?: T;
   lastReviewed?: T;
+  startPageHero?:
+    | T
+    | {
+        enabled?: T;
+        title?: T;
+        subtitle?: T;
+        backgroundType?: T;
+        backgroundColor?: T;
+        backgroundImage?: T;
+        ctaButtons?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              variant?: T;
+              icon?: T;
+              id?: T;
+            };
+      };
+  startPageAnnouncements?:
+    | T
+    | {
+        enabled?: T;
+        items?:
+          | T
+          | {
+              title?: T;
+              content?: T;
+              type?: T;
+              active?: T;
+              id?: T;
+            };
+      };
+  startPageQuickLinks?:
+    | T
+    | {
+        enabled?: T;
+        links?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              url?: T;
+              icon?: T;
+              id?: T;
+            };
+      };
+  startPageRecentActivity?:
+    | T
+    | {
+        enabled?: T;
+        itemCount?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

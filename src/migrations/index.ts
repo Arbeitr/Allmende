@@ -5,6 +5,7 @@ import * as migration_20260413_141116_sso_audit_log from './20260413_141116_sso_
 import * as migration_20260415_131056_component_libraries_and_template_fields from './20260415_131056_component_libraries_and_template_fields';
 import * as migration_20260417_214359_search_plugin from './20260417_214359_search_plugin';
 import * as migration_20260418_211543 from './20260418_211543';
+import * as migration_20260419_141800 from './20260419_141800';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20260418_211543.up,
     down: migration_20260418_211543.down,
-    name: '20260418_211543'
+    name: '20260418_211543',
+  },
+  {
+    up: migration_20260419_141800.up,
+    down: migration_20260419_141800.down,
+    name: '20260419_141800'
   },
 ];

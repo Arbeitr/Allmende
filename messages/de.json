@@ -944,5 +944,12 @@
     "errors": {
       "generateFailed": "Notfall-Zugangsdaten konnten nicht generiert werden. Bitte versuchen Sie es erneut."
     }
+  },
+  "startPage": {
+    "heroNoCta": "Konfigurieren Sie Call-to-Action-Buttons im Admin-Bereich.",
+    "noAnnouncements": "Keine aktiven Ankündigungen.",
+    "noQuickLinks": "Keine Schnellzugriffe konfiguriert.",
+    "recentActivity": "Letzte Aktivität",
+    "noRecentActivity": "Noch keine Kreationen vorhanden. Erstellen Sie eine aus einer Vorlage!"
   }
 }

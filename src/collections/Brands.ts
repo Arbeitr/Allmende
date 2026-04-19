@@ -1,5 +1,34 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 
+/** Curated icon options for start page CTA buttons and quick links */
+const startPageIconOptions = [
+  { label: 'Template', value: 'template' },
+  { label: 'Book', value: 'book' },
+  { label: 'Palette', value: 'palette' },
+  { label: 'Download', value: 'download' },
+  { label: 'Link', value: 'link' },
+  { label: 'Home', value: 'home' },
+  { label: 'Mail', value: 'mail' },
+  { label: 'Photo', value: 'photo' },
+  { label: 'File', value: 'file-text' },
+  { label: 'Star', value: 'star' },
+  { label: 'Heart', value: 'heart' },
+  { label: 'Settings', value: 'settings' },
+  { label: 'User', value: 'user' },
+  { label: 'Search', value: 'search' },
+  { label: 'Calendar', value: 'calendar' },
+  { label: 'Message', value: 'message' },
+  { label: 'Bell', value: 'bell' },
+  { label: 'Globe', value: 'globe' },
+  { label: 'Rocket', value: 'rocket' },
+  { label: 'Brush', value: 'brush' },
+  { label: 'Layout', value: 'layout' },
+  { label: 'Folder', value: 'folder' },
+  { label: 'Shield', value: 'shield' },
+  { label: 'Bulb', value: 'bulb' },
+  { label: 'Arrow Right', value: 'arrow-right' },
+]
+
 /**
  * Brand read access control:
  * - Admin: all brands
@@ -18,10 +47,7 @@ const readAccess: Access = async ({ req }) => {
     const memberBrands = await req.payload.find({
       collection: 'brands',
       where: {
-        and: [
-          { accessLevel: { equals: 'private' } },
-          { members: { equals: user.id } },
-        ],
+        and: [{ accessLevel: { equals: 'private' } }, { members: { equals: user.id } }],
       },
       limit: 0,
       depth: 0,
@@ -32,10 +58,7 @@ const readAccess: Access = async ({ req }) => {
 
     if (memberBrandIds.length > 0) {
       return {
-        or: [
-          { accessLevel: { in: ['public', 'unlisted'] } },
-          { id: { in: memberBrandIds } },
-        ],
+        or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { id: { in: memberBrandIds } }],
       } as Where
     }
 
@@ -587,6 +610,253 @@ export const Brands: CollectionConfig = {
               admin: {
                 description: 'Datum der letzten Guideline-Überprüfung',
               },
+            },
+          ],
+        },
+        {
+          label: { en: 'Start Page', de: 'Startseite' },
+          description: {
+            en: 'Configure the brand-specific start page displayed at /',
+            de: 'Konfiguration der markenspezifischen Startseite unter /',
+          },
+          fields: [
+            // ---- Hero Section ----
+            {
+              name: 'startPageHero',
+              type: 'group',
+              label: { en: 'Hero Section', de: 'Hero-Bereich' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: true,
+                },
+                {
+                  name: 'title',
+                  type: 'text',
+                  label: { en: 'Title', de: 'Titel' },
+                  admin: {
+                    description: {
+                      en: 'Override hero title. Falls back to brand name if empty.',
+                      de: 'Hero-Titel überschreiben. Fällt auf Markennamen zurück wenn leer.',
+                    },
+                  },
+                },
+                {
+                  name: 'subtitle',
+                  type: 'textarea',
+                  label: { en: 'Subtitle', de: 'Untertitel' },
+                  admin: {
+                    description: {
+                      en: 'Override hero subtitle. Falls back to brand tagline if empty.',
+                      de: 'Untertitel überschreiben. Fällt auf Tagline zurück wenn leer.',
+                    },
+                  },
+                },
+                {
+                  name: 'backgroundType',
+                  type: 'select',
+                  label: { en: 'Background Type', de: 'Hintergrundtyp' },
+                  defaultValue: 'default',
+                  options: [
+                    { label: { en: 'Default', de: 'Standard' }, value: 'default' },
+                    { label: { en: 'Color', de: 'Farbe' }, value: 'color' },
+                    { label: { en: 'Image', de: 'Bild' }, value: 'image' },
+                  ],
+                },
+                {
+                  name: 'backgroundColor',
+                  type: 'text',
+                  label: { en: 'Background Color', de: 'Hintergrundfarbe' },
+                  admin: {
+                    description: { en: 'Hex color (e.g. #1a2b3c)', de: 'Hex-Farbe (z.B. #1a2b3c)' },
+                    condition: (_data, siblingData) => siblingData?.backgroundType === 'color',
+                  },
+                  validate: (value: string | null | undefined) => {
+                    if (!value) return true
+                    return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value) || 'Invalid hex color'
+                  },
+                },
+                {
+                  name: 'backgroundImage',
+                  type: 'upload',
+                  relationTo: 'media',
+                  label: { en: 'Background Image', de: 'Hintergrundbild' },
+                  admin: {
+                    condition: (_data, siblingData) => siblingData?.backgroundType === 'image',
+                  },
+                },
+                {
+                  name: 'ctaButtons',
+                  type: 'array',
+                  label: { en: 'CTA Buttons', de: 'CTA-Buttons' },
+                  maxRows: 3,
+                  fields: [
+                    {
+                      name: 'label',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Label', de: 'Beschriftung' },
+                    },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      required: true,
+                      label: 'URL',
+                    },
+                    {
+                      name: 'variant',
+                      type: 'select',
+                      label: { en: 'Variant', de: 'Variante' },
+                      defaultValue: 'default',
+                      options: [
+                        {
+                          label: { en: 'Default (filled)', de: 'Standard (gefüllt)' },
+                          value: 'default',
+                        },
+                        { label: { en: 'Outline', de: 'Umriss' }, value: 'outline' },
+                      ],
+                    },
+                    {
+                      name: 'icon',
+                      type: 'select',
+                      label: 'Icon',
+                      admin: { isClearable: true },
+                      options: startPageIconOptions,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Announcements ----
+            {
+              name: 'startPageAnnouncements',
+              type: 'group',
+              label: { en: 'Announcements', de: 'Ankündigungen' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: false,
+                },
+                {
+                  name: 'items',
+                  type: 'array',
+                  label: { en: 'Announcement Items', de: 'Ankündigungen' },
+                  fields: [
+                    {
+                      name: 'title',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Title', de: 'Titel' },
+                    },
+                    {
+                      name: 'content',
+                      type: 'richText',
+                      label: { en: 'Content', de: 'Inhalt' },
+                    },
+                    {
+                      name: 'type',
+                      type: 'select',
+                      label: { en: 'Type', de: 'Typ' },
+                      defaultValue: 'info',
+                      options: [
+                        { label: 'Info', value: 'info' },
+                        { label: { en: 'Warning', de: 'Warnung' }, value: 'warning' },
+                        { label: { en: 'Success', de: 'Erfolg' }, value: 'success' },
+                      ],
+                    },
+                    {
+                      name: 'active',
+                      type: 'checkbox',
+                      label: { en: 'Active', de: 'Aktiv' },
+                      defaultValue: true,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Quick Links ----
+            {
+              name: 'startPageQuickLinks',
+              type: 'group',
+              label: { en: 'Quick Links', de: 'Schnellzugriff' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: true,
+                },
+                {
+                  name: 'links',
+                  type: 'array',
+                  label: 'Links',
+                  maxRows: 8,
+                  fields: [
+                    {
+                      name: 'title',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Title', de: 'Titel' },
+                    },
+                    {
+                      name: 'description',
+                      type: 'textarea',
+                      label: { en: 'Description', de: 'Beschreibung' },
+                    },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      required: true,
+                      label: 'URL',
+                    },
+                    {
+                      name: 'icon',
+                      type: 'select',
+                      label: 'Icon',
+                      admin: { isClearable: true },
+                      options: startPageIconOptions,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Recent Activity ----
+            {
+              name: 'startPageRecentActivity',
+              type: 'group',
+              label: { en: 'Recent Activity', de: 'Letzte Aktivität' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: false,
+                },
+                {
+                  name: 'itemCount',
+                  type: 'number',
+                  label: { en: 'Number of items', de: 'Anzahl der Einträge' },
+                  defaultValue: 6,
+                  min: 3,
+                  max: 12,
+                },
+              ],
             },
           ],
         },

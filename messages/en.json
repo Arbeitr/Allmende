@@ -944,5 +944,12 @@
     "errors": {
       "generateFailed": "Failed to generate emergency credentials. Please try again."
     }
+  },
+  "startPage": {
+    "heroNoCta": "Configure call-to-action buttons in the admin panel.",
+    "noAnnouncements": "No active announcements.",
+    "noQuickLinks": "No quick links configured.",
+    "recentActivity": "Recent Activity",
+    "noRecentActivity": "No recent creations yet. Start creating from a template!"
   }
 }

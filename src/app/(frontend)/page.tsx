@@ -1,12 +1,103 @@
 import Link from 'next/link'
+import { cookies, headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import { IconTemplate, IconBook2, IconPalette, IconArrowRight } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
+import { StartPageHero } from '@/components/brand/start-page/StartPageHero'
+import { StartPageAnnouncements } from '@/components/brand/start-page/StartPageAnnouncements'
+import { StartPageQuickLinks } from '@/components/brand/start-page/StartPageQuickLinks'
+import { StartPageRecentActivity } from '@/components/brand/start-page/StartPageRecentActivity'
+import type { Brand, UserCreation } from '@/payload-types'
 
 export default async function HomePage() {
   const t = await getTranslations('home')
+  const payload = await getPayload({ config })
+  const headers = await getHeaders()
+  const cookieStore = await cookies()
 
+  // Get current user (may be null for anonymous)
+  const { user } = await payload.auth({ headers })
+
+  // Check for selected brand cookie
+  const brandSlug = cookieStore.get(BRAND_COOKIE_NAME)?.value
+
+  let brand: Brand | null = null
+  let brandColor: string | undefined
+  let recentCreations: UserCreation[] = []
+
+  if (brandSlug) {
+    // Fetch brand with access control enforced
+    const brandResult = await payload.find({
+      collection: 'brands',
+      where: { slug: { equals: brandSlug } },
+      limit: 1,
+      depth: 1,
+      ...(user ? { user, overrideAccess: false } : { overrideAccess: false }),
+    })
+    brand = brandResult.docs[0] || null
+  }
+
+  // Check if any start page widget is enabled
+  const hasStartPage =
+    brand &&
+    (brand.startPageHero?.enabled ||
+      brand.startPageAnnouncements?.enabled ||
+      brand.startPageQuickLinks?.enabled ||
+      brand.startPageRecentActivity?.enabled)
+
+  if (brand && hasStartPage) {
+    // Fetch primary color palette for brand theming
+    const paletteResult = await payload.find({
+      collection: 'color-palettes',
+      where: {
+        and: [{ brand: { equals: brand.id } }, { type: { equals: 'primary' } }],
+      },
+      limit: 1,
+      depth: 0,
+    })
+    const palette = paletteResult.docs[0]
+    if (palette?.colors?.length) {
+      // Use the first color in the primary palette as the brand accent
+      brandColor = palette.colors[0].hex
+    }
+
+    // Fetch recent activity if enabled and user is authenticated
+    if (brand.startPageRecentActivity?.enabled && user) {
+      const creationsResult = await payload.find({
+        collection: 'user-creations',
+        where: {
+          'template.brand': { equals: brand.id },
+        },
+        user,
+        overrideAccess: false,
+        sort: '-updatedAt',
+        limit: brand.startPageRecentActivity.itemCount || 6,
+        depth: 1,
+      })
+      recentCreations = creationsResult.docs
+    }
+
+    // Render brand-adaptive start page
+    return (
+      <div
+        className="flex flex-col"
+        style={brandColor ? ({ '--brand-primary': brandColor } as React.CSSProperties) : undefined}
+      >
+        <StartPageHero brand={brand} brandColor={brandColor} />
+        <StartPageAnnouncements brand={brand} />
+        <StartPageQuickLinks brand={brand} isAuthenticated={!!user} brandColor={brandColor} />
+        {user && brand.startPageRecentActivity?.enabled && (
+          <StartPageRecentActivity creations={recentCreations} />
+        )}
+      </div>
+    )
+  }
+
+  // ---- Static fallback homepage (no brand selected or no config) ----
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
@@ -44,13 +135,11 @@ export default async function HomePage() {
                 <IconTemplate className="h-6 w-6 text-primary" />
               </div>
               <CardTitle>{t('templateLibrary')}</CardTitle>
-              <CardDescription>
-                {t('templateLibraryDesc')}
-              </CardDescription>
+              <CardDescription>{t('templateLibraryDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Link 
-                href="/templates" 
+              <Link
+                href="/templates"
                 className="inline-flex items-center text-sm font-medium text-primary hover:underline"
               >
                 {t('browseTemplatesLink')}
@@ -65,13 +154,11 @@ export default async function HomePage() {
                 <IconBook2 className="h-6 w-6 text-primary" />
               </div>
               <CardTitle>{t('brandGuidelines')}</CardTitle>
-              <CardDescription>
-                {t('brandGuidelinesDesc')}
-              </CardDescription>
+              <CardDescription>{t('brandGuidelinesDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Link 
-                href="/brand" 
+              <Link
+                href="/brand"
                 className="inline-flex items-center text-sm font-medium text-primary hover:underline"
               >
                 {t('viewGuidelinesLink')}
@@ -86,13 +173,11 @@ export default async function HomePage() {
                 <IconPalette className="h-6 w-6 text-primary" />
               </div>
               <CardTitle>{t('brandAssets')}</CardTitle>
-              <CardDescription>
-                {t('brandAssetsDesc')}
-              </CardDescription>
+              <CardDescription>{t('brandAssetsDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Link 
-                href="/assets" 
+              <Link
+                href="/assets"
                 className="inline-flex items-center text-sm font-medium text-primary hover:underline"
               >
                 {t('getAssets')}
@@ -108,8 +193,12 @@ export default async function HomePage() {
         <div className="container flex flex-col items-center gap-4 py-12 text-center">
           <h2 className="text-2xl font-bold">{t('readyToCreate')}</h2>
           <p className="text-muted-foreground">
-            {t.rich('pressToSearch', { 
-              shortcut: (chunks) => <kbd className="rounded border bg-background px-2 py-1 text-xs font-mono">{chunks}</kbd>
+            {t.rich('pressToSearch', {
+              shortcut: (chunks) => (
+                <kbd className="rounded border bg-background px-2 py-1 text-xs font-mono">
+                  {chunks}
+                </kbd>
+              ),
             })}
           </p>
         </div>
