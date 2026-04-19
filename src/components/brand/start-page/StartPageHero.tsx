@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 import { startPageIconMap } from './icon-map'
+import { getContrastColor } from './color-utils'
 import type { Brand, Media } from '@/payload-types'
 
 interface StartPageHeroProps {
@@ -67,8 +68,10 @@ export async function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
                 size="lg"
                 asChild
                 style={
-                  btn.variant !== 'outline' && brandColor
-                    ? { backgroundColor: brandColor }
+                  brandColor
+                    ? btn.variant === 'outline'
+                      ? { color: brandColor, borderColor: brandColor }
+                      : { backgroundColor: brandColor, color: getContrastColor(brandColor) }
                     : undefined
                 }
               >

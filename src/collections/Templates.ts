@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
 export const Templates: CollectionConfig = {
   slug: 'templates',
@@ -391,6 +392,42 @@ export const Templates: CollectionConfig = {
           data.createdBy = req.user.id
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req, context }) => {
+        if (context.skipThumbnailCleanup) return doc
+
+        const oldId =
+          typeof previousDoc?.thumbnail === 'object'
+            ? previousDoc?.thumbnail?.id
+            : previousDoc?.thumbnail
+        const newId = typeof doc.thumbnail === 'object' ? doc.thumbnail?.id : doc.thumbnail
+
+        if (oldId && oldId !== newId) {
+          await cleanupOrphanedThumbnail(req, oldId, 'thumbnails')
+        }
+
+        return doc
+      },
+    ],
+    beforeDelete: [
+      async ({ req, id, context }) => {
+        if (context.skipThumbnailCleanup) return
+
+        const template = await req.payload.findByID({
+          collection: 'templates',
+          id,
+          depth: 0,
+          req,
+        })
+
+        const thumbnailId =
+          typeof template.thumbnail === 'object' ? template.thumbnail?.id : template.thumbnail
+
+        if (thumbnailId) {
+          await cleanupOrphanedThumbnail(req, thumbnailId, 'thumbnails')
+        }
       },
     ],
   },

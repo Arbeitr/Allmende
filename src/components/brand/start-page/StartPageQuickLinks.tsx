@@ -65,8 +65,7 @@ export async function StartPageQuickLinks({
               <CardContent>
                 <Link
                   href={link.url}
-                  className="inline-flex items-center text-sm font-medium hover:underline"
-                  style={{ color: brandColor || undefined }}
+                  className="inline-flex items-center text-sm font-medium text-primary hover:underline"
                 >
                   {link.title}
                   <IconArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />

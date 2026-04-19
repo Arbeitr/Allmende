@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
 export const UserCreations: CollectionConfig = {
   slug: 'user-creations',
@@ -115,6 +116,42 @@ export const UserCreations: CollectionConfig = {
           data.createdBy = req.user.id
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req, context }) => {
+        if (context.skipThumbnailCleanup) return doc
+
+        const oldId =
+          typeof previousDoc?.thumbnail === 'object'
+            ? previousDoc?.thumbnail?.id
+            : previousDoc?.thumbnail
+        const newId = typeof doc.thumbnail === 'object' ? doc.thumbnail?.id : doc.thumbnail
+
+        if (oldId && oldId !== newId) {
+          await cleanupOrphanedThumbnail(req, oldId, 'creation-thumbnails')
+        }
+
+        return doc
+      },
+    ],
+    beforeDelete: [
+      async ({ req, id, context }) => {
+        if (context.skipThumbnailCleanup) return
+
+        const creation = await req.payload.findByID({
+          collection: 'user-creations',
+          id,
+          depth: 0,
+          req,
+        })
+
+        const thumbnailId =
+          typeof creation.thumbnail === 'object' ? creation.thumbnail?.id : creation.thumbnail
+
+        if (thumbnailId) {
+          await cleanupOrphanedThumbnail(req, thumbnailId, 'creation-thumbnails')
+        }
       },
     ],
   },
