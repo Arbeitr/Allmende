@@ -51,7 +51,7 @@ SsoAuditLog (standalone - no relationships)
 |------------|------|---------|----------------|
 | Users | `users` | Auth-enabled, roles (admin/creator/viewer) | Auth required |
 | Media | `media` | Uploads (images, files) | Visibility-based |
-| Brands | `brands` | Core brand identity | Public read, admin write |
+| Brands | `brands` | Core brand identity | Access-level gated read (public/unlisted/private), admin write |
 | ColorPalettes | `color-palettes` | Brand colors | Public read, creator+ write |
 | TypographySpecs | `typography-specs` | Font configs | Public read, creator+ write |
 | LogoSets | `logo-sets` | Logo variants | Public read, creator+ write |
@@ -59,10 +59,10 @@ SsoAuditLog (standalone - no relationships)
 | ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | Public read, creator+ write |
 | LayoutSystems | `layout-systems` | Grid and layout specs | Public read, creator+ write |
 | Templates | `templates` | Marketing templates | Published=public, draft=owner |
-| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Public read, creator+ write |
+| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Brand-scoped read, creator+ write |
 | Guidelines | `guidelines` | Brand usage docs | Visibility-based |
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
-| ComponentLibraries | `component-libraries` | Reusable brand template components | Public read, creator+ write |
+| ComponentLibraries | `component-libraries` | Reusable brand template components | Brand-scoped read, creator+ write |
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
 
 ## Users
@@ -112,7 +112,12 @@ SsoAuditLog (standalone - no relationships)
     beforeChange: [/* Auto-generate slug from name */],
   },
   access: {
-    read: () => true,
+    read: async ({ req }) => {
+      // Admin: all brands
+      // Creator: public + unlisted + private brands they're a member of
+      // Viewer: public + unlisted only
+      // Anonymous: public only
+    },
     create: ({ req }) => req.user?.role === 'admin',
     update: ({ req }) => req.user?.role === 'admin',
     delete: ({ req }) => req.user?.role === 'admin',
@@ -120,9 +125,16 @@ SsoAuditLog (standalone - no relationships)
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'slug', type: 'text', unique: true, index: true },  // Auto-generated
-    { name: 'tagline', type: 'richText' },
-    { name: 'description', type: 'richText' },
-    { name: 'mission', type: 'richText' },
+    {
+      name: 'accessLevel',
+      type: 'select',
+      required: true,
+      defaultValue: 'public',
+      options: ['public', 'unlisted', 'private'],  // Controls brand visibility
+    },
+    { name: 'members', type: 'relationship', relationTo: 'users', hasMany: true },  // Users with access to private brands
+    { name: 'tagline', type: 'text' },
+    { name: 'description', type: 'textarea' },
     {
       name: 'logo',
       type: 'group',
@@ -133,6 +145,7 @@ SsoAuditLog (standalone - no relationships)
         { name: 'logomark', type: 'upload', relationTo: 'media' },
       ],
     },
+    { name: 'mission', type: 'richText' },
     {
       name: 'values',
       type: 'array',
@@ -142,8 +155,13 @@ SsoAuditLog (standalone - no relationships)
         { name: 'icon', type: 'text' },  // Tabler icon name
       ],
     },
-    // Tabs: Identität (vision, selfUnderstanding, targetAudience, goals,
-    //   brandPromise, positioningStatement) + additional strategic identity tabs
+    // Tabs:
+    //   Identität: vision, selfUnderstanding, targetAudience, goals, brandPromise,
+    //     positioningStatement, uniqueValueProposition, brandStory, brandEssence, taglines
+    //   Kommunikation: tonalityMatrix, personality, voiceAttributes, languageGuidelines,
+    //     internalCommunication, externalCommunication, terminologyGlossary, nameUsage, boilerplateCopy
+    //   Barrierefreiheit: colorContrastNotes, fontAccessibility, altTextGuidelines, inclusiveImageryNotes
+    //   Governance: brandContact (name, email, department), usageRights
   ],
 }
 ```
@@ -408,10 +426,25 @@ See `template-system.instructions.md` for detailed structure.
 // src/collections/Templates.ts (key fields)
 {
   slug: 'templates',
+  admin: {
+    useAsTitle: 'name',
+    components: {
+      views: {
+        edit: {
+          builder: {
+            Component: '/components/admin/TemplateBuilder#TemplateBuilder',
+            path: '/builder',
+            tab: { href: '/builder', label: 'Visual Builder' },
+          },
+        },
+      },
+    },
+  },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       if (req.user?.role === 'admin') return true
       if (req.user) {
+        // Brand-scoped: only templates in accessible brands
         return {
           or: [
             { status: { equals: 'published' } },
@@ -419,33 +452,37 @@ See `template-system.instructions.md` for detailed structure.
           ],
         }
       }
-      return { status: { equals: 'published' } }
+      return false  // Unauthenticated: no access
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    delete: ({ req }) => req.user?.role === 'admin',
   },
   hooks: {
-    beforeChange: [/* Auto-generate preview on creation */],
+    beforeChange: [/* Sets createdBy = req.user.id on creation */],
+    afterChange: [/* Cleans up orphaned thumbnail media when thumbnail changes */],
+    beforeDelete: [/* Cleans up associated thumbnail media */],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'description', type: 'textarea' },
+    { name: 'thumbnail', type: 'upload', relationTo: 'media' },  // Conditional: shown if autoGeneratePreview === false
+    { name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true },
+    { name: 'regeneratePreview', type: 'ui' },    // Custom admin button (RegeneratePreviewButton component)
     { name: 'category', type: 'select', required: true,
       options: ['social-media', 'print', 'presentation', 'email', 'web-banner', 'document', 'signage', 'other'] },
     { name: 'subcategory', type: 'text' },
     { name: 'tags', type: 'array', fields: [{ name: 'tag', type: 'text' }] },
-    { name: 'format', type: 'group' },           // width, height, preset
-    { name: 'thumbnail', type: 'upload', relationTo: 'media' },
-    { name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true },
-    { name: 'regeneratePreview', type: 'ui' },    // Custom admin button component
+    { name: 'format', type: 'group' },           // width, height, preset, dpi
     { name: 'canvasData', type: 'json' },         // Fabric.js JSON
     { name: 'editableElements', type: 'array' },  // See template-system.instructions.md
     { name: 'lockedElements', type: 'array' },
     { name: 'constraints', type: 'json' },        // Snapping/alignment rules
-    { name: 'status', type: 'select', options: ['published', 'draft'] },
+    { name: 'status', type: 'select', defaultValue: 'draft',
+      options: ['draft', 'published', 'archived'] },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
-    { name: 'createdBy', type: 'relationship', relationTo: 'users' },
+    { name: 'createdBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },
   ],
-  // Custom admin view: /builder tab with TemplateBuilder component
 }
 ```
 
@@ -493,7 +530,7 @@ See `template-system.instructions.md` for detailed structure.
   slug: 'downloadable-assets',
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
-    read: () => true,
+    read: brandScopedRead,  // Uses brand-access.ts utility
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -511,44 +548,83 @@ See `template-system.instructions.md` for detailed structure.
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
     {
       name: 'outputType',
-      type: 'array',
-      fields: [{ name: 'type', type: 'select',
-        options: ['print-professional', 'print-office', 'digital-screen', 'web', 'video'] }],
+      type: 'select',
+      hasMany: true,
+      options: ['print-professional', 'print-office', 'digital-screen', 'web', 'video'],
     },
     {
       name: 'templateFiles',
       type: 'array',
       fields: [
-        { name: 'file', type: 'upload', relationTo: 'media' },
-        { name: 'format', type: 'text' },
-        { name: 'software', type: 'text' },
+        { name: 'file', type: 'upload', relationTo: 'media', required: true },
+        {
+          name: 'format',
+          type: 'select',
+          required: true,
+          options: ['indesign', 'illustrator', 'photoshop', 'pdf', 'word', 'powerpoint',
+                    'excel', 'google-docs', 'google-slides', 'figma', 'canva', 'sketch',
+                    'html', 'png', 'svg', 'zip'],
+        },
+        { name: 'description', type: 'text' },
+        {
+          name: 'fileMetadata',
+          type: 'group',
+          fields: [
+            { name: 'softwareVersion', type: 'text' },
+            {
+              name: 'fontsUsed',
+              type: 'array',
+              fields: [
+                { name: 'fontName', type: 'text', required: true },
+                { name: 'fontSource', type: 'select', options: ['embedded', 'google', 'adobe', 'system', 'custom'] },
+                { name: 'downloadUrl', type: 'text' },  // Conditional: shown when source is custom/adobe
+              ],
+            },
+            { name: 'linkedAssets', type: 'select', options: ['embedded', 'linked-included', 'linked-separate'] },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'specifications',
+      type: 'group',
+      fields: [
+        { name: 'dimensions', type: 'group', fields: [
+          { name: 'width', type: 'number' },
+          { name: 'height', type: 'number' },
+          { name: 'unit', type: 'select', options: ['mm', 'cm', 'px', 'in'] },
+        ]},
+        { name: 'bleed', type: 'text' },
+        { name: 'safeZone', type: 'text' },
+        { name: 'colorMode', type: 'select', options: ['cmyk', 'rgb', 'both'] },
+        { name: 'resolution', type: 'text' },
       ],
     },
     {
       name: 'license',
       type: 'group',
       fields: [
-        { name: 'scope', type: 'text' },
-        { name: 'restrictions', type: 'textarea' },
-        { name: 'attributionRequired', type: 'checkbox' },
+        { name: 'usageScope', type: 'select', defaultValue: 'internal-only',
+          options: ['internal-only', 'partners', 'public', 'restricted'] },
+        { name: 'approvalRequired', type: 'checkbox' },
+        { name: 'approver', type: 'relationship', relationTo: 'users' },
+        { name: 'restrictions', type: 'text' },
+        { name: 'legalNotes', type: 'richText' },
       ],
     },
     {
-      name: 'sizeSpecs',
+      name: 'versioning',
       type: 'group',
       fields: [
-        { name: 'width', type: 'number' },
-        { name: 'height', type: 'number' },
-        { name: 'unit', type: 'text' },
-        { name: 'bleed', type: 'number' },
-        { name: 'colorSpace', type: 'text' },
+        { name: 'version', type: 'text' },
+        { name: 'lastUpdated', type: 'date' },
+        { name: 'changelog', type: 'textarea' },
+        { name: 'relatedAssets', type: 'relationship', relationTo: 'downloadable-assets', hasMany: true },
       ],
     },
-    { name: 'releaseNotes', type: 'richText' },
+    { name: 'usageGuidelines', type: 'richText' },
   ],
 }
-```
-
 ## UserCreations
 
 ```typescript
@@ -572,6 +648,8 @@ See `template-system.instructions.md` for detailed structure.
         return data
       },
     ],
+    afterChange: [/* Cleans up orphaned thumbnail media when thumbnail changes */],
+    beforeDelete: [/* Cleans up associated thumbnail media */],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -640,11 +718,7 @@ See `template-system.instructions.md` for detailed structure.
   slug: 'component-libraries',
   admin: { useAsTitle: 'name', description: 'Reusable brand components for template building' },
   access: {
-    read: ({ req }) => {
-      if (req.user?.role === 'admin') return true
-      if (req.user) return true
-      return { _status: { equals: 'published' } }
-    },
+    read: brandScopedRead,  // Uses brand-access.ts utility (see below)
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -676,10 +750,33 @@ See `template-system.instructions.md` for detailed structure.
 ```
 
 - **Purpose**: Stores reusable brand-scoped Fabric.js component groups for the template builder
-- **Access**: Authenticated users can read; creators/admins can create/update; admins can delete
+- **Access**: Brand-scoped read; creators/admins can create/update; admins can delete
 - **canvasData**: Serialized Fabric.js Group (children array with type, position, style properties)
 - **overridableFields**: Defines which child object properties users can customize per component
 - **category**: Categorizes components in the ComponentsPanel (header, footer, card, button, social, custom)
+
+## Brand-Scoped Access Control
+
+Several collections use a shared access control utility from `src/lib/access/brand-access.ts`:
+
+```typescript
+// src/lib/access/brand-access.ts
+
+// Returns brand IDs the current user can access (cached per request in req.context)
+getAccessibleBrandIds(req: PayloadRequest): Promise<number[]>
+
+// Access control: items whose brand is in accessible brands list
+brandScopedRead: Access
+// Admin → all items
+// Others → { brand: { in: brandIds } }
+
+// Variant that also allows items with no brand set
+brandScopedReadWithUnbranded: Access
+// Admin → all items
+// Others → { or: [{ brand: { exists: false } }, { brand: { in: brandIds } }] }
+```
+
+Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `TypographySpecs`, `LogoSets`, `IconographyGuidelines`, `ImageryGuidelines`, `LayoutSystems`
 
 ## SsoAuditLog
 
@@ -695,7 +792,10 @@ See `template-system.instructions.md` for detailed structure.
     delete: () => false,  // Read-only
   },
   hooks: {
-    afterChange: [/* Auto-purge entries older than 90 days */],
+    afterChange: [
+      // Auto-purge entries older than 90 days on each new insert
+      // Non-critical: errors are logged but don't fail the insert
+    ],
   },
   fields: [
     { name: 'email', type: 'text', required: true, index: true },

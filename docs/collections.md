@@ -36,18 +36,19 @@ UserCreations
 |------------|------|---------|-------------|---------------|
 | Users | `users` | Authentication, profiles | No | Self only |
 | Media | `media` | File uploads | Visibility field | Creator+ |
-| Brands | `brands` | Brand identities | Yes | Admin only |
-| ColorPalettes | `color-palettes` | Brand color schemes | Yes | Creator+ |
-| TypographySpecs | `typography-specs` | Font configurations | Yes | Creator+ |
-| LogoSets | `logo-sets` | Logo variations | Yes | Admin |
-| LayoutSystems | `layout-systems` | Grid/spacing rules | Yes | Creator+ |
-| ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Yes | Creator+ |
-| IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Yes | Creator+ |
-| Templates | `templates` | Marketing templates | Published | Creator+ |
-| DownloadableAssets | `downloadable-assets` | Design files | Yes | Creator+ |
+| Brands | `brands` | Brand identities | accessLevel-based | Admin only |
+| ColorPalettes | `color-palettes` | Brand color schemes | Brand-scoped | Creator+ |
+| TypographySpecs | `typography-specs` | Font configurations | Brand-scoped | Creator+ |
+| LogoSets | `logo-sets` | Logo variations | Brand-scoped | Admin |
+| LayoutSystems | `layout-systems` | Grid/spacing rules | Brand-scoped | Creator+ |
+| ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Brand-scoped | Creator+ |
+| IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Brand-scoped | Creator+ |
+| Templates | `templates` | Marketing templates | Published + brand-scoped | Creator+ |
+| DownloadableAssets | `downloadable-assets` | Design files | Brand-scoped | Creator+ |
 | Guidelines | `guidelines` | Brand documentation | Visibility field | Creator+ |
 | UserCreations | `user-creations` | User-generated content | Owner only | Owner |
 | SsoAuditLog | `sso-audit-log` | Emergency login audit | Admin only | None (programmatic) |
+| ComponentLibraries | `component-libraries` | Reusable brand components | Brand-scoped | Creator+ |
 
 ## Core Collections
 
@@ -152,7 +153,7 @@ File upload collection with visibility control.
 
 ### Brands
 
-Core brand identity container.
+Core brand identity container. Uses `accessLevel` (public/unlisted/private) and `members` for visibility control. Admin panel organized with tabs (Core, Identity, Visual, Voice & Content, Accessibility & Governance).
 
 ```typescript
 {
@@ -177,9 +178,39 @@ Core brand identity container.
       defaultValue: 'active',
       options: ['active', 'archived', 'draft'],
     },
+    {
+      name: 'accessLevel',
+      type: 'select',
+      defaultValue: 'public',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Unlisted (link only)', value: 'unlisted' },
+        { label: 'Private (members only)', value: 'private' },
+      ],
+    },
+    {
+      name: 'members',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      label: 'Members',
+      admin: {
+        condition: (data) => data?.accessLevel === 'private',
+        description: 'Users who can access this private brand',
+      },
+    },
   ],
   access: {
-    read: () => true,
+    // Async access: admins see all, members see private brands, others see public/unlisted
+    read: async ({ req }) => {
+      if (!req.user) return { accessLevel: { equals: 'public' } }
+      if (req.user.role === 'admin') return true
+      // Checks membership for private brands
+      return { or: [
+        { accessLevel: { in: ['public', 'unlisted'] } },
+        { id: { in: memberBrandIds } },
+      ] }
+    },
     create: ({ req }) => req.user?.role === 'admin',
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -422,19 +453,14 @@ Comprehensive brand documentation.
 
 ### Templates
 
-Marketing material templates with brand enforcement.
+Marketing material templates with brand enforcement. Uses status field (draft/published/archived) and brand-scoped access. Includes auto-generate preview and orphaned thumbnail cleanup hooks.
 
 ```typescript
 {
   slug: 'templates',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'brand', 'category', '_status', 'createdAt'],
-  },
-  versions: {
-    drafts: {
-      autosave: true,
-    },
+    defaultColumns: ['name', 'brand', 'category', 'status', 'createdAt'],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -446,9 +472,38 @@ Marketing material templates with brand enforcement.
       required: true,
     },
     {
+      name: 'thumbnail',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        condition: (data) => data?.autoGeneratePreview === false,
+      },
+    },
+    {
+      name: 'autoGeneratePreview',
+      type: 'checkbox',
+      defaultValue: true,
+    },
+    {
+      name: 'regeneratePreview',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/RegeneratePreviewButton#RegeneratePreviewButton',
+        },
+        condition: (data) => data?.autoGeneratePreview !== false,
+      },
+    },
+    {
       name: 'category',
       type: 'select',
-      options: ['social', 'print', 'presentation', 'email', 'web'],
+      required: true,
+      options: ['social-media', 'print', 'presentation', 'email', 'web-banner', 'document', 'signage', 'other'],
+    },
+    {
+      name: 'subcategory',
+      type: 'text',
+      admin: { description: 'e.g., "Instagram Post", "LinkedIn Banner"' },
     },
     {
       name: 'tags',
@@ -531,6 +586,16 @@ Marketing material templates with brand enforcement.
       ],
     },
     {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'draft',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Published', value: 'published' },
+        { label: 'Archived', value: 'archived' },
+      ],
+    },
+    {
       name: 'createdBy',
       type: 'relationship',
       relationTo: 'users',
@@ -538,29 +603,37 @@ Marketing material templates with brand enforcement.
     },
   ],
   access: {
-    read: ({ req }) => {
-      if (!req.user) {
-        return { _status: { equals: 'published' } }
-      }
+    read: async ({ req }) => {
+      // Brand-scoped: uses brandScopedRead for brand visibility
+      if (!req.user) return { status: { equals: 'published' } }
       if (req.user.role === 'admin') return true
       return {
         or: [
-          { _status: { equals: 'published' } },
+          { status: { equals: 'published' } },
           { createdBy: { equals: req.user.id } },
         ],
       }
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+    delete: ({ req }) => req.user?.role === 'admin',
   },
   hooks: {
     beforeChange: [
       ({ data, req, operation }) => {
-        if (operation === 'create') {
-          data.createdBy = req.user.id
-        }
+        if (operation === 'create') data.createdBy = req.user.id
         return data
       },
+    ],
+    afterChange: [
+      // Orphaned thumbnail cleanup when thumbnail changes
+      async ({ doc, previousDoc, req }) => {
+        // Deletes old thumbnail media when replaced
+      },
+    ],
+    beforeDelete: [
+      // Cleans up thumbnail media on template deletion
+      async ({ req, id }) => { /* cleanupOrphanedThumbnail */ },
     ],
   },
 }
@@ -633,14 +706,14 @@ User-generated content from templates.
 
 ### DownloadableAssets
 
-Design files for download (InDesign, Figma, etc.).
+Design files for download. 16 format types including Adobe suite, Microsoft Office, Google suite, Figma, Canva, Sketch, HTML, PNG, SVG, ZIP. Each file includes metadata (software version, fonts used, color profiles, dimensions). Supports license types, version notes, and specifications.
 
 ```typescript
 {
   slug: 'downloadable-assets',
   fields: [
     { name: 'name', type: 'text', required: true },
-    { name: 'description', type: 'textarea' },
+    { name: 'description', type: 'richText' },
     {
       name: 'brand',
       type: 'relationship',
@@ -651,12 +724,9 @@ Design files for download (InDesign, Figma, etc.).
       name: 'category',
       type: 'select',
       options: [
-        'template',
-        'icon-pack',
-        'font-files',
-        'logo-package',
-        'mockup',
-        'presentation',
+        'template', 'icon-pack', 'font-files', 'logo-package',
+        'mockup', 'presentation', 'document', 'social-media',
+        'guidelines', 'other',
       ],
     },
     {
@@ -668,31 +738,50 @@ Design files for download (InDesign, Figma, etc.).
       name: 'files',
       type: 'array',
       fields: [
-        { name: 'name', type: 'text' },
+        { name: 'file', type: 'upload', relationTo: 'media', required: true },
         {
-          name: 'file',
-          type: 'upload',
-          relationTo: 'media',
-          required: true,
-        },
-        {
-          name: 'fileType',
+          name: 'format',
           type: 'select',
-          options: ['indd', 'ai', 'psd', 'fig', 'sketch', 'zip', 'pdf'],
+          required: true,
+          options: [
+            'indesign', 'illustrator', 'photoshop', 'pdf',
+            'word', 'powerpoint', 'excel',
+            'google-docs', 'google-slides',
+            'figma', 'canva', 'sketch',
+            'html', 'png', 'svg', 'zip',
+          ],
         },
-        { name: 'fileSize', type: 'number' },
+        { name: 'description', type: 'text' },
+        {
+          name: 'fileMetadata',
+          type: 'group',
+          fields: [
+            { name: 'softwareVersion', type: 'text' },
+            { name: 'fontsUsed', type: 'array', fields: [
+              { name: 'fontName', type: 'text' },
+              { name: 'included', type: 'checkbox' },
+            ]},
+            { name: 'colorProfile', type: 'select', options: ['srgb', 'cmyk', 'p3', 'other'] },
+            { name: 'dimensions', type: 'text' },
+          ],
+        },
       ],
     },
     {
       name: 'license',
       type: 'group',
       fields: [
-        {
-          name: 'type',
-          type: 'select',
-          options: ['free', 'internal', 'licensed'],
-        },
+        { name: 'type', type: 'select', options: ['free', 'internal', 'licensed'] },
         { name: 'terms', type: 'textarea' },
+      ],
+    },
+    {
+      name: 'specifications',
+      type: 'group',
+      fields: [
+        { name: 'outputType', type: 'select', options: ['print', 'digital', 'both'] },
+        { name: 'targetAudience', type: 'text' },
+        { name: 'versionNotes', type: 'textarea' },
       ],
     },
   ],
@@ -934,3 +1023,24 @@ const templates = await payload.find({
 - [Template System](./template-system.md) - Template editing
 - [API Reference](./api-reference.md) - REST/GraphQL endpoints
 - [Authentication](./authentication.md) - User roles
+
+## Brand-Scoped Access Control
+
+Brand collections (ColorPalettes, TypographySpecs, LogoSets, etc.) use brand-scoped access control via `src/lib/access/brand-access.ts`:
+
+```typescript
+// Key exports:
+getAccessibleBrandIds(req)              // Returns brand IDs the user can access
+brandScopedRead                         // Access function: filters by accessible brands
+brandScopedReadWithUnbranded           // Same + includes docs without a brand
+
+// Usage in collections:
+access: {
+  read: brandScopedRead,  // Automatically filters by brand visibility
+}
+```
+
+Brands use three access levels:
+- **public**: Visible to everyone
+- **unlisted**: Visible to authenticated users via direct link
+- **private**: Visible only to `members` array and admins

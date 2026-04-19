@@ -18,6 +18,12 @@ tests/
 pnpm test:int     # Run integration tests (Vitest)
 pnpm test:e2e     # Run E2E tests (Playwright, requires running server)
 pnpm test         # Run both
+pnpm lint         # ESLint
+tsc --noEmit      # Type-check without building
+pnpm devsafe      # Clean .next cache and start dev server
+pnpm seed         # Populate database with sample data
+pnpm seed:qupils  # Seed QuPiLs test brand data
+pnpm gc:thumbnails # Garbage collect orphaned thumbnail media
 ```
 
 ## Integration Tests (Vitest)
@@ -349,3 +355,6 @@ afterAll(async () => {
 - `test.env` - Test environment variables
 - `tests/int/api.int.spec.ts` - Integration test example
 - `tests/e2e/frontend.e2e.spec.ts` - E2E test example
+- `scripts/gc-thumbnails.ts` - Orphaned thumbnail garbage collector
+- `scripts/seed.ts` - Database seeder
+- `scripts/seed-qupils.ts` - QuPiLs brand data seeder

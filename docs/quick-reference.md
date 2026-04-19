@@ -17,6 +17,7 @@ Quick reference for common tasks and patterns in the Brand Platform.
 ```bash
 # Development
 pnpm dev                    # Start dev server
+pnpm devsafe                # Clean .next cache and start dev server
 pnpm build                  # Build for production
 pnpm start                  # Run production build
 
@@ -27,10 +28,12 @@ pnpm type-check             # TypeScript validation (tsc --noEmit)
 # Payload
 pnpm generate:types         # Regenerate types after schema changes
 pnpm generate:importmap     # Regenerate admin component imports
+pnpm generate:pwa-icons     # Generate PWA icons from source SVG
 
 # Database
 pnpm seed                   # Populate with sample data
-pnpm seed:qupils            # Qupils-specific seed data
+pnpm seed:qupils            # QuPiLs test brand data
+pnpm gc:thumbnails          # Garbage collect orphaned thumbnail media
 
 # Testing
 pnpm test:int               # Vitest integration tests
