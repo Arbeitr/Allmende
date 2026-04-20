@@ -8,6 +8,7 @@ import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
 import { BrandProvider } from '@/components/brand/BrandProvider'
 import { PWASync } from '@/components/layout/PWASync'
+import { CookieConsent } from '@/components/layout/CookieConsent'
 import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
@@ -55,6 +56,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
               <main className="flex-1">{children}</main>
               <CommandPalette />
               <PWASync />
+              <CookieConsent />
               <Toaster position="bottom-right" />
             </BrandProvider>
           </Suspense>
