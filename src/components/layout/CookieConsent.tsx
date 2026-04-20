@@ -14,13 +14,8 @@ export function CookieConsent() {
     }
   }, [])
 
-  function accept() {
-    localStorage.setItem(CONSENT_KEY, 'accepted')
-    setShow(false)
-  }
-
-  function decline() {
-    localStorage.setItem(CONSENT_KEY, 'declined')
+  function dismiss() {
+    localStorage.setItem(CONSENT_KEY, 'acknowledged')
     setShow(false)
   }
 
@@ -29,7 +24,7 @@ export function CookieConsent() {
   return (
     <div
       role="dialog"
-      aria-label="Cookie consent"
+      aria-label="Cookie notice"
       className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background p-4 shadow-lg"
     >
       <div className="mx-auto flex max-w-4xl flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -37,20 +32,12 @@ export function CookieConsent() {
           This site uses essential cookies for authentication and session management. No tracking
           cookies are used.
         </p>
-        <div className="flex shrink-0 gap-2">
-          <button
-            onClick={decline}
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
-          >
-            Decline
-          </button>
-          <button
-            onClick={accept}
-            className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90"
-          >
-            Accept
-          </button>
-        </div>
+        <button
+          onClick={dismiss}
+          className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90"
+        >
+          OK
+        </button>
       </div>
     </div>
   )
