@@ -5,6 +5,7 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
+import { env } from './lib/env'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
@@ -21,6 +22,8 @@ import { ImageryGuidelines } from './collections/ImageryGuidelines'
 import { DownloadableAssets } from './collections/DownloadableAssets'
 import { SsoAuditLog } from './collections/SsoAuditLog'
 import { ComponentLibraries } from './collections/ComponentLibraries'
+import { Invitations } from './collections/Invitations'
+import { ActivityLog } from './collections/ActivityLog'
 import { extractPlainText } from './lib/utils/extract-plain-text'
 
 const filename = fileURLToPath(import.meta.url)
@@ -52,15 +55,17 @@ export default buildConfig({
     UserCreations,
     SsoAuditLog,
     ComponentLibraries,
+    Invitations,
+    ActivityLog,
   ],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: env.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI || '',
+      connectionString: env.DATABASE_URI,
     },
     // Don't drop tables that Payload doesn't manage (e.g., better-auth tables)
     push: false,

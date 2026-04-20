@@ -6,6 +6,7 @@ import * as migration_20260415_131056_component_libraries_and_template_fields fr
 import * as migration_20260417_214359_search_plugin from './20260417_214359_search_plugin';
 import * as migration_20260418_211543 from './20260418_211543';
 import * as migration_20260419_141800 from './20260419_141800';
+import * as migration_20260420_102817_add_invitations_activitylog_quotas from './20260420_102817_add_invitations_activitylog_quotas';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20260419_141800.up,
     down: migration_20260419_141800.down,
-    name: '20260419_141800'
+    name: '20260419_141800',
+  },
+  {
+    up: migration_20260420_102817_add_invitations_activitylog_quotas.up,
+    down: migration_20260420_102817_add_invitations_activitylog_quotas.down,
+    name: '20260420_102817_add_invitations_activitylog_quotas'
   },
 ];
