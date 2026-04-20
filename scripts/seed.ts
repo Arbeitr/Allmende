@@ -31,8 +31,8 @@ async function createAdminUser() {
       })
 
       if (result.user) {
-        // Update the user's role to admin
-        await pool.query('UPDATE "user" SET role = $1 WHERE email = $2', [
+        // Update the user's role to admin and verify email (seed users skip email verification)
+        await pool.query('UPDATE "user" SET role = $1, "emailVerified" = true WHERE email = $2', [
           'admin',
           'admin@example.com',
         ])

@@ -23,8 +23,8 @@ export const auth = betterAuth({
   // Email and password authentication
   emailAndPassword: {
     enabled: true,
-    // Require email verification (emails sent via Resend)
-    requireEmailVerification: true,
+    // Require email verification in production (emails sent via Resend)
+    requireEmailVerification: process.env.NODE_ENV === 'production',
     // Send password reset email
     async sendResetPassword({ user, url }) {
       await sendPasswordResetEmail(user.email, url)
