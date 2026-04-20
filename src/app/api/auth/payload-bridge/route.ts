@@ -1,15 +1,16 @@
-import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import { getPayload } from "payload"
-import config from "@payload-config"
+import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
 
 /**
  * Payload Admin Bridge Endpoint
- * 
+ *
  * This endpoint creates a Payload session for users authenticated via better-auth.
  * It enables SSO access to the Payload admin panel.
- * 
+ *
  * Flow:
  * 1. User authenticates via better-auth (frontend login)
  * 2. User navigates to /admin (Payload admin panel)
@@ -19,7 +20,7 @@ import config from "@payload-config"
  *    - Creates/updates user in Payload Users collection
  *    - Sets Payload session cookie
  *    - Redirects to admin panel
- * 
+ *
  * Security:
  * - Only admins can access Payload admin panel
  * - Session is validated server-side
@@ -28,6 +29,19 @@ import config from "@payload-config"
 
 export async function GET(request: NextRequest) {
   try {
+    // Rate limit to prevent abuse
+    const clientIP = getClientIP(request)
+    const rateLimitResult = await checkAuthRateLimitByIP(clientIP)
+    if (!rateLimitResult.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(Math.ceil(rateLimitResult.msBeforeNext / 1000)) },
+        },
+      )
+    }
+
     // Get better-auth session
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -35,16 +49,12 @@ export async function GET(request: NextRequest) {
 
     if (!session?.user) {
       // Not logged in - redirect to frontend login
-      return NextResponse.redirect(
-        new URL("/login?redirect=/admin", request.url)
-      )
+      return NextResponse.redirect(new URL('/login?redirect=/admin', request.url))
     }
 
     // Check if user has admin role
-    if (session.user.role !== "admin") {
-      return NextResponse.redirect(
-        new URL("/?error=unauthorized", request.url)
-      )
+    if (session.user.role !== 'admin') {
+      return NextResponse.redirect(new URL('/?error=unauthorized', request.url))
     }
 
     // Get Payload instance
@@ -52,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     // Find or create user in Payload Users collection
     let payloadUser = await payload.find({
-      collection: "users",
+      collection: 'users',
       where: {
         email: { equals: session.user.email },
       },
@@ -62,7 +72,7 @@ export async function GET(request: NextRequest) {
     if (payloadUser.docs.length === 0) {
       // Create user in Payload
       await payload.create({
-        collection: "users",
+        collection: 'users',
         data: {
           email: session.user.email,
           name: session.user.name || session.user.email,
@@ -75,7 +85,7 @@ export async function GET(request: NextRequest) {
       // Update existing user's role
       const existingUser = payloadUser.docs[0]
       await payload.update({
-        collection: "users",
+        collection: 'users',
         id: existingUser.id,
         data: {
           role: mapRole(session.user.role) as 'admin' | 'creator' | 'viewer',
@@ -87,14 +97,10 @@ export async function GET(request: NextRequest) {
     // Redirect to Payload admin
     // Note: In production, you'd set a Payload session cookie here
     // For now, we rely on Payload's own session management
-    return NextResponse.redirect(new URL("/admin", request.url))
-    
+    return NextResponse.redirect(new URL('/admin', request.url))
   } catch (error) {
-    console.error("Payload bridge error:", error)
-    return NextResponse.json(
-      { error: "Failed to bridge authentication" },
-      { status: 500 }
-    )
+    console.error('Payload bridge error:', error)
+    return NextResponse.json({ error: 'Failed to bridge authentication' }, { status: 500 })
   }
 }
 

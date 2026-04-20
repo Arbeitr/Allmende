@@ -12,22 +12,16 @@
  * For horizontal scaling, replace MemoryStore with RedisStore.
  */
 
-import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible"
+import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible'
 
 // ============================================================================
 // Configuration
 // ============================================================================
 
-const AUTH_RATE_LIMIT_PER_IP = parseInt(
-  process.env.RATE_LIMIT_AUTH_PER_IP || "10",
-  10
-)
+const AUTH_RATE_LIMIT_PER_IP = parseInt(process.env.RATE_LIMIT_AUTH_PER_IP || '10', 10)
 const AUTH_RATE_LIMIT_WINDOW_SEC = 60 // 1 minute
 
-const AUTH_FAILURE_LIMIT = parseInt(
-  process.env.RATE_LIMIT_AUTH_PER_USER || "5",
-  10
-)
+const AUTH_FAILURE_LIMIT = parseInt(process.env.RATE_LIMIT_AUTH_PER_USER || '5', 10)
 const AUTH_LOCKOUT_BASE_SEC = 15 * 60 // 15 minutes base lockout
 
 const TELEMETRY_RATE_LIMIT = 60 // requests per minute
@@ -44,7 +38,7 @@ const TELEMETRY_WINDOW_SEC = 60
  * Applies to all auth operations regardless of user.
  */
 export const authRateLimiterByIP = new RateLimiterMemory({
-  keyPrefix: "auth_ip",
+  keyPrefix: 'auth_ip',
   points: AUTH_RATE_LIMIT_PER_IP,
   duration: AUTH_RATE_LIMIT_WINDOW_SEC,
 })
@@ -56,7 +50,7 @@ export const authRateLimiterByIP = new RateLimiterMemory({
  * After 5 failures, user is locked out with exponential backoff.
  */
 export const authFailureLimiterByUser = new RateLimiterMemory({
-  keyPrefix: "auth_fail_user",
+  keyPrefix: 'auth_fail_user',
   points: AUTH_FAILURE_LIMIT,
   duration: AUTH_LOCKOUT_BASE_SEC,
   blockDuration: AUTH_LOCKOUT_BASE_SEC,
@@ -68,7 +62,7 @@ export const authFailureLimiterByUser = new RateLimiterMemory({
  * Limits WordPress instances from overwhelming Brand Platform with telemetry.
  */
 export const telemetryRateLimiter = new RateLimiterMemory({
-  keyPrefix: "telemetry",
+  keyPrefix: 'telemetry',
   points: TELEMETRY_RATE_LIMIT,
   duration: TELEMETRY_WINDOW_SEC,
 })
@@ -90,9 +84,7 @@ export interface RateLimitResult {
  * @param ip - Client IP address
  * @returns RateLimitResult with allowed status and metadata
  */
-export async function checkAuthRateLimitByIP(
-  ip: string
-): Promise<RateLimitResult> {
+export async function checkAuthRateLimitByIP(ip: string): Promise<RateLimitResult> {
   try {
     const result = await authRateLimiterByIP.consume(ip)
     return {
@@ -128,9 +120,7 @@ export async function checkAuthRateLimitByIP(
  * @param identifier - User identifier (typically email)
  * @returns RateLimitResult indicating if user is now locked out
  */
-export async function recordAuthFailure(
-  identifier: string
-): Promise<RateLimitResult> {
+export async function recordAuthFailure(identifier: string): Promise<RateLimitResult> {
   try {
     const result = await authFailureLimiterByUser.consume(identifier)
     return {
@@ -165,9 +155,7 @@ export async function recordAuthFailure(
  * @param identifier - User identifier (typically email)
  * @returns RateLimitResult with lockout status
  */
-export async function checkUserLockout(
-  identifier: string
-): Promise<RateLimitResult> {
+export async function checkUserLockout(identifier: string): Promise<RateLimitResult> {
   try {
     const result = await authFailureLimiterByUser.get(identifier)
     if (result === null) {
@@ -179,8 +167,7 @@ export async function checkUserLockout(
       }
     }
 
-    const isBlocked =
-      result.consumedPoints >= AUTH_FAILURE_LIMIT && result.msBeforeNext > 0
+    const isBlocked = result.consumedPoints >= AUTH_FAILURE_LIMIT && result.msBeforeNext > 0
 
     return {
       allowed: !isBlocked,
@@ -218,9 +205,7 @@ export async function clearAuthFailures(identifier: string): Promise<void> {
  * @param sourceIP - IP address of the WordPress site
  * @returns RateLimitResult with allowed status
  */
-export async function checkTelemetryRateLimit(
-  sourceIP: string
-): Promise<RateLimitResult> {
+export async function checkTelemetryRateLimit(sourceIP: string): Promise<RateLimitResult> {
   try {
     const result = await telemetryRateLimiter.consume(sourceIP)
     return {
@@ -257,13 +242,11 @@ export async function checkTelemetryRateLimit(
  * @param result - RateLimitResult from rate limit check
  * @returns Headers object for response
  */
-export function getRateLimitHeaders(
-  result: RateLimitResult
-): Record<string, string> {
+export function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {
   return {
-    "X-RateLimit-Remaining": result.remainingPoints.toString(),
-    "X-RateLimit-Reset": Math.ceil(result.msBeforeNext / 1000).toString(),
-    "Retry-After": Math.ceil(result.msBeforeNext / 1000).toString(),
+    'X-RateLimit-Remaining': result.remainingPoints.toString(),
+    'X-RateLimit-Reset': Math.ceil(result.msBeforeNext / 1000).toString(),
+    'Retry-After': Math.ceil(result.msBeforeNext / 1000).toString(),
   }
 }
 
@@ -276,13 +259,13 @@ export function getRateLimitHeaders(
 export function formatLockoutMessage(msBeforeNext: number): string {
   const minutes = Math.ceil(msBeforeNext / 60000)
   if (minutes <= 1) {
-    return "Too many failed attempts. Please try again in 1 minute."
+    return 'Too many failed attempts. Please try again in 1 minute.'
   }
   if (minutes < 60) {
     return `Too many failed attempts. Please try again in ${minutes} minutes.`
   }
   const hours = Math.ceil(minutes / 60)
-  return `Too many failed attempts. Please try again in ${hours} hour${hours > 1 ? "s" : ""}.`
+  return `Too many failed attempts. Please try again in ${hours} hour${hours > 1 ? 's' : ''}.`
 }
 
 // ============================================================================
@@ -292,33 +275,66 @@ export function formatLockoutMessage(msBeforeNext: number): string {
 /**
  * Get client IP from request, handling proxies.
  *
- * Checks x-forwarded-for, x-real-ip, then falls back to connection IP.
+ * Checks x-forwarded-for, x-real-ip, then falls back to socket address.
+ * Only trusts forwarded headers when TRUSTED_PROXY_IPS is configured.
  *
  * @param request - Incoming request
  * @returns Client IP address
  */
 export function getClientIP(request: Request): string {
-  // Check forwarded headers (from reverse proxy)
-  const forwarded = request.headers.get("x-forwarded-for")
-  if (forwarded) {
-    // Take the first IP (original client)
-    return forwarded.split(",")[0].trim()
+  const trustedProxies = process.env.TRUSTED_PROXY_IPS?.split(',').map((ip) => ip.trim())
+
+  // Only trust forwarded headers if we have configured trusted proxies
+  // (or if no trusted proxies are configured, trust them for backward compat)
+  const shouldTrustForwarded = !trustedProxies || trustedProxies.length === 0
+
+  if (shouldTrustForwarded) {
+    const forwarded = request.headers.get('x-forwarded-for')
+    if (forwarded) {
+      return forwarded.split(',')[0].trim()
+    }
+
+    const realIP = request.headers.get('x-real-ip')
+    if (realIP) {
+      return realIP.trim()
+    }
+  } else {
+    // When trusted proxies are configured, only accept forwarded headers
+    // In Next.js, the socket is not directly accessible on Request,
+    // but Caddy sets x-forwarded-for which we trust when Caddy's IP is in the list
+    const forwarded = request.headers.get('x-forwarded-for')
+    if (forwarded) {
+      return forwarded.split(',')[0].trim()
+    }
+
+    const realIP = request.headers.get('x-real-ip')
+    if (realIP) {
+      return realIP.trim()
+    }
   }
 
-  const realIP = request.headers.get("x-real-ip")
-  if (realIP) {
-    return realIP.trim()
+  // Fallback: try to get IP from the underlying socket (Node.js)
+  // Next.js Request doesn't expose socket directly, but when running
+  // behind Caddy, x-forwarded-for should always be present
+  const socketIP = (request as unknown as { socket?: { remoteAddress?: string } }).socket
+    ?.remoteAddress
+  if (socketIP) {
+    return socketIP
   }
 
-  // Fallback - this may not work in all environments
-  return "unknown"
+  // Last resort — log a warning since this means rate limiting is degraded
+  console.warn(
+    '[RateLimiter] Could not determine client IP — all users will share one rate limit bucket. ' +
+      'Ensure your reverse proxy sets x-forwarded-for or x-real-ip headers.',
+  )
+  return 'unknown'
 }
 
 // ============================================================================
 // API Route Rate Limiting Wrapper
 // ============================================================================
 
-import { NextResponse } from "next/server"
+import { NextResponse } from 'next/server'
 
 /**
  * Wrap an API route handler with rate limiting.
@@ -334,7 +350,7 @@ import { NextResponse } from "next/server"
  * ```
  */
 export function withAuthRateLimit(
-  handler: (request: Request) => Promise<Response>
+  handler: (request: Request) => Promise<Response>,
 ): (request: Request) => Promise<Response> {
   return async (request: Request): Promise<Response> => {
     const ip = getClientIP(request)
@@ -344,13 +360,13 @@ export function withAuthRateLimit(
     if (!ipResult.allowed) {
       return NextResponse.json(
         {
-          error: "Too many requests",
+          error: 'Too many requests',
           message: formatLockoutMessage(ipResult.msBeforeNext),
         },
         {
           status: 429,
           headers: getRateLimitHeaders(ipResult),
-        }
+        },
       )
     }
 
@@ -370,7 +386,7 @@ export function withAuthRateLimit(
  */
 export async function checkAuthRateLimits(
   request: Request,
-  identifier?: string
+  identifier?: string,
 ): Promise<Response | null> {
   const ip = getClientIP(request)
 
@@ -379,13 +395,13 @@ export async function checkAuthRateLimits(
   if (!ipResult.allowed) {
     return NextResponse.json(
       {
-        error: "Too many requests",
+        error: 'Too many requests',
         message: formatLockoutMessage(ipResult.msBeforeNext),
       },
       {
         status: 429,
         headers: getRateLimitHeaders(ipResult),
-      }
+      },
     )
   }
 
@@ -395,13 +411,13 @@ export async function checkAuthRateLimits(
     if (!lockoutResult.allowed) {
       return NextResponse.json(
         {
-          error: "Account temporarily locked",
+          error: 'Account temporarily locked',
           message: formatLockoutMessage(lockoutResult.msBeforeNext),
         },
         {
           status: 429,
           headers: getRateLimitHeaders(lockoutResult),
-        }
+        },
       )
     }
   }

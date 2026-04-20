@@ -6,7 +6,7 @@ import type { CollectionConfig } from 'payload'
  * Stores emergency login events received from WordPress telemetry.
  * Read-only in admin — events are created via the telemetry API endpoint.
  *
- * TTL: Entries older than 90 days are purged on each new insert.
+ * TTL: Entries older than AUDIT_LOG_RETENTION_DAYS (default 90) are purged on each new insert.
  */
 export const SsoAuditLog: CollectionConfig = {
   slug: 'sso-audit-log',
@@ -32,15 +32,16 @@ export const SsoAuditLog: CollectionConfig = {
       async ({ operation, req }) => {
         if (operation !== 'create') return
 
-        // Purge entries older than 90 days
-        const ninetyDaysAgo = new Date()
-        ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+        // Purge entries older than configured retention period
+        const retentionDays = Number(process.env.AUDIT_LOG_RETENTION_DAYS) || 90
+        const cutoff = new Date()
+        cutoff.setDate(cutoff.getDate() - retentionDays)
 
         try {
           await req.payload.delete({
             collection: 'sso-audit-log',
             where: {
-              createdAt: { less_than: ninetyDaysAgo.toISOString() },
+              createdAt: { less_than: cutoff.toISOString() },
             },
             req,
           })

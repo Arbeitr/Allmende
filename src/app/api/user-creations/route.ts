@@ -2,6 +2,14 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@/payload.config'
+import { z } from 'zod'
+
+const CreateUserCreationSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  template: z.number({ message: 'Template ID is required' }),
+  canvasData: z.record(z.string(), z.unknown()),
+  status: z.enum(['draft', 'final', 'exported']).optional(),
+})
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +25,17 @@ export async function POST(request: Request) {
       )
     }
 
-    const body = await request.json()
+    const raw = await request.json()
+    const parsed = CreateUserCreationSchema.safeParse(raw)
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
+        { status: 400 },
+      )
+    }
+
+    const body = parsed.data
 
     // Create user creation
     const creation = await payload.create({

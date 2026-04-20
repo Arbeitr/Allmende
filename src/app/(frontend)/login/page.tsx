@@ -103,7 +103,7 @@ export default function LoginPage() {
       }
 
       // Check if 2FA is required
-      if (data?.twoFactorRedirect) {
+      if ((data as Record<string, unknown>)?.twoFactorRedirect) {
         setTwoFactorRequired(true)
         return
       }

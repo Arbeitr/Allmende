@@ -22,6 +22,7 @@ import config from '@payload-config'
 import * as crypto from 'crypto'
 import { checkTelemetryRateLimit, getClientIP, getRateLimitHeaders } from '@/lib/rate-limiter'
 import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
+import { sendAdminAlertEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -258,16 +259,34 @@ async function sendAdminAlert(alert: {
   events: EmergencyLoginEvent[]
   sourceIP: string
 }): Promise<void> {
-  // Log the alert
+  // Always log the alert
   console.warn(`[ADMIN ALERT] ${alert.type}: ${alert.message}`)
   console.warn(`[ADMIN ALERT] Source IP: ${alert.sourceIP}`)
-  console.warn(`[ADMIN ALERT] Events:`, JSON.stringify(alert.events, null, 2))
 
-  // TODO: In production, implement actual alerting:
-  // - Send email to admin users
-  // - Post to Slack/Teams webhook
-  // - Create notification in admin dashboard
-  // - Write to security audit log in database
+  // Send email to admin users
+  try {
+    const payload = await getPayload({ config })
+    const admins = await payload.find({
+      collection: 'users',
+      where: { role: { equals: 'admin' } },
+      limit: 50,
+      depth: 0,
+    })
+
+    const adminEmails = admins.docs.map((u) => u.email).filter(Boolean)
+    if (adminEmails.length > 0) {
+      await sendAdminAlertEmail(adminEmails, {
+        type: alert.type,
+        email: alert.email,
+        message: alert.message,
+        sourceIP: alert.sourceIP,
+        eventCount: alert.events.length,
+      })
+    }
+  } catch (emailError) {
+    // Fire-and-forget — don't fail telemetry processing if email fails
+    console.error('[ADMIN ALERT] Failed to send email alert:', emailError)
+  }
 }
 
 /**
@@ -312,7 +331,9 @@ export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
     headers: {
-      'Access-Control-Allow-Origin': process.env.WORDPRESS_URL || '*',
+      ...(process.env.WORDPRESS_URL && {
+        'Access-Control-Allow-Origin': process.env.WORDPRESS_URL,
+      }),
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-SSO-Signature, X-SSO-Timestamp',
       'Access-Control-Max-Age': '86400',
