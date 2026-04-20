@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, Where } from 'payload'
+import { logActivity } from '@/lib/activity-log'
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -113,6 +114,27 @@ export const Brands: CollectionConfig = {
           }
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, operation, req }) => {
+        await logActivity(req, {
+          action: operation === 'create' ? 'create' : 'update',
+          collection: 'brands',
+          documentId: doc.id,
+          summary: `Brand "${doc.name}" ${operation === 'create' ? 'created' : 'updated'}`,
+        })
+        return doc
+      },
+    ],
+    afterDelete: [
+      async ({ req, id, doc }) => {
+        await logActivity(req, {
+          action: 'delete',
+          collection: 'brands',
+          documentId: id,
+          summary: `Brand "${(doc as Record<string, unknown>)?.name ?? id}" deleted`,
+        })
       },
     ],
   },
@@ -861,6 +883,31 @@ export const Brands: CollectionConfig = {
           ],
         },
       ],
+    },    // Quota settings (admin-only)
+    {
+      name: 'maxTemplates',
+      type: 'number',
+      label: { en: 'Max Templates', de: 'Max. Vorlagen' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
     },
-  ],
+    {
+      name: 'maxStorageMB',
+      type: 'number',
+      label: { en: 'Max Storage (MB)', de: 'Max. Speicher (MB)' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },  ],
 }
