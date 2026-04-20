@@ -1043,6 +1043,10 @@ class Brand_Platform_SSO {
             return new WP_Error('invalid_token', __('Ungültiger Notfall-Token.', 'brand-platform-sso'));
         }
         
+        // Invalidate token after single use — user must request a new one
+        delete_user_meta($user->ID, '_emergency_token_hash');
+        delete_user_meta($user->ID, '_emergency_token_expires');
+        
         return $user;
     }
     
@@ -1128,7 +1132,7 @@ class Brand_Platform_SSO {
             trailingslashit($platform_url) . 'api/health',
             array(
                 'timeout' => $timeout,
-                'sslverify' => !WP_DEBUG,
+                'sslverify' => true,
             )
         );
         

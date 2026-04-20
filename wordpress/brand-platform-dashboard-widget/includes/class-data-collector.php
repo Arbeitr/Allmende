@@ -203,7 +203,7 @@ class BP_Dashboard_Data_Collector {
             trailingslashit($url) . 'api/health',
             array(
                 'timeout'   => $timeout,
-                'sslverify' => !WP_DEBUG,
+                'sslverify' => true,
             )
         );
 
