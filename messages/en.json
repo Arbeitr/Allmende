@@ -951,5 +951,9 @@
     "noQuickLinks": "No quick links configured.",
     "recentActivity": "Recent Activity",
     "noRecentActivity": "No recent creations yet. Start creating from a template!"
+  },
+  "cookieNotice": {
+    "message": "This site uses essential cookies for authentication and session management. No tracking cookies are used.",
+    "ok": "OK"
   }
 }

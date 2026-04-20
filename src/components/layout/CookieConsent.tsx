@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 
 const CONSENT_KEY = 'cookie-consent'
 
 export function CookieConsent() {
   const [show, setShow] = useState(false)
+  const t = useTranslations('cookieNotice')
 
   useEffect(() => {
     const consent = localStorage.getItem(CONSENT_KEY)
@@ -29,14 +31,13 @@ export function CookieConsent() {
     >
       <div className="mx-auto flex max-w-4xl flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          This site uses essential cookies for authentication and session management. No tracking
-          cookies are used.
+          {t('message')}
         </p>
         <button
           onClick={dismiss}
           className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90"
         >
-          OK
+          {t('ok')}
         </button>
       </div>
     </div>

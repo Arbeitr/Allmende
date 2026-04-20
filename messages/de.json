@@ -951,5 +951,9 @@
     "noQuickLinks": "Keine Schnellzugriffe konfiguriert.",
     "recentActivity": "Letzte Aktivität",
     "noRecentActivity": "Noch keine Kreationen vorhanden. Erstellen Sie eine aus einer Vorlage!"
+  },
+  "cookieNotice": {
+    "message": "Diese Seite verwendet nur technisch notwendige Cookies für Authentifizierung und Sitzungsverwaltung. Es werden keine Tracking-Cookies eingesetzt.",
+    "ok": "OK"
   }
 }
