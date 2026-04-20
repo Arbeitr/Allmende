@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { checkStorageQuota } from '@/lib/quotas'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -43,6 +44,20 @@ export const Media: CollectionConfig = {
     // Only admin can delete
     delete: ({ req: { user } }) => user?.role === 'admin',
   },
+  hooks: {
+    beforeChange: [
+      async ({ req, data, operation }) => {
+        if (operation === 'create') {
+          const brandId = data?.brand as number | undefined
+          const filesize = (req.file?.size ?? data?.filesize ?? 0) as number
+          if (brandId && filesize > 0) {
+            await checkStorageQuota(req, brandId, filesize)
+          }
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     {
       name: 'alt',
@@ -86,6 +101,16 @@ export const Media: CollectionConfig = {
       name: 'description',
       type: 'textarea',
       label: 'Description',
+    },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      label: 'Brand',
+      admin: {
+        position: 'sidebar',
+        description: 'Associate this media with a brand (for storage quota tracking)',
+      },
     },
   ],
   upload: {
