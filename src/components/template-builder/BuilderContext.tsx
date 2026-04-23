@@ -81,12 +81,6 @@ interface BuilderContextValue {
   canRedo: boolean
   captureHistory: (label?: string, immediate?: boolean) => void
 
-  // Grid
-  gridEnabled: boolean
-  setGridEnabled: (enabled: boolean) => void
-  gridSpacing: number
-  setGridSpacing: (spacing: number) => void
-
   // Smart snapping
   snapEnabled: boolean
   setSnapEnabled: (enabled: boolean) => void
@@ -158,10 +152,6 @@ export function BuilderProvider({
   const [isSaving, setIsSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
   const [localDraftSavedAt, setLocalDraftSavedAt] = useState<Date | null>(null)
-
-  // Grid state
-  const [gridEnabled, setGridEnabled] = useState(false)
-  const [gridSpacing, setGridSpacing] = useState(16)
 
   // Snap state
   const [snapEnabled, setSnapEnabled] = useState(true)
@@ -771,10 +761,6 @@ export function BuilderProvider({
     canUndo,
     canRedo,
     captureHistory,
-    gridEnabled,
-    setGridEnabled,
-    gridSpacing,
-    setGridSpacing,
     snapEnabled,
     setSnapEnabled,
     snapThreshold,

@@ -11,7 +11,6 @@ const defaultConfig: SnapConfig = {
   previewDistance: SNAP_ZONES.PREVIEW,
   snapToObjects: true,
   snapToCanvas: true,
-  snapToGrid: false,
 }
 
 /** Create a minimal mock FabricObject with getBoundingRect and getCoords */
@@ -196,8 +195,12 @@ describe('GuideDetector', () => {
       const obj = mockObj(370, 280, 60, 40) // center at 400,300
       const guides = detector.detectCanvasGuides(obj, 800, 600, 16, 1)
 
-      const vertCenter = guides.find((g) => g.type === 'vertical' && g.guideType === 'canvas' && g.snapEdge === 'centerX')
-      const horizCenter = guides.find((g) => g.type === 'horizontal' && g.guideType === 'canvas' && g.snapEdge === 'centerY')
+      const vertCenter = guides.find(
+        (g) => g.type === 'vertical' && g.guideType === 'canvas' && g.snapEdge === 'centerX',
+      )
+      const horizCenter = guides.find(
+        (g) => g.type === 'horizontal' && g.guideType === 'canvas' && g.snapEdge === 'centerY',
+      )
 
       expect(vertCenter).toBeDefined()
       expect(horizCenter).toBeDefined()
@@ -266,7 +269,12 @@ describe('GuideDetector', () => {
   describe('filterAndPrioritize', () => {
     it('merges nearby guides keeping higher priority', () => {
       const g1 = makeGuide({ position: 100, priority: GuidePriority.SIBLING_EDGE, distance: 2 })
-      const g2 = makeGuide({ id: 'g2', position: 101, priority: GuidePriority.SIBLING_CENTER, distance: 1 })
+      const g2 = makeGuide({
+        id: 'g2',
+        position: 101,
+        priority: GuidePriority.SIBLING_CENTER,
+        distance: 1,
+      })
 
       const result = detector.filterAndPrioritize([g1, g2])
       // Guides within GUIDE_MERGE_THRESHOLD (3px) merged, higher priority kept
@@ -354,14 +362,14 @@ describe('SpatialIndex (defensive)', () => {
     const index = new SpatialIndex(800, 600)
     const obj1 = mockObj(100, 100, 50, 50)
     const obj2 = mockObj(200, 200, 50, 50)
-    
+
     index.rebuild([obj1, obj2])
-    
+
     // Query to populate cache
     const query = mockObj(110, 110, 30, 30)
     const result1 = index.queryNearby(query, 200)
     expect(result1.length).toBeGreaterThan(0)
-    
+
     // Rebuild with empty list — cache should be cleared
     index.rebuild([])
     const result2 = index.queryNearby(query, 200)
@@ -397,7 +405,7 @@ describe('Guide ID stability', () => {
     const moving = mockObj(98, 100, 60, 40)
 
     const guides = detector.detectEdgeAlignment(moving, [target], 16, 1)
-    
+
     // No guide ID should contain the old bounds-based pattern
     guides.forEach((g) => {
       expect(g.id).not.toMatch(/obj-\d+-\d+-\d+-\d+/)

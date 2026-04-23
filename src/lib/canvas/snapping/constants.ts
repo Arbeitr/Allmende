@@ -16,8 +16,6 @@ export const GUIDE_COLORS = {
   canvasCenter: 'rgba(255, 0, 127, 0.85)',
   /** Canvas edge guide color */
   canvasEdge: 'rgba(255, 0, 127, 0.55)',
-  /** Grid background color (subtle) */
-  grid: 'rgba(255, 0, 127, 0.15)',
 } as const
 
 /**
@@ -87,7 +85,7 @@ export function compareGuidePriority(a: AlignmentGuide, b: AlignmentGuide): numb
   if (a.priority !== b.priority) {
     return a.priority - b.priority
   }
-  
+
   // Tie-breaker: closer guide wins
   return a.distance - b.distance
 }
@@ -97,7 +95,7 @@ export function compareGuidePriority(a: AlignmentGuide, b: AlignmentGuide): numb
  */
 export const DEBUG = {
   enabled: false,
-  
+
   log(category: string, message: string, data?: any) {
     if (!this.enabled) return
     const colors: Record<string, string> = {
@@ -114,40 +112,40 @@ export const DEBUG = {
       `%c[${category.toUpperCase()}]%c ${message}`,
       `color: ${color}; font-weight: bold`,
       'color: inherit',
-      data !== undefined ? data : ''
+      data !== undefined ? data : '',
     )
   },
-  
+
   time(label: string) {
     if (!this.enabled) return
     console.time(`⏱️ ${label}`)
   },
-  
+
   timeEnd(label: string) {
     if (!this.enabled) return
     console.timeEnd(`⏱️ ${label}`)
   },
-  
+
   table(data: any) {
     if (!this.enabled) return
     console.table(data)
   },
-  
+
   group(label: string) {
     if (!this.enabled) return
     console.group(`🔍 ${label}`)
   },
-  
+
   groupEnd() {
     if (!this.enabled) return
     console.groupEnd()
   },
-  
+
   setEnabled(enabled: boolean) {
     this.enabled = enabled
     console.log(
       `%c🔍 Snapping Debug Mode: ${enabled ? 'ON' : 'OFF'}`,
-      `color: #FF007F; font-size: 14px; font-weight: bold`
+      `color: #FF007F; font-size: 14px; font-weight: bold`,
     )
   },
 }
