@@ -32,7 +32,11 @@ export const SsoAuditLog: CollectionConfig = {
       async ({ operation, req }) => {
         if (operation !== 'create') return
 
-        // Purge entries older than configured retention period
+        // Probabilistic cleanup: run on ~2% of inserts to reduce concurrent DELETE races.
+        if (Math.random() > 0.02) return
+
+        // Purge entries older than configured retention period.
+        // Intentionally NOT passing `req` so cleanup runs in its own transaction.
         const retentionDays = Number(process.env.AUDIT_LOG_RETENTION_DAYS) || 90
         const cutoff = new Date()
         cutoff.setDate(cutoff.getDate() - retentionDays)
@@ -43,7 +47,6 @@ export const SsoAuditLog: CollectionConfig = {
             where: {
               createdAt: { less_than: cutoff.toISOString() },
             },
-            req,
           })
         } catch {
           // Non-critical — don't fail the insert if cleanup fails

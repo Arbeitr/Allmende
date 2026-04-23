@@ -87,7 +87,13 @@ export const ActivityLog: CollectionConfig = {
       async ({ operation, req }) => {
         if (operation !== 'create') return
 
-        // Purge entries older than configured retention period
+        // Probabilistic cleanup: run on ~2% of inserts to reduce concurrent DELETE races.
+        // Old entries will still be purged within ~50 log writes on average.
+        if (Math.random() > 0.02) return
+
+        // Purge entries older than configured retention period.
+        // Intentionally NOT passing `req` so cleanup runs in its own transaction
+        // and does not extend the duration of the log-insert transaction.
         const retentionDays = Number(process.env.ACTIVITY_LOG_RETENTION_DAYS) || 180
         const cutoff = new Date()
         cutoff.setDate(cutoff.getDate() - retentionDays)
@@ -98,7 +104,6 @@ export const ActivityLog: CollectionConfig = {
             where: {
               createdAt: { less_than: cutoff.toISOString() },
             },
-            req,
           })
         } catch {
           // Non-critical — don't fail the insert if cleanup fails
