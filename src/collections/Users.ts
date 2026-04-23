@@ -85,74 +85,76 @@ export const Users: CollectionConfig = {
         return data
       },
     ],
-    afterDelete: [
-      async ({ doc, req, context }) => {
-        // Cascade delete/update related records (GDPR right to erasure)
-        try {
-          // Delete user creations
-          await req.payload.delete({
-            collection: 'user-creations',
-            where: { createdBy: { equals: doc.id } },
-            req,
-          })
+    beforeDelete: [
+      async ({ id, req }) => {
+        // Cascade delete/update related records BEFORE the user is deleted
+        // so that failure here prevents the delete (atomicity via shared req transaction).
+        // GDPR right to erasure.
 
-          // Delete templates created by user
-          await req.payload.delete({
-            collection: 'templates',
-            where: { createdBy: { equals: doc.id } },
-            req,
-          })
+        // Delete user creations
+        await req.payload.delete({
+          collection: 'user-creations',
+          where: { createdBy: { equals: id } },
+          req,
+        })
 
-          // Remove user from brand members arrays
-          const brandsWithUser = await req.payload.find({
+        // Delete templates created by user
+        await req.payload.delete({
+          collection: 'templates',
+          where: { createdBy: { equals: id } },
+          req,
+        })
+
+        // Remove user from brand members arrays
+        const brandsWithUser = await req.payload.find({
+          collection: 'brands',
+          where: { members: { contains: id } },
+          limit: 0,
+          depth: 0,
+          req,
+        })
+        for (const brand of brandsWithUser.docs) {
+          const currentMembers = (brand.members as (number | { id: number })[]) || []
+          await req.payload.update({
             collection: 'brands',
-            where: { members: { contains: doc.id } },
-            limit: 0,
-            depth: 0,
+            id: brand.id,
+            data: {
+              members: currentMembers.filter((m) => {
+                const memberId = typeof m === 'object' ? m.id : m
+                return memberId !== id
+              }),
+            },
             req,
           })
-          for (const brand of brandsWithUser.docs) {
-            const currentMembers = (brand.members as (number | { id: number })[]) || []
-            await req.payload.update({
-              collection: 'brands',
-              id: brand.id,
-              data: {
-                members: currentMembers.filter((m) => {
-                  const memberId = typeof m === 'object' ? m.id : m
-                  return memberId !== doc.id
-                }),
-              },
-              req,
-            })
-          }
-
-          // Nullify approver on downloadable assets
-          const assetsWithApprover = await req.payload.find({
-            collection: 'downloadable-assets',
-            where: { 'license.approver': { equals: doc.id } },
-            limit: 0,
-            depth: 0,
-            req,
-          })
-          for (const asset of assetsWithApprover.docs) {
-            const license = (asset.license as Record<string, unknown>) || {}
-            await req.payload.update({
-              collection: 'downloadable-assets',
-              id: asset.id,
-              data: { license: { ...license, approver: null } },
-              req,
-            })
-          }
-        } catch (error) {
-          console.error('[Users] Failed to cascade cleanup:', error)
         }
 
+        // Nullify approver on downloadable assets
+        const assetsWithApprover = await req.payload.find({
+          collection: 'downloadable-assets',
+          where: { 'license.approver': { equals: id } },
+          limit: 0,
+          depth: 0,
+          req,
+        })
+        for (const asset of assetsWithApprover.docs) {
+          const license = (asset.license as Record<string, unknown>) || {}
+          await req.payload.update({
+            collection: 'downloadable-assets',
+            id: asset.id,
+            data: { license: { ...license, approver: null } },
+            req,
+          })
+        }
+      },
+    ],
+    afterDelete: [
+      async ({ doc, context }) => {
         // Skip WordPress sync if deletion was triggered by better-auth (already synced)
         if (context?.syncedFromBetterAuth) {
           return
         }
 
-        // Sync deletion to WordPress
+        // Best-effort: sync deletion to WordPress
         await syncDeleteToWordPress({ email: doc.email, id: doc.id })
       },
     ],

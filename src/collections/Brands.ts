@@ -128,7 +128,103 @@ export const Brands: CollectionConfig = {
       },
     ],
     afterDelete: [
-      async ({ req, id, doc }) => {
+      async ({ req, id, doc, context }) => {
+        // Guard against recursive hook triggers
+        if (context.skipBrandCascade) return
+
+        const cascadeContext = { ...context, skipBrandCascade: true }
+
+        // Cascade delete all brand-owned data.
+        // Order matters: delete user-creations first (they reference templates),
+        // then templates, then remaining brand assets.
+        try {
+          // 1. Find all templates owned by this brand (needed to cascade user-creations)
+          const templates = await req.payload.find({
+            collection: 'templates',
+            where: { brand: { equals: id } },
+            depth: 0,
+            limit: 0,
+            req,
+          })
+
+          // 2. Delete user-creations that reference any of those templates
+          if (templates.docs.length > 0) {
+            const templateIds = templates.docs.map((t) => t.id)
+            await req.payload.delete({
+              collection: 'user-creations',
+              where: { template: { in: templateIds } },
+              context: cascadeContext,
+              req,
+            })
+          }
+
+          // 3. Delete all remaining collections in parallel
+          await Promise.all([
+            req.payload.delete({
+              collection: 'templates',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'color-palettes',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'typography-specs',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'logo-sets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'iconography-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'imagery-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'layout-systems',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'component-libraries',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'downloadable-assets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+          ])
+        } catch (error) {
+          console.error(`[Brands] Failed to cascade-delete related data for brand ${id}:`, error)
+        }
+
         await logActivity(req, {
           action: 'delete',
           collection: 'brands',
@@ -883,7 +979,7 @@ export const Brands: CollectionConfig = {
           ],
         },
       ],
-    },    // Quota settings (admin-only)
+    }, // Quota settings (admin-only)
     {
       name: 'maxTemplates',
       type: 'number',
@@ -909,5 +1005,6 @@ export const Brands: CollectionConfig = {
       access: {
         update: ({ req }) => req.user?.role === 'admin',
       },
-    },  ],
+    },
+  ],
 }
