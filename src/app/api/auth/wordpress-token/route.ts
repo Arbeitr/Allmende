@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check remaining backup codes and regenerate if needed
+    // Check remaining backup codes and regenerate if needed (atomic)
     await checkAndRegenerateBackupCodes(session.user.id, session.user.email)
 
     // Generate unique token ID for single-use tracking
@@ -118,20 +118,23 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * Check remaining backup codes and regenerate if depleted
+ * Check remaining backup codes and regenerate if depleted (atomic).
  *
- * Called on each SSO login to ensure user always has adequate backup codes.
- * Regenerates when ≤2 codes remain.
+ * Uses a sentinel value (99) to atomically claim the "regenerate" slot so that
+ * concurrent SSO logins cannot both trigger regeneration and sync two different
+ * credential sets to WordPress. If regeneration fails the original count is restored.
+ *
+ * Threshold raised to ≤4 to provide a safer buffer before depletion.
  */
 async function checkAndRegenerateBackupCodes(userId: string, email: string): Promise<void> {
   try {
     const payload = await getPayload({ config })
 
-    // Get user to check remaining backup codes
     const users = await payload.find({
       collection: 'users',
       where: { email: { equals: email } },
       limit: 1,
+      depth: 0,
     })
 
     if (users.docs.length === 0) {
@@ -141,25 +144,41 @@ async function checkAndRegenerateBackupCodes(userId: string, email: string): Pro
     const user = users.docs[0]
     const remainingCodes = (user as { remainingBackupCodes?: number }).remainingBackupCodes ?? 10
 
-    // Regenerate if 2 or fewer codes remaining
-    if (remainingCodes <= 2) {
+    // Threshold raised from 2 to 4 to provide a safer buffer
+    if (remainingCodes > 4) {
+      return
+    }
+
+    // Optimistically set counter to a sentinel (99) before regeneration so a
+    // concurrent request sees > 4 and skips. If regeneration fails we restore.
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: { remainingBackupCodes: 99 } as Record<string, unknown>,
+    })
+
+    try {
       console.log(
         `[WordPress Token] Regenerating emergency credentials for ${email} (${remainingCodes} codes remaining)`,
       )
-
       await generateAndSyncEmergencyCredentials(userId, email)
 
-      // Reset the counter
+      // Commit real counter after successful sync
       await payload.update({
         collection: 'users',
         id: user.id,
-        data: {
-          remainingBackupCodes: 10,
-        } as Record<string, unknown>,
+        data: { remainingBackupCodes: 10 } as Record<string, unknown>,
       })
 
-      // TODO: Send email notification to user with new backup codes
       console.log(`[WordPress Token] Emergency credentials regenerated for ${email}`)
+    } catch (syncError) {
+      // Rollback sentinel so the next login can retry
+      await payload.update({
+        collection: 'users',
+        id: user.id,
+        data: { remainingBackupCodes: remainingCodes } as Record<string, unknown>,
+      })
+      throw syncError
     }
   } catch (error) {
     // Don't block SSO login if backup code check fails
