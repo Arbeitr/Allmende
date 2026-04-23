@@ -73,42 +73,65 @@ export async function sendPasswordResetEmail(email: string, url: string): Promis
 }
 
 // ============================================================================
-// Emergency credentials email
+// Emergency credentials email — notification only, codes are NEVER sent in email
 // ============================================================================
 
-export async function sendEmergencyCredentialsEmail(
-  email: string,
-  token: string,
-  backupCodes: string[],
-): Promise<void> {
-  const codesHtml = backupCodes
-    .map((code) => `<code style="font-size: 14px; letter-spacing: 2px;">${escapeHtml(code)}</code>`)
-    .join('<br/>')
-
+/**
+ * Send a notification-only email when emergency credentials are regenerated.
+ *
+ * The actual credentials (token + backup codes) are NEVER included in the email.
+ * They are shown once in the UI and must be saved by the user at that time.
+ * This prevents credential theft via email account compromise.
+ *
+ * Bilingual: English + German in the same email.
+ */
+export async function sendEmergencyCredentialsNotificationEmail(email: string): Promise<void> {
   await send({
     to: email,
-    subject: '⚠️ Your emergency access credentials — Brand Platform',
+    subject: '⚠️ Emergency access credentials updated — Brand Platform',
     html: `
-      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2>Emergency Access Credentials</h2>
-        <p>Your emergency credentials have been generated. <strong>Save these securely</strong> — they allow WordPress login when Brand Platform is unavailable.</p>
+      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
 
-        <h3>Emergency Token</h3>
-        <p style="background: #f5f5f5; padding: 12px; border-radius: 4px; word-break: break-all; font-size: 12px; font-family: monospace;">
-          ${escapeHtml(token)}
+        <!-- English -->
+        <h2 style="margin-top: 0;">Emergency Access Credentials Updated</h2>
+        <p>Your emergency access credentials for WordPress have been regenerated.</p>
+        <p>The new credentials were displayed to you once on-screen when you requested them.
+           If you did not save them at that time, please generate new ones from your
+           <a href="${escapeHtml(process.env.NEXT_PUBLIC_SERVER_URL || '')}/settings">account settings</a>.</p>
+        <p style="color: #c00; font-size: 13px;">
+          ⚠️ For security reasons, credentials are never included in emails. If you did not
+          initiate this change, please contact your administrator immediately.
         </p>
 
-        <h3>Backup Codes (one-time use)</h3>
-        <div style="background: #f5f5f5; padding: 12px; border-radius: 4px; line-height: 2;">
-          ${codesHtml}
-        </div>
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
 
-        <p style="color: #c00; font-size: 13px; margin-top: 16px;">
-          ⚠️ Store these in a password manager. They cannot be retrieved again.
+        <!-- German -->
+        <h2>Notfallzugangsdaten aktualisiert</h2>
+        <p>Deine Notfallzugangsdaten für WordPress wurden neu generiert.</p>
+        <p>Die neuen Zugangsdaten wurden dir einmalig auf dem Bildschirm angezeigt,
+           als du sie angefordert hast. Falls du sie damals nicht gespeichert hast,
+           generiere bitte neue Zugangsdaten in deinen
+           <a href="${escapeHtml(process.env.NEXT_PUBLIC_SERVER_URL || '')}/settings">Kontoeinstellungen</a>.</p>
+        <p style="color: #c00; font-size: 13px;">
+          ⚠️ Aus Sicherheitsgründen werden Zugangsdaten nie per E-Mail übermittelt. Falls du
+          diese Änderung nicht veranlasst hast, wende dich bitte sofort an deinen Administrator.
         </p>
+
       </div>
     `,
   })
+}
+
+/**
+ * @deprecated Use sendEmergencyCredentialsNotificationEmail instead.
+ * Kept for backward compatibility — do not add codes back to email.
+ */
+export async function sendEmergencyCredentialsEmail(
+  email: string,
+  _token: string,
+  _backupCodes: string[],
+): Promise<void> {
+  return sendEmergencyCredentialsNotificationEmail(email)
 }
 
 // ============================================================================

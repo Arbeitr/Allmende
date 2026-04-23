@@ -1,17 +1,14 @@
-import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
+import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
 import {
   generateEmergencyCredentials,
   formatBackupCodesForDisplay,
   generateBackupCodesDownload,
-} from "@/lib/emergency-tokens"
-import { syncEmergencyCredentialsToWordPress } from "@/lib/wordpress-sync"
-import {
-  checkAuthRateLimits,
-  clearAuthFailures,
-  getClientIP,
-} from "@/lib/rate-limiter"
+} from '@/lib/emergency-tokens'
+import { syncEmergencyCredentialsToWordPress } from '@/lib/wordpress-sync'
+import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
+import { sendEmergencyCredentialsNotificationEmail } from '@/lib/email'
 
 /**
  * Emergency Credentials API Endpoint
@@ -47,7 +44,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
     // Clear any rate limit failures for this user
@@ -56,19 +53,13 @@ export async function POST(request: NextRequest) {
     // Get shared secret from environment
     const secret = process.env.WORDPRESS_SSO_SECRET
     if (!secret) {
-      console.error("[EmergencyCredentials] WORDPRESS_SSO_SECRET not configured")
-      return NextResponse.json(
-        { error: "Emergency access not configured" },
-        { status: 500 }
-      )
+      console.error('[EmergencyCredentials] WORDPRESS_SSO_SECRET not configured')
+      return NextResponse.json({ error: 'Emergency access not configured' }, { status: 500 })
     }
 
     const { id: userId, email } = session.user
     if (!email) {
-      return NextResponse.json(
-        { error: "User email not found" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'User email not found' }, { status: 400 })
     }
 
     // Generate new emergency credentials
@@ -85,25 +76,22 @@ export async function POST(request: NextRequest) {
 
     console.log(`[EmergencyCredentials] Generated new credentials for ${email}`)
 
+    // Send notification-only email (codes are NOT included for security)
+    sendEmergencyCredentialsNotificationEmail(email).catch((err) =>
+      console.error('[EmergencyCredentials] Failed to send notification email:', err),
+    )
+
     // Return credentials to user (shown once, never stored in plain text)
     return NextResponse.json({
       success: true,
       token: credentials.token.token,
       expiresAt: credentials.token.expiresAt,
       backupCodes: credentials.backupCodes.codes,
-      backupCodesFormatted: formatBackupCodesForDisplay(
-        credentials.backupCodes.codes
-      ),
-      backupCodesDownload: generateBackupCodesDownload(
-        credentials.backupCodes.codes,
-        email
-      ),
+      backupCodesFormatted: formatBackupCodesForDisplay(credentials.backupCodes.codes),
+      backupCodesDownload: generateBackupCodesDownload(credentials.backupCodes.codes, email),
     })
   } catch (error) {
-    console.error("[EmergencyCredentials] Error generating credentials:", error)
-    return NextResponse.json(
-      { error: "Failed to generate credentials" },
-      { status: 500 }
-    )
+    console.error('[EmergencyCredentials] Error generating credentials:', error)
+    return NextResponse.json({ error: 'Failed to generate credentials' }, { status: 500 })
   }
 }
