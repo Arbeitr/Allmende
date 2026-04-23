@@ -102,7 +102,7 @@ export async function GET(request: Request) {
 
     const brand = brandResult.docs[0]
 
-    // Fetch all related collections in parallel
+    // Fetch all related collections in parallel, enforcing the same user access control
     const [
       colorPalettes,
       typographySpecs,
@@ -117,36 +117,48 @@ export async function GET(request: Request) {
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'typography-specs',
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'logo-sets',
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'imagery-guidelines',
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'iconography-guidelines',
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'layout-systems',
         where: { brand: { equals: brand.id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'guidelines',
@@ -161,6 +173,8 @@ export async function GET(request: Request) {
         },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
     ])
 
