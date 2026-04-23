@@ -1,4 +1,6 @@
 import type { CollectionConfig } from 'payload'
+import crypto from 'crypto'
+import { checkInvitationRateLimit } from '@/lib/quotas'
 
 /**
  * Invitations Collection
@@ -137,10 +139,14 @@ export const Invitations: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data, operation }) => {
+      async ({ data, operation, req }) => {
         if (operation === 'create') {
+          // Enforce rate limit within Payload's transaction context (second layer after API route check)
+          if (req.user) {
+            await checkInvitationRateLimit(req, req.user.id as number)
+          }
+
           // Generate secure token
-          const crypto = require('crypto') as typeof import('crypto')
           data.token = crypto.randomBytes(32).toString('hex')
           // Set expiry to 7 days from now
           const expires = new Date()

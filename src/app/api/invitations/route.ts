@@ -42,7 +42,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Creators can only invite viewers' }, { status: 403 })
     }
 
-    // Check if user already exists
+    // Check if user already exists — use the same response as "pending invitation" to
+    // avoid leaking whether a given email is registered (user enumeration).
     const existingUser = await payload.find({
       collection: 'users',
       where: { email: { equals: email } },
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
       depth: 0,
     })
     if (existingUser.docs.length > 0) {
-      return NextResponse.json({ error: 'User already exists' }, { status: 409 })
+      return NextResponse.json({ error: 'Pending invitation already exists' }, { status: 409 })
     }
 
     // Check for pending invitation
@@ -72,15 +73,9 @@ export async function POST(request: Request) {
 
     // Check daily invitation rate limit
     try {
-      await checkInvitationRateLimit(
-        { payload, user, headers: new Headers() } as never,
-        user.id,
-      )
+      await checkInvitationRateLimit({ payload, user, headers: new Headers() } as never, user.id)
     } catch (quotaError) {
-      return NextResponse.json(
-        { error: (quotaError as Error).message },
-        { status: 429 },
-      )
+      return NextResponse.json({ error: (quotaError as Error).message }, { status: 429 })
     }
 
     // Create invitation (token + expiry auto-generated in beforeChange hook)
