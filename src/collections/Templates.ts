@@ -404,7 +404,29 @@ export const Templates: CollectionConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, operation, req }) => {
+      async ({ doc, operation, req, context }) => {
+        // Compensating quota re-check: if two concurrent creates both passed beforeChange,
+        // the second one to commit will see count > max here and self-delete.
+        if (operation === 'create' && !context.skipQuotaRecheck) {
+          const brandId = typeof doc.brand === 'object' ? doc.brand?.id : doc.brand
+          if (brandId) {
+            try {
+              await checkTemplateQuota(req, brandId)
+            } catch {
+              // Quota exceeded after commit — roll back by deleting this doc
+              await req.payload.delete({
+                collection: 'templates',
+                id: doc.id,
+                req,
+                context: { skipQuotaRecheck: true, skipBrandCascade: true },
+              })
+              throw new Error(
+                `Template creation rejected: quota exceeded. Please contact your administrator.`,
+              )
+            }
+          }
+        }
+
         await logActivity(req, {
           action: operation === 'create' ? 'create' : 'update',
           collection: 'templates',

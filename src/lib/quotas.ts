@@ -1,4 +1,5 @@
 import type { PayloadRequest } from 'payload'
+import { APIError } from 'payload'
 import type { Brand, Media } from '@/payload-types'
 
 /**
@@ -6,10 +7,7 @@ import type { Brand, Media } from '@/payload-types'
  * Throws an Error with a user-facing message if the quota is exceeded.
  * Returns silently if within quota or no quota is set.
  */
-export async function checkTemplateQuota(
-  req: PayloadRequest,
-  brandId: number,
-): Promise<void> {
+export async function checkTemplateQuota(req: PayloadRequest, brandId: number): Promise<void> {
   const brand = await req.payload.findByID({
     collection: 'brands',
     id: brandId,
@@ -27,8 +25,9 @@ export async function checkTemplateQuota(
   })
 
   if (totalDocs >= maxTemplates) {
-    throw new Error(
+    throw new APIError(
       `Template quota exceeded: brand "${brand.name}" allows ${maxTemplates} templates (currently ${totalDocs})`,
+      400,
     )
   }
 }
@@ -73,8 +72,9 @@ export async function checkStorageQuota(
   const maxBytes = maxStorageMB * 1024 * 1024
   if (totalBytes + incomingFileSize > maxBytes) {
     const usedMB = (totalBytes / (1024 * 1024)).toFixed(1)
-    throw new Error(
+    throw new APIError(
       `Storage quota exceeded: brand "${brand.name}" allows ${maxStorageMB} MB (used ${usedMB} MB)`,
+      400,
     )
   }
 }
@@ -83,10 +83,7 @@ export async function checkStorageQuota(
  * Check whether a user has exceeded the daily invitation limit.
  * Default: 10 per day (configurable via INVITATION_DAILY_LIMIT env var).
  */
-export async function checkInvitationRateLimit(
-  req: PayloadRequest,
-  userId: number,
-): Promise<void> {
+export async function checkInvitationRateLimit(req: PayloadRequest, userId: number): Promise<void> {
   const dailyLimit = Number(process.env.INVITATION_DAILY_LIMIT) || 10
 
   const oneDayAgo = new Date()
@@ -104,6 +101,6 @@ export async function checkInvitationRateLimit(
   })
 
   if (totalDocs >= dailyLimit) {
-    throw new Error(`Invitation limit reached: max ${dailyLimit} invitations per day`)
+    throw new APIError(`Invitation limit reached: max ${dailyLimit} invitations per day`, 400)
   }
 }
