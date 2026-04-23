@@ -20,7 +20,12 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import * as crypto from 'crypto'
-import { checkTelemetryRateLimit, getClientIP, getRateLimitHeaders } from '@/lib/rate-limiter'
+import {
+  checkTelemetryRateLimit,
+  checkTelemetryRateLimitByUrl,
+  getClientIP,
+  getRateLimitHeaders,
+} from '@/lib/rate-limiter'
 import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
 import { sendAdminAlertEmail } from '@/lib/email'
 
@@ -108,6 +113,18 @@ export async function POST(request: Request) {
   ) {
     console.warn(`[Telemetry] Invalid signature from IP ${ip}`)
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+  }
+
+  // Secondary rate limit keyed by verified WordPress URL — each site gets its own quota.
+  const urlRateLimitResult = await checkTelemetryRateLimitByUrl(payload.wordpress_url)
+  if (!urlRateLimitResult.allowed) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded' },
+      {
+        status: 429,
+        headers: getRateLimitHeaders(urlRateLimitResult),
+      },
+    )
   }
 
   // Validate WordPress URL matches configured URL

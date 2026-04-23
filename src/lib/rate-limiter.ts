@@ -67,6 +67,18 @@ export const telemetryRateLimiter = new RateLimiterMemory({
   duration: TELEMETRY_WINDOW_SEC,
 })
 
+/**
+ * Per-WordPress-URL rate limiter for telemetry (used after HMAC verification).
+ *
+ * Keyed by the verified WordPress site URL so each instance gets its own quota.
+ * This runs as a secondary check AFTER HMAC is verified, so the URL is trusted.
+ */
+export const telemetryRateLimiterByUrl = new RateLimiterMemory({
+  keyPrefix: 'telemetry_url',
+  points: TELEMETRY_RATE_LIMIT,
+  duration: TELEMETRY_WINDOW_SEC,
+})
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -208,6 +220,50 @@ export async function clearAuthFailures(identifier: string): Promise<void> {
 export async function checkTelemetryRateLimit(sourceIP: string): Promise<RateLimitResult> {
   try {
     const result = await telemetryRateLimiter.consume(sourceIP)
+    return {
+      allowed: true,
+      remainingPoints: result.remainingPoints,
+      msBeforeNext: result.msBeforeNext,
+      consumedPoints: result.consumedPoints,
+    }
+  } catch (error) {
+    if (error instanceof RateLimiterRes) {
+      return {
+        allowed: false,
+        remainingPoints: 0,
+        msBeforeNext: error.msBeforeNext,
+        consumedPoints: error.consumedPoints,
+      }
+    }
+    return {
+      allowed: true,
+      remainingPoints: TELEMETRY_RATE_LIMIT,
+      msBeforeNext: 0,
+      consumedPoints: 0,
+    }
+  }
+}
+
+/**
+ * Check per-URL telemetry rate limit (call AFTER HMAC verification).
+ *
+ * Ensures each WordPress site URL gets its own rate limit quota, preventing
+ * one site from consuming quota that belongs to another site sharing the same IP.
+ *
+ * @param wordpressUrl - Verified WordPress site URL (from HMAC-signed payload)
+ * @returns RateLimitResult with allowed status
+ */
+export async function checkTelemetryRateLimitByUrl(wordpressUrl: string): Promise<RateLimitResult> {
+  // Normalise to origin only (strips path/query) to be consistent
+  let key = wordpressUrl
+  try {
+    key = new URL(wordpressUrl).origin
+  } catch {
+    // Use raw string if not a valid URL
+  }
+
+  try {
+    const result = await telemetryRateLimiterByUrl.consume(key)
     return {
       allowed: true,
       remainingPoints: result.remainingPoints,

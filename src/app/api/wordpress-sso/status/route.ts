@@ -97,6 +97,30 @@ async function checkWordPressHealth(
     }
   }
 
+  // SSRF guard: only allow HTTP/HTTPS URLs so a misconfigured env var can't
+  // cause this server to send authenticated requests to internal resources.
+  try {
+    const parsedUrl = new URL(wordpressUrl)
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      throw new Error('Invalid protocol')
+    }
+  } catch {
+    return {
+      reachable: false,
+      latencyMs: null,
+      pluginVersion: null,
+      wpVersion: null,
+      ssoUsersCount: null,
+      remainingBackupCodes: null,
+      activeEmergencyTokens: null,
+      emergencyAccessEnabled: null,
+      telemetryEnabled: null,
+      userDeletionEnabled: null,
+      softDelete: null,
+      error: 'WORDPRESS_URL must be a valid http:// or https:// URL',
+    }
+  }
+
   const timestamp = Date.now().toString()
   const signature = crypto
     .createHmac('sha256', ssoSecret)
