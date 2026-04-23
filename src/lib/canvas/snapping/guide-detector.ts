@@ -12,13 +12,7 @@ function generateGuideId(guide: Partial<AlignmentGuide>, sourceObj?: FabricObjec
     // Use stable object name/ID instead of bounds (which change during drag)
     sourceId = (sourceObj as any).name || (sourceObj as any).id || 'unknown'
   }
-  const parts = [
-    guide.type,
-    guide.position?.toFixed(1),
-    guide.guideType,
-    guide.snapEdge,
-    sourceId,
-  ]
+  const parts = [guide.type, guide.position?.toFixed(1), guide.guideType, guide.snapEdge, sourceId]
   return parts.join('-')
 }
 
@@ -38,6 +32,14 @@ export class GuideDetector {
   ): AlignmentGuide[] {
     const guides: AlignmentGuide[] = []
     const bounds = obj.getBoundingRect()
+    // Guard against objects with invalid/NaN bounding rects
+    if (
+      !isFinite(bounds.left) ||
+      !isFinite(bounds.top) ||
+      !isFinite(bounds.width) ||
+      !isFinite(bounds.height)
+    )
+      return guides
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
     const scaledThreshold = zoomScaled(threshold, zoomLevel)
@@ -95,9 +97,19 @@ export class GuideDetector {
       snapEdge: AlignmentGuide['snapEdge']
     }> = [
       { position: 0, distance: Math.abs(bounds.left), type: 'vertical', snapEdge: 'left' },
-      { position: canvasWidth, distance: Math.abs(bounds.left + bounds.width - canvasWidth), type: 'vertical', snapEdge: 'right' },
+      {
+        position: canvasWidth,
+        distance: Math.abs(bounds.left + bounds.width - canvasWidth),
+        type: 'vertical',
+        snapEdge: 'right',
+      },
       { position: 0, distance: Math.abs(bounds.top), type: 'horizontal', snapEdge: 'top' },
-      { position: canvasHeight, distance: Math.abs(bounds.top + bounds.height - canvasHeight), type: 'horizontal', snapEdge: 'bottom' },
+      {
+        position: canvasHeight,
+        distance: Math.abs(bounds.top + bounds.height - canvasHeight),
+        type: 'horizontal',
+        snapEdge: 'bottom',
+      },
     ]
 
     edges.forEach((edge) => {
@@ -135,6 +147,14 @@ export class GuideDetector {
   ): AlignmentGuide[] {
     const guides: AlignmentGuide[] = []
     const bounds = obj.getBoundingRect()
+    // Guard against objects with invalid/NaN bounding rects (e.g. removed/corrupt objects)
+    if (
+      !isFinite(bounds.left) ||
+      !isFinite(bounds.top) ||
+      !isFinite(bounds.width) ||
+      !isFinite(bounds.height)
+    )
+      return guides
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
     const scaledThreshold = zoomScaled(threshold, zoomLevel)
@@ -152,6 +172,14 @@ export class GuideDetector {
 
     nearbyObjects.forEach((targetObj) => {
       const targetBounds = targetObj.getBoundingRect()
+      // Skip objects with invalid/NaN bounding rects
+      if (
+        !isFinite(targetBounds.left) ||
+        !isFinite(targetBounds.top) ||
+        !isFinite(targetBounds.width) ||
+        !isFinite(targetBounds.height)
+      )
+        return
       const targetCenterX = targetBounds.left + targetBounds.width / 2
       const targetCenterY = targetBounds.top + targetBounds.height / 2
 
@@ -170,12 +198,42 @@ export class GuideDetector {
       }
 
       // Vertical guides (left, center, right alignment)
-      const verticalAlignments: Array<{ objKey: keyof typeof objPoints; targetKey: keyof typeof targetPoints; priority: GuidePriority; guideType: 'edge' | 'center' }> = [
-        { objKey: 'left', targetKey: 'left', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'left', targetKey: 'right', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'right', targetKey: 'left', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'right', targetKey: 'right', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'centerX', targetKey: 'centerX', priority: GuidePriority.SIBLING_CENTER, guideType: 'center' },
+      const verticalAlignments: Array<{
+        objKey: keyof typeof objPoints
+        targetKey: keyof typeof targetPoints
+        priority: GuidePriority
+        guideType: 'edge' | 'center'
+      }> = [
+        {
+          objKey: 'left',
+          targetKey: 'left',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'left',
+          targetKey: 'right',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'right',
+          targetKey: 'left',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'right',
+          targetKey: 'right',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'centerX',
+          targetKey: 'centerX',
+          priority: GuidePriority.SIBLING_CENTER,
+          guideType: 'center',
+        },
       ]
 
       verticalAlignments.forEach(({ objKey, targetKey, priority, guideType }) => {
@@ -202,12 +260,42 @@ export class GuideDetector {
       })
 
       // Horizontal guides (top, center, bottom alignment)
-      const horizontalAlignments: Array<{ objKey: keyof typeof objPoints; targetKey: keyof typeof targetPoints; priority: GuidePriority; guideType: 'edge' | 'center' }> = [
-        { objKey: 'top', targetKey: 'top', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'top', targetKey: 'bottom', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'bottom', targetKey: 'top', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'bottom', targetKey: 'bottom', priority: GuidePriority.SIBLING_EDGE, guideType: 'edge' },
-        { objKey: 'centerY', targetKey: 'centerY', priority: GuidePriority.SIBLING_CENTER, guideType: 'center' },
+      const horizontalAlignments: Array<{
+        objKey: keyof typeof objPoints
+        targetKey: keyof typeof targetPoints
+        priority: GuidePriority
+        guideType: 'edge' | 'center'
+      }> = [
+        {
+          objKey: 'top',
+          targetKey: 'top',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'top',
+          targetKey: 'bottom',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'bottom',
+          targetKey: 'top',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'bottom',
+          targetKey: 'bottom',
+          priority: GuidePriority.SIBLING_EDGE,
+          guideType: 'edge',
+        },
+        {
+          objKey: 'centerY',
+          targetKey: 'centerY',
+          priority: GuidePriority.SIBLING_CENTER,
+          guideType: 'center',
+        },
       ]
 
       horizontalAlignments.forEach(({ objKey, targetKey, priority, guideType }) => {

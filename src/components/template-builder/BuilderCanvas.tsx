@@ -119,6 +119,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         .catch((err) => {
           if (disposed) return
           console.error('Failed to load canvas data:', err)
+          toast.error('Failed to load template content. Your canvas may be empty.', {
+            duration: 8000,
+          })
           // Still try to refresh objects even on error
           refreshObjects()
         })
@@ -680,7 +683,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
   // Compute sub-element highlight when a child inside a group is selected
   const [subElementHighlight, setSubElementHighlight] = useState<{
-    cx: number; cy: number; width: number; height: number; angle: number
+    cx: number
+    cy: number
+    width: number
+    height: number
+    angle: number
   } | null>(null)
 
   useEffect(() => {
@@ -699,10 +706,12 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
             const h = (child.height || 0) * (child.scaleY || 1)
             const cx = matrix[4]
             const cy = matrix[5]
-            const angle = (child.getTotalAngle?.() ?? child.angle ?? 0)
+            const angle = child.getTotalAngle?.() ?? child.angle ?? 0
             setSubElementHighlight({
-              cx: cx * z, cy: cy * z,
-              width: w * z, height: h * z,
+              cx: cx * z,
+              cy: cy * z,
+              width: w * z,
+              height: h * z,
               angle,
             })
             return

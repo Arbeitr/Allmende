@@ -1,4 +1,5 @@
 import { useRef, useCallback, useState, useEffect } from 'react'
+import type React from 'react'
 import type { Canvas as FabricCanvas } from 'fabric'
 import { CanvasHistoryManager } from '../canvas-history'
 
@@ -18,6 +19,7 @@ export interface UseCanvasHistoryReturn {
   endDrag: () => void
   currentOperation?: string
   isRestoring: boolean // Flag to check if we're in the middle of undo/redo
+  isRestoringRef: React.MutableRefObject<boolean> // Synchronous guard for event handlers
 }
 
 /**
@@ -154,5 +156,6 @@ export function useCanvasHistory(
     endDrag,
     currentOperation,
     isRestoring,
+    isRestoringRef,
   }
 }
