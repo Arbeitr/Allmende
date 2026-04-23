@@ -174,10 +174,6 @@ export async function syncReactivateToWordPress(user: {
 export interface EmergencyCredentialsPayload {
   /** User email address */
   email: string
-  /** HMAC-SHA256 hash of the emergency token */
-  tokenHash: string
-  /** Token expiry timestamp (Unix ms) */
-  tokenExpiresAt: number
   /** Array of PBKDF2-hashed backup codes */
   backupCodeHashes: string[]
   /** Salt used for backup code hashing */
@@ -221,8 +217,6 @@ export async function syncEmergencyCredentialsToWordPress(
         },
         body: JSON.stringify({
           email: credentials.email,
-          token_hash: credentials.tokenHash,
-          token_expires_at: credentials.tokenExpiresAt,
           backup_code_hashes: credentials.backupCodeHashes,
           backup_code_salt: credentials.backupCodeSalt,
         }),
@@ -321,28 +315,6 @@ export async function syncSessionInvalidationToWordPress(
     console.error(`[WordPress Sync] Failed to invalidate sessions for ${email}:`, error)
     return { success: false, error: errorMessage }
   }
-}
-
-// ============================================================================
-// Proactive Token Rotation
-// ============================================================================
-
-/**
- * Notify Brand Platform to rotate emergency token for a user
- *
- * Called when telemetry indicates suspicious activity (failed login attempts).
- * This triggers regeneration of emergency token and sync to WordPress.
- *
- * Note: This is an internal function called from telemetry processing.
- * The actual rotation happens via generateEmergencyCredentials + syncEmergencyCredentialsToWordPress.
- *
- * @param email - User email address
- * @param reason - Reason for rotation (for logging)
- */
-export async function flagUserForTokenRotation(email: string, reason: string): Promise<void> {
-  console.warn(`[WordPress Sync] User ${email} flagged for emergency token rotation: ${reason}`)
-  // The actual rotation is handled by the caller (telemetry endpoint)
-  // which has access to the user's full data to regenerate credentials
 }
 
 // ============================================================================

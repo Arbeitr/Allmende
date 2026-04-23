@@ -230,21 +230,13 @@ export const auth = betterAuth({
  * - Explicit regeneration request
  * - When backup codes are depleted
  */
-async function generateAndSyncEmergencyCredentials(userId: string, email: string): Promise<void> {
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
-    console.warn('[Auth] Cannot generate emergency credentials: WORDPRESS_SSO_SECRET not set')
-    return
-  }
-
+async function generateAndSyncEmergencyCredentials(_userId: string, email: string): Promise<void> {
   try {
-    const credentials = await generateEmergencyCredentials(userId, email, secret)
+    const credentials = generateEmergencyCredentials()
 
     // Sync hashes to WordPress
     await syncEmergencyCredentialsToWordPress({
       email,
-      tokenHash: credentials.token.verificationHash,
-      tokenExpiresAt: credentials.token.expiresAt,
       backupCodeHashes: credentials.backupCodes.hashes,
       backupCodeSalt: credentials.backupCodes.salt,
     })
@@ -252,7 +244,6 @@ async function generateAndSyncEmergencyCredentials(userId: string, email: string
     // Log the generated credentials (in production, send via secure email)
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[Auth] Generated emergency credentials for ${email}`)
-      console.log(`[Auth] Emergency token (SAVE THIS): ${credentials.token.token}`)
       console.log(
         `[Auth] Backup codes:\n${formatBackupCodesForDisplay(credentials.backupCodes.codes)}`,
       )
@@ -260,11 +251,7 @@ async function generateAndSyncEmergencyCredentials(userId: string, email: string
 
     // Send emergency credentials to user via email
     try {
-      await sendEmergencyCredentialsEmail(
-        email,
-        credentials.token.token,
-        credentials.backupCodes.codes,
-      )
+      await sendEmergencyCredentialsEmail(email, '', credentials.backupCodes.codes)
     } catch (emailError) {
       console.error(`[Auth] Failed to email emergency credentials to ${email}:`, emailError)
     }

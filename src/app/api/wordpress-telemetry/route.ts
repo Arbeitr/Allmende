@@ -26,7 +26,6 @@ import {
   getClientIP,
   getRateLimitHeaders,
 } from '@/lib/rate-limiter'
-import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
 import { sendAdminAlertEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
@@ -151,7 +150,6 @@ export async function POST(request: Request) {
     success: true,
     processed: results.processed,
     alerts_sent: results.alertsSent,
-    tokens_rotated: results.tokensRotated,
   })
 }
 
@@ -168,9 +166,8 @@ export async function POST(request: Request) {
 async function processEvents(
   events: EmergencyLoginEvent[],
   sourceIP: string,
-): Promise<{ processed: number; alertsSent: number; tokensRotated: number }> {
+): Promise<{ processed: number; alertsSent: number }> {
   let alertsSent = 0
-  let tokensRotated = 0
 
   const payloadCms = await getPayload({ config })
 
@@ -231,11 +228,9 @@ async function processEvents(
       alertsSent++
     }
 
-    // Proactively rotate token if multiple failures detected
+    // Alert on multiple failures (suspicious activity)
     if (failedAttempts >= FAILED_ATTEMPTS_THRESHOLD) {
-      console.warn(
-        `[Telemetry] ${failedAttempts} failed emergency login attempts for ${email} - rotating token`,
-      )
+      console.warn(`[Telemetry] ${failedAttempts} failed emergency login attempts for ${email}`)
 
       await sendAdminAlert({
         type: 'suspicious_activity',
@@ -245,20 +240,12 @@ async function processEvents(
         sourceIP,
       })
       alertsSent++
-
-      // Proactively rotate emergency credentials
-      // This is safe because it's a one-way push to WordPress
-      const rotated = await rotateEmergencyCredentials(email)
-      if (rotated) {
-        tokensRotated++
-      }
     }
   }
 
   return {
     processed: events.length,
     alertsSent,
-    tokensRotated,
   }
 }
 
@@ -303,41 +290,6 @@ async function sendAdminAlert(alert: {
   } catch (emailError) {
     // Fire-and-forget — don't fail telemetry processing if email fails
     console.error('[ADMIN ALERT] Failed to send email alert:', emailError)
-  }
-}
-
-/**
- * Rotate emergency credentials for a user
- *
- * Called proactively when suspicious activity is detected.
- * This is safe because it's a one-way operation (Brand Platform → WordPress).
- */
-async function rotateEmergencyCredentials(email: string): Promise<boolean> {
-  try {
-    const payload = await getPayload({ config })
-
-    // Find user by email
-    const users = await payload.find({
-      collection: 'users',
-      where: { email: { equals: email } },
-      limit: 1,
-    })
-
-    if (users.docs.length === 0) {
-      console.warn(`[Telemetry] User not found for token rotation: ${email}`)
-      return false
-    }
-
-    const user = users.docs[0]
-
-    // Generate new emergency credentials and sync to WordPress
-    await generateAndSyncEmergencyCredentials(String(user.id), email)
-
-    console.log(`[Telemetry] Successfully rotated emergency credentials for ${email}`)
-    return true
-  } catch (error) {
-    console.error(`[Telemetry] Failed to rotate credentials for ${email}:`, error)
-    return false
   }
 }
 

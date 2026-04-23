@@ -37,7 +37,6 @@ export async function GET() {
   const ssoConfig = {
     wordpressUrl: wordpressUrl || null,
     ssoSecretConfigured: Boolean(ssoSecret),
-    emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
     backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
   }
 

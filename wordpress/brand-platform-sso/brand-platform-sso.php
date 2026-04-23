@@ -306,12 +306,6 @@ class Brand_Platform_SSO {
         }
         
         // Store emergency credentials
-        if (isset($body['token_hash'])) {
-            update_user_meta($user->ID, '_emergency_token_hash', sanitize_text_field($body['token_hash']));
-        }
-        if (isset($body['token_expires_at'])) {
-            update_user_meta($user->ID, '_emergency_token_expires', intval($body['token_expires_at']));
-        }
         if (isset($body['backup_code_hashes']) && is_array($body['backup_code_hashes'])) {
             $sanitized_hashes = array_map('sanitize_text_field', $body['backup_code_hashes']);
             update_user_meta($user->ID, '_backup_code_hashes', $sanitized_hashes);
@@ -1002,52 +996,11 @@ class Brand_Platform_SSO {
             return new WP_Error('account_disabled', __('Dieses Konto wurde deaktiviert.', 'brand-platform-sso'));
         }
         
-        if ($method === 'emergency_token') {
-            return $this->verify_emergency_token($user, $credential);
-        } else if ($method === 'backup_code') {
+        if ($method === 'backup_code') {
             return $this->verify_backup_code($user, $credential);
         }
         
         return new WP_Error('invalid_method', __('Ungültige Anmeldemethode.', 'brand-platform-sso'));
-    }
-    
-    /**
-     * Verify emergency token
-     * 
-     * @param WP_User $user User object
-     * @param string $token Emergency token
-     * @return WP_User|WP_Error
-     */
-    private function verify_emergency_token($user, $token) {
-        $stored_hash = get_user_meta($user->ID, '_emergency_token_hash', true);
-        $expires_at = get_user_meta($user->ID, '_emergency_token_expires', true);
-        
-        if (empty($stored_hash)) {
-            return new WP_Error('no_token', __('Keine Notfall-Zugangsdaten konfiguriert.', 'brand-platform-sso'));
-        }
-        
-        // Check expiry
-        if ($expires_at && $expires_at < time() * 1000) {
-            return new WP_Error('token_expired', __('Notfall-Token ist abgelaufen.', 'brand-platform-sso'));
-        }
-        
-        // Verify token hash
-        $secret = $this->get_sso_secret();
-        if (empty($secret)) {
-            return new WP_Error('config_error', __('SSO nicht konfiguriert.', 'brand-platform-sso'));
-        }
-        
-        $computed_hash = hash_hmac('sha256', $token, $secret);
-        
-        if (!hash_equals($stored_hash, $computed_hash)) {
-            return new WP_Error('invalid_token', __('Ungültiger Notfall-Token.', 'brand-platform-sso'));
-        }
-        
-        // Invalidate token after single use — user must request a new one
-        delete_user_meta($user->ID, '_emergency_token_hash');
-        delete_user_meta($user->ID, '_emergency_token_expires');
-        
-        return $user;
     }
     
     /**
@@ -1487,18 +1440,6 @@ class Brand_Platform_SSO {
              AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'"
         );
         
-        // Count active (non-expired) emergency tokens
-        $now_ms = time() * 1000;
-        $active_emergency_tokens = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT th.user_id)
-             FROM {$wpdb->usermeta} th
-             INNER JOIN {$wpdb->usermeta} te ON th.user_id = te.user_id AND te.meta_key = '_emergency_token_expires'
-             INNER JOIN {$wpdb->usermeta} sm ON th.user_id = sm.user_id AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'
-             WHERE th.meta_key = '_emergency_token_hash' AND th.meta_value != ''
-             AND CAST(te.meta_value AS UNSIGNED) >= %d",
-            $now_ms
-        ));
-        
         // Check if emergency access is enabled
         $emergency_access_enabled = $this->is_emergency_access_enabled();
         
@@ -1509,7 +1450,6 @@ class Brand_Platform_SSO {
             'wp_version' => get_bloginfo('version'),
             'sso_users_count' => intval($sso_users_count),
             'remaining_backup_codes' => intval($remaining_backup_codes),
-            'active_emergency_tokens' => intval($active_emergency_tokens),
             'emergency_access_enabled' => (bool) $emergency_access_enabled,
             'telemetry_enabled' => (bool) $this->is_telemetry_enabled(),
             'user_deletion_enabled' => (bool) $this->is_user_deletion_enabled(),

@@ -449,8 +449,6 @@
         "disabled": "Deaktiviert",
         "telemetry": "Telemetrie",
         "userDeletion": "Benutzer-Löschung",
-        "emergencyTokenDays": "Notfall-Token Gültigkeit",
-        "days": "{count} Tage",
         "backupCodeCount": "Anzahl Backup-Codes"
       },
       "sync": {
@@ -459,7 +457,6 @@
         "brandPlatformUsers": "Brand Platform Benutzer",
         "wordpressUsers": "WordPress SSO-Benutzer",
         "remainingBackupCodes": "Verbleibende Backup-Codes",
-        "activeEmergencyTokens": "Aktive Notfall-Tokens",
         "emergencyAccess": "Notfallzugang"
       },
       "audit": {
@@ -908,7 +905,7 @@
   "emergencyAccess": {
     "title": "Notfallzugang",
     "description": "Verwalten Sie Notfall-Zugangsdaten für WordPress-Offline-Zugriff",
-    "explanation": "Notfall-Zugangsdaten ermöglichen den Zugriff auf WordPress, wenn Brand Platform nicht verfügbar ist. Dies umfasst einen 30-Tage-Notfall-Token und 10 Einmal-Backup-Codes.",
+    "explanation": "Notfall-Zugangsdaten ermöglichen den Zugriff auf WordPress, wenn Brand Platform nicht verfügbar ist. Verwenden Sie Ihre 10 Einmal-Backup-Codes.",
     "noCredentials": "Sie haben noch keine Notfall-Zugangsdaten generiert. Generieren Sie diese, um den WordPress-Offline-Zugriff zu aktivieren.",
     "generateButton": "Notfall-Zugangsdaten generieren",
     "copy": "Kopieren",
@@ -916,7 +913,7 @@
     "download": "Herunterladen",
     "confirmDialog": {
       "title": "Notfall-Zugangsdaten generieren?",
-      "description": "Dies erstellt einen neuen Notfall-Token und Backup-Codes für den WordPress-Offline-Zugriff. Falls Sie bereits Zugangsdaten haben, werden diese ungültig.",
+      "description": "Dies erstellt neue Backup-Codes für den WordPress-Offline-Zugriff. Falls Sie bereits Codes haben, werden diese ungültig.",
       "cancel": "Abbrechen",
       "confirm": "Zugangsdaten generieren"
     },
@@ -938,7 +935,7 @@
       "description": "Falls Ihre Zugangsdaten kompromittiert sind oder Sie alle Backup-Codes verwendet haben, können Sie neue generieren.",
       "button": "Zugangsdaten neu generieren",
       "confirmTitle": "Zugangsdaten neu generieren?",
-      "confirmDescription": "Dies macht Ihren aktuellen Notfall-Token und alle verbleibenden Backup-Codes ungültig. Sie müssen die neuen Zugangsdaten speichern.",
+      "confirmDescription": "Dies macht alle verbleibenden Backup-Codes ungültig. Sie müssen die neuen Codes speichern.",
       "confirmButton": "Neu generieren"
     },
     "errors": {

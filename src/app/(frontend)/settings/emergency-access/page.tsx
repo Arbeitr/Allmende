@@ -29,8 +29,6 @@ import {
 } from '@/components/ui/alert-dialog'
 
 interface EmergencyCredentials {
-  token: string
-  expiresAt: number
   backupCodes: string[]
   backupCodesFormatted: string
   backupCodesDownload: string
@@ -44,7 +42,6 @@ export default function EmergencyAccessPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [credentials, setCredentials] = useState<EmergencyCredentials | null>(null)
   const [error, setError] = useState('')
-  const [copiedToken, setCopiedToken] = useState(false)
   const [copiedCodes, setCopiedCodes] = useState(false)
 
   // Redirect if not logged in
@@ -77,14 +74,6 @@ export default function EmergencyAccessPage() {
       setError(err instanceof Error ? err.message : t('errors.generateFailed'))
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  const copyToken = () => {
-    if (credentials?.token) {
-      navigator.clipboard.writeText(credentials.token)
-      setCopiedToken(true)
-      setTimeout(() => setCopiedToken(false), 2000)
     }
   }
 
@@ -200,27 +189,6 @@ export default function EmergencyAccessPage() {
                 <IconAlertTriangle className="h-4 w-4" />
                 <AlertDescription>{t('generated.warning')}</AlertDescription>
               </Alert>
-
-              {/* Emergency Token */}
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">{t('token.title')}</h3>
-                <p className="text-sm text-muted-foreground">{t('token.description')}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t('token.expiresAt', { date: formatExpiryDate(credentials.expiresAt) })}
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 overflow-x-auto rounded bg-muted p-3 text-xs">
-                    {credentials.token}
-                  </code>
-                  <Button variant="outline" size="icon" onClick={copyToken}>
-                    {copiedToken ? (
-                      <IconCheck className="h-4 w-4 text-green-600" />
-                    ) : (
-                      <IconCopy className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-              </div>
 
               {/* Backup Codes */}
               <div className="space-y-2">

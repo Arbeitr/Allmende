@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import {
-  generateEmergencyCredentials,
+  generateBackupCodes,
   formatBackupCodesForDisplay,
   generateBackupCodesDownload,
 } from '@/lib/emergency-tokens'
@@ -50,28 +50,19 @@ export async function POST(request: NextRequest) {
     // Clear any rate limit failures for this user
     await clearAuthFailures(getClientIP(request))
 
-    // Get shared secret from environment
-    const secret = process.env.WORDPRESS_SSO_SECRET
-    if (!secret) {
-      console.error('[EmergencyCredentials] WORDPRESS_SSO_SECRET not configured')
-      return NextResponse.json({ error: 'Emergency access not configured' }, { status: 500 })
-    }
-
-    const { id: userId, email } = session.user
+    const { email } = session.user
     if (!email) {
       return NextResponse.json({ error: 'User email not found' }, { status: 400 })
     }
 
-    // Generate new emergency credentials
-    const credentials = await generateEmergencyCredentials(userId, email, secret)
+    // Generate new backup codes
+    const backupCodes = generateBackupCodes()
 
-    // Sync the SAME credentials' hashes to WordPress (this invalidates old credentials)
+    // Sync hashes to WordPress (this invalidates old backup codes)
     await syncEmergencyCredentialsToWordPress({
       email,
-      tokenHash: credentials.token.verificationHash,
-      tokenExpiresAt: credentials.token.expiresAt,
-      backupCodeHashes: credentials.backupCodes.hashes,
-      backupCodeSalt: credentials.backupCodes.salt,
+      backupCodeHashes: backupCodes.hashes,
+      backupCodeSalt: backupCodes.salt,
     })
 
     console.log(`[EmergencyCredentials] Generated new credentials for ${email}`)
@@ -84,11 +75,9 @@ export async function POST(request: NextRequest) {
     // Return credentials to user (shown once, never stored in plain text)
     return NextResponse.json({
       success: true,
-      token: credentials.token.token,
-      expiresAt: credentials.token.expiresAt,
-      backupCodes: credentials.backupCodes.codes,
-      backupCodesFormatted: formatBackupCodesForDisplay(credentials.backupCodes.codes),
-      backupCodesDownload: generateBackupCodesDownload(credentials.backupCodes.codes, email),
+      backupCodes: backupCodes.codes,
+      backupCodesFormatted: formatBackupCodesForDisplay(backupCodes.codes),
+      backupCodesDownload: generateBackupCodesDownload(backupCodes.codes, email),
     })
   } catch (error) {
     console.error('[EmergencyCredentials] Error generating credentials:', error)
