@@ -13,7 +13,7 @@ users:
     sudo: ALL=(ALL) NOPASSWD:ALL
     shell: /bin/bash
     ssh_authorized_keys:
-      - <YOUR_PUBLIC_SSH_KEY>  # e.g. cat ~/.ssh/id_ed25519.pub
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIARd20FhIinwemQB2Oj3doD0uePI8Az2dTMkVph7Qyi3  # e.g. cat ~/.ssh/id_ed25519.pub
 
 packages:
   - fail2ban
@@ -55,19 +55,19 @@ write_files:
     permissions: '0600'
     content: |
       # === REQUIRED ===
-      DATABASE_URI=postgresql://payload:CHANGE_ME@postgres:5432/brand_platform
-      POSTGRES_PASSWORD=CHANGE_ME
-      PAYLOAD_SECRET=CHANGE_ME_AT_LEAST_32_CHARS_LONG_RANDOM_STRING
-      BETTER_AUTH_SECRET=CHANGE_ME_AT_LEAST_32_CHARS_LONG_RANDOM_STRING
+      DATABASE_URI=postgresql://payload:yLRZCLw5JAsGivBW/pV/wBqgjq8ef8fc@postgres:5432/brand_platform
+      POSTGRES_PASSWORD=yLRZCLw5JAsGivBW/pV/wBqgjq8ef8fc
+      PAYLOAD_SECRET=NahiCkOSoogmfzyM8hDxU7FSPWQONstLt+wclpBeaUs=
+      BETTER_AUTH_SECRET=4yxUQ9ptNZA8nLextTi2VJY6vsa2veYUpMrJvWtpdJs=
       BETTER_AUTH_URL=https://YOUR_DOMAIN.com
       NEXT_PUBLIC_APP_URL=https://YOUR_DOMAIN.com
       DOMAIN=YOUR_DOMAIN.com
 
       # === OPTIONAL ===
-      # RESEND_API_KEY=re_...
-      # EMAIL_FROM_ADDRESS=noreply@YOUR_DOMAIN.com
-      # WORDPRESS_URL=https://wp.example.com
-      # WORDPRESS_SSO_SECRET=...
+      # RESEND_API_KEY=re_HQAvp2fe_6EjVF3FtbZzsGT4zXoUXTwMp
+      # EMAIL_FROM_ADDRESS="Brand Platform <BP@mail.visioncom.media>"
+      # WORDPRESS_URL=https://srv758101.hstgr.cloud/
+      # WORDPRESS_SSO_SECRET=qCo6FgzbN24/i2v6ilWV16DKXbwF30WXGVAxOM9TbPU=
       # TRUSTED_PROXY_IPS=
 
 runcmd:
@@ -92,7 +92,7 @@ runcmd:
 
   # Clone repo (use a GitHub PAT with contents:read scope)
   # Generate at: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
-  - git clone https://x-access-token:GITHUB_PAT@github.com/YOUR_ORG/YOUR_REPO.git /srv/brand-platform
+  - git clone https://x-access-token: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@github.com/Arbeitr/Brand-Platform.git /srv/brand-platform
   - chown -R deploy:deploy /srv/brand-platform
 
   # Persistent media storage (bind-mounted into container)
