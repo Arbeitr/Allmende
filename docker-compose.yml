@@ -12,6 +12,8 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+    volumes:
+      - /srv/brand-platform-media:/app/media
     depends_on:
       postgres:
         condition: service_healthy

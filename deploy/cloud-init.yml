@@ -1,0 +1,112 @@
+#cloud-config
+# Hetzner CX33 (4 vCPU, 8 GB RAM, 80 GB SSD)
+# Ubuntu 24.04 LTS
+#
+# Usage: paste into "Cloud config" field when creating the server in Hetzner Console.
+# After first boot: fill in /srv/brand-platform/.env, then run:
+#   cd /srv/brand-platform && docker compose up -d --build
+#   docker compose exec -T app pnpm payload migrate
+
+users:
+  - name: deploy
+    groups: users, admin, docker
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - <YOUR_PUBLIC_SSH_KEY>  # e.g. cat ~/.ssh/id_ed25519.pub
+
+packages:
+  - fail2ban
+  - ufw
+  - git
+  - curl
+  - ca-certificates
+  - gnupg
+package_update: true
+package_upgrade: true
+
+write_files:
+  # SSH hardening
+  - path: /etc/ssh/sshd_config.d/ssh-hardening.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      MaxAuthTries 3
+      AllowTcpForwarding no
+      X11Forwarding no
+      AllowAgentForwarding no
+      AuthorizedKeysFile .ssh/authorized_keys
+      AllowUsers deploy
+
+  # fail2ban for SSH
+  - path: /etc/fail2ban/jail.local
+    content: |
+      [sshd]
+      enabled = true
+      port = ssh
+      banaction = iptables-multiport
+      maxretry = 5
+      bantime = 3600
+
+  # .env template — fill in secrets before running docker compose
+  - path: /srv/brand-platform/.env
+    owner: deploy:deploy
+    permissions: '0600'
+    content: |
+      # === REQUIRED ===
+      DATABASE_URI=postgresql://payload:CHANGE_ME@postgres:5432/brand_platform
+      POSTGRES_PASSWORD=CHANGE_ME
+      PAYLOAD_SECRET=CHANGE_ME_AT_LEAST_32_CHARS_LONG_RANDOM_STRING
+      BETTER_AUTH_SECRET=CHANGE_ME_AT_LEAST_32_CHARS_LONG_RANDOM_STRING
+      BETTER_AUTH_URL=https://YOUR_DOMAIN.com
+      NEXT_PUBLIC_APP_URL=https://YOUR_DOMAIN.com
+      DOMAIN=YOUR_DOMAIN.com
+
+      # === OPTIONAL ===
+      # RESEND_API_KEY=re_...
+      # EMAIL_FROM_ADDRESS=noreply@YOUR_DOMAIN.com
+      # WORDPRESS_URL=https://wp.example.com
+      # WORDPRESS_SSO_SECRET=...
+      # TRUSTED_PROXY_IPS=
+
+runcmd:
+  # 2 GB swap as safety net for docker build
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+  # Install Docker from official repo (not Ubuntu default)
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - |
+    . /etc/os-release
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update -qq
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+  - usermod -aG docker deploy
+
+  # Clone repo (use a GitHub PAT with contents:read scope)
+  # Generate at: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
+  - git clone https://x-access-token:GITHUB_PAT@github.com/YOUR_ORG/YOUR_REPO.git /srv/brand-platform
+  - chown -R deploy:deploy /srv/brand-platform
+
+  # Persistent media storage (bind-mounted into container)
+  - mkdir -p /srv/brand-platform-media
+  - chown -R deploy:deploy /srv/brand-platform-media
+
+  # Firewall
+  - ufw allow ssh
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw allow 443/udp
+  - ufw --force enable
+
+  # fail2ban
+  - systemctl enable --now fail2ban
+
+  - reboot
