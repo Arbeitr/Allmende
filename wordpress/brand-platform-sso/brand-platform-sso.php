@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.5
+ * Version: 2.5.6
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -100,7 +100,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.5');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.6');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -1376,16 +1376,16 @@ class Brand_Platform_SSO {
      * @return true|WP_Error
      */
     public function verify_health_signature($request) {
-        // Brand Platform sends X-SSO-Signature and X-SSO-Timestamp via POST.
-        // POST requests are never cached by Varnish/LiteSpeed so the headers
-        // are not stripped, and there is no FastCGI Authorization header issue.
-        $signature = $request->get_header('X-SSO-Signature');
-        $timestamp  = $request->get_header('X-SSO-Timestamp');
+        // Brand Platform passes signature as query parameters (?sig=...&ts=...)
+        // because LiteSpeed/FastCGI on Hostinger strips custom X- headers
+        // before they reach PHP, regardless of GET vs POST method.
+        $signature = $request->get_param('sig');
+        $timestamp  = $request->get_param('ts');
 
         if (empty($signature) || empty($timestamp)) {
             return new WP_Error(
                 'missing_signature',
-                'Missing signature or timestamp headers',
+                'Missing sig or ts query parameters',
                 array('status' => 401)
             );
         }
