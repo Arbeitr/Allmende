@@ -2337,7 +2337,7 @@ class Brand_Platform_SSO {
             <?php if (!$platform_available): ?>
             <div class="brand-platform-emergency-notice">
                 <strong><?php _e('Brand Platform ist derzeit nicht erreichbar', 'brand-platform-sso'); ?></strong>
-                <p><?php _e('Verwenden Sie Ihren Notfall-Token oder einen Backup-Code, um sich anzumelden.', 'brand-platform-sso'); ?></p>
+                <p><?php _e('Verwenden Sie einen Backup-Code, um sich anzumelden.', 'brand-platform-sso'); ?></p>
             </div>
             <?php else: ?>
             <div class="brand-platform-emergency-notice brand-platform-emergency-notice-info">
@@ -2348,6 +2348,7 @@ class Brand_Platform_SSO {
             
             <?php wp_nonce_field('bp_emergency_login', 'bp_emergency_nonce'); ?>
             <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>" />
+            <input type="hidden" name="bp_emergency_method" value="backup_code" />
             
             <p class="brand-platform-form-row">
                 <label for="bp_emergency_email"><?php _e('E-Mail-Adresse', 'brand-platform-sso'); ?></label>
@@ -2355,18 +2356,10 @@ class Brand_Platform_SSO {
             </p>
             
             <p class="brand-platform-form-row">
-                <label for="bp_emergency_method"><?php _e('Anmeldemethode', 'brand-platform-sso'); ?></label>
-                <select name="bp_emergency_method" id="bp_emergency_method" class="input">
-                    <option value="emergency_token"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></option>
-                    <option value="backup_code"><?php _e('Backup-Code', 'brand-platform-sso'); ?></option>
-                </select>
-            </p>
-            
-            <p class="brand-platform-form-row">
-                <label for="bp_emergency_credential" id="bp_credential_label"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></label>
-                <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" />
-                <span class="brand-platform-credential-hint" id="bp_credential_hint">
-                    <?php _e('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso'); ?>
+                <label for="bp_emergency_credential"><?php _e('Backup-Code', 'brand-platform-sso'); ?></label>
+                <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+                <span class="brand-platform-credential-hint">
+                    <?php _e('Einer Ihrer einmaligen Backup-Codes (Format: XXXX-XXXX-XXXX)', 'brand-platform-sso'); ?>
                 </span>
             </p>
             
@@ -2435,30 +2428,6 @@ class Brand_Platform_SSO {
                 color: #2271b1;
             }
         </style>
-        
-        <script type="text/javascript">
-            document.addEventListener('DOMContentLoaded', function() {
-                var methodSelect = document.getElementById('bp_emergency_method');
-                var credentialLabel = document.getElementById('bp_credential_label');
-                var credentialHint = document.getElementById('bp_credential_hint');
-                var credentialInput = document.getElementById('bp_emergency_credential');
-                
-                function updateLabels() {
-                    if (methodSelect.value === 'emergency_token') {
-                        credentialLabel.textContent = '<?php echo esc_js(__('Notfall-Token', 'brand-platform-sso')); ?>';
-                        credentialHint.textContent = '<?php echo esc_js(__('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso')); ?>';
-                        credentialInput.placeholder = '';
-                    } else {
-                        credentialLabel.textContent = '<?php echo esc_js(__('Backup-Code', 'brand-platform-sso')); ?>';
-                        credentialHint.textContent = '<?php echo esc_js(__('Einer Ihrer 10 einmaligen Backup-Codes (Format: XXXX-XXXX-XXXX)', 'brand-platform-sso')); ?>';
-                        credentialInput.placeholder = 'XXXX-XXXX-XXXX';
-                    }
-                }
-                
-                methodSelect.addEventListener('change', updateLabels);
-                updateLabels();
-            });
-        </script>
         <?php
     }
     

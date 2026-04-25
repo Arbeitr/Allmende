@@ -37,7 +37,6 @@ export async function GET() {
   const ssoConfig = {
     wordpressUrl: wordpressUrl || null,
     ssoSecretConfigured: Boolean(ssoSecret),
-    emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
     backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
   }
 
@@ -73,7 +72,6 @@ async function checkWordPressHealth(
   wpVersion: string | null
   ssoUsersCount: number | null
   remainingBackupCodes: number | null
-  activeEmergencyTokens: number | null
   emergencyAccessEnabled: boolean | null
   telemetryEnabled: boolean | null
   userDeletionEnabled: boolean | null
@@ -88,7 +86,6 @@ async function checkWordPressHealth(
       wpVersion: null,
       ssoUsersCount: null,
       remainingBackupCodes: null,
-      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
       telemetryEnabled: null,
       userDeletionEnabled: null,
@@ -112,7 +109,6 @@ async function checkWordPressHealth(
       wpVersion: null,
       ssoUsersCount: null,
       remainingBackupCodes: null,
-      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
       telemetryEnabled: null,
       userDeletionEnabled: null,
@@ -158,7 +154,6 @@ async function checkWordPressHealth(
         wpVersion: null,
         ssoUsersCount: null,
         remainingBackupCodes: null,
-        activeEmergencyTokens: null,
         emergencyAccessEnabled: null,
         telemetryEnabled: null,
         userDeletionEnabled: null,
@@ -176,7 +171,6 @@ async function checkWordPressHealth(
       wpVersion: data.wp_version || null,
       ssoUsersCount: data.sso_users_count ?? null,
       remainingBackupCodes: data.remaining_backup_codes ?? null,
-      activeEmergencyTokens: data.active_emergency_tokens ?? null,
       emergencyAccessEnabled: data.emergency_access_enabled ?? null,
       telemetryEnabled: data.telemetry_enabled ?? null,
       userDeletionEnabled: data.user_deletion_enabled ?? null,
@@ -192,7 +186,6 @@ async function checkWordPressHealth(
       wpVersion: null,
       ssoUsersCount: null,
       remainingBackupCodes: null,
-      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
       telemetryEnabled: null,
       userDeletionEnabled: null,

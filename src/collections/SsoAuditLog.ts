@@ -67,7 +67,6 @@ export const SsoAuditLog: CollectionConfig = {
       type: 'select',
       required: true,
       options: [
-        { label: 'Emergency Token', value: 'emergency_token' },
         { label: 'Backup Code', value: 'backup_code' },
       ],
     },

@@ -449,8 +449,6 @@
         "disabled": "Deaktiviert",
         "telemetry": "Telemetrie",
         "userDeletion": "Benutzer-Löschung",
-        "emergencyTokenDays": "Notfall-Token-Gültigkeit",
-        "days": "{count} Tage",
         "backupCodeCount": "Anzahl Backup-Codes"
       },
       "sync": {
@@ -459,7 +457,6 @@
         "brandPlatformUsers": "Brand Platform Benutzer",
         "wordpressUsers": "WordPress SSO-Benutzer",
         "remainingBackupCodes": "Verbleibende Backup-Codes",
-        "activeEmergencyTokens": "Aktive Notfall-Tokens",
         "emergencyAccess": "Notfallzugang"
       },
       "audit": {
@@ -471,7 +468,6 @@
         "result": "Ergebnis",
         "ip": "IP-Adresse",
         "timestamp": "Zeitpunkt",
-        "emergencyToken": "Notfall-Token",
         "backupCode": "Backup-Code",
         "success": "Erfolgreich",
         "failure": "Fehlgeschlagen"

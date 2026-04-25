@@ -22,7 +22,6 @@ interface SsoStatus {
     wpVersion: string | null
     ssoUsersCount: number | null
     remainingBackupCodes: number | null
-    activeEmergencyTokens: number | null
     emergencyAccessEnabled: boolean | null
     telemetryEnabled: boolean | null
     userDeletionEnabled: boolean | null
@@ -32,14 +31,13 @@ interface SsoStatus {
   config: {
     wordpressUrl: string | null
     ssoSecretConfigured: boolean
-    emergencyTokenDays: number
     backupCodeCount: number
   }
   userCount: number
   recentEvents: Array<{
     id: string
     email: string
-    method: 'emergency_token' | 'backup_code'
+    method: 'backup_code'
     success: boolean
     ipAddress: string | null
     userAgent: string | null
@@ -224,10 +222,6 @@ export default function WordPressSsoPage() {
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t('config.emergencyTokenDays')}</dt>
-                <dd>{t('config.days', { count: status.config.emergencyTokenDays })}</dd>
-              </div>
-              <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t('config.backupCodeCount')}</dt>
                 <dd>{status.config.backupCodeCount}</dd>
               </div>
@@ -257,12 +251,6 @@ export default function WordPressSsoPage() {
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('sync.remainingBackupCodes')}</dt>
                   <dd className="font-semibold">{status.connection.remainingBackupCodes}</dd>
-                </div>
-              )}
-              {status.connection.activeEmergencyTokens !== null && (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t('sync.activeEmergencyTokens')}</dt>
-                  <dd className="font-semibold">{status.connection.activeEmergencyTokens}</dd>
                 </div>
               )}
               {status.connection.emergencyAccessEnabled !== null && (
@@ -310,9 +298,7 @@ export default function WordPressSsoPage() {
                     <TableCell className="font-mono text-xs">{event.email}</TableCell>
                     <TableCell>
                       <Badge variant="outline">
-                        {event.method === 'emergency_token'
-                          ? t('audit.emergencyToken')
-                          : t('audit.backupCode')}
+                        {t('audit.backupCode')}
                       </Badge>
                     </TableCell>
                     <TableCell>

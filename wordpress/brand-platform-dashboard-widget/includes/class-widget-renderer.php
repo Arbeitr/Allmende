@@ -212,11 +212,6 @@ class BP_Dashboard_Widget_Renderer {
             $this->enabled_label($cfg['user_deletion_enabled'])
         );
         $this->dl_row(
-            __('Emergency Token Validity', 'brand-platform-dashboard-widget'),
-            /* translators: %d = number of days */
-            sprintf(esc_html__('%d days', 'brand-platform-dashboard-widget'), $cfg['emergency_token_days'])
-        );
-        $this->dl_row(
             __('Backup Codes', 'brand-platform-dashboard-widget'),
             esc_html($cfg['backup_code_count'])
         );
@@ -243,10 +238,6 @@ class BP_Dashboard_Widget_Renderer {
         $this->dl_row(
             __('Remaining Backup Codes', 'brand-platform-dashboard-widget'),
             '<strong>' . esc_html($stats['remaining_backup_codes']) . '</strong>'
-        );
-        $this->dl_row(
-            __('Active Emergency Tokens', 'brand-platform-dashboard-widget'),
-            '<strong>' . esc_html($stats['active_emergency_tokens']) . '</strong>'
         );
         $this->dl_row(
             __('Emergency Access', 'brand-platform-dashboard-widget'),
@@ -289,9 +280,7 @@ class BP_Dashboard_Widget_Renderer {
                 echo '<td class="bp-mono">' . esc_html($row['email']) . '</td>';
 
                 // Method badge
-                $method_label = $row['method'] === 'emergency_token'
-                    ? __('Emergency Token', 'brand-platform-dashboard-widget')
-                    : __('Backup Code', 'brand-platform-dashboard-widget');
+                $method_label = __('Backup Code', 'brand-platform-dashboard-widget');
                 echo '<td><span class="bp-badge bp-badge--outline">' . esc_html($method_label) . '</span></td>';
 
                 // Result badge
