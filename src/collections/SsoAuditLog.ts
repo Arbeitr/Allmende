@@ -66,9 +66,7 @@ export const SsoAuditLog: CollectionConfig = {
       name: 'method',
       type: 'select',
       required: true,
-      options: [
-        { label: 'Backup Code', value: 'backup_code' },
-      ],
+      options: [{ label: 'Backup Code', value: 'backup_code' }],
     },
     {
       name: 'success',

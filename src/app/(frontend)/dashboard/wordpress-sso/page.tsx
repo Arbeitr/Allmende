@@ -297,9 +297,7 @@ export default function WordPressSsoPage() {
                   <TableRow key={event.id}>
                     <TableCell className="font-mono text-xs">{event.email}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">
-                        {t('audit.backupCode')}
-                      </Badge>
+                      <Badge variant="outline">{t('audit.backupCode')}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={event.success ? 'default' : 'destructive'}>
