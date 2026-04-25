@@ -43,6 +43,22 @@ services:
     # ports:
     #   - '5432:5432'
 
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: no
+    profiles:
+      - migrate
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
