@@ -37,6 +37,7 @@ export async function GET() {
   const ssoConfig = {
     wordpressUrl: wordpressUrl || null,
     ssoSecretConfigured: Boolean(ssoSecret),
+    emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
     backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
   }
 
@@ -135,8 +136,9 @@ async function checkWordPressHealth(
     const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/health`, {
       method: 'GET',
       headers: {
-        'X-SSO-Signature': signature,
-        'X-SSO-Timestamp': timestamp,
+        // Use standard Authorization header so reverse proxies (e.g. Varnish)
+        // don't strip it — custom X- headers are commonly dropped on GET requests.
+        Authorization: `Bearer ${timestamp}.${signature}`,
       },
       signal: controller.signal,
     })
