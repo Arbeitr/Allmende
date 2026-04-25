@@ -22,6 +22,9 @@ WORDPRESS_URL=http://qupils.local
 # SSO Cookie Domain (production only)
 # Set this to your root domain to enable cross-subdomain cookies
 # SSO_COOKIE_DOMAIN=.yourdomain.com
+
+# Caddy reverse proxy domain (production)
+DOMAIN=your-domain.com
 ```
 
 ## Development Setup
@@ -90,3 +93,4 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `S3_SECRET_ACCESS_KEY` | No | S3 secret key (if using S3 storage adapter) |
 | `S3_REGION` | No | S3 region (if using S3 storage adapter) |
 | `S3_ENDPOINT` | No | S3 endpoint URL (if using S3-compatible storage) |
+| `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
