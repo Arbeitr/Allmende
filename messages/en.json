@@ -449,6 +449,8 @@
         "disabled": "Disabled",
         "telemetry": "Telemetry",
         "userDeletion": "User Deletion",
+        "emergencyTokenDays": "Emergency Token Validity",
+        "days": "{count} days",
         "backupCodeCount": "Backup Code Count"
       },
       "sync": {
@@ -457,6 +459,7 @@
         "brandPlatformUsers": "Brand Platform Users",
         "wordpressUsers": "WordPress SSO Users",
         "remainingBackupCodes": "Remaining Backup Codes",
+        "activeEmergencyTokens": "Active Emergency Tokens",
         "emergencyAccess": "Emergency Access"
       },
       "audit": {

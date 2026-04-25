@@ -134,12 +134,16 @@ async function checkWordPressHealth(
     const timeout = setTimeout(() => controller.abort(), 5000)
 
     const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/health`, {
-      method: 'GET',
+      // POST is never cached by Varnish/LiteSpeed, so custom headers pass through
+      // reliably. GET requests can have X- headers stripped by caching layers, and
+      // Authorization headers are dropped by FastCGI on Hostinger.
+      method: 'POST',
       headers: {
-        // Use standard Authorization header so reverse proxies (e.g. Varnish)
-        // don't strip it — custom X- headers are commonly dropped on GET requests.
-        Authorization: `Bearer ${timestamp}.${signature}`,
+        'Content-Type': 'application/json',
+        'X-SSO-Signature': signature,
+        'X-SSO-Timestamp': timestamp,
       },
+      body: '{}',
       signal: controller.signal,
     })
 

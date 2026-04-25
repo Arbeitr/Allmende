@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.3
+ * Version: 2.5.4
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -16,6 +16,12 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.5.4:
+ * - Fix: Health check endpoint changed from GET to POST so Varnish/LiteSpeed Cache
+ *   never serves a cached response and custom headers (X-SSO-Signature, X-SSO-Timestamp)
+ *   are always forwarded to PHP — GET with Authorization header was being dropped by
+ *   Hostinger FastCGI before reaching WordPress
+ *
  * New in v2.5.3:
  * - Fix: Health check endpoint now uses Authorization header instead of X-SSO-Signature/X-SSO-Timestamp
  *   to prevent reverse proxies (Varnish, LiteSpeed Cache) from stripping custom X- headers on GET requests
@@ -94,7 +100,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.3');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.4');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -258,8 +264,10 @@ class Brand_Platform_SSO {
         ));
         
         // Health check endpoint (always enabled, uses separate signature verification without email)
+        // POST avoids Varnish/LiteSpeed caching (which can strip X- headers on GET)
+        // and FastCGI Authorization header stripping on Hostinger.
         register_rest_route('brand-platform-sso/v1', '/health', array(
-            'methods' => 'GET',
+            'methods' => 'POST',
             'callback' => array($this, 'handle_health_check'),
             'permission_callback' => array($this, 'verify_health_signature'),
         ));
@@ -1368,31 +1376,19 @@ class Brand_Platform_SSO {
      * @return true|WP_Error
      */
     public function verify_health_signature($request) {
-        // Brand Platform sends "Authorization: Bearer <timestamp>.<hmac>" to avoid
-        // reverse proxies (e.g. Varnish/LiteSpeed) stripping custom X- headers on GET.
-        $auth_header = $request->get_header('Authorization');
+        // Brand Platform sends X-SSO-Signature and X-SSO-Timestamp via POST.
+        // POST requests are never cached by Varnish/LiteSpeed so the headers
+        // are not stripped, and there is no FastCGI Authorization header issue.
+        $signature = $request->get_header('X-SSO-Signature');
+        $timestamp  = $request->get_header('X-SSO-Timestamp');
 
-        if (empty($auth_header) || strpos($auth_header, 'Bearer ') !== 0) {
+        if (empty($signature) || empty($timestamp)) {
             return new WP_Error(
                 'missing_signature',
-                'Missing Authorization header',
+                'Missing signature or timestamp headers',
                 array('status' => 401)
             );
         }
-
-        $token = substr($auth_header, 7); // strip "Bearer "
-        $dot_pos = strpos($token, '.');
-
-        if ($dot_pos === false) {
-            return new WP_Error(
-                'invalid_signature',
-                'Invalid Authorization header format',
-                array('status' => 401)
-            );
-        }
-
-        $timestamp = substr($token, 0, $dot_pos);
-        $signature = substr($token, $dot_pos + 1);
         
         // Verify timestamp is within 5 minutes
         $timestamp_int = intval($timestamp);
