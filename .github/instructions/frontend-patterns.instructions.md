@@ -44,6 +44,8 @@ src/app/(frontend)/
 ├── dashboard/
 │   ├── layout.tsx          # Dashboard layout
 │   ├── page.tsx            # User dashboard
+│   ├── invitations/
+│   │   └── page.tsx        # Invitation management (admin)
 │   ├── users/
 │   │   └── page.tsx        # Admin user management
 │   └── wordpress-sso/
@@ -455,6 +457,8 @@ interface TemplateGridProps {
 - `src/app/(frontend)/template-builder/new/` - New template creation wizard
 - `src/app/(frontend)/dashboard/page.tsx` - User dashboard
 - `src/app/(frontend)/dashboard/users/page.tsx` - Admin user management
+- `src/app/(frontend)/dashboard/invitations/page.tsx` - Invitation management (admin)
+- `src/app/(frontend)/dashboard/wordpress-sso/page.tsx` - WordPress SSO monitoring
 - `src/app/(frontend)/settings/password/page.tsx` - Password change
 - `src/app/(frontend)/my-creations/page.tsx` - User's saved designs
 - `src/components/layout/Header.tsx` - Navigation component
@@ -467,3 +471,19 @@ interface TemplateGridProps {
 - `src/lib/access/brand-access.ts` - Brand-scoped access control utilities
 - `src/middleware.ts` - Brand cookie → URL rewriting (no redirect)
 - `src/i18n/config.ts` - Locale configuration (de/en)
+
+## Middleware
+
+`src/middleware.ts` runs on all frontend routes (excludes `/api/**`, `/admin/**`, `/_next/**`, static files).
+
+**Purpose**: Persistent brand selection via URL parameter injection.
+
+```typescript
+// Flow:
+// 1. If URL already has ?brand= param → skip
+// 2. If URL has ?clearBrand → delete cookie, redirect without param
+// 3. If brand cookie exists → URL rewrite (not redirect) to add ?brand={slug}
+//    (seamless — no page reload, no visible URL change to user)
+```
+
+This means every page component receives `searchParams.brand` transparently when a brand is selected, without requiring the user to re-select after navigation.

@@ -407,6 +407,35 @@ Generate emergency access credentials for offline WordPress access. Rate limited
 
 Credentials shown once and never stored in plain text. Syncs hashes to WordPress and invalidates previous credentials.
 
+### Data Export
+
+**`GET /api/auth/data-export`**
+
+Export all personal data as a JSON file. Implements GDPR Article 20 (Right to Data Portability). Requires better-auth session.
+
+```typescript
+// Response 200 (Content-Disposition: attachment; filename="brand-platform-data-export-{userId}.json")
+{
+  "exportedAt": "2026-04-29T12:00:00.000Z",
+  "user": {
+    "id": "clx...",
+    "email": "john@example.com",
+    "name": "John Doe",
+    "role": "creator",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "updatedAt": "2024-06-01T00:00:00.000Z"
+  },
+  "userCreations": [
+    { "id": 1, "name": "My Design", "status": "draft", "createdAt": "...", "updatedAt": "..." }
+  ],
+  "ssoAuditLogs": [
+    { "id": 1, "method": "emergency_token", "success": true, "ipAddress": "...", "createdAt": "..." }
+  ]
+}
+
+// Response 401 (not authenticated)
+```
+
 ---
 
 ## Health & Monitoring Endpoints
@@ -619,9 +648,131 @@ Server-side preview generation. **Currently returns 501** — native module depe
 
 ---
 
+## Invitation Endpoints
+
+### List Invitations
+
+**`GET /api/invitations`**
+
+List all invitations. Requires `admin` role.
+
+```typescript
+// Response 200
+{
+  "docs": [
+    {
+      "id": 1,
+      "email": "jane@example.com",
+      "role": "creator",
+      "status": "pending",
+      "expiresAt": "2026-05-06T00:00:00.000Z",
+      "invitedBy": { "id": 1, "email": "admin@example.com" },
+      "brand": { "id": 2, "name": "Acme Corp" }
+    }
+  ],
+  "totalDocs": 1
+}
+```
+
+### Create Invitation
+
+**`POST /api/invitations`**
+
+Create and email an invitation. Requires `admin` role. Enforces daily limit (`INVITATION_DAILY_LIMIT`, default: 10 per user per day).
+
+```typescript
+// Request
+{
+  "email": "jane@example.com",
+  "role": "creator",   // optional, defaults to "viewer"
+  "brand": 2          // optional brand ID
+}
+
+// Response 201
+{ "doc": { "id": 1, "email": "...", "status": "pending", "expiresAt": "...", ... } }
+
+// Response 400 (email already registered or invitation already pending)
+// Response 429 (daily limit exceeded)
+```
+
+### Validate Invitation Token
+
+**`GET /api/invitations/validate?token=<hex>`**
+
+Pre-validate an invitation token before showing the registration form. Public endpoint — no auth required.
+
+```typescript
+// Response 200
+{
+  "valid": true,
+  "email": "jane@example.com",
+  "role": "creator"
+}
+
+// Response 400 (expired, revoked, already accepted, or token not found)
+```
+
+### Accept Invitation
+
+**`POST /api/invitations/accept`**
+
+Mark an invitation as accepted after the invitee has registered. Public endpoint (token-based auth).
+
+```typescript
+// Request
+{ "token": "64-char-hex" }
+
+// Response 200
+{ "success": true }
+
+// Response 400 (invalid token or already accepted)
+```
+
+### Resend Invitation
+
+**`POST /api/invitations/:id/resend`**
+
+Resend the invitation email and refresh the 7-day expiry window. Requires `admin` role.
+
+```typescript
+// Response 200
+{ "doc": { ... } }  // Updated invitation document
+
+// Response 404 (not found)
+```
+
+### Revoke Invitation
+
+**`POST /api/invitations/:id/revoke`**
+
+Revoke a pending invitation. The audit record is kept. Requires `admin` role.
+
+```typescript
+// Response 200
+{ "doc": { "status": "revoked", ... } }
+
+// Response 404 (not found)
+```
+
+**Invitation status lifecycle:** `pending` → `accepted` | `revoked` | `expired`
+
+---
+
 ## Brand Endpoints
 
-### Get Brand Assets
+### List Brands
+
+**`GET /api/brands`**
+
+List all brand names and IDs for admin dropdowns (e.g., invitation form). Requires `admin` role.
+
+```typescript
+// Response 200
+[
+  { "id": 1, "name": "QuPiLs" },
+  { "id": 2, "name": "Acme Corp" }
+]
+```
 
 **`GET /api/brands/:id/assets`**
 
@@ -755,14 +906,16 @@ All endpoints return errors in this format:
 
 | Endpoint | Limit |
 |----------|-------|
-| Sign in | 5 requests/minute per IP |
-| Sign up | 3 requests/minute per IP |
-| Password reset | 3 requests/minute per email |
-| Admin operations | 100 requests/minute per user |
-| WordPress telemetry | Per-IP rate limit |
+| Sign in | 10 requests/minute per IP (5 failures = 15-min lockout) |
+| Sign up | 10 requests/minute per IP |
+| Password reset | Per-IP rate limited |
+| Admin operations | better-auth built-in |
+| WordPress telemetry | 60 requests/minute per IP |
+| WordPress telemetry | 60 requests/minute per source WordPress URL |
 | WordPress token | Per-user rate limit |
 | Emergency credentials | Per-user rate limit |
 | WP challenge (POST) | Per-user rate limit |
+| Invitations (create) | 10 invitations/day per user (`INVITATION_DAILY_LIMIT`) |
 
 ---
 

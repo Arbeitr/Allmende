@@ -49,6 +49,8 @@ UserCreations
 | UserCreations | `user-creations` | User-generated content | Owner only | Owner |
 | SsoAuditLog | `sso-audit-log` | Emergency login audit | Admin only | None (programmatic) |
 | ComponentLibraries | `component-libraries` | Reusable brand components | Brand-scoped | Creator+ |
+| Invitations | `invitations` | Team member invitations | Admin only | Admin |
+| ActivityLog | `activity-log` | Audit trail | Admin only | None (programmatic) |
 
 ## Core Collections
 
@@ -924,6 +926,80 @@ Read-only audit trail for WordPress SSO emergency logins. Entries auto-purge aft
   ],
 }
 ```
+
+### Invitations
+
+Manages team member invitations. When created, a unique 64-character hex token is generated and sent via email. Tokens expire after 7 days.
+
+```typescript
+{
+  slug: 'invitations',
+  admin: { group: 'System' },
+  access: {
+    read:   ({ req }) => req.user?.role === 'admin',
+    create: ({ req }) => req.user?.role === 'admin',
+    update: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'email',       type: 'email',    required: true, index: true },
+    {
+      name: 'role',
+      type: 'select',
+      options: ['creator', 'viewer'],
+      defaultValue: 'viewer',
+    },
+    { name: 'brand',       type: 'relationship', relationTo: 'brands' },
+    { name: 'token',       type: 'text', unique: true, index: true },  // 64-char hex
+    {
+      name: 'status',
+      type: 'select',
+      options: ['pending', 'accepted', 'revoked', 'expired'],
+      defaultValue: 'pending',
+      index: true,
+    },
+    { name: 'expiresAt',   type: 'date' },   // now + 7 days on create
+    { name: 'invitedBy',   type: 'relationship', relationTo: 'users' },
+    { name: 'acceptedAt',  type: 'date' },
+  ],
+}
+```
+
+**Status lifecycle:** `pending` → `accepted` (on successful registration) | `revoked` (by admin) | `expired` (after 7 days)
+
+Daily invitation limit is configurable via `INVITATION_DAILY_LIMIT` (default: 10 per admin user per day).
+
+### ActivityLog
+
+Platform-wide audit trail. Each significant write operation appends one entry. Entries auto-purge after `ACTIVITY_LOG_RETENTION_DAYS` days (default: 180). Cleanup runs probabilistically on read to avoid background jobs.
+
+```typescript
+{
+  slug: 'activity-log',
+  admin: { group: 'System' },
+  access: {
+    read:   ({ req }) => req.user?.role === 'admin',
+    create: () => false,
+    update: () => false,
+    delete: () => false,
+  },
+  fields: [
+    {
+      name: 'action',
+      type: 'select',
+      options: ['create', 'update', 'delete', 'login', 'logout', 'password_reset', 'invitation_sent'],
+      index: true,
+    },
+    { name: 'collection',  type: 'text' },
+    { name: 'documentId',  type: 'text' },
+    { name: 'user',        type: 'relationship', relationTo: 'users' },
+    { name: 'summary',     type: 'text' },
+    { name: 'ipAddress',   type: 'text' },
+  ],
+}
+```
+
+Entries are written by Payload `afterChange` / `afterLogin` hooks across collections. Retention cleanup is probabilistic: on each read, there is a small chance expired entries are deleted (no dedicated cron job needed).
 
 ## Access Control Patterns
 

@@ -27,7 +27,6 @@ Templates use **Fabric.js 6.9.1** for canvas-based editing. Each template define
 | `TemplateWizard.tsx` | 5-step creation flow: basics → format → brand → review → finalize |
 | `TemplateListGrid.tsx` | Template thumbnail gallery with status badges |
 | `TemplateBuilderClient.tsx` | Client-side orchestrator: layout, mode-dependent right panel, desktop-only check |
-
 ## Builder Modes
 
 - **Design Mode**: Visual editing. Right panel = `PropertiesPanel`. Constraint overlays hidden.
@@ -216,7 +215,7 @@ ComponentsPanel fetches via `/api/component-libraries?where[brand][equals]=${bra
 - `src/collections/Templates.ts` — Template collection config (status: draft/published/archived)
 - `src/collections/ComponentLibraries.ts` — Reusable brand components
 - `src/collections/UserCreations.ts` — User-saved modifications
-- `src/components/template-builder/` — 12 canvas editor components
+- `src/components/template-builder/` — 12 canvas editor components (BuilderCanvas, BuilderContext, BuilderToolbar, LayersPanel, ComponentsPanel, PropertiesPanel, ElementConfigPanel, ExportDialog, StatusBar, TemplateWizard, TemplateListGrid, TemplateBuilderClient)
 - `src/components/admin/TemplateBuilder/` — Admin visual builder tab (custom Payload edit view)
 - `src/components/admin/RegeneratePreviewButton.tsx` — Admin preview regeneration button
 - `src/lib/canvas-history.ts` — CanvasHistoryManager

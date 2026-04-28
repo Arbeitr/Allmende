@@ -305,6 +305,43 @@ findOrCreatePayloadUser(payload, betterAuthUser)  // Sync to Payload
 authenticateWithBetterAuth(payload, headers)       // Main auth strategy
 ```
 
+## Rate Limiting
+
+`src/lib/rate-limiter.ts` uses `rate-limiter-flexible` with in-memory storage.
+
+| Limiter | Key | Limit | Window | Notes |
+|---------|-----|-------|--------|-------|
+| Auth by IP | IP address | 10 attempts | 60 sec | Sliding window |
+| Auth user lockout | email/identifier | 5 failures | 15 min | Exponential backoff |
+| Telemetry | Source IP | 60 requests | 60 sec | |
+| Telemetry by URL | WordPress URL | 60 requests | 60 sec | |
+
+```typescript
+// Key exports from src/lib/rate-limiter.ts
+checkAuthRateLimitByIP(ip: string): Promise<RateLimitResult>
+recordAuthFailure(identifier: string): Promise<RateLimitResult>
+checkUserLockout(identifier: string): Promise<RateLimitResult>
+```
+
+Configurable via env vars: `AUTH_RATE_LIMIT_PER_IP` (default: 10), `AUTH_FAILURE_LIMIT` (default: 5), `AUTH_LOCKOUT_BASE_SEC` (default: 900).
+
+## Quotas
+
+`src/lib/quotas.ts` enforces per-brand limits. All functions throw `APIError` with status 400 when a limit is exceeded.
+
+```typescript
+// Check template count against brand.maxTemplates
+checkTemplateQuota(req: PayloadRequest, brandId: number): Promise<void>
+
+// Check total Media filesize against brand.maxStorageMB (converted to bytes)
+checkStorageQuota(req: PayloadRequest, brandId: number, incomingFileSize: number): Promise<void>
+
+// Check invitations sent today against INVITATION_DAILY_LIMIT (default: 10)
+checkInvitationRateLimit(req: PayloadRequest, userId: number): Promise<void>
+```
+
+Quota limits are set per-brand via `brand.maxTemplates` and `brand.maxStorageMB` fields. The invitation daily limit is a platform-wide env var.
+
 ## WordPress SSO & Emergency Access
 
 ### Emergency Access System

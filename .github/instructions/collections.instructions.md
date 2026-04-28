@@ -43,6 +43,12 @@ ComponentLibraries
 └── thumbnail → Media
 
 SsoAuditLog (standalone - no relationships)
+Invitations
+├── brand → Brands (optional)
+└── invitedBy → Users
+
+ActivityLog
+└── user → Users
 ```
 
 ## Collection Summary
@@ -64,6 +70,8 @@ SsoAuditLog (standalone - no relationships)
 | UserCreations | `user-creations` | User template instances | Owner-scoped |
 | ComponentLibraries | `component-libraries` | Reusable brand template components | Brand-scoped read, creator+ write |
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
+| Invitations | `invitations` | Brand/platform member invitations | Admin write, admin/own-invites read |
+| ActivityLog | `activity-log` | Platform-wide audit trail | Admin read-only, system write |
 
 ## Users
 
@@ -810,14 +818,100 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
 }
 ```
 
+## Invitations
+
+```typescript
+// src/collections/Invitations.ts
+{
+  slug: 'invitations',
+  admin: { group: 'System', useAsTitle: 'email' },
+  access: {
+    read: ({ req }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      return { invitedBy: { equals: req.user.id } }  // Creators see their own invites
+    },
+    create: ({ req }) => req.user?.role === 'admin',
+    update: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'email', type: 'email', required: true },   // Invitee email address
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'viewer',
+      options: ['creator', 'viewer'],
+    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },  // Optional brand access
+    {
+      name: 'token',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      admin: { readOnly: true },  // 64-char hex (crypto.randomBytes(32))
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'pending',
+      options: ['pending', 'accepted', 'revoked', 'expired'],
+    },
+    { name: 'expiresAt', type: 'date', required: true, admin: { readOnly: true } },  // 7 days from creation
+    { name: 'invitedBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },
+    { name: 'acceptedAt', type: 'date', admin: { readOnly: true } },  // Set on acceptance
+  ],
+}
+```
+
+**Status lifecycle:** `pending` → `accepted` (via `/api/invitations/accept`) | `revoked` (via `/api/invitations/[id]/revoke`) | `expired` (7-day expiry, validated on token check)
+
+**Daily limit**: Configurable via `INVITATION_DAILY_LIMIT` env var (default: 10 per user per day), enforced by `checkInvitationRateLimit()` in `src/lib/quotas.ts`.
+
+## ActivityLog
+
+```typescript
+// src/collections/ActivityLog.ts
+// Added in migration: 20260420_add_invitations_activitylog_quotas
+{
+  slug: 'activity-log',
+  admin: { group: 'System' },
+  access: {
+    read: ({ req }) => req.user?.role === 'admin',
+    create: () => false,  // Written only via Payload hooks — never directly
+    update: () => false,
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    {
+      name: 'action',
+      type: 'select',
+      options: ['create', 'update', 'delete', 'publish', 'login',
+                'invitation_sent', 'invitation_accepted'],
+    },
+    { name: 'collection', type: 'text', index: true },  // Collection slug acted upon
+    { name: 'documentId', type: 'text', index: true },  // ID of affected document
+    { name: 'user', type: 'relationship', relationTo: 'users', index: true },
+    { name: 'summary', type: 'text' },                  // Human-readable description
+    { name: 'ipAddress', type: 'text' },
+  ],
+}
+```
+
+**Retention**: Configurable via `ACTIVITY_LOG_RETENTION_DAYS` (default: 180 days). Uses 2% probabilistic cleanup on insert to avoid concurrent DELETE races.
+
 ## Key Files
 
-All 15 collections in `src/collections/`:
+All 17 collections in `src/collections/`:
 - `Users.ts`, `Media.ts`, `Brands.ts`
 - `ColorPalettes.ts`, `TypographySpecs.ts`, `LogoSets.ts`
 - `IconographyGuidelines.ts`, `ImageryGuidelines.ts`, `LayoutSystems.ts`
 - `Templates.ts`, `DownloadableAssets.ts`, `Guidelines.ts`
 - `UserCreations.ts`, `ComponentLibraries.ts`, `SsoAuditLog.ts`
+- `Invitations.ts`, `ActivityLog.ts`
 
 Configuration: `src/payload.config.ts`
 

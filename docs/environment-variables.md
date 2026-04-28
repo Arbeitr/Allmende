@@ -93,4 +93,10 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `S3_SECRET_ACCESS_KEY` | No | S3 secret key (if using S3 storage adapter) |
 | `S3_REGION` | No | S3 region (if using S3 storage adapter) |
 | `S3_ENDPOINT` | No | S3 endpoint URL (if using S3-compatible storage) |
+| `RESEND_API_KEY` | No | Resend API key for sending invitation emails |
+| `INVITATION_DAILY_LIMIT` | No | Maximum invitations per admin user per day (default: `10`) |
+| `ACTIVITY_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
+| `AUTH_RATE_LIMIT_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
+| `AUTH_FAILURE_LIMIT` | No | Max failed auth attempts before user lockout (default: `5`) |
+| `AUTH_LOCKOUT_BASE_SEC` | No | Lockout window in seconds (default: `900` = 15 min) |
 | `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |

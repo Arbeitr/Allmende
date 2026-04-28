@@ -10,6 +10,8 @@ src/app/
 │   ├── auth/
 │   │   ├── [...all]/
 │   │   │   └── route.ts          # better-auth handler (sign-in, sign-up, 2FA, etc.)
+│   │   ├── data-export/
+│   │   │   └── route.ts          # GDPR data portability export (Article 20)
 │   │   ├── emergency-credentials/
 │   │   │   └── route.ts          # Generate emergency tokens + backup codes
 │   │   ├── payload-bridge/
@@ -19,11 +21,36 @@ src/app/
 │   │   └── wp-challenge/
 │   │       └── route.ts          # WordPress SSO challenge flow
 │   ├── brands/
+│   │   ├── route.ts              # List brands for admin dropdowns
 │   │   └── [id]/
 │   │       └── assets/
 │   │           └── route.ts      # Aggregated brand assets (colors, typography, logos)
+│   ├── auth/
+│   │   ├── [...all]/
+│   │   │   └── route.ts          # better-auth handler (sign-in, sign-up, 2FA, etc.)
+│   │   ├── data-export/
+│   │   │   └── route.ts          # GDPR data portability export (Article 20)
+│   │   ├── emergency-credentials/
+│   │   │   └── route.ts          # Generate emergency tokens + backup codes
+│   │   ├── payload-bridge/
+│   │   │   └── route.ts          # Bridge better-auth sessions to Payload CMS
+│   │   ├── wordpress-token/
+│   │   │   └── route.ts          # WordPress emergency token exchange
+│   │   └── wp-challenge/
+│   │       └── route.ts          # WordPress SSO challenge flow
 │   ├── health/
 │   │   └── route.ts              # Health check (for WordPress SSO plugin)
+│   ├── invitations/
+│   │   ├── route.ts              # Create invitation (POST), list invitations (GET)
+│   │   ├── accept/
+│   │   │   └── route.ts          # Accept invitation after registration
+│   │   ├── validate/
+│   │   │   └── route.ts          # Pre-validate token (GET ?token=)
+│   │   └── [id]/
+│   │       ├── resend/
+│   │       │   └── route.ts      # Resend invitation email + refresh expiry
+│   │       └── revoke/
+│   │           └── route.ts      # Revoke invitation (sets status: revoked)
 │   ├── offline-bundle/
 │   │   └── route.ts              # PWA offline brand data bundle
 │   ├── user-creations/
@@ -53,12 +80,19 @@ src/app/
 | Route | Methods | Auth | Purpose |
 |-------|---------|------|---------|
 | `/api/auth/[...all]` | GET, POST | Built-in | All better-auth operations |
+| `/api/auth/data-export` | GET | Session | GDPR data portability export |
 | `/api/auth/emergency-credentials` | POST | Session | Generate emergency tokens + backup codes |
 | `/api/auth/payload-bridge` | GET | Session | Bridge better-auth → Payload admin |
 | `/api/auth/wordpress-token` | POST | HMAC | WordPress emergency token exchange |
 | `/api/auth/wp-challenge` | POST | HMAC | WordPress SSO challenge flow |
+| `/api/brands` | GET | Admin | List brands for admin dropdowns |
 | `/api/brands/[id]/assets` | GET | Session | Aggregated brand assets (parallel queries) |
 | `/api/health` | GET, OPTIONS | None | Health check for WordPress plugin (CORS enabled) |
+| `/api/invitations` | GET, POST | Admin | List and create invitations |
+| `/api/invitations/validate` | GET | None | Pre-validate invitation token |
+| `/api/invitations/accept` | POST | None | Accept invitation after registration |
+| `/api/invitations/[id]/resend` | POST | Admin | Resend invitation + refresh 7-day expiry |
+| `/api/invitations/[id]/revoke` | POST | Admin | Revoke invitation |
 | `/api/offline-bundle` | GET | None | PWA offline brand data bundle |
 | `/api/user-creations` | GET, POST | Session | User creations CRUD |
 | `/api/v1/templates` | POST | admin/creator | RESTful template creation |
@@ -361,19 +395,82 @@ This handles all better-auth routes:
 // }
 ```
 
+## Brands List
+
+```typescript
+// GET /api/brands — Admin only
+// Returns all brands for use in admin dropdowns (e.g., invitation form)
+// Response: [{ id: number, name: string }]
+// Limit: 200, depth: 0
+```
+
+## Invitations
+
+```typescript
+// GET /api/invitations — Admin only
+// List all invitations (limit 100, depth 1)
+// Response: { docs: Invitation[], totalDocs: number }
+
+// POST /api/invitations — Admin only
+// Create and email a new invitation
+// Body: { email: string, role?: 'creator' | 'viewer', brand?: number }
+// Validates email uniqueness, checks daily limit (INVITATION_DAILY_LIMIT, default: 10)
+// Sends invite email via Resend, creates Invitations record with 7-day expiry
+// Response: { doc: Invitation }
+
+// GET /api/invitations/validate?token=<hex> — Public (no auth)
+// Pre-validate an invitation token before showing registration form
+// Response: { valid: boolean, email: string, role: string }
+// Response 400 (expired, revoked, already accepted, or token not found)
+
+// POST /api/invitations/accept — Public (token-based auth)
+// Accept an invitation after the user has registered
+// Body: { token: string }
+// Sets invitation status: 'accepted', records acceptedAt
+// Response: { success: true }
+
+// POST /api/invitations/[id]/resend — Admin only
+// Resend invitation email and refresh token + 7-day expiry window
+// Response: { doc: Invitation }
+
+// POST /api/invitations/[id]/revoke — Admin only
+// Mark invitation as revoked (audit record is kept)
+// Response: { doc: Invitation }
+```
+
+**Invitation status lifecycle:** `pending` → `accepted` | `revoked` | `expired`
+
+## GDPR Data Export
+
+```typescript
+// GET /api/auth/data-export — Authenticated (better-auth session)
+// Exports all user data as JSON file (GDPR Article 20 — Right to Data Portability)
+// Returns downloadable JSON with Content-Disposition: attachment
+// Response shape:
+// {
+//   exportedAt: string,       // ISO-8601 timestamp
+//   user: { id, email, name, role, createdAt, updatedAt },
+//   userCreations: [{ id, name, status, createdAt, updatedAt }],
+//   ssoAuditLogs: [{ id, method, success, ipAddress, createdAt }],
+// }
+// Filename: brand-platform-data-export-{userId}.json
+```
+
 ## Rate Limiting
 
 Auth endpoints use `src/lib/rate-limiter.ts`:
 
 | Limiter | Scope | Limit | Window |
 |---------|-------|-------|--------|
-| `authRateLimiterByIP` | Per IP | 5 attempts | 15 min |
-| `authFailureLimiterByUser` | Per user email | 10 failures | 1 hour |
-| `telemetryRateLimiter` | Per IP | 60 requests | 1 min |
+| `authRateLimiterByIP` | Per IP | 10 attempts | 60 sec |
+| `authFailureLimiterByUser` | Per user email | 5 failures | 15 min (exponential backoff) |
+| `telemetryRateLimiter` | Per source IP | 60 requests | 60 sec |
+| `telemetryByUrlRateLimiter` | Per WordPress URL | 60 requests | 60 sec |
 
 Key functions:
-- `checkAuthRateLimits(req)` — Combined IP + user check
-- `withAuthRateLimit(handler)` — Rate limiting wrapper for endpoints
+- `checkAuthRateLimitByIP(ip)` — IP-based sliding window check
+- `recordAuthFailure(identifier)` — Track failure + return lockout status
+- `checkUserLockout(identifier)` — Check if user is locked out
 - `getClientIP(req)` — Extracts IP from CF headers, X-Forwarded-For, etc.
 - `getRateLimitHeaders(limiterRes)` — Formats `X-RateLimit-*` response headers
 

@@ -32,9 +32,8 @@ Technical documentation for the Brand Platform authentication and SSO system.
 ## Quick Links
 
 - **Login**: `http://localhost:3000/login`
-- **Admin Panel**: `http://localhost:3000/admin` (frontend admin UI)
-- **User Management**: `http://localhost:3000/admin/users`
-- **Payload CMS**: `http://localhost:3000/admin` (content management)
+- **Frontend Admin**: `http://localhost:3000/admin/users` (user management, invitations, WordPress SSO)
+- **Payload CMS**: `http://localhost:3000/admin` (content management — collections, media)
 - **WordPress**: `http://qupils.local` (SSO enabled)
 
 ## Getting Started
@@ -78,10 +77,13 @@ Technical documentation for the Brand Platform authentication and SSO system.
 - **Brand Management**: Color palettes, typography, logos, and guidelines
 - **Offline Support**: Service worker caching and background sync
 - **Dual Authentication**: better-auth (frontend) + Payload (admin)
-- **WordPress SSO**: JWT-based single sign-on
+- **WordPress SSO**: JWT-based single sign-on with zero-trust audit trail
 - **Role-Based Access**: Admin, Creator, and Viewer roles
 - **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
 - **User Creations**: Personal workspace for template customizations
+- **Team Invitations**: Admin-managed invitation flow with 7-day expiry tokens
+- **Activity Logging**: Platform-wide audit trail with configurable retention (default: 180 days)
+- **Rate Limiting & Quotas**: Per-IP and per-user auth rate limiting; per-brand template and storage quotas
 
 ## Architecture Summary
 

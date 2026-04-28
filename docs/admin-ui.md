@@ -248,3 +248,19 @@ Users can:
 - Generate new emergency credentials (30-day JWT + 10 backup codes)
 - Download backup codes as text file
 - View credential expiration status
+
+## Invitations Management
+
+**Location**: `/dashboard/invitations`
+
+Admin-only page for managing team member invitations. The page lists all invitations with their current status and allows admins to:
+
+- **Create invitation** — enter an email address, optional role (`creator` or `viewer`), and optional brand assignment. Triggers an email via Resend with a 7-day registration link.
+- **Resend invitation** — refreshes the expiry window and resends the email.
+- **Revoke invitation** — marks a pending invitation as `revoked` (audit record kept).
+
+The invitation token is a 64-character hex value embedded in a registration URL: `/register?token=<token>`.
+
+**Status lifecycle:** `pending` → `accepted` | `revoked` | `expired`
+
+Daily limit: `INVITATION_DAILY_LIMIT` invitations per admin user per day (default: 10).
