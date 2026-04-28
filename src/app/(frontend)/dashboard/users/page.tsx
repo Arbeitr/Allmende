@@ -364,7 +364,7 @@ function InviteUserForm({ onClose, onCreated }: { onClose: () => void; onCreated
   const tc = useTranslations('common')
 
   useEffect(() => {
-    fetch('/api/brands')
+    fetch('/api/brands', { credentials: 'include' })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) setBrands(data)
