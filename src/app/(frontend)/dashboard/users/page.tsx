@@ -186,12 +186,12 @@ export default function AdminUsersPage() {
           <h2 className="text-2xl font-bold">{t('title')}</h2>
           <p className="text-muted-foreground">{t('totalUsers', { count: users.length })}</p>
         </div>
-        <Button onClick={() => setShowCreateForm(true)}>{t('createUser')}</Button>
+        <Button onClick={() => setShowCreateForm(true)}>{t('inviteUser')}</Button>
       </div>
 
-      {/* Create User Form */}
+      {/* Invite User Form */}
       {showCreateForm && (
-        <CreateUserForm onClose={() => setShowCreateForm(false)} onCreated={fetchUsers} />
+        <InviteUserForm onClose={() => setShowCreateForm(false)} onCreated={fetchUsers} />
       )}
 
       {/* Users Table */}
@@ -349,34 +349,62 @@ function RoleSelect({
 }
 
 /**
- * Create User Form
+ * Invite User Form
  */
-function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const [name, setName] = useState('')
+function InviteUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [role, setRole] = useState('viewer')
+  const [brandId, setBrandId] = useState<string>('')
+  const [brands, setBrands] = useState<{ id: number; name: string }[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
   const t = useTranslations('dashboard.usersPage')
+  const tf = useTranslations('dashboard.usersPage.inviteForm')
   const tr = useTranslations('dashboard.usersPage.roles')
   const tc = useTranslations('common')
 
+  useEffect(() => {
+    fetch('/api/brands')
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) setBrands(data)
+      })
+      .catch(() => {})
+  }, [])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setSubmitting(true)
+    setSuccess(null)
 
     try {
-      setSubmitting(true)
-      await authClient.admin.createUser({
-        name,
-        email,
-        password,
-        role: role as 'admin' | 'user', // Type assertion for better-auth
+      const body: Record<string, unknown> = { email, role }
+      if (brandId) body.brand = Number(brandId)
+
+      const res = await fetch('/api/invitations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       })
-      onCreated()
-      onClose()
-    } catch (err) {
-      console.error('Failed to create user:', err)
-      alert(t('createError'))
+
+      if (res.ok) {
+        setSuccess(tf('successMessage', { email }))
+        setEmail('')
+        setRole('viewer')
+        setBrandId('')
+        onCreated()
+      } else {
+        const data = await res.json()
+        if (res.status === 409) {
+          alert(tf('errorAlreadyInvited'))
+        } else if (res.status === 429) {
+          alert(tf('errorRateLimited'))
+        } else {
+          alert(data.error || tf('errorGeneric'))
+        }
+      }
+    } catch {
+      alert(tf('errorGeneric'))
     } finally {
       setSubmitting(false)
     }
@@ -384,36 +412,19 @@ function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated
 
   return (
     <div className="rounded-lg border bg-card p-6">
-      <h3 className="mb-4 text-lg font-semibold">{t('createNewUser')}</h3>
+      <h3 className="mb-4 text-lg font-semibold">{tf('title')}</h3>
+      {success && (
+        <div className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{success}</div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="mb-1 block text-sm font-medium">{t('name')}</label>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="John Doe"
-            required
-          />
-        </div>
         <div>
           <label className="mb-1 block text-sm font-medium">{t('email')}</label>
           <Input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="john@example.com"
+            placeholder={tf('emailPlaceholder')}
             required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium">{t('password')}</label>
-          <Input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            required
-            minLength={8}
           />
         </div>
         <div>
@@ -423,14 +434,30 @@ function CreateUserForm({ onClose, onCreated }: { onClose: () => void; onCreated
             onChange={(e) => setRole(e.target.value)}
             className="w-full rounded-md border bg-background px-3 py-2"
           >
-            <option value="admin">{tr('admin')}</option>
             <option value="creator">{tr('creator')}</option>
             <option value="viewer">{tr('viewer')}</option>
           </select>
         </div>
+        {brands.length > 0 && (
+          <div>
+            <label className="mb-1 block text-sm font-medium">{tf('brand')}</label>
+            <select
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              className="w-full rounded-md border bg-background px-3 py-2"
+            >
+              <option value="">{tf('noBrand')}</option>
+              {brands.map((b) => (
+                <option key={b.id} value={String(b.id)}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="flex gap-2">
           <Button type="submit" disabled={submitting}>
-            {submitting ? t('creating') : t('createUser')}
+            {submitting ? tf('sending') : tf('send')}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>
             {tc('cancel')}

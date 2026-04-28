@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { IconMail, IconLock, IconUser, IconLoader2 } from '@tabler/icons-react'
@@ -9,10 +9,20 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { signUp } from '@/lib/auth-client'
 
+interface InviteData {
+  email: string
+  role: string
+  brand?: number | null
+}
+
 export default function RegisterPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/'
+  const token = searchParams.get('token')
+
+  const [inviteData, setInviteData] = useState<InviteData | null>(null)
+  const [tokenError, setTokenError] = useState<string | null>(null)
+  const [tokenLoading, setTokenLoading] = useState(!!token)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -21,27 +31,106 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    if (!token) return
+    setTokenLoading(true)
+    fetch(`/api/invitations/validate?token=${encodeURIComponent(token)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.error) {
+          setTokenError(data.error)
+        } else {
+          setInviteData(data)
+          setEmail(data.email)
+        }
+      })
+      .catch(() => setTokenError('Einladung konnte nicht geladen werden.'))
+      .finally(() => setTokenLoading(false))
+  }, [token])
+
+  // No token — invitation-only message
+  if (!token) {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle className="text-2xl">Registrierung per Einladung</CardTitle>
+            <CardDescription>
+              Um ein Konto zu erstellen, benötigen Sie eine Einladung eines Administrators.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Wenn Sie eine Einladung erhalten haben, folgen Sie bitte dem Link in der E-Mail.
+            </p>
+            <div className="mt-4">
+              <Link href="/login" className="text-sm text-primary hover:underline">
+                Zur Anmeldung
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // Token present but loading
+  if (tokenLoading) {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <IconLoader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  // Token invalid or expired
+  if (tokenError) {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle className="text-2xl">Einladung ungültig</CardTitle>
+            <CardDescription>
+              Diese Einladung ist ungültig oder abgelaufen. Bitte fordern Sie eine neue an.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/login" className="text-sm text-primary hover:underline">
+              Zur Anmeldung
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  function validatePassword(pw: string): string | null {
+    if (pw.length < 12) return 'Passwort muss mindestens 12 Zeichen haben'
+    if (!/[A-Z]/.test(pw)) return 'Passwort muss mindestens einen Großbuchstaben enthalten'
+    if (!/[a-z]/.test(pw)) return 'Passwort muss mindestens einen Kleinbuchstaben enthalten'
+    if (!/\d/.test(pw)) return 'Passwort muss mindestens eine Zahl enthalten'
+    return null
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
 
-    // Validate passwords match
     if (password !== confirmPassword) {
       setError('Passwörter stimmen nicht überein')
       setLoading(false)
       return
     }
 
-    // Validate password length
-    if (password.length < 8) {
-      setError('Passwort muss mindestens 8 Zeichen haben')
+    const pwError = validatePassword(password)
+    if (pwError) {
+      setError(pwError)
       setLoading(false)
       return
     }
 
     try {
-      // Use better-auth signUp
       const { data, error: authError } = await signUp.email({
         email,
         password,
@@ -54,8 +143,14 @@ export default function RegisterPage() {
       }
 
       if (data) {
-        // Redirect to login or directly to the app
-        router.push(redirect === '/' ? '/' : `/login?redirect=${redirect}`)
+        // Accept the invitation: set role, verify email, assign brand
+        await fetch('/api/invitations/accept', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, email }),
+        })
+
+        router.push('/login?registered=1')
         router.refresh()
       }
     } catch (err) {
@@ -70,9 +165,7 @@ export default function RegisterPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Konto erstellen</CardTitle>
-          <CardDescription>
-            Registrieren Sie sich, um Brand Platform zu nutzen
-          </CardDescription>
+          <CardDescription>Sie wurden eingeladen, Brand Platform beizutreten.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -109,13 +202,18 @@ export default function RegisterPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
+                  onChange={(e) => !inviteData && setEmail(e.target.value)}
+                  className={`pl-10 ${inviteData ? 'cursor-not-allowed bg-muted' : ''}`}
+                  readOnly={!!inviteData}
                   required
                 />
               </div>
+              {inviteData && (
+                <p className="text-xs text-muted-foreground">
+                  E-Mail-Adresse aus der Einladung (nicht änderbar)
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -127,16 +225,16 @@ export default function RegisterPage() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10"
                   required
-                  minLength={8}
+                  minLength={12}
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Mindestens 8 Zeichen
+                Mindestens 12 Zeichen, Groß- und Kleinbuchstaben sowie eine Zahl
               </p>
             </div>
 
@@ -149,7 +247,7 @@ export default function RegisterPage() {
                 <Input
                   id="confirmPassword"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder="••••••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="pl-10"

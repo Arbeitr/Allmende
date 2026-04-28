@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || (user.role !== 'admin' && user.role !== 'creator')) {
+    if (!user || user.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -46,10 +46,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         : typeof invitation.invitedBy === 'object'
           ? invitation.invitedBy.id
           : invitation.invitedBy
-    if (user.role !== 'admin' && invitedById !== user.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
     // Only pending invitations can be resent
     if (invitation.status !== 'pending') {
       return NextResponse.json(

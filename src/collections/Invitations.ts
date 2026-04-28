@@ -29,10 +29,10 @@ export const Invitations: CollectionConfig = {
       if (user.role === 'admin') return true
       return { invitedBy: { equals: user.id } }
     },
-    // Admins and creators can invite
+    // Only admins can invite
     create: ({ req: { user } }) => {
       if (!user) return false
-      return user.role === 'admin' || user.role === 'creator'
+      return user.role === 'admin'
     },
     // Only admins can update (e.g. revoke)
     update: ({ req: { user } }) => {

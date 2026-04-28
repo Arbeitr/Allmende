@@ -13,7 +13,41 @@ const CreateInvitationSchema = z.object({
 })
 
 /**
- * POST /api/invitations — Create and send an invitation
+ * GET /api/invitations — List invitations (admin only)
+ */
+export async function GET(request: Request) {
+  try {
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: await config })
+
+    const { user } = await payload.auth({ headers })
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const status = searchParams.get('status') || undefined
+
+    const where = status ? { status: { equals: status } } : undefined
+
+    const result = await payload.find({
+      collection: 'invitations',
+      where,
+      sort: '-createdAt',
+      limit: 100,
+      depth: 1,
+      overrideAccess: true,
+    })
+
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error('[Invitations] List error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+/**
+ * POST /api/invitations — Create and send an invitation (admin only)
  */
 export async function POST(request: Request) {
   try {
@@ -21,11 +55,10 @@ export async function POST(request: Request) {
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || (user.role !== 'admin' && user.role !== 'creator')) {
+    if (!user || user.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Creators can only invite viewers
     const raw = await request.json()
     const parsed = CreateInvitationSchema.safeParse(raw)
     if (!parsed.success) {
@@ -36,11 +69,6 @@ export async function POST(request: Request) {
     }
 
     const { email, role, brand } = parsed.data
-
-    // Creators cannot invite with creator role
-    if (user.role === 'creator' && role === 'creator') {
-      return NextResponse.json({ error: 'Creators can only invite viewers' }, { status: 403 })
-    }
 
     // Check if user already exists — use the same response as "pending invitation" to
     // avoid leaking whether a given email is registered (user enumeration).
@@ -99,6 +127,22 @@ export async function POST(request: Request) {
     } catch (emailError) {
       console.error('[Invitations] Failed to send email:', emailError)
       // Don't fail the creation — invitation exists, email can be resent
+    }
+
+    // Activity log (fire-and-forget)
+    try {
+      await payload.create({
+        collection: 'activity-log',
+        data: {
+          action: 'invitation_sent',
+          collection: 'invitations',
+          documentId: String(invitation.id),
+          user: user.id,
+          summary: `Invited ${email} as ${role}`,
+        },
+      })
+    } catch {
+      // Never fail the parent operation
     }
 
     return NextResponse.json({
