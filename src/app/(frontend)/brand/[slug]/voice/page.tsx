@@ -1,7 +1,9 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { TonalityMatrix } from '@/components/brand/TonalityMatrix'
 import { RichText } from '@/components/RichText'
@@ -11,13 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -26,27 +24,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function VoicePage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function VoicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  // Fetch brand with full depth for voice content
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 2,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
   if (!brand) notFound()
 
-  const hasVoiceContent = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+  const hasVoiceContent =
+    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
   if (!hasVoiceContent) notFound()
 
   // Check what other pages exist for prev/next navigation
@@ -64,17 +53,19 @@ export default async function VoicePage({
     payload.find({
       collection: 'guidelines',
       where: {
-        and: [
-          { brand: { equals: brand.id } },
-          { showInNav: { equals: true } },
-        ],
+        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
       },
       limit: 1,
     }),
   ])
 
-  const hasAccessibility = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines || brand.inclusiveImageryNotes
-  const hasGovernance = brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
+  const hasAccessibility =
+    brand.colorContrastNotes ||
+    brand.fontAccessibility ||
+    brand.altTextGuidelines ||
+    brand.inclusiveImageryNotes
+  const hasGovernance =
+    brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
 
   return (
     <BrandDetailLayout
@@ -82,19 +73,21 @@ export default async function VoicePage({
       brandName={brand.name}
       pageTitle={t('sections.voice')}
       backLabel={t('backToOverview')}
-      prevPage={layoutsExist.docs.length > 0 
-        ? { href: `/brand/${slug}/layouts`, label: t('visual.layouts') }
-        : logosExist.docs.length > 0
-          ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
-          : null
-      }
-      nextPage={guidelines.docs.length > 0
-        ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
-        : hasAccessibility 
-          ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
-          : hasGovernance
-            ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+      prevPage={
+        layoutsExist.docs.length > 0
+          ? { href: `/brand/${slug}/layouts`, label: t('visual.layouts') }
+          : logosExist.docs.length > 0
+            ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
             : null
+      }
+      nextPage={
+        guidelines.docs.length > 0
+          ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
+          : hasAccessibility
+            ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
+            : hasGovernance
+              ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+              : null
       }
     >
       <div className="space-y-12">

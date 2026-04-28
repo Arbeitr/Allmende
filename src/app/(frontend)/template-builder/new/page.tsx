@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
+import { headers as getHeaders } from 'next/headers'
 import { TemplateWizard } from '@/components/template-builder/TemplateWizard'
 
 export const metadata: Metadata = {
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
 export default async function NewTemplatePage() {
   const t = await getTranslations('templateBuilder.wizard')
   const payload = await getPayload({ config })
+  const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
 
   // Fetch brands for the wizard
   const brands = await payload.find({
@@ -23,6 +26,8 @@ export default async function NewTemplatePage() {
       name: true,
       slug: true,
     },
+    user,
+    overrideAccess: false,
   })
 
   // Serialize brands for client component (remove any non-serializable Payload data)

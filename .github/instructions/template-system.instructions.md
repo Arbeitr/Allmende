@@ -213,17 +213,41 @@ ComponentsPanel fetches via `/api/component-libraries?where[brand][equals]=${bra
 
 ## Key Files
 
-- `src/collections/Templates.ts` — Template collection config
+- `src/collections/Templates.ts` — Template collection config (status: draft/published/archived)
 - `src/collections/ComponentLibraries.ts` — Reusable brand components
 - `src/collections/UserCreations.ts` — User-saved modifications
-- `src/components/template-builder/` — 13 canvas editor components
-- `src/components/admin/TemplateBuilder/` — Admin preview generation
+- `src/components/template-builder/` — 12 canvas editor components
+- `src/components/admin/TemplateBuilder/` — Admin visual builder tab (custom Payload edit view)
+- `src/components/admin/RegeneratePreviewButton.tsx` — Admin preview regeneration button
 - `src/lib/canvas-history.ts` — CanvasHistoryManager
 - `src/lib/canvas/snapping/` — 8-file snapping system
 - `src/lib/hooks/useCanvasHistory.ts` — React hook for undo/redo
+- `src/lib/hooks/cleanupThumbnail.ts` — Orphaned thumbnail media cleanup
 
 ## Admin Preview Generation
 
-- `autoGeneratePreview` checkbox (default true)
-- `regeneratePreview` UI button (`RegeneratePreviewButton` component)
-- PNG thumbnail generated in `beforeChange` hook, stored in Media
+- `autoGeneratePreview` checkbox (default true) — controls automatic preview generation
+- `regeneratePreview` UI button (`RegeneratePreviewButton` component) — manual preview trigger
+- PNG thumbnail generated in `afterChange` hook, stored in Media collection
+- Orphaned thumbnails cleaned up via `cleanupThumbnail.ts` hook
+
+## Admin Visual Builder
+
+Templates have a custom Payload admin view at `/builder` path:
+
+```typescript
+// Templates collection admin config
+components: {
+  views: {
+    edit: {
+      builder: {
+        Component: '/components/admin/TemplateBuilder#TemplateBuilder',
+        path: '/builder',
+        tab: { href: '/builder', label: 'Visual Builder' },
+      },
+    },
+  },
+}
+```
+
+This adds a "Visual Builder" tab alongside the default edit view in the Payload admin panel.

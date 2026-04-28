@@ -38,13 +38,13 @@ src/components/
 │   ├── table.tsx
 │   ├── tabs.tsx
 │   └── tooltip.tsx
-├── layout/             # Layout components
+├── layout/             # Layout components (5)
 │   ├── Header.tsx
 │   ├── LanguageToggle.tsx
 │   ├── OfflineIndicator.tsx
 │   ├── PWASync.tsx
 │   └── UserMenu.tsx
-├── brand/              # Brand display components (19)
+├── brand/              # Brand display components (19+)
 │   ├── BrandCacheProvider.tsx
 │   ├── BrandDetailLayout.tsx
 │   ├── BrandHero.tsx
@@ -63,15 +63,34 @@ src/components/
 │   ├── SidebarNav.tsx
 │   ├── TonalityMatrix.tsx
 │   ├── TypographyDisplay.tsx
-│   └── ValuesGrid.tsx
+│   ├── ValuesGrid.tsx
+│   └── start-page/         # Homepage start-page components
+│       ├── StartPageHero.tsx           # Hero section with CTA
+│       ├── StartPageQuickLinks.tsx     # Quick navigation links with icons
+│       ├── StartPageAnnouncements.tsx  # News/announcements display
+│       ├── StartPageRecentActivity.tsx # Recent template/brand activity
+│       ├── color-utils.ts             # Color manipulation utilities
+│       └── icon-map.ts                # Tabler icon name mapping
 ├── template-builder/   # Canvas editor (see template-system.instructions.md)
 ├── admin/              # Custom Payload admin components
-│   └── TemplateBuilder/
+│   ├── RegeneratePreviewButton.tsx  # Template preview regeneration button
+│   └── TemplateBuilder/            # Admin visual builder tab
 ├── assets/             # Asset management
 │   ├── AssetDetailModal.tsx
 │   └── DownloadableAssetsSection.tsx
-├── search/
-│   └── CommandPalette.tsx
+├── search/             # Command palette and search system
+│   ├── CommandPalette.tsx    # Global search (Cmd+K / Ctrl+K)
+│   ├── SearchTabs.tsx        # Tab filtering (All, Colors, Templates, etc.)
+│   ├── SearchFooter.tsx      # Keyboard shortcut hints
+│   ├── RecentSearches.tsx    # Recent search history
+│   └── results/              # Typed search result components (7)
+│       ├── ColorResult.tsx
+│       ├── TemplateResult.tsx
+│       ├── GuidelineResult.tsx
+│       ├── LogoResult.tsx
+│       ├── AssetResult.tsx
+│       ├── TypographyResult.tsx
+│       └── GenericResult.tsx
 └── RichText.tsx        # Lexical editor wrapper
 ```
 
@@ -452,6 +471,10 @@ export function Header() {
 - `src/components/layout/LanguageToggle.tsx` - i18n locale switcher
 - `src/components/layout/OfflineIndicator.tsx` - PWA offline status
 - `src/components/search/CommandPalette.tsx` - Keyboard shortcuts + fuzzy search
+- `src/components/search/SearchTabs.tsx` - Search result tab filtering
+- `src/components/search/results/` - 7 typed search result components
 - `src/components/brand/BrandSwitcher.tsx` - Brand selection component
+- `src/components/brand/start-page/` - Homepage components (Hero, QuickLinks, Announcements, RecentActivity)
 - `src/components/assets/AssetDetailModal.tsx` - Asset detail view
+- `src/components/admin/RegeneratePreviewButton.tsx` - Template preview regeneration (Payload admin)
 - `src/lib/utils.ts` - `cn()` utility function, `throttle`, `debounce`

@@ -103,7 +103,7 @@ export default function LoginPage() {
       }
 
       // Check if 2FA is required
-      if (data?.twoFactorRedirect) {
+      if ((data as Record<string, unknown>)?.twoFactorRedirect) {
         setTwoFactorRequired(true)
         return
       }
@@ -345,12 +345,7 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              <div className="mt-6 text-center text-sm text-muted-foreground">
-                {t('noAccount')}{' '}
-                <Link href="/register" className="text-primary hover:underline">
-                  {t('register')}
-                </Link>
-              </div>
+              <div className="mt-6 text-center text-sm text-muted-foreground">{t('noAccount')}</div>
             </>
           )}
         </CardContent>

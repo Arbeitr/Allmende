@@ -38,7 +38,6 @@
     "submit": "Anmelden",
     "submitWordpress": "Anmelden & zu WordPress weiter",
     "noAccount": "Noch kein Konto?",
-    "register": "Jetzt registrieren",
     "checkingAuth": "Authentifizierung wird geprüft...",
     "redirectingToWordpress": "Sie werden zu WordPress weitergeleitet...",
     "pleaseWait": "Bitte warten Sie, während wir Sie sicher anmelden.",
@@ -419,7 +418,9 @@
     "overview": "Übersicht",
     "users": "Benutzer",
     "userManagement": "Benutzerverwaltung",
-    "userManagementDesc": "Benutzerkonten erstellen, bearbeiten und verwalten",
+    "userManagementDesc": "Benutzerkonten einladen und verwalten",
+    "invitationManagement": "Einladungen",
+    "invitationManagementDesc": "Benutzereinladungen senden und verwalten",
     "contentManagement": "Inhaltsverwaltung",
     "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
     "wordpressSso": "WordPress SSO",
@@ -449,8 +450,6 @@
         "disabled": "Deaktiviert",
         "telemetry": "Telemetrie",
         "userDeletion": "Benutzer-Löschung",
-        "emergencyTokenDays": "Notfall-Token Gültigkeit",
-        "days": "{count} Tage",
         "backupCodeCount": "Anzahl Backup-Codes"
       },
       "sync": {
@@ -459,7 +458,6 @@
         "brandPlatformUsers": "Brand Platform Benutzer",
         "wordpressUsers": "WordPress SSO-Benutzer",
         "remainingBackupCodes": "Verbleibende Backup-Codes",
-        "activeEmergencyTokens": "Aktive Notfall-Tokens",
         "emergencyAccess": "Notfallzugang"
       },
       "audit": {
@@ -471,7 +469,6 @@
         "result": "Ergebnis",
         "ip": "IP-Adresse",
         "timestamp": "Zeitpunkt",
-        "emergencyToken": "Notfall-Token",
         "backupCode": "Backup-Code",
         "success": "Erfolgreich",
         "failure": "Fehlgeschlagen"
@@ -481,11 +478,9 @@
       "backToDashboard": "Zurück zum Dashboard",
       "title": "Benutzer",
       "totalUsers": "{count} Benutzer insgesamt",
-      "createUser": "Benutzer erstellen",
-      "createNewUser": "Neuen Benutzer erstellen",
+      "inviteUser": "Benutzer einladen",
       "name": "Name",
       "email": "E-Mail",
-      "password": "Passwort",
       "role": "Rolle",
       "status": "Status",
       "created": "Erstellt",
@@ -500,25 +495,61 @@
       "deleteConfirmTitle": "Benutzer löschen",
       "deleteConfirmDescription": "Sind Sie sicher, dass Sie den Benutzer {email} löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden. Der Benutzer wird auch aus WordPress entfernt.",
       "deleting": "Wird gelöscht...",
-      "creating": "Wird erstellt...",
       "fetchError": "Benutzer konnten nicht geladen werden",
       "updateRoleError": "Rolle konnte nicht aktualisiert werden",
       "banError": "Benutzer konnte nicht gesperrt werden",
       "unbanError": "Sperrung konnte nicht aufgehoben werden",
       "deleteError": "Benutzer konnte nicht gelöscht werden",
-      "createError": "Benutzer konnte nicht erstellt werden",
       "roles": {
         "admin": "Admin",
         "creator": "Ersteller",
         "viewer": "Betrachter"
       },
-      "createForm": {
-        "title": "Neuen Benutzer erstellen",
-        "namePlaceholder": "Max Mustermann",
+      "inviteForm": {
+        "title": "Benutzer einladen",
+        "brand": "Marke (optional)",
+        "brandPlaceholder": "Marke auswählen",
+        "noBrand": "Keine Marke",
         "emailPlaceholder": "max@beispiel.de",
-        "passwordPlaceholder": "••••••••",
-        "creating": "Wird erstellt...",
-        "create": "Benutzer erstellen"
+        "sending": "Wird gesendet...",
+        "send": "Einladung senden",
+        "successMessage": "Einladung an {email} gesendet",
+        "errorAlreadyInvited": "Für diese E-Mail-Adresse existiert bereits eine Einladung oder ein Konto.",
+        "errorRateLimited": "Tageslimit für Einladungen erreicht. Versuchen Sie es morgen erneut.",
+        "errorGeneric": "Einladung konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+      }
+    },
+    "invitationsPage": {
+      "backToDashboard": "Zurück zum Dashboard",
+      "title": "Einladungen",
+      "description": "Ausstehende und vergangene Einladungen verwalten.",
+      "noInvitations": "Keine Einladungen gefunden.",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "brand": "Marke",
+      "invitedBy": "Eingeladen von",
+      "expires": "Läuft ab",
+      "status": "Status",
+      "actions": "Aktionen",
+      "resend": "Erneut senden",
+      "revoke": "Widerrufen",
+      "resending": "Wird gesendet...",
+      "revoking": "Wird widerrufen...",
+      "resendSuccess": "Einladung erneut gesendet.",
+      "revokeSuccess": "Einladung widerrufen.",
+      "resendError": "Einladung konnte nicht erneut gesendet werden.",
+      "revokeError": "Einladung konnte nicht widerrufen werden.",
+      "fetchError": "Einladungen konnten nicht geladen werden.",
+      "statuses": {
+        "pending": "Ausstehend",
+        "accepted": "Akzeptiert",
+        "revoked": "Widerrufen",
+        "expired": "Abgelaufen"
+      },
+      "roles": {
+        "admin": "Admin",
+        "creator": "Ersteller",
+        "viewer": "Betrachter"
       }
     }
   },
@@ -908,7 +939,7 @@
   "emergencyAccess": {
     "title": "Notfallzugang",
     "description": "Verwalten Sie Notfall-Zugangsdaten für WordPress-Offline-Zugriff",
-    "explanation": "Notfall-Zugangsdaten ermöglichen den Zugriff auf WordPress, wenn Brand Platform nicht verfügbar ist. Dies umfasst einen 30-Tage-Notfall-Token und 10 Einmal-Backup-Codes.",
+    "explanation": "Notfall-Zugangsdaten ermöglichen den Zugriff auf WordPress, wenn Brand Platform nicht verfügbar ist. Verwenden Sie Ihre 10 Einmal-Backup-Codes.",
     "noCredentials": "Sie haben noch keine Notfall-Zugangsdaten generiert. Generieren Sie diese, um den WordPress-Offline-Zugriff zu aktivieren.",
     "generateButton": "Notfall-Zugangsdaten generieren",
     "copy": "Kopieren",
@@ -916,7 +947,7 @@
     "download": "Herunterladen",
     "confirmDialog": {
       "title": "Notfall-Zugangsdaten generieren?",
-      "description": "Dies erstellt einen neuen Notfall-Token und Backup-Codes für den WordPress-Offline-Zugriff. Falls Sie bereits Zugangsdaten haben, werden diese ungültig.",
+      "description": "Dies erstellt neue Backup-Codes für den WordPress-Offline-Zugriff. Falls Sie bereits Codes haben, werden diese ungültig.",
       "cancel": "Abbrechen",
       "confirm": "Zugangsdaten generieren"
     },
@@ -938,11 +969,22 @@
       "description": "Falls Ihre Zugangsdaten kompromittiert sind oder Sie alle Backup-Codes verwendet haben, können Sie neue generieren.",
       "button": "Zugangsdaten neu generieren",
       "confirmTitle": "Zugangsdaten neu generieren?",
-      "confirmDescription": "Dies macht Ihren aktuellen Notfall-Token und alle verbleibenden Backup-Codes ungültig. Sie müssen die neuen Zugangsdaten speichern.",
+      "confirmDescription": "Dies macht alle verbleibenden Backup-Codes ungültig. Sie müssen die neuen Codes speichern.",
       "confirmButton": "Neu generieren"
     },
     "errors": {
       "generateFailed": "Notfall-Zugangsdaten konnten nicht generiert werden. Bitte versuchen Sie es erneut."
     }
+  },
+  "startPage": {
+    "heroNoCta": "Konfigurieren Sie Call-to-Action-Buttons im Admin-Bereich.",
+    "noAnnouncements": "Keine aktiven Ankündigungen.",
+    "noQuickLinks": "Keine Schnellzugriffe konfiguriert.",
+    "recentActivity": "Letzte Aktivität",
+    "noRecentActivity": "Noch keine Kreationen vorhanden. Erstellen Sie eine aus einer Vorlage!"
+  },
+  "cookieNotice": {
+    "message": "Diese Seite verwendet nur technisch notwendige Cookies für Authentifizierung und Sitzungsverwaltung. Es werden keine Tracking-Cookies eingesetzt.",
+    "ok": "OK"
   }
 }

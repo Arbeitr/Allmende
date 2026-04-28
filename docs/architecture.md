@@ -220,3 +220,5 @@ The Payload `users` collection is synced from better-auth for admin panel access
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
 9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL)
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
+11. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
+12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`

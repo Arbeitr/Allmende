@@ -6,10 +6,10 @@ import type { Object as FabricObject } from 'fabric'
  */
 export enum GuidePriority {
   CANVAS_CENTER = 0,
-  SIBLING_CENTER = 1,    // Promoted - center alignment is key
+  SIBLING_CENTER = 1, // Promoted - center alignment is key
   CANVAS_EDGE = 2,
-  SIBLING_EDGE = 3,      // Promoted - edge alignment is key
-  NEARBY_CENTER = 4,     // Centers prioritized over distant edges
+  SIBLING_EDGE = 3, // Promoted - edge alignment is key
+  NEARBY_CENTER = 4, // Centers prioritized over distant edges
   NEARBY_EDGE = 5,
   DISTANT = 6,
 }
@@ -71,8 +71,6 @@ export interface SnapConfig {
   snapToObjects: boolean
   /** Snap to canvas center and edges */
   snapToCanvas: boolean
-  /** Snap to grid */
-  snapToGrid: boolean
   /** Enable debug logging and visualizations */
   debug?: boolean
 }

@@ -1,4 +1,79 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
+import { logActivity } from '@/lib/activity-log'
+
+/** Curated icon options for start page CTA buttons and quick links */
+const startPageIconOptions = [
+  { label: 'Template', value: 'template' },
+  { label: 'Book', value: 'book' },
+  { label: 'Palette', value: 'palette' },
+  { label: 'Download', value: 'download' },
+  { label: 'Link', value: 'link' },
+  { label: 'Home', value: 'home' },
+  { label: 'Mail', value: 'mail' },
+  { label: 'Photo', value: 'photo' },
+  { label: 'File', value: 'file-text' },
+  { label: 'Star', value: 'star' },
+  { label: 'Heart', value: 'heart' },
+  { label: 'Settings', value: 'settings' },
+  { label: 'User', value: 'user' },
+  { label: 'Search', value: 'search' },
+  { label: 'Calendar', value: 'calendar' },
+  { label: 'Message', value: 'message' },
+  { label: 'Bell', value: 'bell' },
+  { label: 'Globe', value: 'globe' },
+  { label: 'Rocket', value: 'rocket' },
+  { label: 'Brush', value: 'brush' },
+  { label: 'Layout', value: 'layout' },
+  { label: 'Folder', value: 'folder' },
+  { label: 'Shield', value: 'shield' },
+  { label: 'Bulb', value: 'bulb' },
+  { label: 'Arrow Right', value: 'arrow-right' },
+]
+
+/**
+ * Brand read access control:
+ * - Admin: all brands
+ * - Creator: public + unlisted + brands they are a member of
+ * - Viewer: public + unlisted
+ * - Anonymous: public only
+ */
+const readAccess: Access = async ({ req }) => {
+  const { user } = req
+  // Admin sees everything
+  if (user?.role === 'admin') return true
+
+  // Creator sees public + unlisted + private brands they are a member of
+  if (user?.role === 'creator') {
+    // First get private brands where user is a member (separate query to avoid JOIN issues)
+    const memberBrands = await req.payload.find({
+      collection: 'brands',
+      where: {
+        and: [{ accessLevel: { equals: 'private' } }, { members: { equals: user.id } }],
+      },
+      limit: 0,
+      depth: 0,
+      select: { name: true },
+      overrideAccess: true,
+    })
+    const memberBrandIds = memberBrands.docs.map((b) => b.id)
+
+    if (memberBrandIds.length > 0) {
+      return {
+        or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { id: { in: memberBrandIds } }],
+      } as Where
+    }
+
+    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
+  }
+
+  // Viewer (authenticated) sees public + unlisted
+  if (user) {
+    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
+  }
+
+  // Anonymous sees only public brands
+  return { accessLevel: { equals: 'public' } } as Where
+}
 
 // Helper function to generate URL-friendly slugs
 function slugify(text: string): string {
@@ -21,7 +96,7 @@ export const Brands: CollectionConfig = {
     description: 'Core brand identity configuration',
   },
   access: {
-    read: () => true, // Brand data is public
+    read: readAccess,
     create: ({ req }) => req.user?.role === 'admin',
     update: ({ req }) => req.user?.role === 'admin',
     delete: ({ req }) => req.user?.role === 'admin',
@@ -30,12 +105,132 @@ export const Brands: CollectionConfig = {
     beforeChange: [
       ({ data, operation }) => {
         // Auto-generate slug from name if not provided
-        if (data && (operation === 'create' || (operation === 'update' && data.name && !data.slug))) {
+        if (
+          data &&
+          (operation === 'create' || (operation === 'update' && data.name && !data.slug))
+        ) {
           if (data.name && !data.slug) {
             data.slug = slugify(data.name)
           }
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, operation, req }) => {
+        await logActivity(req, {
+          action: operation === 'create' ? 'create' : 'update',
+          collection: 'brands',
+          documentId: doc.id,
+          summary: `Brand "${doc.name}" ${operation === 'create' ? 'created' : 'updated'}`,
+        })
+        return doc
+      },
+    ],
+    afterDelete: [
+      async ({ req, id, doc, context }) => {
+        // Guard against recursive hook triggers
+        if (context.skipBrandCascade) return
+
+        const cascadeContext = { ...context, skipBrandCascade: true }
+
+        // Cascade delete all brand-owned data.
+        // Order matters: delete user-creations first (they reference templates),
+        // then templates, then remaining brand assets.
+        try {
+          // 1. Find all templates owned by this brand (needed to cascade user-creations)
+          const templates = await req.payload.find({
+            collection: 'templates',
+            where: { brand: { equals: id } },
+            depth: 0,
+            limit: 0,
+            req,
+          })
+
+          // 2. Delete user-creations that reference any of those templates
+          if (templates.docs.length > 0) {
+            const templateIds = templates.docs.map((t) => t.id)
+            await req.payload.delete({
+              collection: 'user-creations',
+              where: { template: { in: templateIds } },
+              context: cascadeContext,
+              req,
+            })
+          }
+
+          // 3. Delete all remaining collections in parallel
+          await Promise.all([
+            req.payload.delete({
+              collection: 'templates',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'color-palettes',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'typography-specs',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'logo-sets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'iconography-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'imagery-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'layout-systems',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'component-libraries',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'downloadable-assets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+          ])
+        } catch (error) {
+          console.error(`[Brands] Failed to cascade-delete related data for brand ${id}:`, error)
+        }
+
+        await logActivity(req, {
+          action: 'delete',
+          collection: 'brands',
+          documentId: id,
+          summary: `Brand "${(doc as Record<string, unknown>)?.name ?? id}" deleted`,
+        })
       },
     ],
   },
@@ -55,6 +250,39 @@ export const Brands: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Auto-generated from name. Used in URLs like /brand/[slug]',
+      },
+    },
+    {
+      name: 'accessLevel',
+      type: 'select',
+      required: true,
+      defaultValue: 'public',
+      label: 'Access Level',
+      options: [
+        { label: 'Public (listed & accessible)', value: 'public' },
+        { label: 'Unlisted (URL-only, not listed)', value: 'unlisted' },
+        { label: 'Private (members only)', value: 'private' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Controls who can see this brand in listings and via direct URL',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'members',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      label: 'Members',
+      admin: {
+        position: 'sidebar',
+        description: 'Users with access to this brand (relevant for private/unlisted brands)',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
       },
     },
     {
@@ -407,7 +635,8 @@ export const Brands: CollectionConfig = {
               type: 'richText',
               label: 'Namensverwendung',
               admin: {
-                description: 'Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")',
+                description:
+                  'Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")',
               },
             },
             {
@@ -502,7 +731,280 @@ export const Brands: CollectionConfig = {
             },
           ],
         },
+        {
+          label: { en: 'Start Page', de: 'Startseite' },
+          description: {
+            en: 'Configure the brand-specific start page displayed at /',
+            de: 'Konfiguration der markenspezifischen Startseite unter /',
+          },
+          fields: [
+            // ---- Hero Section ----
+            {
+              name: 'startPageHero',
+              type: 'group',
+              label: { en: 'Hero Section', de: 'Hero-Bereich' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: true,
+                },
+                {
+                  name: 'title',
+                  type: 'text',
+                  label: { en: 'Title', de: 'Titel' },
+                  admin: {
+                    description: {
+                      en: 'Override hero title. Falls back to brand name if empty.',
+                      de: 'Hero-Titel überschreiben. Fällt auf Markennamen zurück wenn leer.',
+                    },
+                  },
+                },
+                {
+                  name: 'subtitle',
+                  type: 'textarea',
+                  label: { en: 'Subtitle', de: 'Untertitel' },
+                  admin: {
+                    description: {
+                      en: 'Override hero subtitle. Falls back to brand tagline if empty.',
+                      de: 'Untertitel überschreiben. Fällt auf Tagline zurück wenn leer.',
+                    },
+                  },
+                },
+                {
+                  name: 'backgroundType',
+                  type: 'select',
+                  label: { en: 'Background Type', de: 'Hintergrundtyp' },
+                  defaultValue: 'default',
+                  options: [
+                    { label: { en: 'Default', de: 'Standard' }, value: 'default' },
+                    { label: { en: 'Color', de: 'Farbe' }, value: 'color' },
+                    { label: { en: 'Image', de: 'Bild' }, value: 'image' },
+                  ],
+                },
+                {
+                  name: 'backgroundColor',
+                  type: 'text',
+                  label: { en: 'Background Color', de: 'Hintergrundfarbe' },
+                  admin: {
+                    description: { en: 'Hex color (e.g. #1a2b3c)', de: 'Hex-Farbe (z.B. #1a2b3c)' },
+                    condition: (_data, siblingData) => siblingData?.backgroundType === 'color',
+                  },
+                  validate: (value: string | null | undefined) => {
+                    if (!value) return true
+                    return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value) || 'Invalid hex color'
+                  },
+                },
+                {
+                  name: 'backgroundImage',
+                  type: 'upload',
+                  relationTo: 'media',
+                  label: { en: 'Background Image', de: 'Hintergrundbild' },
+                  admin: {
+                    condition: (_data, siblingData) => siblingData?.backgroundType === 'image',
+                  },
+                },
+                {
+                  name: 'ctaButtons',
+                  type: 'array',
+                  label: { en: 'CTA Buttons', de: 'CTA-Buttons' },
+                  maxRows: 3,
+                  fields: [
+                    {
+                      name: 'label',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Label', de: 'Beschriftung' },
+                    },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      required: true,
+                      label: 'URL',
+                    },
+                    {
+                      name: 'variant',
+                      type: 'select',
+                      label: { en: 'Variant', de: 'Variante' },
+                      defaultValue: 'default',
+                      options: [
+                        {
+                          label: { en: 'Default (filled)', de: 'Standard (gefüllt)' },
+                          value: 'default',
+                        },
+                        { label: { en: 'Outline', de: 'Umriss' }, value: 'outline' },
+                      ],
+                    },
+                    {
+                      name: 'icon',
+                      type: 'select',
+                      label: 'Icon',
+                      admin: { isClearable: true },
+                      options: startPageIconOptions,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Announcements ----
+            {
+              name: 'startPageAnnouncements',
+              type: 'group',
+              label: { en: 'Announcements', de: 'Ankündigungen' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: false,
+                },
+                {
+                  name: 'items',
+                  type: 'array',
+                  label: { en: 'Announcement Items', de: 'Ankündigungen' },
+                  fields: [
+                    {
+                      name: 'title',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Title', de: 'Titel' },
+                    },
+                    {
+                      name: 'content',
+                      type: 'richText',
+                      label: { en: 'Content', de: 'Inhalt' },
+                    },
+                    {
+                      name: 'type',
+                      type: 'select',
+                      label: { en: 'Type', de: 'Typ' },
+                      defaultValue: 'info',
+                      options: [
+                        { label: 'Info', value: 'info' },
+                        { label: { en: 'Warning', de: 'Warnung' }, value: 'warning' },
+                        { label: { en: 'Success', de: 'Erfolg' }, value: 'success' },
+                      ],
+                    },
+                    {
+                      name: 'active',
+                      type: 'checkbox',
+                      label: { en: 'Active', de: 'Aktiv' },
+                      defaultValue: true,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Quick Links ----
+            {
+              name: 'startPageQuickLinks',
+              type: 'group',
+              label: { en: 'Quick Links', de: 'Schnellzugriff' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: true,
+                },
+                {
+                  name: 'links',
+                  type: 'array',
+                  label: 'Links',
+                  maxRows: 8,
+                  fields: [
+                    {
+                      name: 'title',
+                      type: 'text',
+                      required: true,
+                      label: { en: 'Title', de: 'Titel' },
+                    },
+                    {
+                      name: 'description',
+                      type: 'textarea',
+                      label: { en: 'Description', de: 'Beschreibung' },
+                    },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      required: true,
+                      label: 'URL',
+                    },
+                    {
+                      name: 'icon',
+                      type: 'select',
+                      label: 'Icon',
+                      admin: { isClearable: true },
+                      options: startPageIconOptions,
+                    },
+                  ],
+                },
+              ],
+            },
+            // ---- Recent Activity ----
+            {
+              name: 'startPageRecentActivity',
+              type: 'group',
+              label: { en: 'Recent Activity', de: 'Letzte Aktivität' },
+              access: {
+                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+              },
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  label: { en: 'Enabled', de: 'Aktiviert' },
+                  defaultValue: false,
+                },
+                {
+                  name: 'itemCount',
+                  type: 'number',
+                  label: { en: 'Number of items', de: 'Anzahl der Einträge' },
+                  defaultValue: 6,
+                  min: 3,
+                  max: 12,
+                },
+              ],
+            },
+          ],
+        },
       ],
+    }, // Quota settings (admin-only)
+    {
+      name: 'maxTemplates',
+      type: 'number',
+      label: { en: 'Max Templates', de: 'Max. Vorlagen' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'maxStorageMB',
+      type: 'number',
+      label: { en: 'Max Storage (MB)', de: 'Max. Speicher (MB)' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
     },
   ],
 }

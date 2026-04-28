@@ -1,7 +1,9 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { LogoGallery } from '@/components/brand/LogoGallery'
 
@@ -9,14 +11,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -25,23 +22,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function LogosPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function LogosPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  // Fetch brand
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) notFound()
 
   // Fetch logo sets for this brand
@@ -68,7 +55,8 @@ export default async function LogosPage({
     }),
   ])
 
-  const hasVoice = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+  const hasVoice =
+    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
 
   return (
     <BrandDetailLayout
@@ -76,15 +64,17 @@ export default async function LogosPage({
       brandName={brand.name}
       pageTitle={t('visual.logos')}
       backLabel={t('backToOverview')}
-      prevPage={typographyExists.docs.length > 0 
-        ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
-        : null
-      }
-      nextPage={imageryExists.docs.length > 0 
-        ? { href: `/brand/${slug}/imagery`, label: t('visual.imagery') }
-        : hasVoice
-          ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
+      prevPage={
+        typographyExists.docs.length > 0
+          ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
           : null
+      }
+      nextPage={
+        imageryExists.docs.length > 0
+          ? { href: `/brand/${slug}/imagery`, label: t('visual.imagery') }
+          : hasVoice
+            ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
+            : null
       }
     >
       <LogoGallery logos={logoSets.docs} />

@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
+import { z } from 'zod'
+
+const UpdateTemplateSchema = z.object({
+  name: z.string().min(1).optional(),
+  description: z.string().optional(),
+  canvasData: z.record(z.string(), z.unknown()).optional(),
+  editableElements: z.array(z.unknown()).optional(),
+  lockedElements: z.array(z.unknown()).optional(),
+  status: z.string().optional(),
+  brand: z.union([z.string(), z.number()]).nullable().optional(),
+  thumbnail: z.union([z.string(), z.number()]).nullable().optional(),
+})
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -57,7 +69,17 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const body = await request.json()
+    const raw = await request.json()
+    const parsed = UpdateTemplateSchema.safeParse(raw)
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
+        { status: 400 },
+      )
+    }
+
+    const body = parsed.data
 
     // Build update data
     const updateData: Record<string, any> = {}

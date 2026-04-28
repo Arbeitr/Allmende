@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { IconChevronRight, IconBuilding } from '@tabler/icons-react'
@@ -13,20 +14,41 @@ export const metadata = {
   description: 'Explore brand guidelines, assets, and resources',
 }
 
-export default async function BrandPortalPage() {
+export default async function BrandPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ brand?: string }>
+}) {
+  const { brand: brandSlug } = await searchParams
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  // Fetch all brands
+  // Get current user for access-controlled brand listing
+  const { user } = await payload.auth({ headers })
+
+  // Fetch brands respecting access control
   const brands = await payload.find({
     collection: 'brands',
     limit: 100,
     depth: 1,
+    user: user ?? undefined,
+    overrideAccess: false,
   })
 
-  // If only one brand exists, redirect directly to that brand's page
-  if (brands.docs.length === 1 && brands.docs[0].slug) {
-    redirect(`/brand/${brands.docs[0].slug}`)
+  // If a brand slug is explicitly requested via URL, include unlisted brands
+  if (brandSlug && !brands.docs.some((b) => b.slug === brandSlug)) {
+    const unlisted = await payload.find({
+      collection: 'brands',
+      where: {
+        and: [{ slug: { equals: brandSlug } }, { accessLevel: { equals: 'unlisted' } }],
+      },
+      limit: 1,
+      depth: 1,
+    })
+    if (unlisted.docs[0]) {
+      brands.docs.push(unlisted.docs[0])
+    }
   }
 
   // If no brands exist, show empty state
@@ -35,15 +57,11 @@ export default async function BrandPortalPage() {
       <div className="container py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('description')}
-          </p>
+          <p className="mt-2 text-muted-foreground">{t('description')}</p>
         </div>
         <div className="rounded-lg border border-dashed p-12 text-center">
           <h3 className="text-lg font-medium">{t('noBrands')}</h3>
-          <p className="mt-1 text-muted-foreground">
-            {t('noBrandsDesc')}
-          </p>
+          <p className="mt-1 text-muted-foreground">{t('noBrandsDesc')}</p>
         </div>
       </div>
     )
@@ -64,7 +82,7 @@ export default async function BrandPortalPage() {
           const primaryLogo = brand.logo?.primary as Media | null
 
           return (
-            <Link key={brand.id} href={`/brand/${brand.slug}`}>
+            <Link key={brand.id} href={`/brand/${brand.slug}?brand=${brand.slug}`}>
               <Card className="group h-full transition-all hover:shadow-lg hover:border-primary/50">
                 <CardHeader className="text-center">
                   {/* Logo */}
@@ -83,9 +101,7 @@ export default async function BrandPortalPage() {
                   </div>
                   <CardTitle className="text-xl">{brand.name}</CardTitle>
                   {brand.tagline && (
-                    <CardDescription className="mt-1">
-                      {brand.tagline}
-                    </CardDescription>
+                    <CardDescription className="mt-1">{brand.tagline}</CardDescription>
                   )}
                 </CardHeader>
                 <CardContent className="text-center">

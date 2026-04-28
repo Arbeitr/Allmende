@@ -1,8 +1,17 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  type ReactNode,
+} from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { setBrandCookie, clearBrandCookie, getBrandCookie } from '@/lib/brand-cookie'
+import { clearStaleBrandCookie } from '@/lib/actions/brands'
 
 interface Brand {
   id: number
@@ -53,7 +62,7 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
   // This handles the case where middleware rewrites don't update client-side searchParams
   const brandParamFromUrl = searchParams.get('brand')
   const [brandFromCookie, setBrandFromCookie] = useState<string | null>(null)
-  
+
   // Read cookie on mount (client-side only)
   useEffect(() => {
     const cookieValue = getBrandCookie()
@@ -84,18 +93,6 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     fetchBrands()
   }, [initialBrands.length])
 
-  // Auto-select single brand - only when brands change
-  useEffect(() => {
-    if (brands.length === 1 && !brandParam && brands[0]?.slug) {
-      const slug = brands[0].slug
-      setBrandCookie(slug)
-      const params = new URLSearchParams(searchParams.toString())
-      params.set('brand', slug)
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brands.length, brandParam, pathname])
-
   // Sync cookie with URL param when it changes (and update local state)
   useEffect(() => {
     if (brandParamFromUrl) {
@@ -111,19 +108,35 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
       ? brands[0]
       : null
 
-  const selectBrand = useCallback((slug: string | null) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (slug) {
-      params.set('brand', slug)
-      setBrandCookie(slug)
-      setBrandFromCookie(slug)
-    } else {
-      params.delete('brand')
+  // Clear stale brand cookie if brand slug doesn't match any known brand
+  useEffect(() => {
+    if (!brandParam || isLoading || brands.length === 0) return
+    const brandExists = brands.some((b) => b.slug === brandParam)
+    if (!brandExists) {
       clearBrandCookie()
       setBrandFromCookie(null)
+      clearStaleBrandCookie().catch(() => {
+        // Server action failed — client-side clear is sufficient
+      })
     }
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
-  }, [pathname, router, searchParams])
+  }, [brandParam, brands, isLoading])
+
+  const selectBrand = useCallback(
+    (slug: string | null) => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (slug) {
+        params.set('brand', slug)
+        setBrandCookie(slug)
+        setBrandFromCookie(slug)
+      } else {
+        params.delete('brand')
+        clearBrandCookie()
+        setBrandFromCookie(null)
+      }
+      router.push(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router, searchParams],
+  )
 
   const clearBrand = useCallback(() => {
     clearBrandCookie()

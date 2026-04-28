@@ -206,20 +206,185 @@ startDrag() / endDrag()             // Drag state tracking
 
 ## Snapping System
 
-Smart alignment guides in `src/lib/canvas/snapping/` (8 files):
+Figma-style smart alignment guides implemented in `src/lib/canvas/snapping/` using a modular architecture with QuadTree spatial indexing.
+
+### Module Structure
 
 | File | Purpose |
 |------|---------|
-| `index.ts` | `SnapManager` class — coordinates all sub-systems |
-| `types.ts` | Core interfaces: `AlignmentGuide`, `SnapResult`, `SnapConfig`, `GuidePriority` |
-| `snap-calculator.ts` | Binary snap within MAGNETIC zone (8px @ 100% zoom) |
+| `index.ts` | `SnapManager` facade — coordinates all sub-systems |
+| `types.ts` | Core interfaces: `AlignmentGuide`, `SnapResult`, `SnapConfig`, `GuidePriority`, `SnapLockState` |
+| `constants.ts` | Snap zones (PREVIEW 25px, MAGNETIC 15px, BREAK 25px), colors, utilities |
 | `guide-detector.ts` | Detects canvas and object alignment guides |
-| `spatial-index.ts` | QuadTree-based spatial indexing for nearby objects |
-| `animation-manager.ts` | Converts guides to SVG line data with color coding |
-| `constants.ts` | Snap zones (PREVIEW 16px, MAGNETIC 8px), colors, utilities |
+| `snap-calculator.ts` | Snap position calculation with hysteresis-based lock |
+| `spatial-index.ts` | QuadTree wrapper with LRU cache for nearby object queries |
+| `animation-manager.ts` | Converts guides to SVG line data with color coding and CSS classes |
 | `accessibility.ts` | Screen reader announcements for snap events |
 
-**Priority system**: Canvas center (highest) → Sibling center → Canvas edge → Sibling edge → Nearby center → Nearby edge → Distant (lowest)
+### SnapManager API
+
+```typescript
+// Initialize
+const manager = new SnapManager(fabricCanvas, {
+  enabled: true,
+  snapStrength: 0.35,
+  previewDistance: 12,    // Guide visible, no magnetic pull (px)
+  magneticDistance: 5,    // Hard snap threshold (px)
+  enableSnapLock: true,
+  snapLockDuration: 150,  // Full lock period (ms)
+  snapLockDecay: 150,     // Decay fade period (ms)
+  snapBreakMultiplier: 1.67,
+  debug: process.env.NODE_ENV === 'development',
+})
+
+manager.rebuildIndex()              // Rebuild spatial index
+manager.detectGuides(obj)           // Detect alignment guides
+manager.applySnap(obj, guides)      // Calculate and apply snap position
+manager.renderGuides(guides)        // Convert to SVGLineData[]
+manager.startDrag() / endDrag()     // Lifecycle management
+manager.clearGuides()               // Clear all guides
+manager.updateConfig(config)        // Dynamic configuration
+```
+
+### Guide Priority System
+
+```typescript
+enum GuidePriority {
+  CANVAS_CENTER = 0,    // Highest — canvas midpoint
+  CANVAS_EDGE = 1,      // Canvas borders
+  OBJECT_CENTER = 2,    // Sibling center alignment
+  TOP_BOTTOM_EDGE = 3,
+  LEFT_RIGHT_EDGE = 4,
+  NEAR_ALIGNMENT = 5,
+  DISTANT = 6,          // Lowest
+}
+```
+
+- Maximum **5 visible guides** at a time (highest priority wins)
+- Guides within **2px merged** to prevent clutter
+- Canvas guides weighted over object guides (+50px effective priority)
+
+### Snap Zones & Visual Feedback
+
+| Zone | Distance | Color (Magenta) | Stroke |
+|------|----------|-----------------|--------|
+| Preview | ≤12px | rgba(255,0,127,0.20–0.25) | 1px |
+| Active / Magnetic | ≤5px | rgba(255,0,127,0.45–0.65) | 1.5–2.5px |
+| Canvas center | ≤5px | rgba(255,0,127,0.65) | 2.5px |
+
+**Ease formula for magnetic snap**: `ease = 0.35 * (1 - (distance - 5) / (12 - 5))`
+
+**CSS animations** (defined in `globals.css`):
+
+| Class | Description |
+|-------|-------------|
+| `guide-fade-in` | 150ms ease-out, opacity 0→1, scale 0.95→1 |
+| `guide-fade-out` | 100ms ease-in, opacity 1→0 |
+| `guide-hard-snap-pulse` | 300ms pulse, stroke-width 2→2.3, drop-shadow |
+| `guide-locked-pulse` | 400ms pulse, brighter color + glow for locked guides |
+
+### Snap Lock (Figma-style)
+
+Prevents accidental snap-breaking during fine adjustments using **hysteresis** and **temporal resistance**:
+
+| Parameter | Value | Description |
+|-----------|-------|-------------|
+| Engage distance | 15px | Magnetic zone — snaps here |
+| Break distance | 25px | Must move this far to break snap (1.67× hysteresis) |
+| Full lock | 0–150ms | 2× snap strength, bright guide + pulse animation |
+| Decay period | 150–300ms | Resistance linearly fades back to 1× |
+| After lock | >300ms | Normal snap behavior resumes |
+
+Vertical and horizontal axes lock independently. Locked guides show in bright `#FF3366` (hard) or `#00D4FF` (regular) with `guide-locked-pulse` animation.
+
+**Configuration**:
+
+```typescript
+const manager = new SnapManager(fabricCanvas, {
+  enableSnapLock: true,
+  snapLockDuration: 150,
+  snapLockDecay: 150,
+  snapBreakMultiplier: 1.67,
+})
+```
+
+### Keyboard Modifiers
+
+| Key | Effect |
+|-----|--------|
+| **Shift** | Disable all snapping (free drag) |
+| **Ctrl / Cmd** | Grid-only snapping (disable object alignment) |
+
+### Spatial Index (Performance)
+
+- **Library**: `@timohausmann/quadtree-ts@2.3.0`
+- **Config**: max 8 objects per node, 5 depth levels, 200px query radius
+- **LRU Cache**: 100 entries, 16ms TTL (1 frame @ 60fps), target >80% hit rate
+- **Rebuild**: Debounced 100ms on object add/remove
+
+**Performance targets**:
+
+| Operation | Target | Acceptable |
+|-----------|--------|------------|
+| `detectGuides` | <5ms | <8ms |
+| `applySnap` | <1ms | <2ms |
+| `rebuildIndex` | <10ms | <20ms |
+| Spatial query | <2ms | <5ms |
+
+### Accessibility
+
+- ARIA live region (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`)
+- 500ms debounce between announcements to prevent fatigue
+- Announcements for priority 0 ("Snapped to canvas center"), priority 1 ("Snapped to left edge"), and first object snap per drag only ("Aligned with N objects")
+
+### Debugging
+
+Debug mode is enabled automatically in development (`NODE_ENV === 'development'`) or via the debug panel button (bottom-right corner of the builder canvas).
+
+**Programmatic control**:
+
+```typescript
+import { DEBUG } from '@/lib/canvas/snapping'
+
+DEBUG.setEnabled(true)
+DEBUG.log('category', 'message', optionalData)
+DEBUG.time('operation') / DEBUG.timeEnd('operation')
+DEBUG.table([...])
+DEBUG.group('...') / DEBUG.groupEnd()
+```
+
+**Log categories and colors**:
+
+| Category | Color | Content |
+|----------|-------|---------|
+| `manager` | Magenta #FF007F | Lifecycle events |
+| `detect` | Cyan #00D4FF | Guide detection |
+| `snap` | Green #00FF88 | Snap calculations |
+| `spatial` | Orange #FFB800 | Spatial index / cache |
+| `anim` | — | Animation management |
+| `perf` | — | Performance metrics |
+
+**Common scenarios**:
+
+- *Snapping not working*: Enable debug → look for `[DETECT] Final: X guides`; if 0, check config distances
+- *Performance drops*: Look for `⏱️ detectGuides >5ms`; check cache hit rate in debug panel (target >80%)
+- *Snap feels wrong*: Check `[SNAP]` delta values; `⚡ SIGNIFICANT` should only appear for priority 0–1
+
+### Testing Checklist
+
+| Area | What to verify |
+|------|---------------|
+| Canvas center/edge snap | Preview at 12px, magnetic at 5px, correct color + stroke |
+| Object alignment | First snap announces, subsequent snaps silent |
+| Guide limit | Only 5 guides visible; canvas guides win ties |
+| Guide merging | Guides within 2px collapsed |
+| Snap lock | Bright guide + pulse for 300ms; 25px break distance |
+| Shift key | No guides, free movement |
+| Ctrl/Cmd key | Grid snapping only |
+| Undo/redo | Snapped position captured; no double-capture |
+| Performance | <16ms frame time with 20+ objects, >80% cache hit |
+| Accessibility | Correct ARIA region, debounced announcements |
+| Edge cases | Empty canvas, single object, overlapping objects |
 
 ## Component Libraries
 

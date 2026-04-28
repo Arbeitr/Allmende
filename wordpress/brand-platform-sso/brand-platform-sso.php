@@ -3,7 +3,7 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.2
+ * Version: 2.5.6
  * Author: Brand Platform Team
  * License: GPL v2 or later
  * 
@@ -16,6 +16,16 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.5.4:
+ * - Fix: Health check endpoint changed from GET to POST so Varnish/LiteSpeed Cache
+ *   never serves a cached response and custom headers (X-SSO-Signature, X-SSO-Timestamp)
+ *   are always forwarded to PHP — GET with Authorization header was being dropped by
+ *   Hostinger FastCGI before reaching WordPress
+ *
+ * New in v2.5.3:
+ * - Fix: Health check endpoint now uses Authorization header instead of X-SSO-Signature/X-SSO-Timestamp
+ *   to prevent reverse proxies (Varnish, LiteSpeed Cache) from stripping custom X- headers on GET requests
+ *
  * New in v2.5.2:
  * - Bulk actions and role change controls hidden on users list page (managed via Brand Platform)
  *
@@ -90,7 +100,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.2');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.6');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -254,8 +264,10 @@ class Brand_Platform_SSO {
         ));
         
         // Health check endpoint (always enabled, uses separate signature verification without email)
+        // POST avoids Varnish/LiteSpeed caching (which can strip X- headers on GET)
+        // and FastCGI Authorization header stripping on Hostinger.
         register_rest_route('brand-platform-sso/v1', '/health', array(
-            'methods' => 'GET',
+            'methods' => 'POST',
             'callback' => array($this, 'handle_health_check'),
             'permission_callback' => array($this, 'verify_health_signature'),
         ));
@@ -306,12 +318,6 @@ class Brand_Platform_SSO {
         }
         
         // Store emergency credentials
-        if (isset($body['token_hash'])) {
-            update_user_meta($user->ID, '_emergency_token_hash', sanitize_text_field($body['token_hash']));
-        }
-        if (isset($body['token_expires_at'])) {
-            update_user_meta($user->ID, '_emergency_token_expires', intval($body['token_expires_at']));
-        }
         if (isset($body['backup_code_hashes']) && is_array($body['backup_code_hashes'])) {
             $sanitized_hashes = array_map('sanitize_text_field', $body['backup_code_hashes']);
             update_user_meta($user->ID, '_backup_code_hashes', $sanitized_hashes);
@@ -1002,48 +1008,11 @@ class Brand_Platform_SSO {
             return new WP_Error('account_disabled', __('Dieses Konto wurde deaktiviert.', 'brand-platform-sso'));
         }
         
-        if ($method === 'emergency_token') {
-            return $this->verify_emergency_token($user, $credential);
-        } else if ($method === 'backup_code') {
+        if ($method === 'backup_code') {
             return $this->verify_backup_code($user, $credential);
         }
         
         return new WP_Error('invalid_method', __('Ungültige Anmeldemethode.', 'brand-platform-sso'));
-    }
-    
-    /**
-     * Verify emergency token
-     * 
-     * @param WP_User $user User object
-     * @param string $token Emergency token
-     * @return WP_User|WP_Error
-     */
-    private function verify_emergency_token($user, $token) {
-        $stored_hash = get_user_meta($user->ID, '_emergency_token_hash', true);
-        $expires_at = get_user_meta($user->ID, '_emergency_token_expires', true);
-        
-        if (empty($stored_hash)) {
-            return new WP_Error('no_token', __('Keine Notfall-Zugangsdaten konfiguriert.', 'brand-platform-sso'));
-        }
-        
-        // Check expiry
-        if ($expires_at && $expires_at < time() * 1000) {
-            return new WP_Error('token_expired', __('Notfall-Token ist abgelaufen.', 'brand-platform-sso'));
-        }
-        
-        // Verify token hash
-        $secret = $this->get_sso_secret();
-        if (empty($secret)) {
-            return new WP_Error('config_error', __('SSO nicht konfiguriert.', 'brand-platform-sso'));
-        }
-        
-        $computed_hash = hash_hmac('sha256', $token, $secret);
-        
-        if (!hash_equals($stored_hash, $computed_hash)) {
-            return new WP_Error('invalid_token', __('Ungültiger Notfall-Token.', 'brand-platform-sso'));
-        }
-        
-        return $user;
     }
     
     /**
@@ -1128,7 +1097,7 @@ class Brand_Platform_SSO {
             trailingslashit($platform_url) . 'api/health',
             array(
                 'timeout' => $timeout,
-                'sslverify' => !WP_DEBUG,
+                'sslverify' => true,
             )
         );
         
@@ -1407,13 +1376,16 @@ class Brand_Platform_SSO {
      * @return true|WP_Error
      */
     public function verify_health_signature($request) {
-        $signature = $request->get_header('X-SSO-Signature');
-        $timestamp = $request->get_header('X-SSO-Timestamp');
-        
+        // Brand Platform passes signature as query parameters (?sig=...&ts=...)
+        // because LiteSpeed/FastCGI on Hostinger strips custom X- headers
+        // before they reach PHP, regardless of GET vs POST method.
+        $signature = $request->get_param('sig');
+        $timestamp  = $request->get_param('ts');
+
         if (empty($signature) || empty($timestamp)) {
             return new WP_Error(
                 'missing_signature',
-                'Missing signature or timestamp headers',
+                'Missing sig or ts query parameters',
                 array('status' => 401)
             );
         }
@@ -1483,18 +1455,6 @@ class Brand_Platform_SSO {
              AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'"
         );
         
-        // Count active (non-expired) emergency tokens
-        $now_ms = time() * 1000;
-        $active_emergency_tokens = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT th.user_id)
-             FROM {$wpdb->usermeta} th
-             INNER JOIN {$wpdb->usermeta} te ON th.user_id = te.user_id AND te.meta_key = '_emergency_token_expires'
-             INNER JOIN {$wpdb->usermeta} sm ON th.user_id = sm.user_id AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'
-             WHERE th.meta_key = '_emergency_token_hash' AND th.meta_value != ''
-             AND CAST(te.meta_value AS UNSIGNED) >= %d",
-            $now_ms
-        ));
-        
         // Check if emergency access is enabled
         $emergency_access_enabled = $this->is_emergency_access_enabled();
         
@@ -1505,7 +1465,6 @@ class Brand_Platform_SSO {
             'wp_version' => get_bloginfo('version'),
             'sso_users_count' => intval($sso_users_count),
             'remaining_backup_codes' => intval($remaining_backup_codes),
-            'active_emergency_tokens' => intval($active_emergency_tokens),
             'emergency_access_enabled' => (bool) $emergency_access_enabled,
             'telemetry_enabled' => (bool) $this->is_telemetry_enabled(),
             'user_deletion_enabled' => (bool) $this->is_user_deletion_enabled(),
@@ -2378,7 +2337,7 @@ class Brand_Platform_SSO {
             <?php if (!$platform_available): ?>
             <div class="brand-platform-emergency-notice">
                 <strong><?php _e('Brand Platform ist derzeit nicht erreichbar', 'brand-platform-sso'); ?></strong>
-                <p><?php _e('Verwenden Sie Ihren Notfall-Token oder einen Backup-Code, um sich anzumelden.', 'brand-platform-sso'); ?></p>
+                <p><?php _e('Verwenden Sie einen Backup-Code, um sich anzumelden.', 'brand-platform-sso'); ?></p>
             </div>
             <?php else: ?>
             <div class="brand-platform-emergency-notice brand-platform-emergency-notice-info">
@@ -2389,6 +2348,7 @@ class Brand_Platform_SSO {
             
             <?php wp_nonce_field('bp_emergency_login', 'bp_emergency_nonce'); ?>
             <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>" />
+            <input type="hidden" name="bp_emergency_method" value="backup_code" />
             
             <p class="brand-platform-form-row">
                 <label for="bp_emergency_email"><?php _e('E-Mail-Adresse', 'brand-platform-sso'); ?></label>
@@ -2396,18 +2356,10 @@ class Brand_Platform_SSO {
             </p>
             
             <p class="brand-platform-form-row">
-                <label for="bp_emergency_method"><?php _e('Anmeldemethode', 'brand-platform-sso'); ?></label>
-                <select name="bp_emergency_method" id="bp_emergency_method" class="input">
-                    <option value="emergency_token"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></option>
-                    <option value="backup_code"><?php _e('Backup-Code', 'brand-platform-sso'); ?></option>
-                </select>
-            </p>
-            
-            <p class="brand-platform-form-row">
-                <label for="bp_emergency_credential" id="bp_credential_label"><?php _e('Notfall-Token', 'brand-platform-sso'); ?></label>
-                <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" />
-                <span class="brand-platform-credential-hint" id="bp_credential_hint">
-                    <?php _e('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso'); ?>
+                <label for="bp_emergency_credential"><?php _e('Backup-Code', 'brand-platform-sso'); ?></label>
+                <input type="text" name="bp_emergency_credential" id="bp_emergency_credential" class="input" required autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+                <span class="brand-platform-credential-hint">
+                    <?php _e('Einer Ihrer einmaligen Backup-Codes (Format: XXXX-XXXX-XXXX)', 'brand-platform-sso'); ?>
                 </span>
             </p>
             
@@ -2476,30 +2428,6 @@ class Brand_Platform_SSO {
                 color: #2271b1;
             }
         </style>
-        
-        <script type="text/javascript">
-            document.addEventListener('DOMContentLoaded', function() {
-                var methodSelect = document.getElementById('bp_emergency_method');
-                var credentialLabel = document.getElementById('bp_credential_label');
-                var credentialHint = document.getElementById('bp_credential_hint');
-                var credentialInput = document.getElementById('bp_emergency_credential');
-                
-                function updateLabels() {
-                    if (methodSelect.value === 'emergency_token') {
-                        credentialLabel.textContent = '<?php echo esc_js(__('Notfall-Token', 'brand-platform-sso')); ?>';
-                        credentialHint.textContent = '<?php echo esc_js(__('Geben Sie Ihren Notfall-Token aus Brand Platform ein', 'brand-platform-sso')); ?>';
-                        credentialInput.placeholder = '';
-                    } else {
-                        credentialLabel.textContent = '<?php echo esc_js(__('Backup-Code', 'brand-platform-sso')); ?>';
-                        credentialHint.textContent = '<?php echo esc_js(__('Einer Ihrer 10 einmaligen Backup-Codes (Format: XXXX-XXXX-XXXX)', 'brand-platform-sso')); ?>';
-                        credentialInput.placeholder = 'XXXX-XXXX-XXXX';
-                    }
-                }
-                
-                methodSelect.addEventListener('change', updateLabels);
-                updateLabels();
-            });
-        </script>
         <?php
     }
     

@@ -5,12 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
 import Link from 'next/link'
-import {
-  IconPlus,
-  IconSearch,
-  IconFilter,
-  IconTemplate,
-} from '@tabler/icons-react'
+import { IconPlus, IconSearch, IconFilter, IconTemplate } from '@tabler/icons-react'
 import { TemplateListGrid } from '@/components/template-builder/TemplateListGrid'
 
 export const metadata: Metadata = {
@@ -21,12 +16,15 @@ export const metadata: Metadata = {
 export default async function TemplateBuilderPage() {
   const t = await getTranslations('templateBuilder')
   const payload = await getPayload({ config })
-  
+
   // Get session for user info
+  const headersList = await headers()
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: headersList,
   })
-  
+
+  const { user } = await payload.auth({ headers: headersList })
+
   // Fetch templates - show all for admin, filtered for editor
   const templates = await payload.find({
     collection: 'templates',
@@ -34,12 +32,14 @@ export default async function TemplateBuilderPage() {
     limit: 100,
     sort: '-updatedAt',
   })
-  
+
   // Fetch brands for filter dropdown
   const brands = await payload.find({
     collection: 'brands',
     depth: 0,
     limit: 100,
+    user,
+    overrideAccess: false,
   })
 
   return (

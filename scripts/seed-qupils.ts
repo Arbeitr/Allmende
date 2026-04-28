@@ -308,6 +308,7 @@ async function seedQuPiLs() {
 
       lastReviewed: new Date().toISOString().split('T')[0],
     },
+    draft: true,
   })
 
   console.log(`✅ Created brand: ${brand.name} (ID: ${brand.id})`)

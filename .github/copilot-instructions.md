@@ -122,28 +122,37 @@ ask_questions([{
 
 ```
 src/
-├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard)
+├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard, settings)
 ├── app/(payload)/      # Payload Admin panel (/admin)
-├── app/api/            # Custom API routes (auth, health, offline-bundle, WordPress SSO)
+├── app/api/            # 15 custom API routes (auth, health, offline-bundle, WordPress SSO, templates, brands)
 ├── collections/        # 15 Payload collection configs
-├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/)
+├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/, search/)
 ├── i18n/               # next-intl config (de/en)
-└── lib/                # auth, canvas, offline, WordPress sync, utilities
+└── lib/                # auth, canvas, offline, WordPress sync, access control, utilities
+    ├── access/         # Brand-scoped access control (getAccessibleBrandIds, brandScopedRead)
+    ├── actions/        # Server actions (clearStaleBrandCookie)
+    ├── canvas/         # Snapping system (8 files)
+    ├── hooks/          # React hooks + Payload hooks (useCanvasHistory, useMediaQuery, cleanupThumbnail)
+    ├── offline/        # PWA offline support (brand-store, sync-manager, session-cache)
+    └── utils/          # Helpers (extract-plain-text, get-brand-by-slug)
 ```
 
-**Data flow**: Brands → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates + ComponentLibraries → UserCreations
+**Data flow**: Brands (with accessLevel: public/unlisted/private) → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates + ComponentLibraries → UserCreations
 
-**External integrations**: WordPress SSO (emergency access, telemetry), PWA offline mode (Service Worker + IndexedDB)
+**External integrations**: WordPress SSO (emergency access, telemetry, zero-trust audit), PWA offline mode (Service Worker + IndexedDB)
 
 ## Key Commands
 
 ```bash
 pnpm dev                # Start dev server
+pnpm devsafe            # Clean .next cache and start dev server
 pnpm build              # Production build
 pnpm generate:types     # Regenerate payload-types.ts after schema changes
 pnpm generate:importmap # Regenerate importMap after admin component changes
+pnpm generate:pwa-icons # Generate PWA icons from source SVG
 pnpm seed               # Populate database with sample data
-pnpm seed:qupils        # Seed Qupils test data
+pnpm seed:qupils        # Seed QuPiLs test brand data
+pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
 pnpm test:int           # Vitest integration tests
 pnpm test:e2e           # Playwright E2E tests (requires running server)
 pnpm lint               # ESLint

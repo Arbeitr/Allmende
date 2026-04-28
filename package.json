@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=4096\" next build",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
@@ -15,6 +15,8 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts",
     "seed:qupils": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-qupils.ts",
+    "gc:thumbnails": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/gc-thumbnails.ts",
+    "test:email": "tsx scripts/test-email.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --no-experimental-strip-types\" pnpm exec playwright test",
@@ -72,12 +74,14 @@
     "rate-limiter-flexible": "^9.0.1",
     "react": "19.2.1",
     "react-dom": "19.2.1",
+    "resend": "^6.12.0",
     "serwist": "^9.4.2",
     "sharp": "0.34.2",
     "sonner": "^1.7.1",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.18",
-    "throttle-debounce": "^5.0.2"
+    "throttle-debounce": "^5.0.2",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@better-auth/cli": "^1.4.10",

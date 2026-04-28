@@ -1,4 +1,8 @@
 import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
+import { logActivity } from '@/lib/activity-log'
+import { checkTemplateQuota } from '@/lib/quotas'
 
 export const Templates: CollectionConfig = {
   slug: 'templates',
@@ -22,20 +26,27 @@ export const Templates: CollectionConfig = {
     },
   },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       // Admin can see all
       if (req.user?.role === 'admin') return true
-      // Authenticated users see published or their own
-      if (req.user) {
-        return {
-          or: [
-            { status: { equals: 'published' } },
-            { createdBy: { equals: req.user.id } },
-          ],
-        } as Where
+
+      const brandIds = await getAccessibleBrandIds(req)
+      const brandConstraint: Where = {
+        or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
       }
-      // Public sees only published
-      return { status: { equals: 'published' } } as Where
+
+      // Unauthenticated users cannot see templates
+      if (!req.user) return false
+
+      // Authenticated users see published or their own, brand-scoped
+      return {
+        and: [
+          {
+            or: [{ status: { equals: 'published' } }, { createdBy: { equals: req.user.id } }],
+          },
+          brandConstraint,
+        ],
+      } as Where
     },
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
@@ -62,7 +73,8 @@ export const Templates: CollectionConfig = {
       relationTo: 'media',
       label: 'Thumbnail Preview',
       admin: {
-        description: 'Preview image shown in template library. Auto-generated from canvas if enabled.',
+        description:
+          'Preview image shown in template library. Auto-generated from canvas if enabled.',
         condition: (data) => data?.autoGeneratePreview === false,
       },
     },
@@ -72,7 +84,8 @@ export const Templates: CollectionConfig = {
       label: 'Auto-generate Preview',
       defaultValue: true,
       admin: {
-        description: 'Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.',
+        description:
+          'Automatically generate thumbnail from canvas content. Disable to upload a custom thumbnail.',
       },
     },
     {
@@ -376,11 +389,95 @@ export const Templates: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ req, data, operation }) => {
-        if (operation === 'create' && req.user) {
-          data.createdBy = req.user.id
+      async ({ req, data, operation }) => {
+        if (operation === 'create') {
+          if (req.user) {
+            data.createdBy = req.user.id
+          }
+          // Enforce template quota per brand
+          const brandId = data.brand as number | undefined
+          if (brandId) {
+            await checkTemplateQuota(req, brandId)
+          }
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, operation, req, context }) => {
+        // Compensating quota re-check: if two concurrent creates both passed beforeChange,
+        // the second one to commit will see count > max here and self-delete.
+        if (operation === 'create' && !context.skipQuotaRecheck) {
+          const brandId = typeof doc.brand === 'object' ? doc.brand?.id : doc.brand
+          if (brandId) {
+            try {
+              await checkTemplateQuota(req, brandId)
+            } catch {
+              // Quota exceeded after commit — roll back by deleting this doc
+              await req.payload.delete({
+                collection: 'templates',
+                id: doc.id,
+                req,
+                context: { skipQuotaRecheck: true, skipBrandCascade: true },
+              })
+              throw new Error(
+                `Template creation rejected: quota exceeded. Please contact your administrator.`,
+              )
+            }
+          }
+        }
+
+        await logActivity(req, {
+          action: operation === 'create' ? 'create' : 'update',
+          collection: 'templates',
+          documentId: doc.id,
+          summary: `Template "${doc.name}" ${operation === 'create' ? 'created' : 'updated'}`,
+        })
+        return doc
+      },
+      async ({ doc, previousDoc, req, context }) => {
+        if (context.skipThumbnailCleanup) return doc
+
+        const oldId =
+          typeof previousDoc?.thumbnail === 'object'
+            ? previousDoc?.thumbnail?.id
+            : previousDoc?.thumbnail
+        const newId = typeof doc.thumbnail === 'object' ? doc.thumbnail?.id : doc.thumbnail
+
+        if (oldId && oldId !== newId) {
+          await cleanupOrphanedThumbnail(req, oldId, 'thumbnails')
+        }
+
+        return doc
+      },
+    ],
+    afterDelete: [
+      async ({ req, id, doc }) => {
+        await logActivity(req, {
+          action: 'delete',
+          collection: 'templates',
+          documentId: id,
+          summary: `Template "${(doc as Record<string, unknown>)?.name ?? id}" deleted`,
+        })
+      },
+    ],
+    beforeDelete: [
+      async ({ req, id, context }) => {
+        if (context.skipThumbnailCleanup) return
+
+        const template = await req.payload.findByID({
+          collection: 'templates',
+          id,
+          depth: 0,
+          req,
+        })
+
+        const thumbnailId =
+          typeof template.thumbnail === 'object' ? template.thumbnail?.id : template.thumbnail
+
+        if (thumbnailId) {
+          await cleanupOrphanedThumbnail(req, thumbnailId, 'thumbnails')
+        }
       },
     ],
   },

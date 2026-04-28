@@ -1,8 +1,10 @@
 import { getPayload } from 'payload'
 import { notFound, redirect } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import {
   IconArrowLeft,
   IconPalette,
@@ -29,13 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-
-  const brand = brands.docs[0]
+  const headers = await getHeaders()
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -44,24 +41,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function BrandHubPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function BrandHubPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  // Fetch brand by slug
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 2,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  // Fetch brand by slug with access control
+  const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
 
   // If no brand found, try to find a guideline with this slug (backward compatibility)
   if (!brand) {
@@ -79,7 +67,15 @@ export default async function BrandHubPage({
   }
 
   // Fetch related data counts and preview data
-  const [colorPalettes, typographySpecs, logoSets, imageryGuidelines, iconographyGuidelines, layoutSystems, guidelines] = await Promise.all([
+  const [
+    colorPalettes,
+    typographySpecs,
+    logoSets,
+    imageryGuidelines,
+    iconographyGuidelines,
+    layoutSystems,
+    guidelines,
+  ] = await Promise.all([
     payload.find({
       collection: 'color-palettes',
       where: { brand: { equals: brand.id } },
@@ -119,10 +115,7 @@ export default async function BrandHubPage({
     payload.find({
       collection: 'guidelines',
       where: {
-        and: [
-          { brand: { equals: brand.id } },
-          { showInNav: { equals: true } },
-        ],
+        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
       },
       sort: 'order',
       limit: 100,
@@ -144,12 +137,17 @@ export default async function BrandHubPage({
 
   // Get primary logo for logo thumbnail - use SVG or PNG from first logo set
   const firstLogoSet = logoSets.docs[0]
-  const primaryLogoMedia = (firstLogoSet?.files?.svg || firstLogoSet?.files?.png) as Media | undefined
+  const primaryLogoMedia = (firstLogoSet?.files?.svg || firstLogoSet?.files?.png) as
+    | Media
+    | undefined
 
   // Check what content exists
-  const hasIdentityContent = brand.vision || brand.values?.length || brand.personality?.length || brand.targetAudience
-  const hasVoiceContent = brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
-  const hasAccessibilityContent = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
+  const hasIdentityContent =
+    brand.vision || brand.values?.length || brand.personality?.length || brand.targetAudience
+  const hasVoiceContent =
+    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+  const hasAccessibilityContent =
+    brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
   const hasGovernanceContent = brand.brandContact || brand.usageRights
   const hasImageryContent = imageryGuidelines.docs.length > 0
   const hasIconographyContent = iconographyGuidelines.docs.length > 0
@@ -157,18 +155,122 @@ export default async function BrandHubPage({
 
   // Define navigation sections with hrefs for link mode
   const navSections: NavSection[] = [
-    { id: 'overview', label: t('sections.overview'), icon: <IconTarget className="h-4 w-4" />, href: `/brand/${slug}` },
-    ...(hasIdentityContent ? [{ id: 'identity', label: t('sections.identity'), icon: <IconTarget className="h-4 w-4" />, href: `/brand/${slug}/identity` }] : []),
-    ...(colorPalettes.docs.length > 0 ? [{ id: 'colors', label: t('visual.colors'), icon: <IconPalette className="h-4 w-4" />, href: `/brand/${slug}/colors` }] : []),
-    ...(typographySpecs.docs.length > 0 ? [{ id: 'typography', label: t('visual.typography'), icon: <IconTypography className="h-4 w-4" />, href: `/brand/${slug}/typography` }] : []),
-    ...(logoSets.docs.length > 0 ? [{ id: 'logos', label: t('visual.logos'), icon: <IconPhoto className="h-4 w-4" />, href: `/brand/${slug}/logos` }] : []),
-    ...(hasImageryContent ? [{ id: 'imagery', label: t('visual.imagery'), icon: <IconCamera className="h-4 w-4" />, href: `/brand/${slug}/imagery` }] : []),
-    ...(hasIconographyContent ? [{ id: 'iconography', label: t('visual.iconography'), icon: <IconIcons className="h-4 w-4" />, href: `/brand/${slug}/iconography` }] : []),
-    ...(hasLayoutsContent ? [{ id: 'layouts', label: t('visual.layouts'), icon: <IconLayout className="h-4 w-4" />, href: `/brand/${slug}/layouts` }] : []),
-    ...(hasVoiceContent ? [{ id: 'voice', label: t('sections.voice'), icon: <IconMessage className="h-4 w-4" />, href: `/brand/${slug}/voice` }] : []),
-    ...(guidelines.docs.length > 0 ? [{ id: 'guidelines', label: t('sections.guidelines'), icon: <IconBook className="h-4 w-4" />, href: `/brand/${slug}/guidelines` }] : []),
-    ...(hasAccessibilityContent ? [{ id: 'accessibility', label: t('sections.accessibility'), icon: <IconAccessible className="h-4 w-4" />, href: `/brand/${slug}/accessibility` }] : []),
-    ...(hasGovernanceContent ? [{ id: 'governance', label: t('sections.governance'), icon: <IconShield className="h-4 w-4" />, href: `/brand/${slug}/governance` }] : []),
+    {
+      id: 'overview',
+      label: t('sections.overview'),
+      icon: <IconTarget className="h-4 w-4" />,
+      href: `/brand/${slug}`,
+    },
+    ...(hasIdentityContent
+      ? [
+          {
+            id: 'identity',
+            label: t('sections.identity'),
+            icon: <IconTarget className="h-4 w-4" />,
+            href: `/brand/${slug}/identity`,
+          },
+        ]
+      : []),
+    ...(colorPalettes.docs.length > 0
+      ? [
+          {
+            id: 'colors',
+            label: t('visual.colors'),
+            icon: <IconPalette className="h-4 w-4" />,
+            href: `/brand/${slug}/colors`,
+          },
+        ]
+      : []),
+    ...(typographySpecs.docs.length > 0
+      ? [
+          {
+            id: 'typography',
+            label: t('visual.typography'),
+            icon: <IconTypography className="h-4 w-4" />,
+            href: `/brand/${slug}/typography`,
+          },
+        ]
+      : []),
+    ...(logoSets.docs.length > 0
+      ? [
+          {
+            id: 'logos',
+            label: t('visual.logos'),
+            icon: <IconPhoto className="h-4 w-4" />,
+            href: `/brand/${slug}/logos`,
+          },
+        ]
+      : []),
+    ...(hasImageryContent
+      ? [
+          {
+            id: 'imagery',
+            label: t('visual.imagery'),
+            icon: <IconCamera className="h-4 w-4" />,
+            href: `/brand/${slug}/imagery`,
+          },
+        ]
+      : []),
+    ...(hasIconographyContent
+      ? [
+          {
+            id: 'iconography',
+            label: t('visual.iconography'),
+            icon: <IconIcons className="h-4 w-4" />,
+            href: `/brand/${slug}/iconography`,
+          },
+        ]
+      : []),
+    ...(hasLayoutsContent
+      ? [
+          {
+            id: 'layouts',
+            label: t('visual.layouts'),
+            icon: <IconLayout className="h-4 w-4" />,
+            href: `/brand/${slug}/layouts`,
+          },
+        ]
+      : []),
+    ...(hasVoiceContent
+      ? [
+          {
+            id: 'voice',
+            label: t('sections.voice'),
+            icon: <IconMessage className="h-4 w-4" />,
+            href: `/brand/${slug}/voice`,
+          },
+        ]
+      : []),
+    ...(guidelines.docs.length > 0
+      ? [
+          {
+            id: 'guidelines',
+            label: t('sections.guidelines'),
+            icon: <IconBook className="h-4 w-4" />,
+            href: `/brand/${slug}/guidelines`,
+          },
+        ]
+      : []),
+    ...(hasAccessibilityContent
+      ? [
+          {
+            id: 'accessibility',
+            label: t('sections.accessibility'),
+            icon: <IconAccessible className="h-4 w-4" />,
+            href: `/brand/${slug}/accessibility`,
+          },
+        ]
+      : []),
+    ...(hasGovernanceContent
+      ? [
+          {
+            id: 'governance',
+            label: t('sections.governance'),
+            icon: <IconShield className="h-4 w-4" />,
+            href: `/brand/${slug}/governance`,
+          },
+        ]
+      : []),
   ]
 
   const categoryIcons: Record<string, React.ReactNode> = {
@@ -208,11 +310,14 @@ export default async function BrandHubPage({
           </section>
 
           {/* Visual System Cards */}
-          {(colorPalettes.docs.length > 0 || typographySpecs.docs.length > 0 || logoSets.docs.length > 0 || hasImageryContent || hasIconographyContent || hasLayoutsContent) && (
+          {(colorPalettes.docs.length > 0 ||
+            typographySpecs.docs.length > 0 ||
+            logoSets.docs.length > 0 ||
+            hasImageryContent ||
+            hasIconographyContent ||
+            hasLayoutsContent) && (
             <section className="mt-12">
-              <h2 className="mb-6 text-2xl font-semibold">
-                {t('sections.visual')}
-              </h2>
+              <h2 className="mb-6 text-2xl font-semibold">{t('sections.visual')}</h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Colors Card */}
                 {colorPalettes.docs.length > 0 && (
@@ -243,11 +348,15 @@ export default async function BrandHubPage({
                     title={t('visual.logos')}
                     description={t('hub.logosDescription')}
                     badge={`${logoSets.docs.length} ${t('hub.sets')}`}
-                    image={primaryLogoMedia ? {
-                      url: primaryLogoMedia.url,
-                      sizes: primaryLogoMedia.sizes,
-                      alt: primaryLogoMedia.alt || brand.name,
-                    } : undefined}
+                    image={
+                      primaryLogoMedia
+                        ? {
+                            url: primaryLogoMedia.url,
+                            sizes: primaryLogoMedia.sizes,
+                            alt: primaryLogoMedia.alt || brand.name,
+                          }
+                        : undefined
+                    }
                     icon={<IconPhoto className="h-12 w-12" />}
                   />
                 )}
@@ -288,9 +397,7 @@ export default async function BrandHubPage({
           {/* Brand Content Cards */}
           {(hasIdentityContent || hasVoiceContent) && (
             <section className="mt-12">
-              <h2 className="mb-6 text-2xl font-semibold">
-                {t('hub.brandContent')}
-              </h2>
+              <h2 className="mb-6 text-2xl font-semibold">{t('hub.brandContent')}</h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Identity Card */}
                 {hasIdentityContent && (
@@ -339,9 +446,7 @@ export default async function BrandHubPage({
           {guidelines.docs.length > 0 && (
             <section className="mt-12">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-semibold">
-                  {t('sections.guidelines')}
-                </h2>
+                <h2 className="text-2xl font-semibold">{t('sections.guidelines')}</h2>
                 <Link
                   href={`/brand/${slug}/guidelines`}
                   className="text-sm text-primary hover:underline"
@@ -358,11 +463,15 @@ export default async function BrandHubPage({
                       href={`/brand/guidelines/${guide.slug}?brand=${slug}`}
                       title={guide.title}
                       description={guide.excerpt || undefined}
-                      image={featuredImage ? {
-                        url: featuredImage.url,
-                        sizes: featuredImage.sizes,
-                        alt: featuredImage.alt || guide.title,
-                      } : undefined}
+                      image={
+                        featuredImage
+                          ? {
+                              url: featuredImage.url,
+                              sizes: featuredImage.sizes,
+                              alt: featuredImage.alt || guide.title,
+                            }
+                          : undefined
+                      }
                       icon={categoryIcons[guide.category] || <IconBook className="h-12 w-12" />}
                     />
                   )
@@ -373,9 +482,7 @@ export default async function BrandHubPage({
 
           {/* Assets Link */}
           <section className="mt-12">
-            <h2 className="mb-6 text-2xl font-semibold">
-              {t('hub.resources')}
-            </h2>
+            <h2 className="mb-6 text-2xl font-semibold">{t('hub.resources')}</h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               <BrandSectionCard
                 href={`/assets?brand=${slug}`}

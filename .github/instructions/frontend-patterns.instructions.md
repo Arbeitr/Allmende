@@ -7,18 +7,42 @@ Related: `ui-components.instructions.md`, `api-routes.instructions.md`, `templat
 ```
 src/app/(frontend)/
 ├── layout.tsx              # Root layout: Header + BrandProvider + PWASync + OfflineIndicator
-├── page.tsx                # Homepage (hero + quick access cards)
+├── page.tsx                # Homepage (hero + quick access cards + start-page components)
 ├── globals.css             # Tailwind styles
+├── styles.css              # Additional styles
 ├── assets/
-│   ├── page.tsx            # Asset downloads (DownloadableAssetsSection)
-│   └── AssetDetailModal    # Detail view
+│   └── page.tsx            # Asset downloads (DownloadableAssetsSection)
 ├── brand/
 │   ├── page.tsx            # Brand portal index (brand selector)
-│   ├── [slug]/
-│   │   └── page.tsx        # Brand detail (colors, typography, logos, etc.)
-│   └── guidelines/
-│       └── page.tsx        # Dedicated guidelines pages
+│   ├── guidelines/
+│   │   └── page.tsx        # Standalone guidelines listing
+│   └── [slug]/
+│       ├── layout.tsx      # Brand detail layout with SidebarNav
+│       ├── page.tsx        # Brand overview
+│       ├── identity/
+│       │   └── page.tsx    # Brand identity & positioning
+│       ├── voice/
+│       │   └── page.tsx    # Brand voice & tone (tonality, personality)
+│       ├── accessibility/
+│       │   └── page.tsx    # Accessibility guidelines
+│       ├── governance/
+│       │   └── page.tsx    # Brand governance & contact
+│       ├── colors/
+│       │   └── page.tsx    # Color palettes display
+│       ├── typography/
+│       │   └── page.tsx    # Typography specs display
+│       ├── logos/
+│       │   └── page.tsx    # Logo gallery
+│       ├── imagery/
+│       │   └── page.tsx    # Imagery guidelines
+│       ├── iconography/
+│       │   └── page.tsx    # Iconography guidelines
+│       ├── layouts/
+│       │   └── page.tsx    # Layout systems
+│       └── guidelines/
+│           └── page.tsx    # Brand-specific guidelines
 ├── dashboard/
+│   ├── layout.tsx          # Dashboard layout
 │   ├── page.tsx            # User dashboard
 │   ├── users/
 │   │   └── page.tsx        # Admin user management
@@ -29,14 +53,23 @@ src/app/(frontend)/
 ├── register/
 │   └── page.tsx            # better-auth sign-up form
 ├── my-creations/
-│   └── page.tsx            # User's saved/exported designs
+│   ├── page.tsx            # User's saved/exported designs
+│   └── [id]/
+│       └── edit/           # Edit existing creation
 ├── settings/
+│   ├── password/
+│   │   └── page.tsx        # Change password
 │   ├── two-factor/
 │   │   └── page.tsx        # 2FA setup/management
 │   └── emergency-access/
 │       └── page.tsx        # Emergency tokens, backup codes
 ├── template-builder/
-│   └── page.tsx            # Main Fabric.js canvas editor
+│   ├── layout.tsx          # Builder-specific layout
+│   ├── page.tsx            # Template listing for builder
+│   ├── new/                # New template creation (TemplateWizard)
+│   └── [id]/
+│       ├── loading.tsx     # Loading skeleton
+│       └── page.tsx        # Load template in builder
 ├── templates/
 │   ├── page.tsx            # Template listing (grid + filters)
 │   └── [id]/
@@ -317,7 +350,7 @@ src/components/
 │   ├── OfflineIndicator.tsx
 │   ├── PWASync.tsx
 │   └── UserMenu.tsx
-├── brand/              # Brand-specific displays (19 components)
+├── brand/              # Brand-specific displays (19+ components)
 │   ├── BrandProvider.tsx
 │   ├── BrandSwitcher.tsx
 │   ├── BrandDetailLayout.tsx
@@ -327,8 +360,15 @@ src/components/
 │   ├── IconographyDisplay.tsx
 │   ├── ImageryDisplay.tsx
 │   ├── LayoutSystemDisplay.tsx
-│   └── ...
-├── template-builder/   # Canvas editor (10 components)
+│   ├── ...
+│   └── start-page/         # Homepage start-page components
+│       ├── StartPageHero.tsx
+│       ├── StartPageQuickLinks.tsx
+│       ├── StartPageAnnouncements.tsx
+│       ├── StartPageRecentActivity.tsx
+│       ├── color-utils.ts
+│       └── icon-map.ts
+├── template-builder/   # Canvas editor (12 components)
 │   ├── BuilderCanvas.tsx
 │   ├── BuilderContext.tsx
 │   ├── BuilderToolbar.tsx
@@ -337,14 +377,27 @@ src/components/
 │   ├── PropertiesPanel.tsx
 │   ├── StatusBar.tsx
 │   ├── TemplateWizard.tsx
-│   └── TemplateListGrid.tsx
+│   ├── TemplateListGrid.tsx
+│   └── TemplateBuilderClient.tsx
 ├── admin/              # Payload admin custom components
+│   ├── RegeneratePreviewButton.tsx
 │   └── TemplateBuilder/
 ├── assets/             # Asset browsing and download
 │   ├── AssetDetailModal.tsx
 │   └── DownloadableAssetsSection.tsx
-├── search/
-│   └── CommandPalette.tsx
+├── search/             # Command palette and search
+│   ├── CommandPalette.tsx
+│   ├── SearchTabs.tsx
+│   ├── SearchFooter.tsx
+│   ├── RecentSearches.tsx
+│   └── results/            # Search result display components
+│       ├── ColorResult.tsx
+│       ├── TemplateResult.tsx
+│       ├── GuidelineResult.tsx
+│       ├── LogoResult.tsx
+│       ├── AssetResult.tsx
+│       ├── TypographyResult.tsx
+│       └── GenericResult.tsx
 └── RichText.tsx        # Lexical editor wrapper
 ```
 
@@ -391,14 +444,26 @@ interface TemplateGridProps {
 ## Key Files
 
 - `src/app/(frontend)/layout.tsx` - Root layout with Header, BrandProvider, PWASync
-- `src/app/(frontend)/page.tsx` - Homepage with quick access cards
+- `src/app/(frontend)/page.tsx` - Homepage with start-page components
 - `src/app/(frontend)/templates/page.tsx` - Server Component template listing
-- `src/app/(frontend)/brand/[slug]/page.tsx` - Brand detail with all guidelines
-- `src/app/(frontend)/template-builder/page.tsx` - Canvas editor
+- `src/app/(frontend)/brand/[slug]/page.tsx` - Brand overview
+- `src/app/(frontend)/brand/[slug]/layout.tsx` - Brand detail layout with SidebarNav
+- `src/app/(frontend)/brand/[slug]/identity/page.tsx` - Brand identity & positioning
+- `src/app/(frontend)/brand/[slug]/voice/page.tsx` - Brand voice & tone
+- `src/app/(frontend)/template-builder/page.tsx` - Template listing for builder
+- `src/app/(frontend)/template-builder/[id]/page.tsx` - Canvas editor for specific template
+- `src/app/(frontend)/template-builder/new/` - New template creation wizard
 - `src/app/(frontend)/dashboard/page.tsx` - User dashboard
+- `src/app/(frontend)/dashboard/users/page.tsx` - Admin user management
+- `src/app/(frontend)/settings/password/page.tsx` - Password change
+- `src/app/(frontend)/my-creations/page.tsx` - User's saved designs
 - `src/components/layout/Header.tsx` - Navigation component
 - `src/components/brand/BrandProvider.tsx` - Brand context provider
 - `src/components/brand/BrandSwitcher.tsx` - Brand selection
+- `src/components/brand/start-page/` - Homepage start-page components (Hero, QuickLinks, Announcements, RecentActivity)
+- `src/components/search/CommandPalette.tsx` - Global search with fuzzy matching
 - `src/lib/brand-cookie.ts` - Brand selection persistence (get/set/clear cookie)
+- `src/lib/actions/brands.ts` - Server action: `clearStaleBrandCookie()`
+- `src/lib/access/brand-access.ts` - Brand-scoped access control utilities
 - `src/middleware.ts` - Brand cookie → URL rewriting (no redirect)
 - `src/i18n/config.ts` - Locale configuration (de/en)

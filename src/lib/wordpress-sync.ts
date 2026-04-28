@@ -1,4 +1,4 @@
-import * as crypto from "crypto"
+import * as crypto from 'crypto'
 
 /**
  * WordPress User Sync Utilities
@@ -21,14 +21,14 @@ export interface WordPressSyncOptions {
 export interface WordPressSyncResult {
   success: boolean
   error?: string
-  action?: "deleted" | "disabled" | "not_found" | "skipped"
+  action?: 'deleted' | 'disabled' | 'not_found' | 'skipped'
 }
 
 /**
  * Generate HMAC-SHA256 signature for WordPress API requests
  */
 function generateSignature(email: string, timestamp: number, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(`${email}:${timestamp}`).digest("hex")
+  return crypto.createHmac('sha256', secret).update(`${email}:${timestamp}`).digest('hex')
 }
 
 /**
@@ -52,30 +52,39 @@ function generateSignature(email: string, timestamp: number, secret: string): st
  */
 export async function syncDeleteToWordPress(
   user: { email: string; id?: string },
-  options: WordPressSyncOptions = {}
+  options: WordPressSyncOptions = {},
 ): Promise<WordPressSyncResult> {
   const wordpressUrl = process.env.WORDPRESS_URL
   const secret = process.env.WORDPRESS_SSO_SECRET
 
   // Check if WordPress sync is configured
   if (!wordpressUrl || !secret) {
-    console.warn("[WordPress Sync] Not configured (missing WORDPRESS_URL or WORDPRESS_SSO_SECRET)")
-    return { success: true, action: "skipped" }
+    console.warn('[WordPress Sync] Not configured (missing WORDPRESS_URL or WORDPRESS_SSO_SECRET)')
+    return { success: true, action: 'skipped' }
+  }
+
+  // SSRF guard: only allow http/https URLs
+  try {
+    const parsed = new URL(wordpressUrl)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error()
+  } catch {
+    console.error('[WordPress Sync] WORDPRESS_URL must be a valid http:// or https:// URL')
+    return { success: false, action: 'skipped' }
   }
 
   // Determine soft delete mode from options or env
-  const softDelete = options.softDelete ?? process.env.WORDPRESS_SSO_SOFT_DELETE === "true"
+  const softDelete = options.softDelete ?? process.env.WORDPRESS_SSO_SOFT_DELETE === 'true'
 
   try {
     const timestamp = Date.now()
     const signature = generateSignature(user.email, timestamp, secret)
 
     const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/delete-user`, {
-      method: "DELETE",
+      method: 'DELETE',
       headers: {
-        "Content-Type": "application/json",
-        "X-SSO-Signature": signature,
-        "X-SSO-Timestamp": timestamp.toString(),
+        'Content-Type': 'application/json',
+        'X-SSO-Signature': signature,
+        'X-SSO-Timestamp': timestamp.toString(),
       },
       body: JSON.stringify({
         email: user.email,
@@ -84,25 +93,27 @@ export async function syncDeleteToWordPress(
     })
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error")
+      const errorText = await response.text().catch(() => 'Unknown error')
 
       // 404 is acceptable - user may not exist in WordPress
       if (response.status === 404) {
         console.log(`[WordPress Sync] User not found in WordPress: ${user.email}`)
-        return { success: true, action: "not_found" }
+        return { success: true, action: 'not_found' }
       }
 
-      console.error(`[WordPress Sync] Failed to delete user ${user.email}: ${response.status} - ${errorText}`)
+      console.error(
+        `[WordPress Sync] Failed to delete user ${user.email}: ${response.status} - ${errorText}`,
+      )
       return { success: false, error: `HTTP ${response.status}: ${errorText}` }
     }
 
     const result = await response.json().catch(() => ({}))
-    const action = softDelete ? "disabled" : "deleted"
+    const action = softDelete ? 'disabled' : 'deleted'
 
     console.log(`[WordPress Sync] Successfully ${action} WordPress user: ${user.email}`)
     return { success: true, action }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error(`[WordPress Sync] Failed to sync user deletion for ${user.email}:`, error)
     return { success: false, error: errorMessage }
   }
@@ -117,12 +128,14 @@ export async function syncDeleteToWordPress(
  * @param user - User object with email
  * @returns Result indicating success/failure
  */
-export async function syncReactivateToWordPress(user: { email: string }): Promise<WordPressSyncResult> {
+export async function syncReactivateToWordPress(user: {
+  email: string
+}): Promise<WordPressSyncResult> {
   const wordpressUrl = process.env.WORDPRESS_URL
   const secret = process.env.WORDPRESS_SSO_SECRET
 
   if (!wordpressUrl || !secret) {
-    return { success: true, action: "skipped" }
+    return { success: true, action: 'skipped' }
   }
 
   try {
@@ -130,17 +143,17 @@ export async function syncReactivateToWordPress(user: { email: string }): Promis
     const signature = generateSignature(user.email, timestamp, secret)
 
     const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/reactivate-user`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "X-SSO-Signature": signature,
-        "X-SSO-Timestamp": timestamp.toString(),
+        'Content-Type': 'application/json',
+        'X-SSO-Signature': signature,
+        'X-SSO-Timestamp': timestamp.toString(),
       },
       body: JSON.stringify({ email: user.email }),
     })
 
     if (!response.ok && response.status !== 404) {
-      const errorText = await response.text().catch(() => "Unknown error")
+      const errorText = await response.text().catch(() => 'Unknown error')
       console.error(`[WordPress Sync] Failed to reactivate user ${user.email}: ${response.status}`)
       return { success: false, error: errorText }
     }
@@ -148,7 +161,7 @@ export async function syncReactivateToWordPress(user: { email: string }): Promis
     console.log(`[WordPress Sync] Reactivated WordPress user: ${user.email}`)
     return { success: true }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error(`[WordPress Sync] Failed to reactivate user ${user.email}:`, error)
     return { success: false, error: errorMessage }
   }
@@ -161,10 +174,6 @@ export async function syncReactivateToWordPress(user: { email: string }): Promis
 export interface EmergencyCredentialsPayload {
   /** User email address */
   email: string
-  /** HMAC-SHA256 hash of the emergency token */
-  tokenHash: string
-  /** Token expiry timestamp (Unix ms) */
-  tokenExpiresAt: number
   /** Array of PBKDF2-hashed backup codes */
   backupCodeHashes: string[]
   /** Salt used for backup code hashing */
@@ -183,14 +192,14 @@ export interface EmergencyCredentialsPayload {
  * @returns Result indicating success/failure
  */
 export async function syncEmergencyCredentialsToWordPress(
-  credentials: EmergencyCredentialsPayload
+  credentials: EmergencyCredentialsPayload,
 ): Promise<WordPressSyncResult> {
   const wordpressUrl = process.env.WORDPRESS_URL
   const secret = process.env.WORDPRESS_SSO_SECRET
 
   if (!wordpressUrl || !secret) {
-    console.warn("[WordPress Sync] Not configured (missing WORDPRESS_URL or WORDPRESS_SSO_SECRET)")
-    return { success: true, action: "skipped" }
+    console.warn('[WordPress Sync] Not configured (missing WORDPRESS_URL or WORDPRESS_SSO_SECRET)')
+    return { success: true, action: 'skipped' }
   }
 
   try {
@@ -200,41 +209,46 @@ export async function syncEmergencyCredentialsToWordPress(
     const response = await fetch(
       `${wordpressUrl}/wp-json/brand-platform-sso/v1/emergency-credentials`,
       {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          "X-SSO-Signature": signature,
-          "X-SSO-Timestamp": timestamp.toString(),
+          'Content-Type': 'application/json',
+          'X-SSO-Signature': signature,
+          'X-SSO-Timestamp': timestamp.toString(),
         },
         body: JSON.stringify({
           email: credentials.email,
-          token_hash: credentials.tokenHash,
-          token_expires_at: credentials.tokenExpiresAt,
           backup_code_hashes: credentials.backupCodeHashes,
           backup_code_salt: credentials.backupCodeSalt,
         }),
-      }
+      },
     )
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error")
+      const errorText = await response.text().catch(() => 'Unknown error')
 
       if (response.status === 404) {
-        console.log(`[WordPress Sync] User not found in WordPress for emergency credentials: ${credentials.email}`)
-        return { success: true, action: "not_found" }
+        console.log(
+          `[WordPress Sync] User not found in WordPress for emergency credentials: ${credentials.email}`,
+        )
+        return { success: true, action: 'not_found' }
       }
 
       console.error(
-        `[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}: ${response.status} - ${errorText}`
+        `[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}: ${response.status} - ${errorText}`,
       )
       return { success: false, error: `HTTP ${response.status}: ${errorText}` }
     }
 
-    console.log(`[WordPress Sync] Successfully synced emergency credentials for: ${credentials.email}`)
+    console.log(
+      `[WordPress Sync] Successfully synced emergency credentials for: ${credentials.email}`,
+    )
     return { success: true }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error"
-    console.error(`[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}:`, error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error(
+      `[WordPress Sync] Failed to sync emergency credentials for ${credentials.email}:`,
+      error,
+    )
     return { success: false, error: errorMessage }
   }
 }
@@ -252,13 +266,15 @@ export async function syncEmergencyCredentialsToWordPress(
  * @param email - User email address
  * @returns Result indicating success/failure
  */
-export async function syncSessionInvalidationToWordPress(email: string): Promise<WordPressSyncResult> {
+export async function syncSessionInvalidationToWordPress(
+  email: string,
+): Promise<WordPressSyncResult> {
   const wordpressUrl = process.env.WORDPRESS_URL
   const secret = process.env.WORDPRESS_SSO_SECRET
 
   if (!wordpressUrl || !secret) {
-    console.warn("[WordPress Sync] Not configured for session invalidation")
-    return { success: true, action: "skipped" }
+    console.warn('[WordPress Sync] Not configured for session invalidation')
+    return { success: true, action: 'skipped' }
   }
 
   try {
@@ -268,57 +284,37 @@ export async function syncSessionInvalidationToWordPress(email: string): Promise
     const response = await fetch(
       `${wordpressUrl}/wp-json/brand-platform-sso/v1/invalidate-sessions`,
       {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          "X-SSO-Signature": signature,
-          "X-SSO-Timestamp": timestamp.toString(),
+          'Content-Type': 'application/json',
+          'X-SSO-Signature': signature,
+          'X-SSO-Timestamp': timestamp.toString(),
         },
         body: JSON.stringify({ email }),
-      }
+      },
     )
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error")
+      const errorText = await response.text().catch(() => 'Unknown error')
 
       if (response.status === 404) {
         console.log(`[WordPress Sync] User not found for session invalidation: ${email}`)
-        return { success: true, action: "not_found" }
+        return { success: true, action: 'not_found' }
       }
 
-      console.error(`[WordPress Sync] Failed to invalidate sessions for ${email}: ${response.status} - ${errorText}`)
+      console.error(
+        `[WordPress Sync] Failed to invalidate sessions for ${email}: ${response.status} - ${errorText}`,
+      )
       return { success: false, error: `HTTP ${response.status}: ${errorText}` }
     }
 
     console.log(`[WordPress Sync] Successfully invalidated WordPress sessions for: ${email}`)
     return { success: true }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error(`[WordPress Sync] Failed to invalidate sessions for ${email}:`, error)
     return { success: false, error: errorMessage }
   }
-}
-
-// ============================================================================
-// Proactive Token Rotation
-// ============================================================================
-
-/**
- * Notify Brand Platform to rotate emergency token for a user
- *
- * Called when telemetry indicates suspicious activity (failed login attempts).
- * This triggers regeneration of emergency token and sync to WordPress.
- *
- * Note: This is an internal function called from telemetry processing.
- * The actual rotation happens via generateEmergencyCredentials + syncEmergencyCredentialsToWordPress.
- *
- * @param email - User email address
- * @param reason - Reason for rotation (for logging)
- */
-export async function flagUserForTokenRotation(email: string, reason: string): Promise<void> {
-  console.warn(`[WordPress Sync] User ${email} flagged for emergency token rotation: ${reason}`)
-  // The actual rotation is handled by the caller (telemetry endpoint)
-  // which has access to the user's full data to regenerate credentials
 }
 
 // ============================================================================
@@ -354,8 +350,8 @@ export async function syncEmailChangeToWordPress({
   const secret = process.env.WORDPRESS_SSO_SECRET
 
   if (!wordpressUrl || !secret) {
-    console.warn("[WordPress Sync] Not configured for email change sync")
-    return { success: true, action: "skipped" }
+    console.warn('[WordPress Sync] Not configured for email change sync')
+    return { success: true, action: 'skipped' }
   }
 
   try {
@@ -364,11 +360,11 @@ export async function syncEmailChangeToWordPress({
     const signature = generateSignature(oldEmail, timestamp, secret)
 
     const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/update-email`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "X-SSO-Signature": signature,
-        "X-SSO-Timestamp": timestamp.toString(),
+        'Content-Type': 'application/json',
+        'X-SSO-Signature': signature,
+        'X-SSO-Timestamp': timestamp.toString(),
       },
       body: JSON.stringify({
         email: oldEmail,
@@ -377,26 +373,28 @@ export async function syncEmailChangeToWordPress({
     })
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error")
+      const errorText = await response.text().catch(() => 'Unknown error')
 
       if (response.status === 404) {
         console.log(`[WordPress Sync] User not found for email change: ${oldEmail}`)
-        return { success: true, action: "not_found" }
+        return { success: true, action: 'not_found' }
       }
 
       if (response.status === 409) {
         console.error(`[WordPress Sync] Email already exists in WordPress: ${newEmail}`)
-        return { success: false, error: "Email already exists in WordPress" }
+        return { success: false, error: 'Email already exists in WordPress' }
       }
 
-      console.error(`[WordPress Sync] Failed to sync email change for ${oldEmail}: ${response.status} - ${errorText}`)
+      console.error(
+        `[WordPress Sync] Failed to sync email change for ${oldEmail}: ${response.status} - ${errorText}`,
+      )
       return { success: false, error: `HTTP ${response.status}: ${errorText}` }
     }
 
     console.log(`[WordPress Sync] Successfully synced email change: ${oldEmail} -> ${newEmail}`)
     return { success: true }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error(`[WordPress Sync] Failed to sync email change for ${oldEmail}:`, error)
     return { success: false, error: errorMessage }
   }

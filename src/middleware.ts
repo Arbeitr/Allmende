@@ -27,6 +27,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // Skip brand injection on the brand selection page — always show full listing
+  if (pathname === '/brand') {
+    return NextResponse.next()
+  }
+
   // Read brand from cookie
   const brandSlug = request.cookies.get(BRAND_COOKIE_NAME)?.value
 

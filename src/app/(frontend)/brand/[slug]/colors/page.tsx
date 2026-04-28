@@ -1,22 +1,19 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { ColorPaletteDisplay } from '@/components/brand/ColorPaletteDisplay'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -25,23 +22,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function ColorsPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function ColorsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const headers = await getHeaders()
 
-  // Fetch brand
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) notFound()
 
   // Fetch color palettes for this brand
@@ -76,12 +63,15 @@ export default async function ColorsPage({
       brandName={brand.name}
       pageTitle={t('visual.colors')}
       backLabel={t('backToOverview')}
-      prevPage={hasIdentity ? { href: `/brand/${slug}/identity`, label: t('sections.identity') } : null}
-      nextPage={typographyExists.docs.length > 0 
-        ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
-        : logoExists.docs.length > 0
-          ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
-          : null
+      prevPage={
+        hasIdentity ? { href: `/brand/${slug}/identity`, label: t('sections.identity') } : null
+      }
+      nextPage={
+        typographyExists.docs.length > 0
+          ? { href: `/brand/${slug}/typography`, label: t('visual.typography') }
+          : logoExists.docs.length > 0
+            ? { href: `/brand/${slug}/logos`, label: t('visual.logos') }
+            : null
       }
     >
       <ColorPaletteDisplay palettes={colorPalettes.docs} />

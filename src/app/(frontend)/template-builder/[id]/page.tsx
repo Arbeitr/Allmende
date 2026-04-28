@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { headers as getHeaders } from 'next/headers'
 import { TemplateBuilderClient } from '@/components/template-builder/TemplateBuilderClient'
 import type { Brand, ColorPalette, TypographySpec, LogoSet } from '@/payload-types'
 
@@ -12,14 +13,14 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const payload = await getPayload({ config })
-  
+
   try {
     const template = await payload.findByID({
       collection: 'templates',
       id,
       depth: 0,
     })
-    
+
     return {
       title: `${template.name} | Template Builder`,
       description: `Edit ${template.name} in the visual template builder`,
@@ -54,10 +55,14 @@ export default async function TemplateBuilderPage({ params }: Props) {
   const brand = template.brand as Brand | null
 
   // Fetch all brands for settings dialog
+  const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
   const brandsResult = await payload.find({
     collection: 'brands',
     depth: 1,
     limit: 100,
+    user,
+    overrideAccess: false,
   })
   const brands = brandsResult.docs
 

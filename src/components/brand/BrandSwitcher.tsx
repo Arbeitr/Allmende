@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export function BrandSwitcher() {
-  const { brands, selectedBrand, selectedBrandSlug, selectBrand, isLoading, isSingleBrand } = useBrand()
+  const { brands, selectedBrand, selectedBrandSlug, selectBrand, isLoading, isSingleBrand } =
+    useBrand()
   const t = useTranslations('brand')
 
   // Hide switcher if only one brand exists
@@ -40,11 +41,7 @@ export function BrandSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-9 gap-2 px-3"
-          aria-label={t('switchBrand')}
-        >
+        <Button variant="outline" className="h-9 gap-2 px-3" aria-label={t('switchBrand')}>
           {selectedBrand?.logo?.primary?.url ? (
             <img
               src={selectedBrand.logo.primary.url}
@@ -54,9 +51,7 @@ export function BrandSwitcher() {
           ) : (
             <IconBuilding className="h-4 w-4 text-muted-foreground" />
           )}
-          <span className="max-w-[120px] truncate text-sm">
-            {displayName}
-          </span>
+          <span className="max-w-[120px] truncate text-sm">{displayName}</span>
           <IconChevronDown className="h-4 w-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
@@ -67,15 +62,11 @@ export function BrandSwitcher() {
             onClick={() => selectBrand(brand.slug)}
             className={cn(
               'flex items-center gap-3 cursor-pointer',
-              selectedBrand?.id === brand.id && 'bg-accent'
+              selectedBrand?.id === brand.id && 'bg-accent',
             )}
           >
             {brand.logo?.primary?.url ? (
-              <img
-                src={brand.logo.primary.url}
-                alt=""
-                className="h-6 w-6 rounded object-contain"
-              />
+              <img src={brand.logo.primary.url} alt="" className="h-6 w-6 rounded object-contain" />
             ) : (
               <div className="flex h-6 w-6 items-center justify-center rounded bg-muted">
                 <IconBuilding className="h-4 w-4 text-muted-foreground" />
@@ -84,9 +75,7 @@ export function BrandSwitcher() {
             <div className="flex flex-col">
               <span className="font-medium">{brand.name}</span>
               {brand.tagline && (
-                <span className="text-xs text-muted-foreground line-clamp-1">
-                  {brand.tagline}
-                </span>
+                <span className="text-xs text-muted-foreground line-clamp-1">{brand.tagline}</span>
               )}
             </div>
           </DropdownMenuItem>

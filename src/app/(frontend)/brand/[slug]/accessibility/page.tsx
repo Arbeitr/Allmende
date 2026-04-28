@@ -1,7 +1,9 @@
 import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { RichText } from '@/components/RichText'
 
@@ -10,13 +12,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) return { title: t('notFound') }
 
   return {
@@ -25,27 +23,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function AccessibilityPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function AccessibilityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
-  // Fetch brand with full depth for accessibility content
-  const brands = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 2,
-  })
+  const headers = await getHeaders()
 
-  const brand = brands.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
   if (!brand) notFound()
 
-  const hasAccessibilityContent = brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines || brand.inclusiveImageryNotes
+  const hasAccessibilityContent =
+    brand.colorContrastNotes ||
+    brand.fontAccessibility ||
+    brand.altTextGuidelines ||
+    brand.inclusiveImageryNotes
   if (!hasAccessibilityContent) notFound()
 
   // Check what other pages exist for prev/next navigation
@@ -53,17 +45,17 @@ export default async function AccessibilityPage({
     payload.find({
       collection: 'guidelines',
       where: {
-        and: [
-          { brand: { equals: brand.id } },
-          { showInNav: { equals: true } },
-        ],
+        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
       },
       limit: 1,
     }),
-    Promise.resolve(brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines),
+    Promise.resolve(
+      brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines,
+    ),
   ])
 
-  const hasGovernance = brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
+  const hasGovernance =
+    brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
 
   return (
     <BrandDetailLayout
@@ -71,15 +63,17 @@ export default async function AccessibilityPage({
       brandName={brand.name}
       pageTitle={t('sections.accessibility')}
       backLabel={t('backToOverview')}
-      prevPage={guidelines.docs.length > 0
-        ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
-        : hasVoice
-          ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
-          : null
+      prevPage={
+        guidelines.docs.length > 0
+          ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
+          : hasVoice
+            ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
+            : null
       }
-      nextPage={hasGovernance
-        ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
-        : null
+      nextPage={
+        hasGovernance
+          ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+          : null
       }
     >
       <div className="space-y-12">

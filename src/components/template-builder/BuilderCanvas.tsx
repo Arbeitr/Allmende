@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
-import { Canvas, FabricObject, Pattern } from 'fabric'
+import { Canvas, FabricObject } from 'fabric'
 import { useBuilder } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
 import { SnapManager } from '@/lib/canvas/snapping'
@@ -47,8 +47,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     canUndo,
     canRedo,
     captureHistory,
-    gridEnabled,
-    gridSpacing,
     snapEnabled,
     snapThreshold,
     showConstraints,
@@ -119,6 +117,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         .catch((err) => {
           if (disposed) return
           console.error('Failed to load canvas data:', err)
+          toast.error('Failed to load template content. Your canvas may be empty.', {
+            duration: 8000,
+          })
           // Still try to refresh objects even on error
           refreshObjects()
         })
@@ -189,7 +190,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       previewDistance: 12, // Figma standard - show guides at 12px
       snapToObjects: snapEnabled,
       snapToCanvas: snapEnabled,
-      snapToGrid: gridEnabled,
       debug: process.env.NODE_ENV === 'development',
     })
     setSnapManager(manager)
@@ -209,7 +209,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
       // Check for keyboard modifiers
       const isShiftPressed = e.e?.shiftKey
-      const isCtrlPressed = e.e?.ctrlKey || e.e?.metaKey
 
       // 2. Bounds constraint FIRST — keep object within canvas
       const coords = obj.getCoords()
@@ -241,15 +240,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       const currentZoom = fabricCanvas.getZoom()
 
       if (snapEnabled && !isShiftPressed) {
-        // Temporarily set grid-only mode if Ctrl is held
-        if (isCtrlPressed && gridEnabled) {
-          manager.updateConfig({
-            snapToObjects: false,
-            snapToCanvas: false,
-            snapToGrid: true,
-          })
-        }
-
         // Detect guides at bounded position
         const guides = manager.detectGuides(obj, currentZoom)
         const snapResult = manager.applySnap(obj, guides, currentZoom)
@@ -265,15 +255,6 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
         // 5. Render guides from post-snap position
         const svgLines = manager.renderGuides(finalGuides)
         setGuideLines(svgLines)
-
-        // Restore config if it was modified
-        if (isCtrlPressed && gridEnabled) {
-          manager.updateConfig({
-            snapToObjects: snapEnabled,
-            snapToCanvas: snapEnabled,
-            snapToGrid: gridEnabled,
-          })
-        }
       } else {
         // Snapping disabled - clear guides
         setGuideLines([])
@@ -609,78 +590,16 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     return () => container.removeEventListener('wheel', handleWheel)
   }, [setZoom])
 
-  // Create grid pattern for Fabric.js background
-  const createGridPattern = useCallback((spacing: number, bgColor: string | null) => {
-    const gridCanvas = document.createElement('canvas')
-    const tileSize = spacing * 4 // 4x4 grid cells per tile for memoization
-    gridCanvas.width = tileSize
-    gridCanvas.height = tileSize
-
-    const ctx = gridCanvas.getContext('2d')
-    if (!ctx) return gridCanvas
-
-    // Fill with user's background color (or transparent)
-    if (bgColor) {
-      ctx.fillStyle = bgColor
-      ctx.fillRect(0, 0, tileSize, tileSize)
-    } else {
-      ctx.clearRect(0, 0, tileSize, tileSize)
-    }
-
-    ctx.strokeStyle = 'rgba(255, 0, 127, 0.15)' // Magenta grid with transparency
-    ctx.lineWidth = 1
-
-    // Draw vertical lines
-    for (let x = 0; x <= tileSize; x += spacing) {
-      ctx.beginPath()
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x, tileSize)
-      ctx.stroke()
-    }
-
-    // Draw horizontal lines
-    for (let y = 0; y <= tileSize; y += spacing) {
-      ctx.beginPath()
-      ctx.moveTo(0, y)
-      ctx.lineTo(tileSize, y)
-      ctx.stroke()
-    }
-
-    return gridCanvas
-  }, [])
-
-  // Memoize grid pattern
-  const gridPattern = useMemo(() => {
-    if (!gridEnabled || !canvas) return null
-    return createGridPattern(gridSpacing, backgroundColor)
-  }, [gridEnabled, gridSpacing, canvas, backgroundColor, createGridPattern])
-
-  // Apply grid pattern to canvas background
-  useEffect(() => {
-    if (!canvas || !gridEnabled || !gridPattern) return
-
-    // Create a Fabric.js Pattern from the HTML canvas
-    const pattern = new Pattern({
-      source: gridPattern,
-      repeat: 'repeat',
-    })
-
-    canvas.backgroundColor = pattern
-    canvas.renderAll()
-
-    return () => {
-      // Restore user's background color (or transparent if none set)
-      canvas.backgroundColor = backgroundColor || ''
-      canvas.renderAll()
-    }
-  }, [canvas, gridEnabled, gridPattern, backgroundColor])
-
   // Calculate current zoom for overlay positioning
   const currentZoom = canvas?.getZoom() || 1
 
   // Compute sub-element highlight when a child inside a group is selected
   const [subElementHighlight, setSubElementHighlight] = useState<{
-    cx: number; cy: number; width: number; height: number; angle: number
+    cx: number
+    cy: number
+    width: number
+    height: number
+    angle: number
   } | null>(null)
 
   useEffect(() => {
@@ -699,10 +618,12 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
             const h = (child.height || 0) * (child.scaleY || 1)
             const cx = matrix[4]
             const cy = matrix[5]
-            const angle = (child.getTotalAngle?.() ?? child.angle ?? 0)
+            const angle = child.getTotalAngle?.() ?? child.angle ?? 0
             setSubElementHighlight({
-              cx: cx * z, cy: cy * z,
-              width: w * z, height: h * z,
+              cx: cx * z,
+              cy: cy * z,
+              width: w * z,
+              height: h * z,
               angle,
             })
             return

@@ -318,7 +318,28 @@ When the Brand Platform is unreachable, WordPress provides emergency fallback lo
 // Backup Codes: 10 one-time 8-char codes, PBKDF2 hashed
 // Generated on: user creation, password changes
 // Synced to WordPress (push-only, no reverse hashes)
+
+// Key exports:
+generateEmergencyToken(userId, email, name, role)  // 30-day JWT via jose
+computeTokenVerificationHash(token)                 // SHA-256 for WP storage
+verifyEmergencyToken(token)                         // Validate + decode JWT
+generateBackupCodes(count?)                         // 10 random 8-char codes
+hashBackupCode(code, salt)                          // PBKDF2 hashing
+verifyBackupCode(code, hashedCode, salt)             // Compare backup code
+generateEmergencyCredentials(user)                  // Full credential bundle
+formatBackupCodesForDisplay(codes)                  // UI-friendly format
+generateBackupCodesDownload(codes, userName)         // Text file content
 ```
+
+### Emergency Credentials API
+
+**`POST /api/auth/emergency-credentials`** — Generate emergency access credentials for offline WordPress access.
+
+- Requires better-auth session
+- Rate limited (per-user)
+- Returns: 30-day JWT token, 10 backup codes, formatted display + download text
+- Credentials shown once, never stored in plain text
+- Syncs hashes to WordPress and invalidates previous credentials
 
 ### WordPress Telemetry
 
@@ -352,9 +373,12 @@ The platform supports TOTP-based 2FA with backup codes:
 - `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin)
 - `src/lib/auth-client.ts` - better-auth client hooks (2FA, admin)
 - `src/lib/payload-auth-strategy.ts` - Payload ↔ better-auth bridge
-- `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation
+- `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation (9 exports)
 - `src/lib/wordpress-sync.ts` - WordPress user lifecycle sync
+- `src/lib/rate-limiter.ts` - Rate limiting (auth, telemetry, lockout, IP extraction)
+- `src/lib/access/brand-access.ts` - Brand-scoped access control (getAccessibleBrandIds, brandScopedRead)
 - `src/app/api/auth/[...all]/route.ts` - better-auth API handler
+- `src/app/api/auth/emergency-credentials/route.ts` - Emergency credential generation
 - `src/app/api/wordpress-telemetry/route.ts` - Emergency login telemetry
 - `src/app/api/wordpress-sso/status/route.ts` - SSO monitoring dashboard
 - `src/collections/SsoAuditLog.ts` - Emergency login audit trail

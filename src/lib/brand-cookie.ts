@@ -11,7 +11,8 @@ export const BRAND_COOKIE_NAME = 'selectedBrand'
  */
 export function setBrandCookie(slug: string): void {
   if (typeof document === 'undefined') return
-  document.cookie = `${BRAND_COOKIE_NAME}=${encodeURIComponent(slug)}; path=/; SameSite=Lax`
+  const secureAttr = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${BRAND_COOKIE_NAME}=${encodeURIComponent(slug)}; path=/; SameSite=Lax${secureAttr}`
 }
 
 /**
@@ -19,7 +20,8 @@ export function setBrandCookie(slug: string): void {
  */
 export function clearBrandCookie(): void {
   if (typeof document === 'undefined') return
-  document.cookie = `${BRAND_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`
+  const secureAttr = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${BRAND_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureAttr}`
 }
 
 /**
@@ -27,7 +29,7 @@ export function clearBrandCookie(): void {
  */
 export function getBrandCookie(): string | null {
   if (typeof document === 'undefined') return null
-  
+
   const cookies = document.cookie.split(';')
   for (const cookie of cookies) {
     const [name, value] = cookie.trim().split('=')
