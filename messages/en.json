@@ -38,7 +38,6 @@
     "submit": "Sign in",
     "submitWordpress": "Sign in & continue to WordPress",
     "noAccount": "Don't have an account?",
-    "register": "Register now",
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
@@ -419,7 +418,9 @@
     "overview": "Overview",
     "users": "Users",
     "userManagement": "User Management",
-    "userManagementDesc": "Create, edit, and manage user accounts",
+    "userManagementDesc": "Invite and manage user accounts",
+    "invitationManagement": "Invitations",
+    "invitationManagementDesc": "Send and manage user invitations",
     "contentManagement": "Content Management",
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
@@ -449,8 +450,6 @@
         "disabled": "Disabled",
         "telemetry": "Telemetry",
         "userDeletion": "User Deletion",
-        "emergencyTokenDays": "Emergency Token Validity",
-        "days": "{count} days",
         "backupCodeCount": "Backup Code Count"
       },
       "sync": {
@@ -459,7 +458,6 @@
         "brandPlatformUsers": "Brand Platform Users",
         "wordpressUsers": "WordPress SSO Users",
         "remainingBackupCodes": "Remaining Backup Codes",
-        "activeEmergencyTokens": "Active Emergency Tokens",
         "emergencyAccess": "Emergency Access"
       },
       "audit": {
@@ -471,7 +469,6 @@
         "result": "Result",
         "ip": "IP Address",
         "timestamp": "Time",
-        "emergencyToken": "Emergency Token",
         "backupCode": "Backup Code",
         "success": "Success",
         "failure": "Failed"
@@ -481,11 +478,9 @@
       "backToDashboard": "Back to Dashboard",
       "title": "Users",
       "totalUsers": "{count} user(s) total",
-      "createUser": "Create User",
-      "createNewUser": "Create New User",
+      "inviteUser": "Invite User",
       "name": "Name",
       "email": "Email",
-      "password": "Password",
       "role": "Role",
       "status": "Status",
       "created": "Created",
@@ -500,25 +495,61 @@
       "deleteConfirmTitle": "Delete User",
       "deleteConfirmDescription": "Are you sure you want to delete the user {email}? This action cannot be undone. The user will also be removed from WordPress.",
       "deleting": "Deleting...",
-      "creating": "Creating...",
       "fetchError": "Failed to fetch users",
       "updateRoleError": "Failed to update role",
       "banError": "Failed to ban user",
       "unbanError": "Failed to unban user",
       "deleteError": "Failed to delete user",
-      "createError": "Failed to create user",
       "roles": {
         "admin": "Admin",
         "creator": "Creator",
         "viewer": "Viewer"
       },
-      "createForm": {
-        "title": "Create New User",
-        "namePlaceholder": "John Doe",
+      "inviteForm": {
+        "title": "Invite a User",
+        "brand": "Brand (optional)",
+        "brandPlaceholder": "Select a brand",
+        "noBrand": "No brand",
         "emailPlaceholder": "john@example.com",
-        "passwordPlaceholder": "••••••••",
-        "creating": "Creating...",
-        "create": "Create User"
+        "sending": "Sending...",
+        "send": "Send Invitation",
+        "successMessage": "Invitation sent to {email}",
+        "errorAlreadyInvited": "An invitation or account already exists for this email.",
+        "errorRateLimited": "Daily invitation limit reached. Try again tomorrow.",
+        "errorGeneric": "Failed to send invitation. Please try again."
+      }
+    },
+    "invitationsPage": {
+      "backToDashboard": "Back to Dashboard",
+      "title": "Invitations",
+      "description": "Manage pending and past invitations.",
+      "noInvitations": "No invitations found.",
+      "email": "Email",
+      "role": "Role",
+      "brand": "Brand",
+      "invitedBy": "Invited By",
+      "expires": "Expires",
+      "status": "Status",
+      "actions": "Actions",
+      "resend": "Resend",
+      "revoke": "Revoke",
+      "resending": "Resending...",
+      "revoking": "Revoking...",
+      "resendSuccess": "Invitation resent.",
+      "revokeSuccess": "Invitation revoked.",
+      "resendError": "Failed to resend invitation.",
+      "revokeError": "Failed to revoke invitation.",
+      "fetchError": "Failed to load invitations.",
+      "statuses": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      },
+      "roles": {
+        "admin": "Admin",
+        "creator": "Creator",
+        "viewer": "Viewer"
       }
     }
   },
@@ -908,7 +939,7 @@
   "emergencyAccess": {
     "title": "Emergency Access",
     "description": "Manage emergency credentials for WordPress offline access",
-    "explanation": "Emergency credentials allow you to access WordPress when Brand Platform is unavailable. This includes a 30-day emergency token and 10 one-time backup codes.",
+    "explanation": "Emergency credentials allow you to access WordPress when Brand Platform is unavailable. Use your 10 one-time backup codes.",
     "noCredentials": "You haven't generated emergency credentials yet. Generate them to enable offline WordPress access.",
     "generateButton": "Generate Emergency Credentials",
     "copy": "Copy",
@@ -916,7 +947,7 @@
     "download": "Download",
     "confirmDialog": {
       "title": "Generate Emergency Credentials?",
-      "description": "This will create a new emergency token and backup codes for WordPress offline access. If you already have credentials, they will be invalidated.",
+      "description": "This will create new backup codes for WordPress offline access. If you already have codes, they will be invalidated.",
       "cancel": "Cancel",
       "confirm": "Generate Credentials"
     },
@@ -938,7 +969,7 @@
       "description": "If your credentials are compromised or you've used all backup codes, you can generate new ones.",
       "button": "Regenerate Credentials",
       "confirmTitle": "Regenerate Credentials?",
-      "confirmDescription": "This will invalidate your current emergency token and all remaining backup codes. You will need to save the new credentials.",
+      "confirmDescription": "This will invalidate all remaining backup codes. You will need to save the new codes.",
       "confirmButton": "Regenerate"
     },
     "errors": {
@@ -951,5 +982,9 @@
     "noQuickLinks": "No quick links configured.",
     "recentActivity": "Recent Activity",
     "noRecentActivity": "No recent creations yet. Start creating from a template!"
+  },
+  "cookieNotice": {
+    "message": "This site uses essential cookies for authentication and session management. No tracking cookies are used.",
+    "ok": "OK"
   }
 }

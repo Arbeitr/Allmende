@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, Where } from 'payload'
+import { logActivity } from '@/lib/activity-log'
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -113,6 +114,123 @@ export const Brands: CollectionConfig = {
           }
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, operation, req }) => {
+        await logActivity(req, {
+          action: operation === 'create' ? 'create' : 'update',
+          collection: 'brands',
+          documentId: doc.id,
+          summary: `Brand "${doc.name}" ${operation === 'create' ? 'created' : 'updated'}`,
+        })
+        return doc
+      },
+    ],
+    afterDelete: [
+      async ({ req, id, doc, context }) => {
+        // Guard against recursive hook triggers
+        if (context.skipBrandCascade) return
+
+        const cascadeContext = { ...context, skipBrandCascade: true }
+
+        // Cascade delete all brand-owned data.
+        // Order matters: delete user-creations first (they reference templates),
+        // then templates, then remaining brand assets.
+        try {
+          // 1. Find all templates owned by this brand (needed to cascade user-creations)
+          const templates = await req.payload.find({
+            collection: 'templates',
+            where: { brand: { equals: id } },
+            depth: 0,
+            limit: 0,
+            req,
+          })
+
+          // 2. Delete user-creations that reference any of those templates
+          if (templates.docs.length > 0) {
+            const templateIds = templates.docs.map((t) => t.id)
+            await req.payload.delete({
+              collection: 'user-creations',
+              where: { template: { in: templateIds } },
+              context: cascadeContext,
+              req,
+            })
+          }
+
+          // 3. Delete all remaining collections in parallel
+          await Promise.all([
+            req.payload.delete({
+              collection: 'templates',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'color-palettes',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'typography-specs',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'logo-sets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'iconography-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'imagery-guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'layout-systems',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'component-libraries',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'downloadable-assets',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+            req.payload.delete({
+              collection: 'guidelines',
+              where: { brand: { equals: id } },
+              context: cascadeContext,
+              req,
+            }),
+          ])
+        } catch (error) {
+          console.error(`[Brands] Failed to cascade-delete related data for brand ${id}:`, error)
+        }
+
+        await logActivity(req, {
+          action: 'delete',
+          collection: 'brands',
+          documentId: id,
+          summary: `Brand "${(doc as Record<string, unknown>)?.name ?? id}" deleted`,
+        })
       },
     ],
   },
@@ -861,6 +979,32 @@ export const Brands: CollectionConfig = {
           ],
         },
       ],
+    }, // Quota settings (admin-only)
+    {
+      name: 'maxTemplates',
+      type: 'number',
+      label: { en: 'Max Templates', de: 'Max. Vorlagen' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'maxStorageMB',
+      type: 'number',
+      label: { en: 'Max Storage (MB)', de: 'Max. Speicher (MB)' },
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: '0 or empty = unlimited',
+      },
+      access: {
+        update: ({ req }) => req.user?.role === 'admin',
+      },
     },
   ],
 }

@@ -1,36 +1,40 @@
-import { betterAuth } from "better-auth"
-import { createAuthMiddleware } from "better-auth/api"
-import { admin, twoFactor } from "better-auth/plugins"
-import { Pool } from "pg"
-import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from "./wordpress-sync"
+import { betterAuth } from 'better-auth'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { admin, twoFactor } from 'better-auth/plugins'
+import { Pool } from 'pg'
+import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from './wordpress-sync'
+import { generateEmergencyCredentials, formatBackupCodesForDisplay } from './emergency-tokens'
+import { syncEmergencyCredentialsToWordPress } from './wordpress-sync'
 import {
-  generateEmergencyCredentials,
-  formatBackupCodesForDisplay,
-} from "./emergency-tokens"
-import { syncEmergencyCredentialsToWordPress } from "./wordpress-sync"
+  sendVerificationEmail as sendVerificationMail,
+  sendPasswordResetEmail,
+  sendEmergencyCredentialsEmail,
+} from './email'
 
 export const auth = betterAuth({
   database: new Pool({
     connectionString: process.env.DATABASE_URI,
   }),
-  
+
   // Base configuration
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
-  
+
   // Email and password authentication
   emailAndPassword: {
     enabled: true,
-    // Require email verification in production
-    requireEmailVerification: process.env.NODE_ENV === "production",
-    // Password change hook for session invalidation
+    // Require email verification in production (emails sent via Resend)
+    requireEmailVerification: process.env.NODE_ENV === 'production',
+    // Send password reset email
     async sendResetPassword({ user, url }) {
-      // Default implementation - send email with reset link
-      // This is handled by the email adapter
-      console.log(`[Auth] Password reset requested for ${user.email}: ${url}`)
+      await sendPasswordResetEmail(user.email, url)
+    },
+    // Send email verification
+    async sendVerificationEmail({ user, url }: { user: { email: string }; url: string }) {
+      await sendVerificationMail(user.email, url)
     },
   },
-  
+
   // Session configuration
   session: {
     // Session expires in 7 days
@@ -43,39 +47,39 @@ export const auth = betterAuth({
       maxAge: 60 * 5, // 5 minutes
     },
   },
-  
+
   // User configuration
   user: {
     // Additional fields for Brand Platform
     additionalFields: {
       role: {
-        type: "string",
+        type: 'string',
         required: false,
-        defaultValue: "viewer",
+        defaultValue: 'viewer',
         input: false, // Don't allow setting via sign-up
       },
       // 2FA enforcement timestamp - when user must enable 2FA by
       twoFactorEnforcedAt: {
-        type: "number",
+        type: 'number',
         required: false,
         input: false,
       },
       // Last 2FA nag dismissal timestamp
       lastTwoFactorNag: {
-        type: "number",
+        type: 'number',
         required: false,
         input: false,
       },
       // Remaining backup codes count (synced from WordPress telemetry)
       remainingBackupCodes: {
-        type: "number",
+        type: 'number',
         required: false,
         defaultValue: 10,
         input: false,
       },
     },
   },
-  
+
   // Database hooks for user lifecycle events
   databaseHooks: {
     user: {
@@ -83,33 +87,33 @@ export const auth = betterAuth({
         before: async (user) => {
           // Sync deletion to WordPress
           await syncDeleteToWordPress({ email: user.email, id: user.id })
-          
+
           // Also delete from Payload CMS to keep systems in sync
           try {
-            const { getPayload } = await import("payload")
-            const config = await import("@payload-config")
+            const { getPayload } = await import('payload')
+            const config = await import('@payload-config')
             const payload = await getPayload({ config: config.default })
-            
+
             // Find Payload user by email
             const payloadUsers = await payload.find({
-              collection: "users",
+              collection: 'users',
               where: { email: { equals: user.email } },
               limit: 1,
             })
-            
+
             // Delete Payload user with context flag to prevent double-sync
             for (const payloadUser of payloadUsers.docs) {
               await payload.delete({
-                collection: "users",
+                collection: 'users',
                 id: payloadUser.id,
                 context: { syncedFromBetterAuth: true },
               })
             }
           } catch (error) {
-            console.error("[better-auth] Failed to delete Payload user:", error)
+            console.error('[better-auth] Failed to delete Payload user:', error)
             // Don't block better-auth deletion if Payload sync fails
           }
-          
+
           // Return true to allow the deletion to proceed
           return true
         },
@@ -122,20 +126,20 @@ export const auth = betterAuth({
       },
     },
   },
-  
+
   // Plugins
   plugins: [
     // Admin plugin for user management
     // Enables: createUser, listUsers, setRole, banUser, removeUser, etc.
     admin({
-      defaultRole: "viewer",
-      adminRoles: ["admin"],
+      defaultRole: 'viewer',
+      adminRoles: ['admin'],
     }),
-    
+
     // Two-Factor Authentication plugin
     // Supports TOTP (authenticator apps) and backup codes
     twoFactor({
-      issuer: "Brand Platform",
+      issuer: 'Brand Platform',
       // TOTP configuration
       totpOptions: {
         // Use 6-digit codes with 30-second window
@@ -151,39 +155,65 @@ export const auth = betterAuth({
       skipVerificationOnEnable: false,
     }),
   ],
-  
+
   // Advanced configuration for SSO
   // This allows WordPress and other systems to authenticate
   advanced: {
     // Enable cross-subdomain cookies for SSO in production
     crossSubDomainCookies: {
-      enabled: process.env.NODE_ENV === "production",
+      enabled: process.env.NODE_ENV === 'production',
       domain: process.env.SSO_COOKIE_DOMAIN, // e.g., ".yourdomain.com"
     },
   },
-  
+
   // Hooks for intercepting auth events
   hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      // Validate password complexity on sign-up, password change, and password reset
+      const passwordPaths = ['/sign-up/email', '/change-password', '/reset-password/verify']
+
+      if (!passwordPaths.includes(ctx.path)) {
+        return
+      }
+
+      const password = ctx.body?.password || ctx.body?.newPassword
+      if (typeof password !== 'string') {
+        return
+      }
+
+      // Min 12 chars, at least one uppercase, one lowercase, one number
+      const hasMinLength = password.length >= 12
+      const hasUppercase = /[A-Z]/.test(password)
+      const hasLowercase = /[a-z]/.test(password)
+      const hasNumber = /\d/.test(password)
+
+      if (!hasMinLength || !hasUppercase || !hasLowercase || !hasNumber) {
+        throw new APIError('BAD_REQUEST', {
+          message:
+            'Password must be at least 12 characters and include uppercase, lowercase, and a number',
+        })
+      }
+    }),
     after: createAuthMiddleware(async (ctx) => {
       // Match password change and reset endpoints
-      const isPasswordChange = 
-        ctx.path === "/change-password" ||
-        ctx.path === "/reset-password" ||
-        ctx.path === "/reset-password/verify"
-      
+      const isPasswordChange =
+        ctx.path === '/change-password' ||
+        ctx.path === '/reset-password' ||
+        ctx.path === '/reset-password/verify'
+
       if (!isPasswordChange) {
         return
       }
-      
+
       // After password change, invalidate WordPress sessions
       // and regenerate emergency credentials
       const user = ctx.context?.session?.user
       if (user?.email) {
         console.log(`[Auth] Password changed for ${user.email}, invalidating WordPress sessions`)
-        
+
         // Invalidate WordPress sessions
         await syncSessionInvalidationToWordPress(user.email)
-        
+
         // Regenerate emergency credentials (old token is now invalid conceptually)
         await generateAndSyncEmergencyCredentials(user.id, user.email)
       }
@@ -200,37 +230,31 @@ export const auth = betterAuth({
  * - Explicit regeneration request
  * - When backup codes are depleted
  */
-async function generateAndSyncEmergencyCredentials(
-  userId: string,
-  email: string
-): Promise<void> {
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
-    console.warn("[Auth] Cannot generate emergency credentials: WORDPRESS_SSO_SECRET not set")
-    return
-  }
-
+async function generateAndSyncEmergencyCredentials(_userId: string, email: string): Promise<void> {
   try {
-    const credentials = await generateEmergencyCredentials(userId, email, secret)
+    const credentials = generateEmergencyCredentials()
 
     // Sync hashes to WordPress
     await syncEmergencyCredentialsToWordPress({
       email,
-      tokenHash: credentials.token.verificationHash,
-      tokenExpiresAt: credentials.token.expiresAt,
       backupCodeHashes: credentials.backupCodes.hashes,
       backupCodeSalt: credentials.backupCodes.salt,
     })
 
     // Log the generated credentials (in production, send via secure email)
-    if (process.env.NODE_ENV !== "production") {
+    if (process.env.NODE_ENV !== 'production') {
       console.log(`[Auth] Generated emergency credentials for ${email}`)
-      console.log(`[Auth] Emergency token (SAVE THIS): ${credentials.token.token}`)
-      console.log(`[Auth] Backup codes:\n${formatBackupCodesForDisplay(credentials.backupCodes.codes)}`)
+      console.log(
+        `[Auth] Backup codes:\n${formatBackupCodesForDisplay(credentials.backupCodes.codes)}`,
+      )
     }
 
-    // TODO: Send emergency credentials to user via secure email
-    // This should be implemented with proper email templates
+    // Send emergency credentials to user via email
+    try {
+      await sendEmergencyCredentialsEmail(email, '', credentials.backupCodes.codes)
+    } catch (emailError) {
+      console.error(`[Auth] Failed to email emergency credentials to ${email}:`, emailError)
+    }
   } catch (error) {
     console.error(`[Auth] Failed to generate emergency credentials for ${email}:`, error)
   }

@@ -25,18 +25,18 @@ async function createAdminUser() {
       const result = await auth.api.signUpEmail({
         body: {
           email: 'admin@example.com',
-          password: 'admin123',
+          password: 'AdminSeed2024x',
           name: 'Admin User',
         },
       })
 
       if (result.user) {
-        // Update the user's role to admin
-        await pool.query('UPDATE "user" SET role = $1 WHERE email = $2', [
+        // Update the user's role to admin and verify email (seed users skip email verification)
+        await pool.query('UPDATE "user" SET role = $1, "emailVerified" = true WHERE email = $2', [
           'admin',
           'admin@example.com',
         ])
-        console.log('✅ Admin user created: admin@example.com / admin123')
+        console.log('✅ Admin user created: admin@example.com / AdminSeed2024x')
       } else {
         console.error('❌ Failed to create admin user')
       }
@@ -72,7 +72,7 @@ async function seed() {
     console.log('⚠️  Seed data already exists. Skipping content creation.')
     console.log('✅ Admin user check completed.')
     console.log('')
-    console.log('Login with: admin@example.com / admin123')
+    console.log('Login with: admin@example.com / AdminSeed2024x')
     process.exit(0)
   }
 

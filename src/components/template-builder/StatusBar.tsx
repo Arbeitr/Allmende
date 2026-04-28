@@ -7,7 +7,6 @@ import {
   IconDeviceFloppy,
   IconCheck,
   IconLoader2,
-  IconGridDots,
   IconMagnet,
   IconEye,
 } from '@tabler/icons-react'
@@ -38,10 +37,6 @@ export function StatusBar({ template }: StatusBarProps) {
     setZoom,
     hasUnsavedChanges,
     isSaving,
-    gridEnabled,
-    setGridEnabled,
-    gridSpacing,
-    setGridSpacing,
     snapEnabled,
     setSnapEnabled,
     snapThreshold,
@@ -72,10 +67,7 @@ export function StatusBar({ template }: StatusBarProps) {
           <TooltipTrigger asChild>
             <div className="flex items-center gap-2">
               <Switch id="snap-toggle" checked={snapEnabled} onCheckedChange={setSnapEnabled} />
-              <Label
-                htmlFor="snap-toggle"
-                className="cursor-pointer text-xs text-muted-foreground"
-              >
+              <Label htmlFor="snap-toggle" className="cursor-pointer text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <IconMagnet className="h-3.5 w-3.5" />
                   Snap
@@ -86,7 +78,6 @@ export function StatusBar({ template }: StatusBarProps) {
           <TooltipContent>
             <p>Smart snapping to objects and canvas</p>
             <p className="text-xs text-muted-foreground">Hold Shift to temporarily disable</p>
-            <p className="text-xs text-muted-foreground">Hold Ctrl for grid-only mode</p>
           </TooltipContent>
         </Tooltip>
 
@@ -110,34 +101,6 @@ export function StatusBar({ template }: StatusBarProps) {
         )}
 
         <Separator orientation="vertical" className="h-4" />
-
-        {/* Grid Toggle */}
-        <div className="flex items-center gap-2">
-          <Switch id="grid-toggle" checked={gridEnabled} onCheckedChange={setGridEnabled} />
-          <Label htmlFor="grid-toggle" className="cursor-pointer text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <IconGridDots className="h-3.5 w-3.5" />
-              Grid
-            </span>
-          </Label>
-        </div>
-
-        {gridEnabled && (
-          <>
-            <Separator orientation="vertical" className="h-4" />
-            <Select value={String(gridSpacing)} onValueChange={(v) => setGridSpacing(Number(v))}>
-              <SelectTrigger className="h-7 w-16 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="8">8px</SelectItem>
-                <SelectItem value="16">16px</SelectItem>
-                <SelectItem value="24">24px</SelectItem>
-                <SelectItem value="32">32px</SelectItem>
-              </SelectContent>
-            </Select>
-          </>
-        )}
 
         {builderMode === 'configure' && (
           <>

@@ -82,6 +82,8 @@ export interface Config {
     'user-creations': UserCreation;
     'sso-audit-log': SsoAuditLog;
     'component-libraries': ComponentLibrary;
+    invitations: Invitation;
+    'activity-log': ActivityLog;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -105,6 +107,8 @@ export interface Config {
     'user-creations': UserCreationsSelect<false> | UserCreationsSelect<true>;
     'sso-audit-log': SsoAuditLogSelect<false> | SsoAuditLogSelect<true>;
     'component-libraries': ComponentLibrariesSelect<false> | ComponentLibrariesSelect<true>;
+    invitations: InvitationsSelect<false> | InvitationsSelect<true>;
+    'activity-log': ActivityLogSelect<false> | ActivityLogSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -197,6 +201,10 @@ export interface Media {
     | null;
   visibility?: ('public' | 'authenticated' | 'admin') | null;
   description?: string | null;
+  /**
+   * Associate this media with a brand (for storage quota tracking)
+   */
+  brand?: (number | null) | Brand;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -816,6 +824,14 @@ export interface Brand {
     enabled?: boolean | null;
     itemCount?: number | null;
   };
+  /**
+   * 0 or empty = unlimited
+   */
+  maxTemplates?: number | null;
+  /**
+   * 0 or empty = unlimited
+   */
+  maxStorageMB?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2542,6 +2558,60 @@ export interface ComponentLibrary {
   createdAt: string;
 }
 /**
+ * User invitations to the platform
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invitations".
+ */
+export interface Invitation {
+  id: number;
+  email: string;
+  /**
+   * Role the user will receive upon registration
+   */
+  role: 'creator' | 'viewer';
+  /**
+   * Optional: auto-add user as member of this brand
+   */
+  brand?: (number | null) | Brand;
+  token: string;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  expiresAt: string;
+  invitedBy?: (number | null) | User;
+  acceptedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Platform activity audit trail
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "activity-log".
+ */
+export interface ActivityLog {
+  id: number;
+  action: 'create' | 'update' | 'delete' | 'publish' | 'login' | 'invitation_sent' | 'invitation_accepted';
+  /**
+   * The collection that was acted upon
+   */
+  collection: string;
+  /**
+   * ID of the affected document
+   */
+  documentId?: string | null;
+  /**
+   * User who performed the action
+   */
+  user?: (number | null) | User;
+  /**
+   * Human-readable description of what happened
+   */
+  summary?: string | null;
+  ipAddress?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2688,6 +2758,14 @@ export interface PayloadLockedDocument {
         value: number | ComponentLibrary;
       } | null)
     | ({
+        relationTo: 'invitations';
+        value: number | Invitation;
+      } | null)
+    | ({
+        relationTo: 'activity-log';
+        value: number | ActivityLog;
+      } | null)
+    | ({
         relationTo: 'search';
         value: number | Search;
       } | null);
@@ -2774,6 +2852,7 @@ export interface MediaSelect<T extends boolean = true> {
       };
   visibility?: T;
   description?: T;
+  brand?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -2972,6 +3051,8 @@ export interface BrandsSelect<T extends boolean = true> {
         enabled?: T;
         itemCount?: T;
       };
+  maxTemplates?: T;
+  maxStorageMB?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3613,6 +3694,36 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
         id?: T;
       };
   thumbnail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invitations_select".
+ */
+export interface InvitationsSelect<T extends boolean = true> {
+  email?: T;
+  role?: T;
+  brand?: T;
+  token?: T;
+  status?: T;
+  expiresAt?: T;
+  invitedBy?: T;
+  acceptedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "activity-log_select".
+ */
+export interface ActivityLogSelect<T extends boolean = true> {
+  action?: T;
+  collection?: T;
+  documentId?: T;
+  user?: T;
+  summary?: T;
+  ipAddress?: T;
   updatedAt?: T;
   createdAt?: T;
 }

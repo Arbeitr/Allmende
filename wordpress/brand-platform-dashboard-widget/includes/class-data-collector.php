@@ -60,7 +60,7 @@ class BP_Dashboard_Data_Collector {
      *
      * @return array{platform_url:string|null, sso_secret_configured:bool,
      *               soft_delete:bool, telemetry_enabled:bool,
-     *               user_deletion_enabled:bool, emergency_token_days:int,
+     *               user_deletion_enabled:bool,
      *               backup_code_count:int}
      */
     public function get_configuration() {
@@ -74,9 +74,6 @@ class BP_Dashboard_Data_Collector {
             'soft_delete'            => $this->get_bool_setting('BRAND_PLATFORM_SSO_SOFT_DELETE', 'brand_platform_sso_soft_delete', false),
             'telemetry_enabled'      => $this->get_bool_setting('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', 'brand_platform_sso_telemetry_enabled', true),
             'user_deletion_enabled'  => $this->get_bool_setting('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', 'brand_platform_sso_enable_user_deletion', false),
-            'emergency_token_days'   => defined('BRAND_PLATFORM_SSO_EMERGENCY_TOKEN_DAYS')
-                ? intval(BRAND_PLATFORM_SSO_EMERGENCY_TOKEN_DAYS)
-                : intval(get_option('brand_platform_sso_emergency_token_days', 30)),
             'backup_code_count'      => defined('BRAND_PLATFORM_SSO_BACKUP_CODE_COUNT')
                 ? intval(BRAND_PLATFORM_SSO_BACKUP_CODE_COUNT)
                 : intval(get_option('brand_platform_sso_backup_code_count', 10)),
@@ -89,7 +86,7 @@ class BP_Dashboard_Data_Collector {
      * Query local user-meta tables for SSO user statistics.
      *
      * @return array{sso_users:int, remaining_backup_codes:int,
-     *               active_emergency_tokens:int, emergency_access_enabled:bool}
+     *               emergency_access_enabled:bool}
      */
     public function get_user_sync_stats() {
         global $wpdb;
@@ -110,17 +107,6 @@ class BP_Dashboard_Data_Collector {
         );
 
         $now_ms = time() * 1000;
-        $active_tokens = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT th.user_id)
-             FROM {$wpdb->usermeta} th
-             INNER JOIN {$wpdb->usermeta} te
-                ON th.user_id = te.user_id AND te.meta_key = '_emergency_token_expires'
-             INNER JOIN {$wpdb->usermeta} sm
-                ON th.user_id = sm.user_id AND sm.meta_key = '_brand_platform_sso' AND sm.meta_value = '1'
-             WHERE th.meta_key = '_emergency_token_hash' AND th.meta_value != ''
-               AND CAST(te.meta_value AS UNSIGNED) >= %d",
-            $now_ms
-        ));
 
         $emergency_access = $this->get_bool_setting(
             'BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS',
@@ -131,7 +117,6 @@ class BP_Dashboard_Data_Collector {
         return array(
             'sso_users'                => $sso_users,
             'remaining_backup_codes'   => $remaining_codes,
-            'active_emergency_tokens'  => $active_tokens,
             'emergency_access_enabled' => $emergency_access,
         );
     }
@@ -203,7 +188,7 @@ class BP_Dashboard_Data_Collector {
             trailingslashit($url) . 'api/health',
             array(
                 'timeout'   => $timeout,
-                'sslverify' => !WP_DEBUG,
+                'sslverify' => true,
             )
         );
 

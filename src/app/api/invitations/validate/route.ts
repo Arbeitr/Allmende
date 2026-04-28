@@ -1,0 +1,56 @@
+import { getPayload } from 'payload'
+import { NextResponse } from 'next/server'
+import config from '@payload-config'
+
+/**
+ * GET /api/invitations/validate?token=xxx — Validate an invitation token
+ *
+ * Used by the registration page to pre-fill email and check token validity.
+ */
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const token = searchParams.get('token')
+
+    if (!token || token.length !== 64) {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 400 })
+    }
+
+    const payload = await getPayload({ config: await config })
+
+    const result = await payload.find({
+      collection: 'invitations',
+      where: {
+        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+      },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (result.docs.length === 0) {
+      return NextResponse.json({ error: 'Invalid or expired invitation' }, { status: 404 })
+    }
+
+    const invitation = result.docs[0]
+
+    // Check expiry
+    if (new Date(invitation.expiresAt) < new Date()) {
+      // Mark as expired
+      await payload.update({
+        collection: 'invitations',
+        id: invitation.id,
+        data: { status: 'expired' },
+      })
+      return NextResponse.json({ error: 'Invitation has expired' }, { status: 410 })
+    }
+
+    return NextResponse.json({
+      email: invitation.email,
+      role: invitation.role,
+      brand: invitation.brand,
+    })
+  } catch (error) {
+    console.error('[Invitations] Validate error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

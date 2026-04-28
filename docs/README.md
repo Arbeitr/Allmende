@@ -24,9 +24,10 @@ Technical documentation for the Brand Platform authentication and SSO system.
 ### Administration
 
 8. [Development Guide](./development.md) - Workflow, best practices, testing, and debugging
-9. [Admin User Management](./admin-ui.md) - Frontend admin interface
-10. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration
-11. [API Reference](./api-reference.md) - REST and GraphQL endpoints
+9. [Deployment](./deployment.md) - Production deployment on Hetzner VPS with Docker Compose + Caddy
+10. [Admin User Management](./admin-ui.md) - Frontend admin interface
+11. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration
+12. [API Reference](./api-reference.md) - REST and GraphQL endpoints
 
 ## Quick Links
 

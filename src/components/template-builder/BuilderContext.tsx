@@ -15,6 +15,7 @@ import type { Canvas as FabricCanvas, FabricObject } from 'fabric'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { debounce, getDeviceMemory } from '@/lib/utils'
 import { useCanvasHistory } from '@/lib/hooks/useCanvasHistory'
+import { toast } from 'sonner'
 
 // Element configuration for editable/locked elements
 export interface ElementConfig {
@@ -79,12 +80,6 @@ interface BuilderContextValue {
   canUndo: boolean
   canRedo: boolean
   captureHistory: (label?: string, immediate?: boolean) => void
-
-  // Grid
-  gridEnabled: boolean
-  setGridEnabled: (enabled: boolean) => void
-  gridSpacing: number
-  setGridSpacing: (spacing: number) => void
 
   // Smart snapping
   snapEnabled: boolean
@@ -158,10 +153,6 @@ export function BuilderProvider({
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
   const [localDraftSavedAt, setLocalDraftSavedAt] = useState<Date | null>(null)
 
-  // Grid state
-  const [gridEnabled, setGridEnabled] = useState(false)
-  const [gridSpacing, setGridSpacing] = useState(16)
-
   // Snap state
   const [snapEnabled, setSnapEnabled] = useState(true)
   const [snapThreshold, setSnapThreshold] = useState(8)
@@ -233,18 +224,29 @@ export function BuilderProvider({
     }
 
     autoSaveTimerRef.current = setTimeout(() => {
-      // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
-      const canvasJSON = canvas.toObject(['name'])
+      try {
+        // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+        const canvasJSON = canvas.toObject(['name'])
 
-      localStorage.setItem(
-        `template-builder-${template.id}`,
-        JSON.stringify({
-          canvasJSON,
-          elementConfigs,
-          savedAt: Date.now(),
-        }),
-      )
-      setLocalDraftSavedAt(new Date())
+        localStorage.setItem(
+          `template-builder-${template.id}`,
+          JSON.stringify({
+            canvasJSON,
+            elementConfigs,
+            savedAt: Date.now(),
+          }),
+        )
+        setLocalDraftSavedAt(new Date())
+      } catch (err) {
+        console.warn('[Auto-save] localStorage unavailable:', err)
+        toast.warning(
+          'Auto-save unavailable — storage may be full. Save manually to keep your changes.',
+          {
+            duration: 8000,
+            id: 'autosave-storage-error',
+          },
+        )
+      }
     }, 30000) // 30 seconds
 
     return () => {
@@ -258,18 +260,22 @@ export function BuilderProvider({
   useEffect(() => {
     const handleBlur = () => {
       if (hasUnsavedChanges && canvas) {
-        // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
-        const canvasJSON = canvas.toObject(['name'])
+        try {
+          // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
+          const canvasJSON = canvas.toObject(['name'])
 
-        localStorage.setItem(
-          `template-builder-${template.id}`,
-          JSON.stringify({
-            canvasJSON,
-            elementConfigs,
-            savedAt: Date.now(),
-          }),
-        )
-        setLocalDraftSavedAt(new Date())
+          localStorage.setItem(
+            `template-builder-${template.id}`,
+            JSON.stringify({
+              canvasJSON,
+              elementConfigs,
+              savedAt: Date.now(),
+            }),
+          )
+          setLocalDraftSavedAt(new Date())
+        } catch (err) {
+          console.warn('[Auto-save] localStorage unavailable on blur:', err)
+        }
       }
     }
 
@@ -305,8 +311,17 @@ export function BuilderProvider({
   }, [canvas])
 
   // Undo/Redo with new history manager (must come after refreshObjects is defined)
-  const { undo, redo, canUndo, canRedo, captureHistory, initHistory, startDrag, endDrag } =
-    useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
+  const {
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    captureHistory,
+    initHistory,
+    startDrag,
+    endDrag,
+    isRestoringRef,
+  } = useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
 
   const selectedObject =
     canvas?.getObjects().find((obj) => (obj as any).name === selectedObjectId) || null
@@ -424,7 +439,16 @@ export function BuilderProvider({
       // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
       const canvasJSON = canvas.toObject(['name'])
 
-      // Convert element configs to template format
+      // Convert element configs to template format.
+      // Filter to only include configs for objects that still exist on the canvas
+      // to prevent stale configs from drifted deletes being saved.
+      const canvasObjectIds = new Set(
+        canvas
+          .getObjects()
+          .map((o) => (o as any).name)
+          .filter(Boolean),
+      )
+
       const editableElements: Array<{
         elementId: string
         elementType: string
@@ -451,6 +475,9 @@ export function BuilderProvider({
       }> = []
 
       Object.entries(elementConfigs).forEach(([id, config]) => {
+        // Skip configs for objects that no longer exist on canvas (drift guard)
+        if (!canvasObjectIds.has(id)) return
+
         if (config.type === 'editable') {
           const permissions = config.permissions || []
           editableElements.push({
@@ -504,6 +531,9 @@ export function BuilderProvider({
           await generatePreviewThumbnail(canvas, template.id, template.format)
         } catch (previewError) {
           console.warn('Failed to generate preview thumbnail:', previewError)
+          toast.warning('Template saved, but preview thumbnail could not be updated.', {
+            duration: 5000,
+          })
           // Don't fail the save operation if preview generation fails
         }
       }
@@ -511,14 +541,31 @@ export function BuilderProvider({
       setHasUnsavedChanges(false)
       setLastSavedAt(new Date())
 
+      // Cancel any pending auto-save timer so it doesn't write stale data back
+      // to localStorage after the server save has already cleared it.
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current)
+        autoSaveTimerRef.current = null
+      }
+
       // Clear local storage draft
-      localStorage.removeItem(`template-builder-${template.id}`)
+      try {
+        localStorage.removeItem(`template-builder-${template.id}`)
+      } catch {
+        // Non-blocking — storage may be unavailable in private mode
+      }
     } finally {
       setIsSaving(false)
     }
   }, [canvas, elementConfigs, template.id])
 
   const publish = useCallback(async () => {
+    // Prevent publishing an empty canvas
+    if (!canvas || canvas.getObjects().length === 0) {
+      toast.error('Cannot publish an empty canvas. Add at least one element before publishing.')
+      return
+    }
+
     await save()
 
     const response = await fetch(`/api/v1/templates/${template.id}/publish`, {
@@ -528,7 +575,7 @@ export function BuilderProvider({
     if (!response.ok) {
       throw new Error('Failed to publish template')
     }
-  }, [save, template.id])
+  }, [canvas, save, template.id])
 
   const addObject = useCallback(
     (info: { id: string; type: string; name: string }) => {
@@ -570,20 +617,26 @@ export function BuilderProvider({
 
       const obj = canvas.getObjects().find((o) => (o as any).name === id)
       if (obj) {
-        obj.clone().then((cloned: FabricObject) => {
-          const newId = `${(obj as any).name}-copy-${Date.now()}`
-          ;(cloned as any).name = newId
-          cloned.set({
-            left: (cloned.left || 0) + 20,
-            top: (cloned.top || 0) + 20,
+        obj
+          .clone()
+          .then((cloned: FabricObject) => {
+            const newId = `${(obj as any).name}-copy-${Date.now()}`
+            ;(cloned as any).name = newId
+            cloned.set({
+              left: (cloned.left || 0) + 20,
+              top: (cloned.top || 0) + 20,
+            })
+            canvas.add(cloned)
+            canvas.setActiveObject(cloned)
+            canvas.renderAll()
+            setSelectedObjectId(newId)
+            refreshObjects()
+            setHasUnsavedChanges(true)
           })
-          canvas.add(cloned)
-          canvas.setActiveObject(cloned)
-          canvas.renderAll()
-          setSelectedObjectId(newId)
-          refreshObjects()
-          setHasUnsavedChanges(true)
-        })
+          .catch((err: unknown) => {
+            console.error('[Builder] Failed to duplicate object:', err)
+            toast.error('Could not duplicate the element.')
+          })
       }
     },
     [canvas, refreshObjects],
@@ -651,17 +704,17 @@ export function BuilderProvider({
 
     const handleModification = () => {
       captureHistory()
-      setHasUnsavedChanges(true)
+      if (!isRestoringRef.current) setHasUnsavedChanges(true)
     }
 
     const handleAdded = () => {
       captureHistory('Added object', true) // Immediate capture
-      setHasUnsavedChanges(true)
+      if (!isRestoringRef.current) setHasUnsavedChanges(true)
     }
 
     const handleRemoved = () => {
       captureHistory('Removed object', true) // Immediate capture
-      setHasUnsavedChanges(true)
+      if (!isRestoringRef.current) setHasUnsavedChanges(true)
     }
 
     canvas.on('object:added', handleAdded)
@@ -708,10 +761,6 @@ export function BuilderProvider({
     canUndo,
     canRedo,
     captureHistory,
-    gridEnabled,
-    setGridEnabled,
-    gridSpacing,
-    setGridSpacing,
     snapEnabled,
     setSnapEnabled,
     snapThreshold,

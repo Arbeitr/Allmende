@@ -35,7 +35,6 @@ export class SnapManager {
       previewDistance: config.previewDistance > 0 ? config.previewDistance : 16,
       snapToObjects: config.snapToObjects ?? true,
       snapToCanvas: config.snapToCanvas ?? true,
-      snapToGrid: config.snapToGrid ?? false,
       debug: config.debug,
     }
 
@@ -47,7 +46,7 @@ export class SnapManager {
     this.snapCalculator = new SnapCalculator(this.config)
     this.animationManager = new AnimationManager()
     this.accessibilityManager = new AccessibilityManager()
-    
+
     // Enable debug mode if configured
     if (this.config.debug) {
       DEBUG.setEnabled(true)
@@ -120,7 +119,7 @@ export class SnapManager {
     // Detect object guides if enabled
     if (this.config.snapToObjects) {
       const nearbyObjects = this.spatialIndex.queryNearby(movingObj, 200)
-      
+
       const edgeGuides = this.guideDetector.detectEdgeAlignment(
         movingObj,
         nearbyObjects,
@@ -151,19 +150,22 @@ export class SnapManager {
     if (!this.isValid()) return null
     DEBUG.time('applySnap')
     const result = this.snapCalculator.calculateSnapPosition(obj, guides, zoomLevel)
-    
+
     if (result) {
       const delta = {
         x: Math.round((result.position.left! - obj.left!) * 10) / 10,
         y: Math.round((result.position.top! - obj.top!) * 10) / 10,
       }
-      DEBUG.log('snap', `${result.isSignificant ? '⚡ SIGNIFICANT' : '→ subtle'} snap (${delta.x}, ${delta.y})`)
+      DEBUG.log(
+        'snap',
+        `${result.isSignificant ? '⚡ SIGNIFICANT' : '→ subtle'} snap (${delta.x}, ${delta.y})`,
+      )
     }
-    
+
     if (result && result.isSignificant && result.appliedGuides.length > 0) {
       // Announce significant snaps to screen readers
-      const highestPriorityGuide = result.appliedGuides.reduce((best, guide) => 
-        guide.priority < best.priority ? guide : best
+      const highestPriorityGuide = result.appliedGuides.reduce((best, guide) =>
+        guide.priority < best.priority ? guide : best,
       )
       this.accessibilityManager.announceSnap(highestPriorityGuide)
     }

@@ -1,0 +1,211 @@
+import { Resend } from 'resend'
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+
+const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || 'Brand Platform <noreply@brand-platform.com>'
+
+/**
+ * Send an email via Resend. No-ops gracefully if RESEND_API_KEY is not set.
+ */
+async function send(opts: { to: string | string[]; subject: string; html: string }): Promise<void> {
+  if (!resend) {
+    console.warn('[Email] RESEND_API_KEY not set — skipping email:', opts.subject)
+    return
+  }
+
+  const { error } = await resend.emails.send({
+    from: FROM_ADDRESS,
+    to: opts.to,
+    subject: opts.subject,
+    html: opts.html,
+  })
+
+  if (error) {
+    console.error('[Email] Failed to send:', error)
+    throw new Error(`Email send failed: ${error.message}`)
+  }
+}
+
+// ============================================================================
+// Auth emails
+// ============================================================================
+
+export async function sendVerificationEmail(email: string, url: string): Promise<void> {
+  await send({
+    to: email,
+    subject: 'Verify your email — Brand Platform',
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2>Verify your email address</h2>
+        <p>Click the button below to verify your email and activate your Brand Platform account.</p>
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(url)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
+            Verify Email
+          </a>
+        </p>
+        <p style="color: #666; font-size: 13px;">
+          If you didn't create an account, you can safely ignore this email.
+        </p>
+      </div>
+    `,
+  })
+}
+
+export async function sendPasswordResetEmail(email: string, url: string): Promise<void> {
+  await send({
+    to: email,
+    subject: 'Reset your password — Brand Platform',
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2>Reset your password</h2>
+        <p>You requested a password reset. Click the button below to choose a new password.</p>
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(url)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
+            Reset Password
+          </a>
+        </p>
+        <p style="color: #666; font-size: 13px;">
+          If you didn't request this, you can safely ignore this email. The link expires in 1 hour.
+        </p>
+      </div>
+    `,
+  })
+}
+
+// ============================================================================
+// Emergency credentials email — notification only, codes are NEVER sent in email
+// ============================================================================
+
+/**
+ * Send a notification-only email when emergency credentials are regenerated.
+ *
+ * The actual credentials (token + backup codes) are NEVER included in the email.
+ * They are shown once in the UI and must be saved by the user at that time.
+ * This prevents credential theft via email account compromise.
+ *
+ * Bilingual: English + German in the same email.
+ */
+export async function sendEmergencyCredentialsNotificationEmail(email: string): Promise<void> {
+  await send({
+    to: email,
+    subject: '⚠️ Emergency access credentials updated — Brand Platform',
+    html: `
+      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+
+        <!-- English -->
+        <h2 style="margin-top: 0;">Emergency Access Credentials Updated</h2>
+        <p>Your emergency access credentials for WordPress have been regenerated.</p>
+        <p>The new credentials were displayed to you once on-screen when you requested them.
+           If you did not save them at that time, please generate new ones from your
+           <a href="${escapeHtml(process.env.NEXT_PUBLIC_SERVER_URL || '')}/settings">account settings</a>.</p>
+        <p style="color: #c00; font-size: 13px;">
+          ⚠️ For security reasons, credentials are never included in emails. If you did not
+          initiate this change, please contact your administrator immediately.
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
+
+        <!-- German -->
+        <h2>Notfallzugangsdaten aktualisiert</h2>
+        <p>Deine Notfallzugangsdaten für WordPress wurden neu generiert.</p>
+        <p>Die neuen Zugangsdaten wurden dir einmalig auf dem Bildschirm angezeigt,
+           als du sie angefordert hast. Falls du sie damals nicht gespeichert hast,
+           generiere bitte neue Zugangsdaten in deinen
+           <a href="${escapeHtml(process.env.NEXT_PUBLIC_SERVER_URL || '')}/settings">Kontoeinstellungen</a>.</p>
+        <p style="color: #c00; font-size: 13px;">
+          ⚠️ Aus Sicherheitsgründen werden Zugangsdaten nie per E-Mail übermittelt. Falls du
+          diese Änderung nicht veranlasst hast, wende dich bitte sofort an deinen Administrator.
+        </p>
+
+      </div>
+    `,
+  })
+}
+
+/**
+ * @deprecated Use sendEmergencyCredentialsNotificationEmail instead.
+ * Kept for backward compatibility — do not add codes back to email.
+ */
+export async function sendEmergencyCredentialsEmail(
+  email: string,
+  _token: string,
+  _backupCodes: string[],
+): Promise<void> {
+  return sendEmergencyCredentialsNotificationEmail(email)
+}
+
+// ============================================================================
+// Admin alerts
+// ============================================================================
+
+export async function sendAdminAlertEmail(
+  adminEmails: string[],
+  alert: {
+    type: string
+    email: string
+    message: string
+    sourceIP: string
+    eventCount: number
+  },
+): Promise<void> {
+  if (adminEmails.length === 0) return
+
+  await send({
+    to: adminEmails,
+    subject: `🚨 Security Alert: ${alert.type} — Brand Platform`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2 style="color: #c00;">Security Alert</h2>
+        <table style="border-collapse: collapse; width: 100%; font-size: 14px;">
+          <tr><td style="padding: 4px 8px; font-weight: bold;">Type</td><td style="padding: 4px 8px;">${escapeHtml(alert.type)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: bold;">User</td><td style="padding: 4px 8px;">${escapeHtml(alert.email)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: bold;">Source IP</td><td style="padding: 4px 8px;">${escapeHtml(alert.sourceIP)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: bold;">Events</td><td style="padding: 4px 8px;">${alert.eventCount}</td></tr>
+        </table>
+        <p style="margin-top: 12px;">${escapeHtml(alert.message)}</p>
+        <p style="color: #666; font-size: 12px;">Review the SSO Audit Log in the admin panel for full details.</p>
+      </div>
+    `,
+  })
+}
+
+// ============================================================================
+// Invitations
+// ============================================================================
+
+export async function sendInvitationEmail(
+  email: string,
+  inviteUrl: string,
+  inviterName: string,
+): Promise<void> {
+  await send({
+    to: email,
+    subject: "You're invited to Brand Platform",
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2>You've been invited!</h2>
+        <p><strong>${escapeHtml(inviterName)}</strong> has invited you to join Brand Platform.</p>
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(inviteUrl)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
+            Accept Invitation
+          </a>
+        </p>
+        <p style="color: #666; font-size: 13px;">
+          This invitation expires in 7 days. If you didn't expect this, you can safely ignore it.
+        </p>
+      </div>
+    `,
+  })
+}
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}

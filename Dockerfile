@@ -5,8 +5,21 @@ FROM node:22.17.0-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
-# Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
-RUN apk add --no-cache libc6-compat
+# libc6-compat: required for Alpine
+# python3, make, g++: required for node-gyp (canvas native module compilation)
+# cairo, pango, jpeg, giflib, librsvg, pixman: required by canvas
+RUN apk add --no-cache \
+  libc6-compat \
+  python3 \
+  make \
+  g++ \
+  cairo-dev \
+  pango-dev \
+  jpeg-dev \
+  giflib-dev \
+  librsvg-dev \
+  pixman-dev \
+  pkgconfig
 WORKDIR /app
 
 # Install dependencies based on the preferred package manager
@@ -37,6 +50,14 @@ RUN \
   else echo "Lockfile not found." && exit 1; \
   fi
 
+# Migrator image — has full node_modules + payload CLI for running migrations
+FROM base AS migrator
+RUN apk add --no-cache libc6-compat python3 make g++ cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev pixman-dev pkgconfig
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+CMD ["sh", "node_modules/.bin/payload", "migrate"]
+
 # Production image, copy all the files and run next
 FROM base AS runner
 WORKDIR /app
@@ -65,6 +86,9 @@ USER nextjs
 EXPOSE 3000
 
 ENV PORT 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output

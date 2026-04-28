@@ -1,0 +1,158 @@
+import { getPayload } from 'payload'
+import { headers as getHeaders } from 'next/headers'
+import { NextResponse } from 'next/server'
+import config from '@payload-config'
+import { z } from 'zod'
+import { sendInvitationEmail } from '@/lib/email'
+import { checkInvitationRateLimit } from '@/lib/quotas'
+
+const CreateInvitationSchema = z.object({
+  email: z.string().email('Valid email required'),
+  role: z.enum(['creator', 'viewer']).optional().default('viewer'),
+  brand: z.number().optional(),
+})
+
+/**
+ * GET /api/invitations — List invitations (admin only)
+ */
+export async function GET(request: Request) {
+  try {
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: await config })
+
+    const { user } = await payload.auth({ headers })
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const status = searchParams.get('status') || undefined
+
+    const where = status ? { status: { equals: status } } : undefined
+
+    const result = await payload.find({
+      collection: 'invitations',
+      where,
+      sort: '-createdAt',
+      limit: 100,
+      depth: 1,
+      overrideAccess: true,
+    })
+
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error('[Invitations] List error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+/**
+ * POST /api/invitations — Create and send an invitation (admin only)
+ */
+export async function POST(request: Request) {
+  try {
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: await config })
+
+    const { user } = await payload.auth({ headers })
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const raw = await request.json()
+    const parsed = CreateInvitationSchema.safeParse(raw)
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
+        { status: 400 },
+      )
+    }
+
+    const { email, role, brand } = parsed.data
+
+    // Check if user already exists — use the same response as "pending invitation" to
+    // avoid leaking whether a given email is registered (user enumeration).
+    const existingUser = await payload.find({
+      collection: 'users',
+      where: { email: { equals: email } },
+      limit: 1,
+      depth: 0,
+    })
+    if (existingUser.docs.length > 0) {
+      return NextResponse.json({ error: 'Pending invitation already exists' }, { status: 409 })
+    }
+
+    // Check for pending invitation
+    const existingInvite = await payload.find({
+      collection: 'invitations',
+      where: {
+        and: [
+          { email: { equals: email } },
+          { status: { equals: 'pending' } },
+          { expiresAt: { greater_than: new Date().toISOString() } },
+        ],
+      },
+      limit: 1,
+      depth: 0,
+    })
+    if (existingInvite.docs.length > 0) {
+      return NextResponse.json({ error: 'Pending invitation already exists' }, { status: 409 })
+    }
+
+    // Check daily invitation rate limit
+    try {
+      await checkInvitationRateLimit({ payload, user, headers: new Headers() } as never, user.id)
+    } catch (quotaError) {
+      return NextResponse.json({ error: (quotaError as Error).message }, { status: 429 })
+    }
+
+    // Create invitation (token + expiry auto-generated in beforeChange hook)
+    const invitation = await payload.create({
+      collection: 'invitations',
+      data: {
+        email,
+        role,
+        invitedBy: user.id,
+        ...(brand ? { brand } : {}),
+      },
+      draft: true,
+    })
+
+    // Send invitation email
+    const baseUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SERVER_URL || ''
+    const inviteUrl = `${baseUrl}/register?token=${invitation.token}`
+
+    try {
+      await sendInvitationEmail(email, inviteUrl, user.name || user.email)
+    } catch (emailError) {
+      console.error('[Invitations] Failed to send email:', emailError)
+      // Don't fail the creation — invitation exists, email can be resent
+    }
+
+    // Activity log (fire-and-forget)
+    try {
+      await payload.create({
+        collection: 'activity-log',
+        data: {
+          action: 'invitation_sent',
+          collection: 'invitations',
+          documentId: String(invitation.id),
+          user: user.id,
+          summary: `Invited ${email} as ${role}`,
+        },
+      })
+    } catch {
+      // Never fail the parent operation
+    }
+
+    return NextResponse.json({
+      id: invitation.id,
+      email: invitation.email,
+      status: invitation.status,
+      expiresAt: invitation.expiresAt,
+    })
+  } catch (error) {
+    console.error('[Invitations] Error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

@@ -37,7 +37,6 @@ export async function GET() {
   const ssoConfig = {
     wordpressUrl: wordpressUrl || null,
     ssoSecretConfigured: Boolean(ssoSecret),
-    emergencyTokenDays: parseInt(process.env.WORDPRESS_SSO_EMERGENCY_TOKEN_DAYS || '30', 10),
     backupCodeCount: parseInt(process.env.WORDPRESS_SSO_BACKUP_CODE_COUNT || '10', 10),
   }
 
@@ -73,7 +72,6 @@ async function checkWordPressHealth(
   wpVersion: string | null
   ssoUsersCount: number | null
   remainingBackupCodes: number | null
-  activeEmergencyTokens: number | null
   emergencyAccessEnabled: boolean | null
   telemetryEnabled: boolean | null
   userDeletionEnabled: boolean | null
@@ -88,12 +86,34 @@ async function checkWordPressHealth(
       wpVersion: null,
       ssoUsersCount: null,
       remainingBackupCodes: null,
-      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
       telemetryEnabled: null,
       userDeletionEnabled: null,
       softDelete: null,
       error: 'WordPress SSO not configured',
+    }
+  }
+
+  // SSRF guard: only allow HTTP/HTTPS URLs so a misconfigured env var can't
+  // cause this server to send authenticated requests to internal resources.
+  try {
+    const parsedUrl = new URL(wordpressUrl)
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      throw new Error('Invalid protocol')
+    }
+  } catch {
+    return {
+      reachable: false,
+      latencyMs: null,
+      pluginVersion: null,
+      wpVersion: null,
+      ssoUsersCount: null,
+      remainingBackupCodes: null,
+      emergencyAccessEnabled: null,
+      telemetryEnabled: null,
+      userDeletionEnabled: null,
+      softDelete: null,
+      error: 'WORDPRESS_URL must be a valid http:// or https:// URL',
     }
   }
 
@@ -109,14 +129,15 @@ async function checkWordPressHealth(
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 5000)
 
-    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/health`, {
-      method: 'GET',
-      headers: {
-        'X-SSO-Signature': signature,
-        'X-SSO-Timestamp': timestamp,
+    const response = await fetch(
+      `${wordpressUrl}/wp-json/brand-platform-sso/v1/health?sig=${signature}&ts=${timestamp}`,
+      {
+        // Query parameters are never stripped by Varnish/LiteSpeed/FastCGI,
+        // unlike custom X- headers which Hostinger's LiteSpeed drops before PHP.
+        method: 'POST',
+        signal: controller.signal,
       },
-      signal: controller.signal,
-    })
+    )
 
     clearTimeout(timeout)
     const latencyMs = Math.round(performance.now() - start)
@@ -129,7 +150,6 @@ async function checkWordPressHealth(
         wpVersion: null,
         ssoUsersCount: null,
         remainingBackupCodes: null,
-        activeEmergencyTokens: null,
         emergencyAccessEnabled: null,
         telemetryEnabled: null,
         userDeletionEnabled: null,
@@ -147,7 +167,6 @@ async function checkWordPressHealth(
       wpVersion: data.wp_version || null,
       ssoUsersCount: data.sso_users_count ?? null,
       remainingBackupCodes: data.remaining_backup_codes ?? null,
-      activeEmergencyTokens: data.active_emergency_tokens ?? null,
       emergencyAccessEnabled: data.emergency_access_enabled ?? null,
       telemetryEnabled: data.telemetry_enabled ?? null,
       userDeletionEnabled: data.user_deletion_enabled ?? null,
@@ -163,7 +182,6 @@ async function checkWordPressHealth(
       wpVersion: null,
       ssoUsersCount: null,
       remainingBackupCodes: null,
-      activeEmergencyTokens: null,
       emergencyAccessEnabled: null,
       telemetryEnabled: null,
       userDeletionEnabled: null,

@@ -1,0 +1,55 @@
+import { getPayload } from 'payload'
+import { headers as getHeaders } from 'next/headers'
+import { NextResponse } from 'next/server'
+import config from '@payload-config'
+
+/**
+ * POST /api/invitations/[id]/revoke — Revoke a pending invitation (admin only)
+ *
+ * Sets status to 'revoked'. The invitation record is kept for audit purposes.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: await config })
+
+    const { user } = await payload.auth({ headers })
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const invitationId = Number(id)
+    if (!Number.isFinite(invitationId)) {
+      return NextResponse.json({ error: 'Invalid invitation ID' }, { status: 400 })
+    }
+
+    const invitation = await payload.findByID({
+      collection: 'invitations',
+      id: invitationId,
+      depth: 0,
+    })
+
+    if (!invitation) {
+      return NextResponse.json({ error: 'Invitation not found' }, { status: 404 })
+    }
+
+    if (invitation.status !== 'pending') {
+      return NextResponse.json(
+        { error: `Cannot revoke an invitation with status "${invitation.status}"` },
+        { status: 409 },
+      )
+    }
+
+    await payload.update({
+      collection: 'invitations',
+      id: invitationId,
+      data: { status: 'revoked' },
+    })
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('[Invitations/Revoke] Error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

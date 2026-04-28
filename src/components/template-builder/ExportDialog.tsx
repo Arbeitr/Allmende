@@ -2,12 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import type { Canvas as FabricCanvas } from 'fabric'
-import {
-  IconDownload,
-  IconPhoto,
-  IconFileTypeSvg,
-  IconFileTypePdf,
-} from '@tabler/icons-react'
+import { IconDownload, IconPhoto, IconFileTypeSvg, IconFileTypePdf } from '@tabler/icons-react'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +14,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Input } from '@/components/ui/input'
 
@@ -57,9 +58,7 @@ export function ExportDialog({
   canvasHeight,
 }: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>('png')
-  const [preset, setPreset] = useState<string>(
-    templateDpi && templateDpi >= 300 ? 'print' : 'web'
-  )
+  const [preset, setPreset] = useState<string>(templateDpi && templateDpi >= 300 ? 'print' : 'web')
   const [customDpi, setCustomDpi] = useState(templateDpi || 72)
   const [jpegQuality, setJpegQuality] = useState(92)
   const [exporting, setExporting] = useState(false)
@@ -75,6 +74,10 @@ export function ExportDialog({
 
   const outputWidth = Math.round(canvasWidth * multiplier)
   const outputHeight = Math.round(canvasHeight * multiplier)
+
+  // Warn when raster pixel count exceeds ~50MP — risk of OOM / browser crash
+  const OOM_PIXEL_THRESHOLD = 50_000_000
+  const isOomRisk = format !== 'svg' && outputWidth * outputHeight > OOM_PIXEL_THRESHOLD
 
   const estimatedSize = useMemo(() => {
     // Rough estimate: PNG ~4 bytes/pixel, JPEG ~1 byte/pixel at 92% quality, SVG varies
@@ -120,9 +123,7 @@ export function ExportDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Export</DialogTitle>
-          <DialogDescription>
-            Choose format and quality settings for your export.
-          </DialogDescription>
+          <DialogDescription>Choose format and quality settings for your export.</DialogDescription>
         </DialogHeader>
 
         {/* Format tabs */}
@@ -148,11 +149,21 @@ export function ExportDialog({
 
           {/* Raster settings (PNG/JPG) */}
           <TabsContent value="png" className="space-y-4">
-            <DpiPresetSelector preset={preset} onPresetChange={setPreset} customDpi={customDpi} onCustomDpiChange={setCustomDpi} />
+            <DpiPresetSelector
+              preset={preset}
+              onPresetChange={setPreset}
+              customDpi={customDpi}
+              onCustomDpiChange={setCustomDpi}
+            />
           </TabsContent>
 
           <TabsContent value="jpeg" className="space-y-4">
-            <DpiPresetSelector preset={preset} onPresetChange={setPreset} customDpi={customDpi} onCustomDpiChange={setCustomDpi} />
+            <DpiPresetSelector
+              preset={preset}
+              onPresetChange={setPreset}
+              customDpi={customDpi}
+              onCustomDpiChange={setCustomDpi}
+            />
             <div className="space-y-2">
               <Label>Quality: {jpegQuality}%</Label>
               <Slider
@@ -172,7 +183,12 @@ export function ExportDialog({
           </TabsContent>
 
           <TabsContent value="pdf" className="space-y-4">
-            <DpiPresetSelector preset={preset} onPresetChange={setPreset} customDpi={customDpi} onCustomDpiChange={setCustomDpi} />
+            <DpiPresetSelector
+              preset={preset}
+              onPresetChange={setPreset}
+              customDpi={customDpi}
+              onCustomDpiChange={setCustomDpi}
+            />
           </TabsContent>
         </Tabs>
 
@@ -199,6 +215,13 @@ export function ExportDialog({
         </div>
 
         <DialogFooter>
+          {isOomRisk && (
+            <p className="w-full text-xs text-amber-600 dark:text-amber-400 mb-2">
+              ⚠️ The output is {outputWidth}×{outputHeight}px (
+              {Math.round((outputWidth * outputHeight) / 1_000_000)}MP). Very large exports may
+              crash your browser tab. Consider using a lower DPI.
+            </p>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -237,7 +260,13 @@ function DpiPresetSelector({
             {PRESETS.map((p) => (
               <SelectItem
                 key={p.label}
-                value={p.label === 'Web (72 DPI)' ? 'web' : p.label === 'Print (300 DPI)' ? 'print' : 'hd'}
+                value={
+                  p.label === 'Web (72 DPI)'
+                    ? 'web'
+                    : p.label === 'Print (300 DPI)'
+                      ? 'print'
+                      : 'hd'
+                }
               >
                 {p.label} — {p.description}
               </SelectItem>

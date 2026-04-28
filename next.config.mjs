@@ -12,7 +12,7 @@ const withSerwist = withSerwistInit({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Your Next.js config here
+  output: 'standalone',
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
@@ -25,4 +25,6 @@ const nextConfig = {
 }
 
 // Chain order: withSerwist (outermost) → withPayload → withNextIntl
-export default withSerwist(withPayload(withNextIntl(nextConfig), { devBundleServerPackages: false }))
+export default withSerwist(
+  withPayload(withNextIntl(nextConfig), { devBundleServerPackages: false }),
+)

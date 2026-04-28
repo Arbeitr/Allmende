@@ -290,7 +290,6 @@ export function TemplateEditor({
             previewDistance: 12,
             snapToObjects: true,
             snapToCanvas: true,
-            snapToGrid: false,
           })
           snapManagerRef.current = manager
           manager.rebuildIndex()
@@ -593,10 +592,7 @@ export function TemplateEditor({
 
       // Arrow keys — Nudge selected editable object
       const activeObject = canvas.getActiveObject()
-      if (
-        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) &&
-        activeObject
-      ) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && activeObject) {
         // Only nudge if object has canMove permission
         const name = (activeObject as any).name || ''
         const config = editableMap.get(name)
@@ -613,10 +609,18 @@ export function TemplateEditor({
         let newTop = currentTop
 
         switch (e.key) {
-          case 'ArrowUp': newTop -= nudge; break
-          case 'ArrowDown': newTop += nudge; break
-          case 'ArrowLeft': newLeft -= nudge; break
-          case 'ArrowRight': newLeft += nudge; break
+          case 'ArrowUp':
+            newTop -= nudge
+            break
+          case 'ArrowDown':
+            newTop += nudge
+            break
+          case 'ArrowLeft':
+            newLeft -= nudge
+            break
+          case 'ArrowRight':
+            newLeft += nudge
+            break
         }
 
         activeObject.set({ left: newLeft, top: newTop })
@@ -626,7 +630,8 @@ export function TemplateEditor({
         const coords = activeObject.getCoords()
         const xs = coords.map((p) => p.x)
         const ys = coords.map((p) => p.y)
-        let dx = 0, dy = 0
+        let dx = 0,
+          dy = 0
         if (Math.min(...xs) < 0) dx = -Math.min(...xs)
         else if (Math.max(...xs) > templateWidth) dx = templateWidth - Math.max(...xs)
         if (Math.min(...ys) < 0) dy = -Math.min(...ys)
