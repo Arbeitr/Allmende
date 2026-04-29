@@ -1,14 +1,14 @@
-name: Deploy
+#name: Deploy
 
-on:
+#on:
   push:
     branches: [main]
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
+#jobs:
+  #deploy:
+    #runs-on: ubuntu-latest
 
-    steps:
+    #steps:
       - name: Deploy to server
         uses: appleboy/ssh-action@v1
         with:
@@ -19,5 +19,5 @@ jobs:
             cd /srv/brand-platform
             git pull
             docker compose up -d --build --remove-orphans
-            docker compose exec -T app pnpm payload migrate
-            docker image prune -f
+            docker compose exec -T app pnpm #payload migrate
+            #docker image prune -f
