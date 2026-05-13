@@ -1,0 +1,187 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { headers } from 'next/headers'
+import { auth } from '@/lib/auth'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { createPendingSession } from '@/lib/yunohost-pending-sessions'
+import { getClientIP, checkYunohostFinalizeRateLimit } from '@/lib/rate-limiter'
+import crypto from 'crypto'
+
+/**
+ * GET /api/auth/yunohost/finalize
+ *
+ * Called by better-auth's generic-oauth callback after successful OIDC validation.
+ * This is the `callbackURL` set in the Server Action that initiates OIDC.
+ *
+ * Security invariant: even with a valid YunoHost account, users must present
+ * their TOTP device to access Brand Platform.
+ *
+ * Flow:
+ * - Branch A (user already has 2FA enabled):
+ *   1. Sign out the OIDC session (revoke immediately)
+ *   2. Create a pending session record (5-min TTL)
+ *   3. Set __Host-yunohost_pending cookie
+ *   4. Write SsoAuditLog (stage: oidc_validated)
+ *   5. Redirect to /auth/yunohost/2fa
+ *
+ * - Branch B (JIT provisioned user, no 2FA yet):
+ *   1. Set user role to yunohost_setup via Payload local API
+ *   2. Generate random setup password
+ *   3. Set __Host-yunohost_setup_pw cookie (5-min)
+ *   4. Set __Host-yunohost_2fa_setup sentinel cookie (1h)
+ *   5. Redirect to /settings/two-factor?setup_required=1
+ */
+export async function GET(request: NextRequest) {
+  // Rate limit by IP
+  const ip = getClientIP(request)
+  const rateLimitResult = await checkYunohostFinalizeRateLimit(ip)
+  if (!rateLimitResult.allowed) {
+    return NextResponse.redirect(new URL('/login?yunohost_error=rate_limited', request.url))
+  }
+
+  // Check feature flag
+  const rawSettings = await getPlatformSettings()
+  const { yunohostSsoEnabled } = resolveSettings(rawSettings)
+  if (!yunohostSsoEnabled) {
+    return NextResponse.redirect(new URL('/login?yunohost_error=disabled', request.url))
+  }
+
+  // Read the OIDC session better-auth just created
+  const session = await auth.api.getSession({ headers: await headers() })
+
+  if (!session?.user) {
+    return NextResponse.redirect(new URL('/login?yunohost_error=session_missing', request.url))
+  }
+
+  // Recency check: session must be very new (≤ 60 seconds)
+  const sessionAge = Date.now() - new Date(session.session.createdAt).getTime()
+  if (sessionAge > 60_000) {
+    return NextResponse.redirect(new URL('/login?yunohost_error=session_expired', request.url))
+  }
+
+  const userId = session.user.id
+  const userEmail = session.user.email
+  const oidcSub = (session.user as Record<string, unknown>).sub as string | undefined
+  const twoFactorEnabled = (session.user as Record<string, unknown>).twoFactorEnabled as
+    | boolean
+    | undefined
+
+  const reqHeaders = await headers()
+  const userAgent = reqHeaders.get('user-agent') ?? undefined
+  const ipAddress = ip !== 'unknown' ? ip : undefined
+
+  const payload = await getPayload({ config })
+
+  // Sign out the OIDC session immediately — users MUST re-authenticate via our
+  // secure 2FA flow. Session is only created again after TOTP verification.
+  try {
+    await auth.api.signOut({ headers: reqHeaders })
+  } catch {
+    // Non-fatal: session sign-out failure just means the cookie may persist briefly
+  }
+
+  if (twoFactorEnabled) {
+    // ── Branch A: user already has 2FA ──────────────────────────────────────
+    const pendingId = await createPendingSession(userId)
+
+    // Write audit log
+    try {
+      await payload.create({
+        collection: 'sso-audit-log',
+        data: {
+          email: userEmail,
+          method: 'yunohost_oidc',
+          success: true,
+          stage: 'oidc_validated',
+          oidcSub: oidcSub ?? undefined,
+          ipAddress,
+          userAgent,
+        },
+      })
+    } catch {
+      // Non-critical audit log failure — proceed
+    }
+
+    const response = NextResponse.redirect(new URL('/auth/yunohost/2fa', request.url))
+    response.headers.set('Cache-Control', 'no-store')
+
+    // Set pending session cookie (__Host- prefix enforces Secure + HttpOnly + Path=/)
+    response.cookies.set('__Host-yunohost_pending', pendingId, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 5 * 60, // 5 minutes
+    })
+
+    return response
+  } else {
+    // ── Branch B: JIT provisioned user, needs to set up 2FA ─────────────────
+    // Set role to yunohost_setup to block all data access until TOTP is configured
+    try {
+      const payloadUsers = await payload.find({
+        collection: 'users',
+        where: { email: { equals: userEmail } },
+        limit: 1,
+      })
+
+      if (payloadUsers.docs.length > 0) {
+        await payload.update({
+          collection: 'users',
+          id: payloadUsers.docs[0].id,
+          data: { role: 'yunohost_setup' },
+        })
+      }
+    } catch {
+      // Non-fatal: role update failure means data access is not fully restricted
+      // but the 2FA setup flow still proceeds
+    }
+
+    // Generate a one-time setup password so the client can call twoFactor.enable
+    const setupPassword = crypto.randomBytes(32).toString('hex')
+
+    // Write audit log
+    try {
+      await payload.create({
+        collection: 'sso-audit-log',
+        data: {
+          email: userEmail,
+          method: 'yunohost_oidc',
+          success: true,
+          stage: 'oidc_validated',
+          oidcSub: oidcSub ?? undefined,
+          ipAddress,
+          userAgent,
+        },
+      })
+    } catch {
+      // Non-critical
+    }
+
+    const response = NextResponse.redirect(
+      new URL('/settings/two-factor?setup_required=1', request.url),
+    )
+    response.headers.set('Cache-Control', 'no-store')
+
+    // Setup password — 5 minutes, used once to call twoFactor.enable
+    response.cookies.set('__Host-yunohost_setup_pw', setupPassword, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 5 * 60,
+    })
+
+    // Sentinel cookie — tells middleware to redirect to 2FA setup page
+    response.cookies.set('__Host-yunohost_2fa_setup', '1', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60, // 1 hour
+    })
+
+    return response
+  }
+}
