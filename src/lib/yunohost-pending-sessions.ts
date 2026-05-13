@@ -1,0 +1,105 @@
+/**
+ * YunoHost Pending Sessions
+ *
+ * Raw PostgreSQL table (NOT a Payload collection) for the OIDC 2FA flow.
+ *
+ * Flow:
+ * 1. User completes OIDC login (Branch A: already has 2FA)
+ * 2. finalize route: signs out better-auth session, creates pending record, sets cookie
+ * 3. User enters TOTP on /auth/yunohost/2fa
+ * 4. complete route: verifies TOTP, creates proper session, removes pending record
+ */
+
+import { Pool } from 'pg'
+
+let _pool: Pool | null = null
+
+function getPool(): Pool {
+  if (!_pool) {
+    _pool = new Pool({ connectionString: process.env.DATABASE_URI })
+  }
+  return _pool
+}
+
+export interface PendingSession {
+  id: string
+  userId: string
+  createdAt: Date
+  expiresAt: Date
+}
+
+/**
+ * Create a pending session record and return the pendingId.
+ */
+export async function createPendingSession(userId: string): Promise<string> {
+  const { randomUUID } = await import('crypto')
+  const id = randomUUID()
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+
+  const pool = getPool()
+  await pool.query(
+    `INSERT INTO yunohost_pending_sessions (id, user_id, created_at, expires_at)
+     VALUES ($1, $2, now(), $3)`,
+    [id, userId, expiresAt],
+  )
+  return id
+}
+
+/**
+ * Look up a pending session by ID.
+ * Returns null if not found or expired.
+ */
+export async function getPendingSession(id: string): Promise<PendingSession | null> {
+  const pool = getPool()
+  const result = await pool.query<{
+    id: string
+    user_id: string
+    created_at: Date
+    expires_at: Date
+  }>(
+    `SELECT id, user_id, created_at, expires_at
+     FROM yunohost_pending_sessions
+     WHERE id = $1 AND expires_at > now()`,
+    [id],
+  )
+
+  if (result.rows.length === 0) return null
+
+  const row = result.rows[0]
+  return {
+    id: row.id,
+    userId: row.user_id,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  }
+}
+
+/**
+ * Delete a pending session after use.
+ */
+export async function deletePendingSession(id: string): Promise<void> {
+  const pool = getPool()
+  await pool.query(`DELETE FROM yunohost_pending_sessions WHERE id = $1`, [id])
+}
+
+/**
+ * Clean up expired pending sessions (call occasionally).
+ */
+export async function cleanupExpiredPendingSessions(): Promise<void> {
+  const pool = getPool()
+  await pool.query(`DELETE FROM yunohost_pending_sessions WHERE expires_at <= now()`)
+}
+
+/**
+ * Look up the TOTP secret for a user from better-auth's twoFactor table.
+ * Returns null if 2FA is not enabled.
+ */
+export async function getUserTotpSecret(userId: string): Promise<string | null> {
+  const pool = getPool()
+  const result = await pool.query<{ secret: string }>(
+    `SELECT secret FROM "twoFactor" WHERE "userId" = $1 LIMIT 1`,
+    [userId],
+  )
+  if (result.rows.length === 0) return null
+  return result.rows[0].secret
+}
