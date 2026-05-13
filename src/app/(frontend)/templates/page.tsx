@@ -6,6 +6,7 @@ import config from '@/payload.config'
 import { TemplateGrid } from './TemplateGrid'
 import { TemplateFilters } from './TemplateFilters'
 import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import type { Where } from 'payload'
 
 export const metadata = {
@@ -23,6 +24,12 @@ export default async function TemplatesPage({
   const t = await getTranslations('templates')
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
+
+  // Templates require feature flag
+  const { templateBuilderEnabled } = resolveSettings(await getPlatformSettings())
+  if (!templateBuilderEnabled) {
+    redirect('/')
+  }
 
   // Templates require authentication
   if (!user) {
@@ -49,10 +56,7 @@ export default async function TemplatesPage({
       const unlisted = await payload.find({
         collection: 'brands',
         where: {
-          and: [
-            { slug: { equals: brandSlug } },
-            { accessLevel: { equals: 'unlisted' } },
-          ],
+          and: [{ slug: { equals: brandSlug } }, { accessLevel: { equals: 'unlisted' } }],
         },
         limit: 1,
       })

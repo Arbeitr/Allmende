@@ -7,6 +7,7 @@ import { IconTemplate, IconBook2, IconPalette, IconArrowRight } from '@tabler/ic
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { StartPageHero } from '@/components/brand/start-page/StartPageHero'
 import { StartPageAnnouncements } from '@/components/brand/start-page/StartPageAnnouncements'
 import { StartPageQuickLinks } from '@/components/brand/start-page/StartPageQuickLinks'
@@ -18,6 +19,8 @@ export default async function HomePage() {
   const payload = await getPayload({ config })
   const headers = await getHeaders()
   const cookieStore = await cookies()
+
+  const { templateBuilderEnabled } = resolveSettings(await getPlatformSettings())
 
   // Get current user (may be null for anonymous)
   const { user } = await payload.auth({ headers })
@@ -111,12 +114,14 @@ export default async function HomePage() {
           {t('heroDescription')}
         </p>
         <div className="flex flex-col gap-4 sm:flex-row">
-          <Button asChild size="lg">
-            <Link href="/templates">
-              <IconTemplate className="mr-2 h-5 w-5" />
-              {t('browseTemplates')}
-            </Link>
-          </Button>
+          {templateBuilderEnabled && (
+            <Button asChild size="lg">
+              <Link href="/templates">
+                <IconTemplate className="mr-2 h-5 w-5" />
+                {t('browseTemplates')}
+              </Link>
+            </Button>
+          )}
           <Button variant="outline" size="lg" asChild>
             <Link href="/brand">
               <IconBook2 className="mr-2 h-5 w-5" />
@@ -129,24 +134,26 @@ export default async function HomePage() {
       {/* Quick Access Cards */}
       <section className="container py-12">
         <div className="grid gap-6 md:grid-cols-3">
-          <Card className="group transition-all hover:shadow-lg">
-            <CardHeader>
-              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
-                <IconTemplate className="h-6 w-6 text-primary" />
-              </div>
-              <CardTitle>{t('templateLibrary')}</CardTitle>
-              <CardDescription>{t('templateLibraryDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link
-                href="/templates"
-                className="inline-flex items-center text-sm font-medium text-primary hover:underline"
-              >
-                {t('browseTemplatesLink')}
-                <IconArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </CardContent>
-          </Card>
+          {templateBuilderEnabled && (
+            <Card className="group transition-all hover:shadow-lg">
+              <CardHeader>
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+                  <IconTemplate className="h-6 w-6 text-primary" />
+                </div>
+                <CardTitle>{t('templateLibrary')}</CardTitle>
+                <CardDescription>{t('templateLibraryDesc')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link
+                  href="/templates"
+                  className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+                >
+                  {t('browseTemplatesLink')}
+                  <IconArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="group transition-all hover:shadow-lg">
             <CardHeader>
