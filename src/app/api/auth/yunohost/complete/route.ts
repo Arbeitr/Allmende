@@ -132,7 +132,19 @@ export async function POST(request: NextRequest) {
 
   // TOTP replay check (before verification to avoid timing oracle)
   if (isRecentlyUsed(userId, totpCode)) {
-    await recordAuthFailure(userId)
+    const replayFailResult = await recordAuthFailure(userId)
+    if (!replayFailResult.allowed) {
+      await deletePendingSession(pendingId)
+      const lockedRes = NextResponse.json(
+        {
+          error: 'Account temporarily locked',
+          retryAfter: Math.ceil(replayFailResult.msBeforeNext / 1000),
+        },
+        { status: 429 },
+      )
+      lockedRes.cookies.delete('__Host-yunohost_pending')
+      return lockedRes
+    }
     return response401('Code already used')
   }
 
@@ -152,7 +164,19 @@ export async function POST(request: NextRequest) {
   const valid = await createOTP(secret).verify(totpCode)
 
   if (!valid) {
-    await recordAuthFailure(userId)
+    const failResult = await recordAuthFailure(userId)
+    if (!failResult.allowed) {
+      await deletePendingSession(pendingId)
+      const lockedRes = NextResponse.json(
+        {
+          error: 'Account temporarily locked',
+          retryAfter: Math.ceil(failResult.msBeforeNext / 1000),
+        },
+        { status: 429 },
+      )
+      lockedRes.cookies.delete('__Host-yunohost_pending')
+      return lockedRes
+    }
     return response401('Invalid TOTP code')
   }
 

@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         data: {
           email: userEmail,
           method: 'yunohost_oidc',
-          success: true,
+          success: false,
           stage: 'oidc_validated',
           oidcSub: oidcSub ?? undefined,
           ipAddress,
@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set('__Host-yunohost_pending', pendingId, {
       httpOnly: true,
       secure: true,
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       maxAge: 5 * 60, // 5 minutes
     })
@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
         data: {
           email: userEmail,
           method: 'yunohost_oidc',
-          success: true,
+          success: false,
           stage: 'oidc_validated',
           oidcSub: oidcSub ?? undefined,
           ipAddress,
