@@ -11,6 +11,11 @@ export async function getAccessibleBrandIds(req: PayloadRequest): Promise<number
     return req.context.accessibleBrandIds as number[]
   }
 
+  // yunohost_setup role has no data access until TOTP setup is complete
+  if (req.user?.role === 'yunohost_setup') {
+    return []
+  }
+
   const result = await req.payload.find({
     collection: 'brands',
     limit: 0,

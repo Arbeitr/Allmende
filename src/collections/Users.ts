@@ -174,6 +174,7 @@ export const Users: CollectionConfig = {
         { label: 'Admin', value: 'admin' },
         { label: 'Creator', value: 'creator' },
         { label: 'Viewer', value: 'viewer' },
+        { label: 'YunoHost Setup (pending TOTP)', value: 'yunohost_setup' },
       ],
       access: {
         // Only admins can change roles

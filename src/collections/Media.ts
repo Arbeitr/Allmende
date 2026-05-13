@@ -11,13 +11,12 @@ export const Media: CollectionConfig = {
     read: ({ req: { user } }) => {
       // Admin can see all
       if (user?.role === 'admin') return true
+      // yunohost_setup role has no access until TOTP setup is complete
+      if (user?.role === 'yunohost_setup') return false
       // Authenticated users can see authenticated + public
       if (user) {
         return {
-          or: [
-            { visibility: { equals: 'public' } },
-            { visibility: { equals: 'authenticated' } },
-          ],
+          or: [{ visibility: { equals: 'public' } }, { visibility: { equals: 'authenticated' } }],
         } as Where
       }
       // Public only for unauthenticated
