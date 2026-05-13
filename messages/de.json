@@ -52,8 +52,15 @@
       "tokenFailed": "Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
       "twoFactorRequired": "Zwei-Faktor-Authentifizierung muss für WordPress SSO aktiviert sein. Bitte richten Sie diese zuerst in Ihren Sicherheitseinstellungen ein.",
       "connectionFailed": "Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+      "yunohost_disabled": "YunoHost SSO ist derzeit deaktiviert.",
+      "yunohost_session_missing": "Authentifizierungssitzung nicht gefunden. Bitte versuchen Sie es erneut.",
+      "yunohost_session_expired": "Authentifizierungssitzung abgelaufen. Bitte versuchen Sie es erneut.",
+      "yunohost_rate_limited": "Zu viele Anfragen. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+      "yunohostGeneric": "Bei der YunoHost-Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
     },
+    "orContinueWith": "oder weiter mit",
+    "yunohostSso": "Mit YunoHost anmelden",
     "twoFactor": {
       "title": "Zwei-Faktor-Authentifizierung",
       "description": "Geben Sie den Code aus Ihrer Authenticator-App ein",
@@ -62,6 +69,20 @@
       "verify": "Verifizieren",
       "setup": "2FA einrichten",
       "backToLogin": "Zurück zur Anmeldung"
+    }
+  },
+  "yunohostTwoFactor": {
+    "title": "YunoHost-Authentifizierung",
+    "description": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",
+    "codeLabel": "Authentifizierungscode",
+    "codeHint": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein",
+    "verify": "Verifizieren & anmelden",
+    "errors": {
+      "invalidCode": "Ungültiger oder abgelaufener Code. Bitte versuchen Sie es erneut.",
+      "codeAlreadyUsed": "Dieser Code wurde bereits verwendet. Bitte warten Sie auf einen neuen Code.",
+      "sessionExpired": "Ihre Authentifizierungssitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "rateLimited": "Zu viele Fehlversuche. Bitte warten Sie, bevor Sie es erneut versuchen.",
+      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
     }
   },
   "home": {

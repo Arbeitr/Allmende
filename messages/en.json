@@ -52,8 +52,15 @@
       "tokenFailed": "Failed to create authentication token. Please try again.",
       "twoFactorRequired": "Two-factor authentication must be enabled for WordPress SSO. Please set it up in your security settings first.",
       "connectionFailed": "Failed to connect to authentication service. Please try again.",
-      "generic": "An error occurred. Please try again."
+      "generic": "An error occurred. Please try again.",
+      "yunohost_disabled": "YunoHost SSO is currently disabled.",
+      "yunohost_session_missing": "Authentication session not found. Please try again.",
+      "yunohost_session_expired": "Authentication session expired. Please try again.",
+      "yunohost_rate_limited": "Too many requests. Please wait a moment before trying again.",
+      "yunohostGeneric": "An error occurred during YunoHost SSO. Please try again."
     },
+    "orContinueWith": "or continue with",
+    "yunohostSso": "Sign in with YunoHost",
     "twoFactor": {
       "title": "Two-Factor Authentication",
       "description": "Enter the code from your authenticator app",
@@ -62,6 +69,20 @@
       "verify": "Verify",
       "setup": "Set up 2FA",
       "backToLogin": "Back to login"
+    }
+  },
+  "yunohostTwoFactor": {
+    "title": "YunoHost Authentication",
+    "description": "Enter the 6-digit code from your authenticator app to complete sign-in.",
+    "codeLabel": "Authentication code",
+    "codeHint": "Enter the 6-digit code from your authenticator app",
+    "verify": "Verify & sign in",
+    "errors": {
+      "invalidCode": "Invalid or expired code. Please try again.",
+      "codeAlreadyUsed": "This code has already been used. Please wait for a new code.",
+      "sessionExpired": "Your authentication session has expired. Please sign in again.",
+      "rateLimited": "Too many failed attempts. Please wait before trying again.",
+      "generic": "An error occurred. Please try again."
     }
   },
   "home": {
