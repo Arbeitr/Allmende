@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const t = await getTranslations('dashboard')
   const rawSettings = await getPlatformSettings()
-  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  const { wordpressSsoEnabled, yunohostSsoEnabled } = resolveSettings(rawSettings)
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -114,6 +114,40 @@ export default async function AdminPage() {
             <div>
               <h3 className="font-semibold">{t('wordpressSso')}</h3>
               <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
+            </div>
+          </div>
+        </a>
+      )}
+
+      {/* YunoHost SSO Card — only shown when feature is enabled */}
+      {yunohostSsoEnabled && (
+        <a
+          href="/dashboard/yunohost-sso"
+          className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+        >
+          <div className="flex items-center gap-4">
+            <div className="rounded-full bg-teal-100 p-3">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-teal-600"
+              >
+                <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+                <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+                <line x1="6" x2="6.01" y1="6" y2="6" />
+                <line x1="6" x2="6.01" y1="18" y2="18" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-semibold">{t('yunohostSso')}</h3>
+              <p className="text-sm text-muted-foreground">{t('yunohostSsoDesc')}</p>
             </div>
           </div>
         </a>

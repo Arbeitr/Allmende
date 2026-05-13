@@ -103,3 +103,14 @@ export async function getUserTotpSecret(userId: string): Promise<string | null> 
   if (result.rows.length === 0) return null
   return result.rows[0].secret
 }
+
+/**
+ * Count active (non-expired) pending sessions.
+ */
+export async function countActivePendingSessions(): Promise<number> {
+  const pool = getPool()
+  const result = await pool.query<{ count: string }>(
+    `SELECT COUNT(*)::text AS count FROM yunohost_pending_sessions WHERE expires_at > now()`,
+  )
+  return parseInt(result.rows[0].count, 10)
+}
