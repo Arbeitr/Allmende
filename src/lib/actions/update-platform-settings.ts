@@ -9,7 +9,7 @@ import { revalidatePlatformSettings } from '@/lib/platform-settings'
 interface UpdatePlatformSettingsInput {
   wordpressSsoEnabled: boolean
   templateBuilderEnabled: boolean
-  // yunohostSsoEnabled intentionally omitted — it is read-only (not yet implemented)
+  yunohostSsoEnabled?: boolean
 }
 
 /**
@@ -36,6 +36,7 @@ export async function updatePlatformSettings(
     data: {
       wordpressSsoEnabled: data.wordpressSsoEnabled,
       templateBuilderEnabled: data.templateBuilderEnabled,
+      ...(data.yunohostSsoEnabled !== undefined && { yunohostSsoEnabled: data.yunohostSsoEnabled }),
     },
   })
 

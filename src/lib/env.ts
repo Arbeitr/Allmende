@@ -7,6 +7,32 @@ import { z } from 'zod'
  * instead of getting cryptic errors at runtime.
  */
 
+/**
+ * SSRF protection: validate that a URL is safe to use as an OIDC discovery endpoint.
+ * Rejects loopback, RFC1918, and non-HTTPS URLs.
+ */
+function validateOidcUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:') return false
+    const hostname = parsed.hostname
+    // Reject loopback
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') return false
+    // Reject RFC1918 and link-local IPv4
+    const ipv4Match = hostname.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+    if (ipv4Match) {
+      const [, a, b] = ipv4Match.map(Number)
+      if (a === 10) return false
+      if (a === 172 && b >= 16 && b <= 31) return false
+      if (a === 192 && b === 168) return false
+      if (a === 169 && b === 254) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 const envSchema = z.object({
   // Required — app will not start without these
   DATABASE_URI: z.string().min(1, 'DATABASE_URI is required'),
@@ -21,6 +47,16 @@ const envSchema = z.object({
   EMAIL_FROM_ADDRESS: z.string().optional(),
   TRUSTED_PROXY_IPS: z.string().optional(),
   AUDIT_LOG_RETENTION_DAYS: z.coerce.number().positive().optional(),
+
+  // YunoHost OIDC SSO (optional — feature flag controlled via PlatformSettings)
+  YUNOHOST_OIDC_DISCOVERY_URL: z
+    .string()
+    .optional()
+    .refine((v) => !v || validateOidcUrl(v), {
+      message: 'YUNOHOST_OIDC_DISCOVERY_URL must be an HTTPS URL on a non-private host',
+    }),
+  YUNOHOST_OIDC_CLIENT_ID: z.string().optional(),
+  YUNOHOST_OIDC_CLIENT_SECRET: z.string().optional(),
 })
 
 export type Env = z.infer<typeof envSchema>

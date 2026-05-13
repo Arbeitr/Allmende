@@ -45,11 +45,11 @@ export const PlatformSettings: GlobalConfig = {
     {
       name: 'yunohostSsoEnabled',
       type: 'checkbox',
-      label: 'YunoHost SSO (Coming Soon)',
+      label: 'YunoHost SSO',
       defaultValue: false,
       admin: {
-        description: 'YunoHost SSO integration — not yet implemented (issue #17).',
-        readOnly: true,
+        description:
+          'Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.',
       },
     },
   ],
