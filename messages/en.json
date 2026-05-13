@@ -16,6 +16,7 @@
     "twoFactorAuth": "Two-Factor Auth",
     "changePassword": "Change Password",
     "emergencyAccess": "Emergency Access",
+    "connectedAccounts": "Connected Accounts",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -76,6 +77,7 @@
     "description": "Enter the 6-digit code from your authenticator app to complete sign-in.",
     "codeLabel": "Authentication code",
     "codeHint": "Enter the 6-digit code from your authenticator app",
+    "sessionExpires": "Session expires in {time}",
     "verify": "Verify & sign in",
     "errors": {
       "invalidCode": "Invalid or expired code. Please try again.",
@@ -446,6 +448,8 @@
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Manage WordPress SSO settings",
+    "yunohostSso": "YunoHost SSO",
+    "yunohostSsoDesc": "Manage YunoHost SSO settings",
     "settingsCardTitle": "Settings & Features",
     "settingsCardDesc": "Enable or disable platform features",
     "settings": {
@@ -521,6 +525,44 @@
       },
       "featureDisabledTitle": "WordPress SSO Disabled",
       "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page."
+    },
+    "yunohostSsoPage": {
+      "backToDashboard": "Back to Dashboard",
+      "fetchError": "Failed to load YunoHost SSO status",
+      "retry": "Retry",
+      "config": {
+        "title": "OIDC Configuration",
+        "description": "Status of YunoHost OIDC environment variables",
+        "discoveryUrl": "Discovery URL",
+        "clientId": "Client ID",
+        "clientSecret": "Client Secret",
+        "configured": "Configured",
+        "notConfigured": "Not configured"
+      },
+      "activeSessions": {
+        "title": "Active Pending Sessions",
+        "description": "Sessions awaiting TOTP verification (5-min TTL)",
+        "hint": "pending 2FA verifications"
+      },
+      "audit": {
+        "title": "Audit Log",
+        "description": "Recent YunoHost SSO authentication events",
+        "empty": "No events recorded yet",
+        "email": "Email",
+        "stage": "Stage",
+        "result": "Result",
+        "ip": "IP Address",
+        "time": "Time",
+        "success": "Success",
+        "failure": "Failed"
+      },
+      "stages": {
+        "oidc_validated": "OIDC Validated",
+        "totp_verified": "TOTP Verified",
+        "unknown": "Unknown"
+      },
+      "featureDisabledTitle": "YunoHost SSO Disabled",
+      "featureDisabledDescription": "YunoHost SSO is currently disabled. Enable it in Settings & Features to access this page."
     },
     "usersPage": {
       "backToDashboard": "Back to Dashboard",
@@ -956,6 +998,10 @@
       "passwordPlaceholder": "Your password",
       "button": "Disable 2FA"
     },
+    "yunohostSetup": {
+      "title": "Set Up Two-Factor Authentication",
+      "banner": "Your YunoHost account requires two-factor authentication. Scan the QR code to continue."
+    },
     "success": {
       "enabled": "Two-factor authentication has been successfully enabled!",
       "disabled": "Two-factor authentication has been disabled."
@@ -982,6 +1028,21 @@
       "minLength": "Password must be at least 8 characters.",
       "passwordsMismatch": "New passwords do not match.",
       "changeFailed": "Failed to change password. Please check your current password and try again."
+    }
+  },
+  "connectedAccountsPage": {
+    "title": "Connected Accounts",
+    "description": "Manage external accounts linked to your profile",
+    "connected": "Connected",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "yunohost": {
+      "label": "YunoHost",
+      "description": "Sign in with your YunoHost account"
+    },
+    "errors": {
+      "connectFailed": "Failed to initiate YunoHost connection. Please try again.",
+      "disconnectFailed": "Failed to disconnect account. Please try again."
     }
   },
   "emergencyAccess": {
