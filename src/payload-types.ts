@@ -159,7 +159,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'creator' | 'viewer';
+  role: 'admin' | 'creator' | 'viewer' | 'yunohost_setup';
   avatar?: (number | null) | Media;
   /**
    * ID from better-auth (auto-synced)
@@ -2504,7 +2504,15 @@ export interface UserCreation {
 export interface SsoAuditLog {
   id: number;
   email: string;
-  method: 'backup_code' | 'emergency_token';
+  method: 'backup_code' | 'emergency_token' | 'yunohost_oidc';
+  /**
+   * OIDC subject (sub) claim from the identity provider
+   */
+  oidcSub?: string | null;
+  /**
+   * For YunoHost OIDC: the stage of the login flow
+   */
+  stage?: ('oidc_validated' | 'totp_verified') | null;
   success: boolean;
   ipAddress?: string | null;
   userAgent?: string | null;
@@ -3671,6 +3679,8 @@ export interface UserCreationsSelect<T extends boolean = true> {
 export interface SsoAuditLogSelect<T extends boolean = true> {
   email?: T;
   method?: T;
+  oidcSub?: T;
+  stage?: T;
   success?: T;
   ipAddress?: T;
   userAgent?: T;
@@ -3803,7 +3813,7 @@ export interface PlatformSetting {
    */
   templateBuilderEnabled?: boolean | null;
   /**
-   * YunoHost SSO integration — not yet implemented (issue #17).
+   * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
    */
   yunohostSsoEnabled?: boolean | null;
   updatedAt?: string | null;
