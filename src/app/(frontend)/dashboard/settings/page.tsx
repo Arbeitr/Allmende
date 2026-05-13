@@ -13,7 +13,6 @@ import {
 } from '@tabler/icons-react'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { updatePlatformSettings } from '@/lib/actions/update-platform-settings'
 
@@ -25,11 +24,16 @@ export default function SettingsPage() {
   const [templateBuilderEnabled, setTemplateBuilderEnabled] = useState(
     settings.templateBuilderEnabled,
   )
+  const [yunohostSsoEnabled, setYunohostSsoEnabled] = useState(settings.yunohostSsoEnabled ?? false)
   const [isSaving, setIsSaving] = useState(false)
 
   async function handleSave() {
     setIsSaving(true)
-    const result = await updatePlatformSettings({ wordpressSsoEnabled, templateBuilderEnabled })
+    const result = await updatePlatformSettings({
+      wordpressSsoEnabled,
+      templateBuilderEnabled,
+      yunohostSsoEnabled,
+    })
     setIsSaving(false)
     if ('success' in result) {
       toast.success(t('saveSuccess'))
@@ -102,23 +106,24 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* YunoHost SSO — placeholder */}
-        <div className="flex items-center justify-between p-6 opacity-60">
+        {/* YunoHost SSO */}
+        <div className="flex items-center justify-between p-6">
           <div className="flex items-center gap-4">
-            <div className="rounded-full bg-gray-100 p-2">
-              <IconServer className="h-5 w-5 text-gray-500" />
+            <div className="rounded-full bg-teal-100 p-2">
+              <IconServer className="h-5 w-5 text-teal-600" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <p className="font-medium">{t('features.yunohostSso.label')}</p>
-                <Badge variant="secondary">{t('comingSoon')}</Badge>
-              </div>
+              <p className="font-medium">{t('features.yunohostSso.label')}</p>
               <p className="text-sm text-muted-foreground">
                 {t('features.yunohostSso.description')}
               </p>
             </div>
           </div>
-          <Switch checked={false} disabled aria-label={t('features.yunohostSso.label')} />
+          <Switch
+            checked={yunohostSsoEnabled}
+            onCheckedChange={setYunohostSsoEnabled}
+            aria-label={t('features.yunohostSso.label')}
+          />
         </div>
       </div>
 
