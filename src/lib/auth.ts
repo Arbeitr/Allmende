@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
-import { admin, twoFactor } from 'better-auth/plugins'
+import { admin, twoFactor, genericOAuth } from 'better-auth/plugins'
 import { Pool } from 'pg'
 import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from './wordpress-sync'
 import { generateEmergencyCredentials, formatBackupCodesForDisplay } from './emergency-tokens'
@@ -154,6 +154,40 @@ export const auth = betterAuth({
       // Skip 2FA for trusted devices (30 days)
       skipVerificationOnEnable: false,
     }),
+
+    // YunoHost SSO via Pocket-ID (OIDC)
+    // Only registered when env vars are present
+    ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
+      ? [
+          genericOAuth({
+            config: [
+              {
+                providerId: 'yunohost',
+                discoveryUrl: process.env.YUNOHOST_OIDC_DISCOVERY_URL,
+                clientId: process.env.YUNOHOST_OIDC_CLIENT_ID!,
+                clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
+                pkce: true,
+                scopes: ['openid', 'email', 'profile'],
+                // Allow JIT provisioning for new YunoHost users
+                disableImplicitSignUp: false,
+                mapProfileToUser: (profile: Record<string, unknown>) => {
+                  if (!profile.email) {
+                    throw new APIError('BAD_REQUEST', {
+                      message: 'OIDC profile missing email claim',
+                    })
+                  }
+                  if (profile.email_verified !== true) {
+                    throw new APIError('BAD_REQUEST', {
+                      message: 'OIDC email not verified',
+                    })
+                  }
+                  return { emailVerified: true }
+                },
+              },
+            ],
+          }),
+        ]
+      : []),
   ],
 
   // Advanced configuration for SSO
