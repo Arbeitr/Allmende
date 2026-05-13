@@ -20,15 +20,20 @@ import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/lib/auth-client'
+import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 
 export function Header() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const t = useTranslations('common')
   const { data: session } = useSession()
+  const { templateBuilderEnabled } = usePlatformSettings()
 
   // Check if user is admin or creator
-  const canAccessBuilder = session?.user?.role && ['admin', 'creator'].includes(session.user.role)
+  const canAccessBuilder =
+    templateBuilderEnabled &&
+    session?.user?.role != null &&
+    ['admin', 'creator'].includes(session.user.role)
 
   const navigation = [
     ...(session ? [{ name: t('templates'), href: '/templates', icon: IconTemplate }] : []),

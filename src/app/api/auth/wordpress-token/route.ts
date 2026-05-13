@@ -5,6 +5,7 @@ import * as jose from 'jose'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 /**
  * WordPress SSO Token Endpoint
@@ -36,6 +37,13 @@ import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-
  */
 
 export async function POST(request: NextRequest) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   // Rate limiting
   const rateLimitResponse = await checkAuthRateLimits(request)
   if (rateLimitResponse) {

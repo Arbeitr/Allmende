@@ -7,6 +7,8 @@ import './globals.css'
 import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
 import { BrandProvider } from '@/components/brand/BrandProvider'
+import { PlatformSettingsProvider } from '@/components/PlatformSettingsProvider'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { PWASync } from '@/components/layout/PWASync'
 import { CookieConsent } from '@/components/layout/CookieConsent'
 import { Toaster } from 'sonner'
@@ -45,20 +47,24 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
   const locale = await getLocale()
   const messages = await getMessages()
+  const rawSettings = await getPlatformSettings()
+  const platformSettings = resolveSettings(rawSettings)
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Suspense fallback={null}>
-            <BrandProvider>
-              <Header />
-              <main className="flex-1">{children}</main>
-              <CommandPalette />
-              <PWASync />
-              <CookieConsent />
-              <Toaster position="bottom-right" />
-            </BrandProvider>
+            <PlatformSettingsProvider initialSettings={platformSettings}>
+              <BrandProvider>
+                <Header />
+                <main className="flex-1">{children}</main>
+                <CommandPalette />
+                <PWASync />
+                <CookieConsent />
+                <Toaster position="bottom-right" />
+              </BrandProvider>
+            </PlatformSettingsProvider>
           </Suspense>
         </NextIntlClientProvider>
       </body>

@@ -119,8 +119,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'platform-settings': PlatformSetting;
+  };
+  globalsSelect: {
+    'platform-settings': PlatformSettingsSelect<false> | PlatformSettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -2500,7 +2504,7 @@ export interface UserCreation {
 export interface SsoAuditLog {
   id: number;
   email: string;
-  method: 'emergency_token' | 'backup_code';
+  method: 'backup_code';
   success: boolean;
   ipAddress?: string | null;
   userAgent?: string | null;
@@ -3781,6 +3785,41 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Runtime feature toggles for the platform.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platform-settings".
+ */
+export interface PlatformSetting {
+  id: number;
+  /**
+   * Enable the WordPress SSO integration. When disabled, all SSO API endpoints return 403 and the WordPress SSO dashboard card is hidden.
+   */
+  wordpressSsoEnabled?: boolean | null;
+  /**
+   * Enable the visual Template Builder and My Creations pages. When disabled, those routes redirect to the home page.
+   */
+  templateBuilderEnabled?: boolean | null;
+  /**
+   * YunoHost SSO integration — not yet implemented (issue #17).
+   */
+  yunohostSsoEnabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platform-settings_select".
+ */
+export interface PlatformSettingsSelect<T extends boolean = true> {
+  wordpressSsoEnabled?: T;
+  templateBuilderEnabled?: T;
+  yunohostSsoEnabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

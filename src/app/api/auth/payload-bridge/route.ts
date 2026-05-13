@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 /**
  * Payload Admin Bridge Endpoint
@@ -28,6 +29,13 @@ import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
  */
 
 export async function GET(request: NextRequest) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   try {
     // Rate limit to prevent abuse
     const clientIP = getClientIP(request)

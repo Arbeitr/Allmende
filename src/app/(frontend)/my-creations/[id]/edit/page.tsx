@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import config from '@/payload.config'
 import { CreationEditor } from './CreationEditor'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 export const metadata = {
   title: 'Edit Creation - Brand Platform',
@@ -16,6 +17,13 @@ export default async function CreationEditPage({
   const { id } = await params
   const headers = await getHeaders()
   const payload = await getPayload({ config: await config })
+
+  // Gate: Template Builder feature must be enabled
+  const rawSettings = await getPlatformSettings()
+  const { templateBuilderEnabled } = resolveSettings(rawSettings)
+  if (!templateBuilderEnabled) {
+    redirect('/')
+  }
 
   // Check if user is authenticated
   const { user } = await payload.auth({ headers })

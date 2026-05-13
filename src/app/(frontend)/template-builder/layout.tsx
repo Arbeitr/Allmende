@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { IconTemplate, IconArrowLeft, IconShieldX } from '@tabler/icons-react'
+import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 
 /**
  * Template Builder Layout with Role Guard
@@ -15,6 +16,7 @@ import { IconTemplate, IconArrowLeft, IconShieldX } from '@tabler/icons-react'
  * 
  * Non-authenticated users are redirected to /login
  * Users without proper role see an access denied message
+ * Feature disabled users are redirected to /
  */
 export default function TemplateBuilderLayout({
   children,
@@ -23,6 +25,7 @@ export default function TemplateBuilderLayout({
 }) {
   const { data: session, isPending } = useSession()
   const t = useTranslations('templateBuilder')
+  const { templateBuilderEnabled } = usePlatformSettings()
 
   useEffect(() => {
     if (!isPending && !session?.user) {
@@ -30,6 +33,11 @@ export default function TemplateBuilderLayout({
       redirect('/login?redirect=/template-builder')
     }
   }, [session, isPending])
+
+  // Feature disabled — redirect to home
+  if (!templateBuilderEnabled) {
+    redirect('/')
+  }
 
   // Show loading state while checking session
   if (isPending) {

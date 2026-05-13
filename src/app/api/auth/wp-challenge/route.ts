@@ -30,6 +30,7 @@ import {
   recordAuthFailure,
   clearAuthFailures,
 } from "@/lib/rate-limiter"
+import { getPlatformSettings, resolveSettings } from "@/lib/platform-settings"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -54,6 +55,13 @@ interface ChallengePayload {
  * Validates challenge from WordPress and redirects to login if needed.
  */
 export async function GET(request: Request) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   const { searchParams } = new URL(request.url)
 
   // Extract challenge parameters
@@ -111,6 +119,13 @@ export async function GET(request: Request) {
  * Frontend calls this after authentication completes.
  */
 export async function POST(request: Request) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   // Rate limiting
   const rateLimitResponse = await checkAuthRateLimits(request)
   if (rateLimitResponse) {

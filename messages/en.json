@@ -425,6 +425,31 @@
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Manage WordPress SSO settings",
+    "settingsCardTitle": "Settings & Features",
+    "settingsCardDesc": "Enable or disable platform features",
+    "settings": {
+      "title": "Settings & Features",
+      "description": "Enable or disable features to customize the platform experience",
+      "backToDashboard": "Back to Dashboard",
+      "saveChanges": "Save Changes",
+      "saveSuccess": "Settings saved",
+      "saveError": "Failed to save settings",
+      "comingSoon": "Coming soon",
+      "features": {
+        "wordpressSso": {
+          "label": "WordPress SSO",
+          "description": "Allow users to authenticate via WordPress single sign-on"
+        },
+        "templateBuilder": {
+          "label": "Template Builder",
+          "description": "Enable the visual template builder and My Creations section"
+        },
+        "yunohostSso": {
+          "label": "YunoHost SSO",
+          "description": "Allow users to authenticate via YunoHost single sign-on"
+        }
+      }
+    },
     "wordpressSsoPage": {
       "backToDashboard": "Back to Dashboard",
       "fetchError": "Failed to load SSO status",
@@ -472,7 +497,9 @@
         "backupCode": "Backup Code",
         "success": "Success",
         "failure": "Failed"
-      }
+      },
+      "featureDisabledTitle": "WordPress SSO Disabled",
+      "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page."
     },
     "usersPage": {
       "backToDashboard": "Back to Dashboard",

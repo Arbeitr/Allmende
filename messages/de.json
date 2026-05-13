@@ -425,6 +425,31 @@
     "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "WordPress SSO-Einstellungen verwalten",
+    "settingsCardTitle": "Einstellungen & Funktionen",
+    "settingsCardDesc": "Plattformfunktionen aktivieren oder deaktivieren",
+    "settings": {
+      "title": "Einstellungen & Funktionen",
+      "description": "Funktionen aktivieren oder deaktivieren, um die Plattformerfahrung anzupassen",
+      "backToDashboard": "Zurück zum Dashboard",
+      "saveChanges": "Änderungen speichern",
+      "saveSuccess": "Einstellungen gespeichert",
+      "saveError": "Einstellungen konnten nicht gespeichert werden",
+      "comingSoon": "Demnächst verfügbar",
+      "features": {
+        "wordpressSso": {
+          "label": "WordPress SSO",
+          "description": "Benutzern ermöglichen, sich über WordPress Single Sign-On anzumelden"
+        },
+        "templateBuilder": {
+          "label": "Vorlageneditor",
+          "description": "Den visuellen Vorlageneditor und den Bereich 'Meine Kreationen' aktivieren"
+        },
+        "yunohostSso": {
+          "label": "YunoHost SSO",
+          "description": "Benutzern ermöglichen, sich über YunoHost Single Sign-On anzumelden"
+        }
+      }
+    },
     "wordpressSsoPage": {
       "backToDashboard": "Zurück zum Dashboard",
       "fetchError": "SSO-Status konnte nicht geladen werden",
@@ -472,7 +497,9 @@
         "backupCode": "Backup-Code",
         "success": "Erfolgreich",
         "failure": "Fehlgeschlagen"
-      }
+      },
+      "featureDisabledTitle": "WordPress SSO deaktiviert",
+      "featureDisabledDescription": "WordPress SSO ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen & Funktionen, um auf diese Seite zuzugreifen."
     },
     "usersPage": {
       "backToDashboard": "Zurück zum Dashboard",

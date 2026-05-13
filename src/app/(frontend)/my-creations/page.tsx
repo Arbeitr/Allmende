@@ -4,6 +4,7 @@ import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { CreationsGrid } from './CreationsGrid'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 export const metadata = {
   title: 'My Creations - Brand Platform',
@@ -14,6 +15,13 @@ export default async function MyCreationsPage() {
   const headers = await getHeaders()
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('creations')
+
+  // Gate: Template Builder feature must be enabled
+  const rawSettings = await getPlatformSettings()
+  const { templateBuilderEnabled } = resolveSettings(rawSettings)
+  if (!templateBuilderEnabled) {
+    redirect('/')
+  }
 
   // Check if user is authenticated
   const { user } = await payload.auth({ headers })
