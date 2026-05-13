@@ -48,7 +48,9 @@ export function resolveSettings(settings: PlatformSetting): {
 } {
   return {
     wordpressSsoEnabled: Boolean(settings.wordpressSsoEnabled ?? DEFAULTS.wordpressSsoEnabled),
-    templateBuilderEnabled: Boolean(settings.templateBuilderEnabled ?? DEFAULTS.templateBuilderEnabled),
+    templateBuilderEnabled: Boolean(
+      settings.templateBuilderEnabled ?? DEFAULTS.templateBuilderEnabled,
+    ),
     yunohostSsoEnabled: Boolean(settings.yunohostSsoEnabled ?? DEFAULTS.yunohostSsoEnabled),
   }
 }

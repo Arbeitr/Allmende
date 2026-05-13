@@ -9,11 +9,7 @@ export const metadata = {
   title: 'Edit Creation - Brand Platform',
 }
 
-export default async function CreationEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function CreationEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const headers = await getHeaders()
   const payload = await getPayload({ config: await config })
@@ -43,22 +39,22 @@ export default async function CreationEditPage({
   }
 
   // Verify ownership
-  const createdById = typeof creation.createdBy === 'object' 
-    ? creation.createdBy.id 
-    : creation.createdBy
-  
+  const createdById =
+    typeof creation.createdBy === 'object' ? creation.createdBy.id : creation.createdBy
+
   if (createdById !== user.id && user.role !== 'admin') {
     redirect('/my-creations')
   }
 
   // Get the source template
-  const template = typeof creation.template === 'object' 
-    ? creation.template 
-    : await payload.findByID({
-        collection: 'templates',
-        id: creation.template,
-        depth: 3,
-      })
+  const template =
+    typeof creation.template === 'object'
+      ? creation.template
+      : await payload.findByID({
+          collection: 'templates',
+          id: creation.template,
+          depth: 3,
+        })
 
   // Fetch available color palettes and typography for constraints
   const [colorPalettes, typographySpecs] = await Promise.all([

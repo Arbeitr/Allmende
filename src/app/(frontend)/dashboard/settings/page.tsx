@@ -4,7 +4,13 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { IconArrowLeft, IconWorldWww, IconTemplate, IconServer, IconSettings } from '@tabler/icons-react'
+import {
+  IconArrowLeft,
+  IconWorldWww,
+  IconTemplate,
+  IconServer,
+  IconSettings,
+} from '@tabler/icons-react'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -64,7 +70,9 @@ export default function SettingsPage() {
             </div>
             <div>
               <p className="font-medium">{t('features.wordpressSso.label')}</p>
-              <p className="text-sm text-muted-foreground">{t('features.wordpressSso.description')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('features.wordpressSso.description')}
+              </p>
             </div>
           </div>
           <Switch
@@ -82,7 +90,9 @@ export default function SettingsPage() {
             </div>
             <div>
               <p className="font-medium">{t('features.templateBuilder.label')}</p>
-              <p className="text-sm text-muted-foreground">{t('features.templateBuilder.description')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('features.templateBuilder.description')}
+              </p>
             </div>
           </div>
           <Switch
@@ -103,14 +113,12 @@ export default function SettingsPage() {
                 <p className="font-medium">{t('features.yunohostSso.label')}</p>
                 <Badge variant="secondary">{t('comingSoon')}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground">{t('features.yunohostSso.description')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('features.yunohostSso.description')}
+              </p>
             </div>
           </div>
-          <Switch
-            checked={false}
-            disabled
-            aria-label={t('features.yunohostSso.label')}
-          />
+          <Switch checked={false} disabled aria-label={t('features.yunohostSso.label')} />
         </div>
       </div>
 

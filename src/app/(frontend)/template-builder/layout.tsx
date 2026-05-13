@@ -10,19 +10,15 @@ import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 
 /**
  * Template Builder Layout with Role Guard
- * 
+ *
  * This layout wraps all /template-builder/* routes and ensures only users
  * with "admin" or "editor" roles can access them.
- * 
+ *
  * Non-authenticated users are redirected to /login
  * Users without proper role see an access denied message
  * Feature disabled users are redirected to /
  */
-export default function TemplateBuilderLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function TemplateBuilderLayout({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession()
   const t = useTranslations('templateBuilder')
   const { templateBuilderEnabled } = usePlatformSettings()
@@ -63,9 +59,7 @@ export default function TemplateBuilderLayout({
             <IconShieldX className="h-8 w-8 text-destructive" />
           </div>
           <h1 className="mb-2 text-2xl font-bold">{t('accessDenied')}</h1>
-          <p className="mb-6 text-muted-foreground">
-            {t('accessDeniedDescription')}
-          </p>
+          <p className="mb-6 text-muted-foreground">{t('accessDeniedDescription')}</p>
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"

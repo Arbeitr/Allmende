@@ -87,36 +87,36 @@ export default async function AdminPage() {
 
       {/* WordPress SSO Card — only shown when feature is enabled */}
       {wordpressSsoEnabled && (
-      <a
-        href="/dashboard/wordpress-sso"
-        className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
-      >
-        {' '}
-        <div className="flex items-center gap-4">
-          <div className="rounded-full bg-purple-100 p-3">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-purple-600"
-            >
-              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" />
-              <path d="M2 12h20" />
-              <path d="M12 2a14.5 14.5 0 0 1 0 20a14.5 14.5 0 0 1 0-20" />
-            </svg>
+        <a
+          href="/dashboard/wordpress-sso"
+          className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+        >
+          {' '}
+          <div className="flex items-center gap-4">
+            <div className="rounded-full bg-purple-100 p-3">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-purple-600"
+              >
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" />
+                <path d="M2 12h20" />
+                <path d="M12 2a14.5 14.5 0 0 1 0 20a14.5 14.5 0 0 1 0-20" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-semibold">{t('wordpressSso')}</h3>
+              <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold">{t('wordpressSso')}</h3>
-            <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
-          </div>
-        </div>
-      </a>
+        </a>
       )}
 
       {/* Invitations Card */}

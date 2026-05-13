@@ -66,7 +66,7 @@ export function Header() {
                 href={item.href}
                 className={cn(
                   'flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80',
-                  isActive ? 'text-foreground' : 'text-foreground/60'
+                  isActive ? 'text-foreground' : 'text-foreground/60',
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -74,14 +74,14 @@ export function Header() {
               </BrandLink>
             )
           })}
-          
+
           {/* Template Builder - Admin/Editor only */}
           {canAccessBuilder && (
             <Link
               href="/template-builder"
               className={cn(
                 'flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80',
-                pathname.startsWith('/template-builder') ? 'text-foreground' : 'text-foreground/60'
+                pathname.startsWith('/template-builder') ? 'text-foreground' : 'text-foreground/60',
               )}
             >
               <IconWand className="h-4 w-4" />
@@ -93,7 +93,7 @@ export function Header() {
         {/* Search trigger & User */}
         <div className="flex flex-1 items-center justify-end gap-2">
           <OfflineIndicator className="hidden sm:flex" />
-          
+
           <Button
             variant="outline"
             className="relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:px-3 xl:py-2"
@@ -140,7 +140,7 @@ export function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
-                    isActive ? 'bg-accent text-foreground' : 'text-foreground/60'
+                    isActive ? 'bg-accent text-foreground' : 'text-foreground/60',
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -148,7 +148,7 @@ export function Header() {
                 </BrandLink>
               )
             })}
-            
+
             {/* Template Builder - Admin/Editor only */}
             {canAccessBuilder && (
               <Link
@@ -156,7 +156,9 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
-                  pathname.startsWith('/template-builder') ? 'bg-accent text-foreground' : 'text-foreground/60'
+                  pathname.startsWith('/template-builder')
+                    ? 'bg-accent text-foreground'
+                    : 'text-foreground/60',
                 )}
               >
                 <IconWand className="h-4 w-4" />

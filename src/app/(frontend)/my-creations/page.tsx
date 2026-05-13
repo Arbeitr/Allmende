@@ -44,9 +44,7 @@ export default async function MyCreationsPage() {
     <div className="container py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t('description')}
-        </p>
+        <p className="mt-2 text-muted-foreground">{t('description')}</p>
       </div>
 
       {creations.docs.length > 0 ? (
