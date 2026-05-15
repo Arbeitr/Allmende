@@ -28,5 +28,13 @@ export async function initiateYunohostSSO(): Promise<void> {
     redirect(location)
   }
 
+  // better-auth v1 returns HTTP 200 with { url, redirect: true } instead of a 302
+  if (res.ok) {
+    const body = (await res.json()) as { url?: string; redirect?: boolean }
+    if (body.redirect && body.url) {
+      redirect(body.url)
+    }
+  }
+
   throw new Error('Failed to initiate YunoHost SSO: no redirect URL returned')
 }

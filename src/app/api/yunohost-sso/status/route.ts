@@ -37,9 +37,9 @@ export async function GET() {
 
   // 1. Configuration status (boolean only — no secret values exposed)
   const oidcConfig = {
-    discoveryUrlConfigured: Boolean(process.env.YUNOHOST_DISCOVERY_URL),
-    clientIdConfigured: Boolean(process.env.YUNOHOST_CLIENT_ID),
-    clientSecretConfigured: Boolean(process.env.YUNOHOST_CLIENT_SECRET),
+    discoveryUrlConfigured: Boolean(process.env.YUNOHOST_OIDC_DISCOVERY_URL),
+    clientIdConfigured: Boolean(process.env.YUNOHOST_OIDC_CLIENT_ID),
+    clientSecretConfigured: Boolean(process.env.YUNOHOST_OIDC_CLIENT_SECRET),
   }
 
   // 2. Active pending sessions count
