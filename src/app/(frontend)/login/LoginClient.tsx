@@ -46,7 +46,9 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
 
   // Check for YunoHost SSO error in URL query
   const yunohostError = searchParams.get('yunohost_error')
-  const autoYunohost = searchParams.get('auto_yunohost') === '1'
+  // Use .has() so trailing slashes appended by YunoHost redirect app (?auto_yunohost=1/)
+  // don't break the strict === '1' check.
+  const autoYunohost = searchParams.has('auto_yunohost')
 
   // Function to handle WordPress token generation and redirect
   const handleWordPressRedirect = useCallback(async () => {
