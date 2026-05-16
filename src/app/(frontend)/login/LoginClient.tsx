@@ -111,6 +111,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     authClient.signIn.oauth2({
       providerId: 'yunohost',
       callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+      errorCallbackURL: '/login?yunohost_error=sso_failed',
     })
   }, [autoYunohost, yunohostSsoEnabled, isSessionLoading, session, yunohostError, redirect, router])
 
@@ -424,6 +425,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
                       authClient.signIn.oauth2({
                         providerId: 'yunohost',
                         callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+                        errorCallbackURL: '/login?yunohost_error=sso_failed',
                       })
                     }
                   >

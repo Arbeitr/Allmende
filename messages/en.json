@@ -59,6 +59,7 @@
       "yunohost_session_missing": "Authentication session not found. Please try again.",
       "yunohost_session_expired": "Authentication session expired. Please try again.",
       "yunohost_rate_limited": "Too many requests. Please wait a moment before trying again.",
+      "yunohost_sso_failed": "YunoHost authentication failed. Please try again.",
       "yunohostGeneric": "An error occurred during YunoHost SSO. Please try again."
     },
     "orContinueWith": "or continue with",

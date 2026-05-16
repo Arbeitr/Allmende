@@ -59,6 +59,7 @@
       "yunohost_session_missing": "Authentifizierungssitzung nicht gefunden. Bitte versuchen Sie es erneut.",
       "yunohost_session_expired": "Authentifizierungssitzung abgelaufen. Bitte versuchen Sie es erneut.",
       "yunohost_rate_limited": "Zu viele Anfragen. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+      "yunohost_sso_failed": "YunoHost-Authentifizierung fehlgeschlagen. Bitte versuche es erneut.",
       "yunohostGeneric": "Bei der YunoHost-Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
     },
     "orContinueWith": "oder weiter mit",

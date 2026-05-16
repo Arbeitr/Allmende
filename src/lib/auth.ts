@@ -197,6 +197,13 @@ export const auth = betterAuth({
       : []),
   ],
 
+  // Redirect OAuth errors (e.g. PKCE mismatch, token exchange failure) to the
+  // login page instead of better-auth's built-in production fallback (/?error=...).
+  // This covers early-phase errors that fire before the OAuth state is parsed.
+  onAPIError: {
+    errorURL: '/login?yunohost_error=sso_failed',
+  },
+
   // Advanced configuration for SSO
   // This allows WordPress and other systems to authenticate
   advanced: {
