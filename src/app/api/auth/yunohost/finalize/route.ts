@@ -33,31 +33,37 @@ import crypto from 'crypto'
  *   5. Redirect to /settings/two-factor?setup_required=1
  */
 export async function GET(request: NextRequest) {
+  // Use the public app URL for all redirects. BETTER_AUTH_URL must be set to
+  // the public-facing domain (e.g. https://platform.qupils.queerdev.de) in
+  // production. Falling back to request.url only works when Next.js can
+  // reconstruct the public URL from proxy headers.
+  const appBase = process.env.BETTER_AUTH_URL || request.url
+
   // Rate limit by IP
   const ip = getClientIP(request)
   const rateLimitResult = await checkYunohostFinalizeRateLimit(ip)
   if (!rateLimitResult.allowed) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=rate_limited', request.url))
+    return NextResponse.redirect(new URL('/login?yunohost_error=rate_limited', appBase))
   }
 
   // Check feature flag
   const rawSettings = await getPlatformSettings()
   const { yunohostSsoEnabled } = resolveSettings(rawSettings)
   if (!yunohostSsoEnabled) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=disabled', request.url))
+    return NextResponse.redirect(new URL('/login?yunohost_error=disabled', appBase))
   }
 
   // Read the OIDC session better-auth just created
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (!session?.user) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=session_missing', request.url))
+    return NextResponse.redirect(new URL('/login?yunohost_error=session_missing', appBase))
   }
 
   // Recency check: session must be very new (≤ 60 seconds)
   const sessionAge = Date.now() - new Date(session.session.createdAt).getTime()
   if (sessionAge > 60_000) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=session_expired', request.url))
+    return NextResponse.redirect(new URL('/login?yunohost_error=session_expired', appBase))
   }
 
   const userId = session.user.id
@@ -103,7 +109,7 @@ export async function GET(request: NextRequest) {
       // Non-critical audit log failure — proceed
     }
 
-    const response = NextResponse.redirect(new URL('/auth/yunohost/2fa', request.url))
+    const response = NextResponse.redirect(new URL('/auth/yunohost/2fa', appBase))
     response.headers.set('Cache-Control', 'no-store')
 
     // Set pending session cookie (__Host- prefix enforces Secure + HttpOnly + Path=/)
@@ -160,7 +166,7 @@ export async function GET(request: NextRequest) {
     }
 
     const response = NextResponse.redirect(
-      new URL('/settings/two-factor?setup_required=1', request.url),
+      new URL('/settings/two-factor?setup_required=1', appBase),
     )
     response.headers.set('Cache-Control', 'no-store')
 
