@@ -176,11 +176,8 @@ export const auth = betterAuth({
                       message: 'OIDC profile missing email claim',
                     })
                   }
-                  if (profile.email_verified !== true) {
-                    throw new APIError('BAD_REQUEST', {
-                      message: 'OIDC email not verified',
-                    })
-                  }
+                  // Pocket-ID manages users at the YunoHost infrastructure level.
+                  // All authenticated users are trusted — treat email as verified.
                   return { emailVerified: true }
                 },
               },
