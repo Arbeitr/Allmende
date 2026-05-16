@@ -26,5 +26,7 @@ export default async function TwoFactorPage({
     }
   }
 
-  return <TwoFactorClient setupRequired={setupRequired} setupPw={setupPw} pocketIdUrl={pocketIdUrl} />
+  return (
+    <TwoFactorClient setupRequired={setupRequired} setupPw={setupPw} pocketIdUrl={pocketIdUrl} />
+  )
 }
