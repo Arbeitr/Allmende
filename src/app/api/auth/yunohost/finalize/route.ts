@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
+import { hashPassword } from 'better-auth/crypto'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
@@ -146,6 +147,26 @@ export async function GET(request: NextRequest) {
 
     // Generate a one-time setup password so the client can call twoFactor.enable
     const setupPassword = crypto.randomBytes(32).toString('hex')
+
+    // Create a temporary credentials account so better-auth's twoFactor.enable()
+    // can verify the setupPassword (it always requires a credential account).
+    // This account is deleted by completeYunohostSetup() after TOTP enrollment.
+    const authCtx = await auth.$context
+    const hashedSetupPw = await hashPassword(setupPassword)
+    // Remove any pre-existing credential account (idempotent for retried flows)
+    const existingAccounts = await authCtx.internalAdapter.findAccounts(userId)
+    const existingCred = existingAccounts?.find(
+      (a: { providerId: string; id: string }) => a.providerId === 'credential',
+    )
+    if (existingCred) {
+      await authCtx.internalAdapter.deleteAccount(existingCred.id)
+    }
+    await authCtx.internalAdapter.linkAccount({
+      accountId: userEmail,
+      providerId: 'credential',
+      userId,
+      password: hashedSetupPw,
+    })
 
     // Write audit log
     try {

@@ -42,11 +42,21 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
     overrideAccess: true,
   })
 
-  // 4. Destroy the temporary better-auth session
+  // 4. Remove the temporary credentials account created for twoFactor.enable()
+  const authCtx = await auth.$context
+  const accounts = await authCtx.internalAdapter.findAccounts(userId)
+  const credAccount = accounts?.find(
+    (a: { providerId: string; id: string }) => a.providerId === 'credential',
+  )
+  if (credAccount) {
+    await authCtx.internalAdapter.deleteAccount(credAccount.id)
+  }
+
+  // 5. Destroy the temporary better-auth session
   const ctx = await auth.$context
   await ctx.internalAdapter.deleteSession(session.session.token)
 
-  // 5. Clear all setup-related cookies
+  // 6. Clear all setup-related cookies
   const cookieStore = await cookies()
   const sessionCookieName = ctx.authCookies.sessionToken.name
 
