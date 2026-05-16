@@ -41,10 +41,12 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
   )
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
   const [totpCode, setTotpCode] = useState('')
+  const [isAutoRedirecting, setIsAutoRedirecting] = useState(false)
   const t = useTranslations('loginPage')
 
   // Check for YunoHost SSO error in URL query
   const yunohostError = searchParams.get('yunohost_error')
+  const autoYunohost = searchParams.get('auto_yunohost') === '1'
 
   // Function to handle WordPress token generation and redirect
   const handleWordPressRedirect = useCallback(async () => {
@@ -87,6 +89,28 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
       setWordpressRedirectState('none')
     }
   }, [session, isSessionLoading, isWordPressRedirect, handleWordPressRedirect])
+
+  // Auto-trigger YunoHost SSO when ?auto_yunohost=1 (e.g. clicked from YunoHost app portal)
+  useEffect(() => {
+    if (!autoYunohost || isSessionLoading) return
+
+    if (session?.user) {
+      // Already logged in — skip SSO and go to the destination
+      router.push(redirect)
+      return
+    }
+
+    if (!yunohostSsoEnabled || yunohostError) {
+      // Feature disabled or error on return — fall through to normal login form
+      return
+    }
+
+    setIsAutoRedirecting(true)
+    authClient.signIn.oauth2({
+      providerId: 'yunohost',
+      callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+    })
+  }, [autoYunohost, yunohostSsoEnabled, isSessionLoading, session, yunohostError, redirect, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -166,6 +190,24 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     } finally {
       setLoading(false)
     }
+  }
+
+  // Show spinner while auto-triggering YunoHost SSO
+  if (isAutoRedirecting) {
+    return (
+      <div className="container flex min-h-[80vh] items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+              <IconLogin className="h-8 w-8 text-primary" />
+            </div>
+            <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
+            <h2 className="mb-2 text-xl font-semibold">{t('yunohostConnecting')}</h2>
+            <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   // Show redirecting state for WordPress SSO

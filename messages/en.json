@@ -42,6 +42,7 @@
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
+    "yunohostConnecting": "Connecting to YunoHost SSO...",
     "redirectFailed": "Redirect failed",
     "redirectError": "An error occurred while redirecting to WordPress.",
     "retry": "Try again",
