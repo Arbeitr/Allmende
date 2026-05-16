@@ -16,5 +16,15 @@ export default async function TwoFactorPage({
     setupPw = pwCookie?.value ?? null
   }
 
-  return <TwoFactorClient setupRequired={setupRequired} setupPw={setupPw} />
+  let pocketIdUrl: string | null = null
+  const discoveryUrl = process.env.YUNOHOST_OIDC_DISCOVERY_URL
+  if (discoveryUrl) {
+    try {
+      pocketIdUrl = new URL(discoveryUrl).origin
+    } catch {
+      // Invalid URL — omit the link
+    }
+  }
+
+  return <TwoFactorClient setupRequired={setupRequired} setupPw={setupPw} pocketIdUrl={pocketIdUrl} />
 }

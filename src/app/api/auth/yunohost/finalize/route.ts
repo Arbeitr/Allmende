@@ -122,6 +122,13 @@ export async function GET(request: NextRequest) {
       maxAge: 5 * 60, // 5 minutes
     })
 
+    // Defensively clear Branch B setup cookies in case completeYunohostSetup()
+    // didn't fully clear them through the OIDC round-trip (e.g. browser race).
+    // Without this, the middleware guard would redirect the user back to the
+    // setup page instead of letting them proceed to 2FA verification.
+    response.cookies.delete('__Host-yunohost_2fa_setup')
+    response.cookies.delete('__Host-yunohost_setup_pw')
+
     return response
   } else {
     // ── Branch B: JIT provisioned user, needs to set up 2FA ─────────────────

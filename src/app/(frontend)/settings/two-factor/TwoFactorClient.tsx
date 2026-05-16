@@ -12,6 +12,7 @@ import {
   IconCheck,
   IconQrcode,
   IconInfoCircle,
+  IconExternalLink,
 } from '@tabler/icons-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useSession, twoFactor, authClient } from '@/lib/auth-client'
@@ -24,9 +25,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 export default function TwoFactorClient({
   setupRequired = false,
   setupPw = null,
+  pocketIdUrl = null,
 }: {
   setupRequired?: boolean
   setupPw?: string | null
+  pocketIdUrl?: string | null
 }) {
   const { data: session, isPending: sessionPending } = useSession()
   const router = useRouter()
@@ -255,6 +258,22 @@ export default function TwoFactorClient({
                     <IconInfoCircle className="h-4 w-4" />
                     <AlertDescription>{t('yunohostSetup.banner')}</AlertDescription>
                   </Alert>
+                  {pocketIdUrl && (
+                    <Alert>
+                      <IconExternalLink className="h-4 w-4" />
+                      <AlertDescription>
+                        {t('yunohostSetup.pocketIdReminder')}{' '}
+                        <a
+                          href={pocketIdUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium underline underline-offset-4"
+                        >
+                          {t('yunohostSetup.pocketIdButton')}
+                        </a>
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <Button onClick={handleEnable2FA} disabled={isLoading}>
                     {isLoading ? (
                       <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />

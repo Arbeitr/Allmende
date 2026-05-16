@@ -1001,7 +1001,9 @@
     },
     "yunohostSetup": {
       "title": "Set Up Two-Factor Authentication",
-      "banner": "Your YunoHost account requires two-factor authentication. Scan the QR code to continue."
+      "banner": "Your YunoHost account requires two-factor authentication. Scan the QR code to continue.",
+      "pocketIdReminder": "Before signing in, you must register a passkey in Pocket-ID.",
+      "pocketIdButton": "Open Pocket-ID"
     },
     "success": {
       "enabled": "Two-factor authentication has been successfully enabled!",
