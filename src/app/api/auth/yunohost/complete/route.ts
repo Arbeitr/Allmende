@@ -199,40 +199,61 @@ export async function POST(request: NextRequest) {
   // Delete the pending session record
   await deletePendingSession(pendingId)
 
-  // Write audit log
+  // Fetch user to determine redirect destination and for audit log.
+  // Hoisted outside the audit try/catch so the role is available for the redirect.
+  // Default to 'viewer' so a fetch failure never accidentally grants dashboard access.
   const payload = await getPayload({ config })
+  let userRole: string = 'viewer'
+  let userEmail: string | undefined
   try {
     const payloadUser = await payload.findByID({
       collection: 'users',
       id: userId,
       depth: 0,
     })
-
-    const ip = getClientIP(request)
-    const userAgent = request.headers.get('user-agent') ?? undefined
-
-    await payload.create({
-      collection: 'sso-audit-log',
-      data: {
-        email: payloadUser.email,
-        method: 'yunohost_oidc',
-        success: true,
-        stage: 'totp_verified',
-        ipAddress: ip !== 'unknown' ? ip : undefined,
-        userAgent,
-      },
-    })
+    userRole = payloadUser.role ?? 'viewer'
+    userEmail = payloadUser.email
   } catch {
-    // Non-critical audit log failure
+    // Non-critical: role fetch failure — defaults keep the user out of /dashboard
   }
 
+  // Write audit log (non-critical)
+  if (userEmail) {
+    try {
+      const ip = getClientIP(request)
+      const userAgent = request.headers.get('user-agent') ?? undefined
+
+      await payload.create({
+        collection: 'sso-audit-log',
+        data: {
+          email: userEmail,
+          method: 'yunohost_oidc',
+          success: true,
+          stage: 'totp_verified',
+          ipAddress: ip !== 'unknown' ? ip : undefined,
+          userAgent,
+        },
+      })
+    } catch {
+      // Non-critical audit log failure
+    }
+  }
+
+  // Admins go to the admin dashboard; all other roles land on the homepage
+  const redirectPath = userRole === 'admin' ? '/dashboard' : '/'
+
   // Return the redirect target; client will follow it
-  const res = NextResponse.json({ redirect: '/dashboard' }, { status: 200 })
+  const res = NextResponse.json({ redirect: redirectPath }, { status: 200 })
   res.headers.set('Set-Cookie', cookieHeader)
   res.headers.set('Cache-Control', 'no-store')
 
-  // Remove the pending session cookie
-  res.cookies.delete('__Host-yunohost_pending')
+  // Remove the pending session cookie.
+  // Must use explicit Set-Cookie header with Secure + Path=/ to satisfy __Host- prefix rules.
+  // res.cookies.delete() omits these attributes, causing browsers to reject the header.
+  res.headers.append(
+    'Set-Cookie',
+    '__Host-yunohost_pending=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict',
+  )
 
   return res
 }
