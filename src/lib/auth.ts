@@ -48,6 +48,16 @@ export const auth = betterAuth({
     },
   },
 
+  // Account linking — allow YunoHost OAuth to attach to an existing credential account
+  // with the same email address. Without this, better-auth returns /?error=unauthorized
+  // when the Pocket-ID email matches an already-registered credential user.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['yunohost'],
+    },
+  },
+
   // User configuration
   user: {
     // Additional fields for Brand Platform
