@@ -139,7 +139,7 @@ export default function TwoFactorClient({
         await completeYunohostSetup()
         await authClient.signIn.oauth2({
           providerId: 'yunohost',
-          callbackURL: '/api/auth/yunohost/finalize',
+          callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
         })
       }
     } catch {

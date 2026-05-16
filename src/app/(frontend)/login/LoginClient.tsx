@@ -379,7 +379,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
                     onClick={() =>
                       authClient.signIn.oauth2({
                         providerId: 'yunohost',
-                        callbackURL: '/api/auth/yunohost/finalize',
+                        callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
                       })
                     }
                   >

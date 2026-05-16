@@ -62,7 +62,7 @@ export default function ConnectedAccountsPage() {
     try {
       await authClient.signIn.oauth2({
         providerId: 'yunohost',
-        callbackURL: '/api/auth/yunohost/finalize',
+        callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
       })
     } catch {
       setError(t('errors.connectFailed'))
