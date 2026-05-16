@@ -4,17 +4,18 @@ Related: `api-routes.instructions.md`, `collections.instructions.md`, `AGENTS.md
 
 ## Dual Auth Architecture
 
-The platform uses **two authentication systems** bridged together:
+The platform uses **two authentication systems** bridged together, plus two SSO providers:
 
 | System | Purpose | Where Used |
 |--------|---------|------------|
 | **better-auth** | Primary auth, sessions, 2FA, admin operations | Frontend, API routes |
 | **Payload CMS Auth** | Admin panel access (bridged from better-auth) | `/admin`, server-side operations |
 | **WordPress SSO** | Emergency access, cross-platform login | WordPress sites |
+| **YunoHost SSO** | OIDC login via Pocket-ID + mandatory TOTP gate | YunoHost infrastructure users |
 
 ## Roles
 
-Three roles with hierarchical permissions (unified across better-auth, Payload, WordPress):
+Four roles (three persistent + one transient for YunoHost JIT provisioning):
 
 ```typescript
 // src/collections/Users.ts
@@ -24,13 +25,27 @@ Three roles with hierarchical permissions (unified across better-auth, Payload, 
   required: true,
   defaultValue: 'viewer',
   options: [
-    { label: 'Admin', value: 'admin' },     // Full access
-    { label: 'Creator', value: 'creator' }, // Create/edit content
-    { label: 'Viewer', value: 'viewer' },   // Read-only access
+    { label: 'Admin', value: 'admin' },                           // Full access
+    { label: 'Creator', value: 'creator' },                       // Create/edit content
+    { label: 'Viewer', value: 'viewer' },                         // Read-only access
+    { label: 'YunoHost Setup (pending TOTP)', value: 'yunohost_setup' }, // Transient
   ],
   access: {
     update: ({ req }) => req.user?.role === 'admin',  // Only admins change roles
   },
+}
+```
+
+**`yunohost_setup`** is a transient role assigned to JIT-provisioned YunoHost users during mandatory first-login 2FA enrollment. All data collections reject it. It is upgraded to `viewer` only by `completeYunohostSetup()`.
+
+```typescript
+// Standard guard pattern for data collections:
+access: {
+  read: ({ req: { user } }) => {
+    if (user?.role === 'yunohost_setup') return false
+    // ...rest of access control
+  },
+  create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
 }
 ```
 
@@ -93,8 +108,7 @@ export default async function Page() {
 // src/lib/auth.ts
 import { betterAuth } from "better-auth"
 import { Pool } from "pg"
-import { admin } from "better-auth/plugins/admin"
-import { twoFactor } from "better-auth/plugins"
+import { admin, twoFactor, genericOAuth } from "better-auth/plugins"
 
 export const auth = betterAuth({
   database: new Pool({
@@ -115,6 +129,14 @@ export const auth = betterAuth({
     cookieCache: {
       enabled: true,
       maxAge: 60 * 5,             // 5 minute cache
+    },
+  },
+
+  // Allow YunoHost OIDC to link to existing credential accounts by email
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['yunohost'],
     },
   },
   
@@ -142,7 +164,30 @@ export const auth = betterAuth({
       backupCodeOptions: { length: 10, characterLength: 10 },
       skipVerificationOnEnable: false,
     }),
+    // YunoHost SSO via Pocket-ID (OIDC) — only registered when env vars are present
+    ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
+      ? [
+          genericOAuth({
+            config: [
+              {
+                providerId: 'yunohost',
+                discoveryUrl: process.env.YUNOHOST_OIDC_DISCOVERY_URL,
+                clientId: process.env.YUNOHOST_OIDC_CLIENT_ID!,
+                clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
+                pkce: true,
+                scopes: ['openid', 'email', 'profile'],
+                disableImplicitSignUp: false,
+                mapProfileToUser: () => ({ emailVerified: true }),
+              },
+            ],
+          }),
+        ]
+      : []),
   ],
+  
+  onAPIError: {
+    errorURL: '/login?yunohost_error=sso_failed',
+  },
   
   databaseHooks: {
     user: {
@@ -315,12 +360,14 @@ authenticateWithBetterAuth(payload, headers)       // Main auth strategy
 | Auth user lockout | email/identifier | 5 failures | 15 min | Exponential backoff |
 | Telemetry | Source IP | 60 requests | 60 sec | |
 | Telemetry by URL | WordPress URL | 60 requests | 60 sec | |
+| YunoHost finalize | IP address | 20 attempts | 60 sec | Applied to GET /api/auth/yunohost/finalize |
 
 ```typescript
 // Key exports from src/lib/rate-limiter.ts
 checkAuthRateLimitByIP(ip: string): Promise<RateLimitResult>
 recordAuthFailure(identifier: string): Promise<RateLimitResult>
 checkUserLockout(identifier: string): Promise<RateLimitResult>
+checkYunohostFinalizeRateLimit(ip: string): Promise<RateLimitResult>
 ```
 
 Configurable via env vars: `AUTH_RATE_LIMIT_PER_IP` (default: 10), `AUTH_FAILURE_LIMIT` (default: 5), `AUTH_LOCKOUT_BASE_SEC` (default: 900).
@@ -342,7 +389,103 @@ checkInvitationRateLimit(req: PayloadRequest, userId: number): Promise<void>
 
 Quota limits are set per-brand via `brand.maxTemplates` and `brand.maxStorageMB` fields. The invitation daily limit is a platform-wide env var.
 
-## WordPress SSO & Emergency Access
+## YunoHost SSO & Pocket-ID (OIDC)
+
+YunoHost users authenticate via [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. The integration uses better-auth's `genericOAuth` plugin with PKCE. A **mandatory TOTP verification step** is enforced after OIDC — holding a YunoHost account alone never creates a session.
+
+### Flow Overview
+
+**Branch A (returning user, 2FA configured):**
+```
+OIDC → /api/auth/yunohost/finalize → pending session (5-min) → /auth/yunohost/2fa → /api/auth/yunohost/complete → session
+```
+
+**Branch B (new JIT-provisioned user, no 2FA):**
+```
+OIDC → /api/auth/yunohost/finalize → role=yunohost_setup → /settings/two-factor → completeYunohostSetup() → [Branch A]
+```
+
+### Finalize Route Security Checks (`/api/auth/yunohost/finalize`)
+
+1. Rate limit by IP (`checkYunohostFinalizeRateLimit`)
+2. Feature flag (`yunohostSsoEnabled` via `getPlatformSettings`)
+3. Session recency check (≤60 seconds old)
+4. Immediate OIDC session sign-out (before any branch logic)
+5. Branch A: create `yunohost_pending_sessions` record, set `__Host-yunohost_pending` cookie
+6. Branch B: set `yunohost_setup` role, link temp credential account, set setup cookies
+
+### Complete Route Security Checks (`/api/auth/yunohost/complete`)
+
+1. `__Host-yunohost_pending` cookie — UUID v4 format validated
+2. DB lookup with expiry check
+3. Rate limit / lockout check by `userId`
+4. TOTP replay prevention (90-sec in-memory `Map<userId, Map<code, expiresAt>>`)
+5. TOTP verified with ±1 period tolerance (±30s clock drift)
+6. Session created, cookie signed with HMAC-SHA256 (same as better-call)
+
+### `yunohost_pending_sessions` Table
+
+Raw PostgreSQL table — NOT a Payload collection. Managed via `src/lib/yunohost-pending-sessions.ts`:
+
+```typescript
+// Key exports
+createPendingSession(userId: string): Promise<string>         // returns UUID
+getPendingSession(id: string): Promise<PendingSession | null> // null if expired
+deletePendingSession(id: string): Promise<void>
+cleanupExpiredPendingSessions(): Promise<void>
+countActivePendingSessions(): Promise<number>
+getUserTotpSecret(userId: string): Promise<string | null>     // encrypted, for TOTP verify
+```
+
+Migration: `20260601_000000_yunohost_pending_sessions`
+
+### `completeYunohostSetup()` Server Action
+
+Located in `src/lib/actions/complete-yunohost-setup.ts`:
+
+```typescript
+// Security: Only callable by users with role === 'yunohost_setup'
+export async function completeYunohostSetup(): Promise<{ success: boolean; error?: string }> {
+  // 1. Get session, verify role === 'yunohost_setup'
+  // 2. Upgrade role to 'viewer' via Payload (overrideAccess: true)
+  // 3. Delete temporary credential account
+  // 4. Destroy better-auth session
+  // 5. Clear __Host-yunohost_setup_pw and __Host-yunohost_2fa_setup cookies
+}
+```
+
+### Middleware Guard
+
+`src/middleware.ts` enforces the 2FA setup page when `__Host-yunohost_2fa_setup` cookie is present:
+
+```typescript
+const isSetupPending = request.cookies.has('__Host-yunohost_2fa_setup')
+if (isSetupPending) {
+  const allowed =
+    pathname.startsWith('/settings/two-factor') ||
+    pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/better-auth')
+  if (!allowed) {
+    return NextResponse.redirect(new URL('/settings/two-factor?setup_required=1', request.url))
+  }
+}
+```
+
+### Admin Monitoring
+
+```typescript
+// GET /api/yunohost-sso/status (admin only)
+// Returns:
+{
+  config: {
+    discoveryUrlConfigured: boolean,
+    clientIdConfigured: boolean,
+    clientSecretConfigured: boolean,
+  },
+  activePendingSessionsCount: number,
+  recentEvents: SsoAuditLog[]  // method: yunohost_oidc
+}
+```
 
 ### Emergency Access System
 
@@ -407,20 +550,50 @@ The platform supports TOTP-based 2FA with backup codes:
 ## Key Files
 
 - `src/collections/Users.ts` - User collection with roles and auth strategy
-- `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin)
+- `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin, YunoHost OIDC)
 - `src/lib/auth-client.ts` - better-auth client hooks (2FA, admin)
 - `src/lib/payload-auth-strategy.ts` - Payload ↔ better-auth bridge
 - `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation (9 exports)
 - `src/lib/wordpress-sync.ts` - WordPress user lifecycle sync
-- `src/lib/rate-limiter.ts` - Rate limiting (auth, telemetry, lockout, IP extraction)
+- `src/lib/yunohost-pending-sessions.ts` - Raw PG operations for pending TOTP session table
+- `src/lib/rate-limiter.ts` - Rate limiting (auth, telemetry, lockout, yunohost finalize, IP extraction)
+- `src/lib/actions/complete-yunohost-setup.ts` - Server Action: finalize YunoHost JIT provisioning
 - `src/lib/access/brand-access.ts` - Brand-scoped access control (getAccessibleBrandIds, brandScopedRead)
 - `src/app/api/auth/[...all]/route.ts` - better-auth API handler
 - `src/app/api/auth/emergency-credentials/route.ts` - Emergency credential generation
+- `src/app/api/auth/yunohost/finalize/route.ts` - YunoHost OIDC callback + branch routing
+- `src/app/api/auth/yunohost/complete/route.ts` - TOTP verification + session creation (Branch A)
 - `src/app/api/wordpress-telemetry/route.ts` - Emergency login telemetry
-- `src/app/api/wordpress-sso/status/route.ts` - SSO monitoring dashboard
-- `src/collections/SsoAuditLog.ts` - Emergency login audit trail
+- `src/app/api/wordpress-sso/status/route.ts` - WordPress SSO monitoring dashboard
+- `src/app/api/yunohost-sso/status/route.ts` - YunoHost SSO monitoring dashboard
+- `src/app/(frontend)/auth/yunohost/2fa/` - TOTP entry UI (page.tsx + TotpForm.tsx)
+- `src/app/(frontend)/settings/connected-accounts/page.tsx` - Link/unlink YunoHost account
+- `src/collections/SsoAuditLog.ts` - Emergency login + YunoHost OIDC audit trail
+- `src/migrations/20260601_000000_yunohost_pending_sessions.ts` - Pending sessions table migration
 
-## Security Notes
+## Environment Variables
+
+```bash
+# Payload Auth
+PAYLOAD_SECRET=your-payload-secret-min-32-chars
+
+# better-auth
+BETTER_AUTH_SECRET=your-better-auth-secret
+BETTER_AUTH_URL=http://localhost:3000
+
+# Database (shared)
+DATABASE_URI=postgresql://user:pass@localhost:5432/brand_platform
+
+# WordPress SSO
+WORDPRESS_URL=https://your-wordpress-site.com
+SSO_SHARED_SECRET=shared-secret-for-hmac-signing
+EMERGENCY_TOKEN_SECRET=secret-for-emergency-jwt-tokens
+
+# YunoHost SSO via Pocket-ID (optional — disables OIDC plugin if omitted)
+YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
+YUNOHOST_OIDC_CLIENT_ID=brand-platform
+YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
+```
 
 See `AGENTS.md#access-control` for:
 - Field-level access control

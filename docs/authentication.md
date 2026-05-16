@@ -1,6 +1,6 @@
 # Authentication
 
-Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin and Two-Factor Authentication plugins.
+Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin, Two-Factor Authentication, and YunoHost OIDC plugins.
 
 ## Configuration
 
@@ -8,7 +8,7 @@ Brand Platform uses [better-auth](https://www.better-auth.com/) for authenticati
 
 ```typescript
 import { betterAuth } from "better-auth"
-import { admin, twoFactor } from "better-auth/plugins"
+import { admin, twoFactor, genericOAuth } from "better-auth/plugins"
 import { Pool } from "pg"
 
 export const auth = betterAuth({
@@ -393,9 +393,94 @@ WORDPRESS_URL=http://qupils.local
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
 SSO_JWT_SECRET=jwt-signing-secret
 SSO_COOKIE_DOMAIN=.yourdomain.com
+
+# YunoHost SSO via Pocket-ID (optional)
+YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
+YUNOHOST_OIDC_CLIENT_ID=brand-platform
+YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
 ```
 
 Generate secrets:
 ```bash
 openssl rand -hex 32
 ```
+
+## YunoHost SSO via Pocket-ID (OIDC)
+
+YunoHost uses [Pocket-ID](https://github.com/pocket-id/pocket-id) as a self-hosted OIDC provider. After a successful OIDC flow, Brand Platform enforces a **mandatory TOTP verification step** — OIDC identity alone is never enough to create a session.
+
+### Plugin Registration
+
+```typescript
+// src/lib/auth.ts — plugins array
+...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
+  ? [
+      genericOAuth({
+        config: [
+          {
+            providerId: 'yunohost',
+            discoveryUrl: process.env.YUNOHOST_OIDC_DISCOVERY_URL,
+            clientId: process.env.YUNOHOST_OIDC_CLIENT_ID!,
+            clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
+            pkce: true,
+            scopes: ['openid', 'email', 'profile'],
+            disableImplicitSignUp: false,         // Allow JIT provisioning
+            mapProfileToUser: () => ({ emailVerified: true }),
+          },
+        ],
+      }),
+    ]
+  : []),
+```
+
+### Login Initiation (Client)
+
+```typescript
+// Trigger OIDC login — callbackURL is the finalize endpoint
+await authClient.oauth2.link({
+  providerId: 'yunohost',
+  callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+})
+```
+
+### Branch A: Returning user (2FA configured)
+
+```
+OIDC → /api/auth/yunohost/finalize → pending session → /auth/yunohost/2fa → /api/auth/yunohost/complete → session
+```
+
+- Finalize: validates recency (≤60s), rate-limits, revokes OIDC session, creates `yunohost_pending_sessions` record (5-min TTL)
+- Complete: validates pending session, verifies TOTP (90-sec replay window), creates better-auth session, writes audit log
+
+### Branch B: New user (JIT provisioning)
+
+```
+OIDC → /api/auth/yunohost/finalize → role=yunohost_setup → /settings/two-factor?setup_required=1 → completeYunohostSetup() → [Branch A]
+```
+
+- Finalize: sets `yunohost_setup` role, links temp credential account, sets `__Host-yunohost_2fa_setup` cookie
+- Middleware enforces redirect to `/settings/two-factor` until cookie is cleared
+- `completeYunohostSetup()` upgrades role → `viewer`, destroys temp session, clears cookies
+
+### `yunohost_setup` Role
+
+Temporary role that blocks all data collection access until TOTP is enrolled:
+
+```typescript
+// Any collection with sensitive data:
+access: {
+  read: ({ req: { user } }) => {
+    if (user?.role === 'yunohost_setup') return false
+    // ...normal access control
+  }
+}
+```
+
+### Admin Monitoring
+
+`GET /api/yunohost-sso/status` (admin only) returns:
+- OIDC configuration status (boolean flags, no secrets)
+- Active pending session count
+- Recent `sso-audit-log` events (method: `yunohost_oidc`)
+
+See also `/dashboard/yunohost-sso` for the admin dashboard page.

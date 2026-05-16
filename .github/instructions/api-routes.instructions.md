@@ -18,26 +18,18 @@ src/app/
 │   │   │   └── route.ts          # Bridge better-auth sessions to Payload CMS
 │   │   ├── wordpress-token/
 │   │   │   └── route.ts          # WordPress emergency token exchange
-│   │   └── wp-challenge/
-│   │       └── route.ts          # WordPress SSO challenge flow
+│   │   ├── wp-challenge/
+│   │   │   └── route.ts          # WordPress SSO challenge flow
+│   │   └── yunohost/
+│   │       ├── complete/
+│   │       │   └── route.ts      # YunoHost TOTP verification + session creation
+│   │       └── finalize/
+│   │           └── route.ts      # YunoHost OIDC callback (branch routing)
 │   ├── brands/
 │   │   ├── route.ts              # List brands for admin dropdowns
 │   │   └── [id]/
 │   │       └── assets/
 │   │           └── route.ts      # Aggregated brand assets (colors, typography, logos)
-│   ├── auth/
-│   │   ├── [...all]/
-│   │   │   └── route.ts          # better-auth handler (sign-in, sign-up, 2FA, etc.)
-│   │   ├── data-export/
-│   │   │   └── route.ts          # GDPR data portability export (Article 20)
-│   │   ├── emergency-credentials/
-│   │   │   └── route.ts          # Generate emergency tokens + backup codes
-│   │   ├── payload-bridge/
-│   │   │   └── route.ts          # Bridge better-auth sessions to Payload CMS
-│   │   ├── wordpress-token/
-│   │   │   └── route.ts          # WordPress emergency token exchange
-│   │   └── wp-challenge/
-│   │       └── route.ts          # WordPress SSO challenge flow
 │   ├── health/
 │   │   └── route.ts              # Health check (for WordPress SSO plugin)
 │   ├── invitations/
@@ -67,8 +59,11 @@ src/app/
 │   ├── wordpress-sso/
 │   │   └── status/
 │   │       └── route.ts          # WordPress SSO monitoring dashboard
-│   └── wordpress-telemetry/
-│       └── route.ts              # Emergency login telemetry receiver
+│   ├── wordpress-telemetry/
+│   │   └── route.ts              # Emergency login telemetry receiver
+│   └── yunohost-sso/
+│       └── status/
+│           └── route.ts          # YunoHost SSO monitoring dashboard (admin)
 └── (payload)/
     └── api/
         └── [...slug]/
@@ -85,6 +80,8 @@ src/app/
 | `/api/auth/payload-bridge` | GET | Session | Bridge better-auth → Payload admin |
 | `/api/auth/wordpress-token` | POST | HMAC | WordPress emergency token exchange |
 | `/api/auth/wp-challenge` | POST | HMAC | WordPress SSO challenge flow |
+| `/api/auth/yunohost/finalize` | GET | OIDC callback | YunoHost OIDC callback; branch routing (pending session or JIT setup) |
+| `/api/auth/yunohost/complete` | POST | Pending cookie | TOTP verification; creates proper session (Branch A) |
 | `/api/brands` | GET | Admin | List brands for admin dropdowns |
 | `/api/brands/[id]/assets` | GET | Session | Aggregated brand assets (parallel queries) |
 | `/api/health` | GET, OPTIONS | None | Health check for WordPress plugin (CORS enabled) |
@@ -99,8 +96,9 @@ src/app/
 | `/api/v1/templates/[id]` | GET | Session | Template by ID |
 | `/api/v1/templates/[id]/publish` | POST | admin/creator | Publish draft template |
 | `/api/v1/templates/[id]/generate-preview` | POST | admin/creator | Generate template preview image |
-| `/api/wordpress-sso/status` | GET | Admin | SSO monitoring dashboard data |
+| `/api/wordpress-sso/status` | GET | Admin | WordPress SSO monitoring dashboard data |
 | `/api/wordpress-telemetry` | POST | HMAC | Emergency login audit telemetry |
+| `/api/yunohost-sso/status` | GET | Admin | YunoHost SSO monitoring (config flags, pending sessions, recent audit events) |
 
 ## Authentication Check Pattern
 

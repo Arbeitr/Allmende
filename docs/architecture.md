@@ -2,7 +2,7 @@
 
 ## Authentication System Design
 
-Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin and WordPress SSO.
+Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin, WordPress SSO, and YunoHost SSO via Pocket-ID (OIDC).
 
 ```mermaid
 graph TD
@@ -11,6 +11,7 @@ graph TD
   BA --> FE["Frontend<br/>localhost:3000<br/>useSession() direct<br/>2FA (TOTP + backup codes)"]
   BA --> PA["Payload Admin<br/>/admin<br/>Bridge API → cookie<br/>Admin only"]
   BA --> WP["WordPress<br/>qupils.local<br/>JWT Token → WP session<br/>Emergency access"]
+  BA --> YH["YunoHost / Pocket-ID<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
 ```
 
 ## Data Flow
@@ -88,6 +89,95 @@ flowchart TD
 
   SESSION --> TELEMETRY["Sends telemetry to\n/api/wordpress-telemetry\n(when BP comes back online)"]
 ```
+
+### 5. YunoHost SSO via Pocket-ID (OIDC)
+
+Pocket-ID is a self-hosted OIDC provider that runs on the YunoHost infrastructure. Brand Platform uses better-auth's `genericOAuth` plugin (PKCE-enabled) to authenticate YunoHost users. A mandatory TOTP gate is applied **after** OIDC validation — possession of a YunoHost account alone is never sufficient.
+
+#### Branch A — Returning user (2FA already configured)
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant BP as Brand Platform
+  participant PID as Pocket-ID (OIDC)
+  participant Finalize as /api/auth/yunohost/finalize
+  participant TwoFA as /auth/yunohost/2fa
+  participant Complete as /api/auth/yunohost/complete
+  participant DB as PostgreSQL
+
+  User->>BP: Click "Continue with YunoHost"
+  BP->>PID: OIDC Authorization (PKCE, openid email profile)
+  PID-->>User: YunoHost login UI
+  User->>PID: Authenticate (YunoHost credentials)
+  PID->>Finalize: Redirect with auth code
+  Finalize->>Finalize: Validate recency (≤60 sec session age)
+  Finalize->>Finalize: Rate limit check (20 req/60s per IP)
+  Finalize->>Finalize: Feature flag check (yunohostSsoEnabled)
+  Finalize->>Finalize: Sign out OIDC session immediately
+  Finalize->>DB: INSERT yunohost_pending_sessions (5-min TTL)
+  Finalize->>Finalize: Write SsoAuditLog (stage: oidc_validated)
+  Finalize-->>User: Set __Host-yunohost_pending cookie
+  Finalize-->>User: Redirect to /auth/yunohost/2fa
+  User->>TwoFA: Enter TOTP code
+  TwoFA->>Complete: POST {code}
+  Complete->>Complete: Validate pending session cookie (UUID format)
+  Complete->>DB: Lookup pending session (expires_at > now)
+  Complete->>Complete: Rate limit / lockout check (by userId)
+  Complete->>Complete: TOTP replay check (90-sec in-memory window)
+  Complete->>DB: Fetch encrypted TOTP secret from twoFactor table
+  Complete->>Complete: symmetricDecrypt(secret, BETTER_AUTH_SECRET)
+  Complete->>Complete: Verify TOTP (±1 period window)
+  Complete->>DB: Create better-auth session
+  Complete->>Complete: Sign session cookie (HMAC-SHA256)
+  Complete->>DB: DELETE pending session
+  Complete->>Complete: Write SsoAuditLog (stage: totp_verified)
+  Complete-->>User: Set session cookie + redirect to /dashboard
+```
+
+#### Branch B — First-time YunoHost user (JIT provisioning, no 2FA yet)
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant PID as Pocket-ID (OIDC)
+  participant Finalize as /api/auth/yunohost/finalize
+  participant Setup as /settings/two-factor
+  participant Action as completeYunohostSetup()
+  participant DB as PostgreSQL
+
+  User->>PID: Authenticate (OIDC)
+  PID->>Finalize: Redirect with auth code
+  Finalize->>DB: JIT provision user (better-auth account linking)
+  Finalize->>DB: Set role = yunohost_setup (blocks all data access)
+  Finalize->>Finalize: Generate random setup password
+  Finalize->>DB: Link temporary credential account (for twoFactor.enable)
+  Finalize-->>User: Set __Host-yunohost_setup_pw (5-min) cookie
+  Finalize-->>User: Set __Host-yunohost_2fa_setup (1-hour) sentinel cookie
+  Finalize-->>User: Redirect to /settings/two-factor?setup_required=1
+  note over User,Setup: Middleware enforces /settings/two-factor until cookie cleared
+  User->>Setup: Scan QR code, enter TOTP code
+  Setup->>DB: twoFactor.enable() (uses setup password from cookie)
+  Setup->>Action: completeYunohostSetup()
+  Action->>Action: Role guard (only yunohost_setup may call)
+  Action->>DB: Upgrade role: yunohost_setup → viewer
+  Action->>DB: Delete temporary credential account
+  Action->>DB: Destroy temporary session
+  Action->>Action: Clear setup cookies (__Host-yunohost_setup_pw, __Host-yunohost_2fa_setup)
+  Action-->>User: Redirect to YunoHost OIDC login (Branch A flow)
+```
+
+#### Security Invariants
+
+| Property | Mechanism |
+|----------|-----------|
+| OIDC session destroyed immediately | `auth.api.signOut()` in finalize before any branch |
+| 2FA always required | No session created without TOTP verification |
+| Pending session expires | 5-minute TTL in `yunohost_pending_sessions` table |
+| Replay prevention | 90-second in-memory per-user code cache |
+| `yunohost_setup` role lockout | All collections reject this role until TOTP is configured |
+| Recency check | Session must be ≤60 seconds old in finalize |
+| Account linking | `trustedProviders: ['yunohost']` allows OIDC to attach to existing credential accounts |
 
 ## Database Schema
 
@@ -171,10 +261,28 @@ The Payload `users` collection is synced from better-auth for admin panel access
   auth: true,
   fields: [
     { name: 'name', type: 'text' },
-    { name: 'role', type: 'select', options: ['admin', 'creator', 'viewer'] },
+    { name: 'role', type: 'select', options: ['admin', 'creator', 'viewer', 'yunohost_setup'] },
     { name: 'betterAuthId', type: 'text', unique: true }, // Links to better-auth
   ]
 }
+```
+
+### YunoHost Pending Sessions Table (Raw PostgreSQL)
+
+Not a Payload collection — managed directly via `pg.Pool` in `src/lib/yunohost-pending-sessions.ts`:
+
+```sql
+-- Stores pending OIDC sessions awaiting TOTP verification (Branch A flow)
+CREATE TABLE "yunohost_pending_sessions" (
+  id          UUID PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
+  ON "yunohost_pending_sessions" ("expires_at");
+-- Created by migration: 20260601_000000_yunohost_pending_sessions
 ```
 
 ## Role Mapping
@@ -184,6 +292,9 @@ The Payload `users` collection is synced from better-auth for admin panel access
 | `admin` | `admin` | `administrator` | Full access, user management, settings |
 | `creator` | `creator` | `editor` | Create/edit templates, brands, assets |
 | `viewer` | `viewer` | `subscriber` | View published content only |
+| `yunohost_setup` | `yunohost_setup` | _(never reaches WP)_ | Temporary — no data access; only 2FA setup allowed |
+
+`yunohost_setup` is a transient role assigned to JIT-provisioned YunoHost users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
 
 ## Security Considerations
 
@@ -195,12 +306,13 @@ The Payload `users` collection is synced from better-auth for admin panel access
 6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/creator on SSO operations
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
-9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL)
+9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); YunoHost OIDC logins tracked with `oidcSub` + `stage` fields
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
 11. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
-12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
+12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
 13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
+15. **YunoHost OIDC Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
 
 ---
 
@@ -286,6 +398,7 @@ graph LR
     IP["IP Limiter\n10 req / 60 sec"]
     USER["User Lockout\n5 failures → 15 min lockout"]
     TEL["Telemetry Limiter\n60 req / 60 sec (per IP + per URL)"]
+    YHF["YunoHost Finalize\n20 req / 60 sec (per IP)"]
   end
 
   subgraph "Quotas (src/lib/quotas.ts)"
@@ -297,6 +410,7 @@ graph LR
   AuthRoutes["Auth API Routes"] --> IP
   AuthRoutes --> USER
   TelRoutes["/api/wordpress-telemetry"] --> TEL
+  YHRoutes["/api/auth/yunohost/finalize"] --> YHF
   TemplateHook["Templates beforeChange hook"] --> QT
   MediaHook["Media beforeChange hook"] --> QS
   InviteRoute["POST /api/invitations"] --> QI
