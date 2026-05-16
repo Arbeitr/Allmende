@@ -14,9 +14,8 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useSession, twoFactor } from '@/lib/auth-client'
+import { useSession, twoFactor, authClient } from '@/lib/auth-client'
 import { completeYunohostSetup } from '@/lib/actions/complete-yunohost-setup'
-import { initiateYunohostSSO } from '@/lib/actions/initiate-yunohost-sso'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -138,7 +137,10 @@ export default function TwoFactorClient({
       // If this is a YunoHost setup flow, finalize the account and re-authenticate
       if (setupRequired) {
         await completeYunohostSetup()
-        await initiateYunohostSSO()
+        await authClient.signIn.oauth2({
+          providerId: 'yunohost',
+          callbackURL: '/api/auth/yunohost/finalize',
+        })
       }
     } catch {
       setError(t('errors.verifyFailed'))

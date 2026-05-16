@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { IconLink, IconLoader2, IconServer, IconUnlink } from '@tabler/icons-react'
 import { useSession, authClient } from '@/lib/auth-client'
-import { initiateYunohostSSO } from '@/lib/actions/initiate-yunohost-sso'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -61,7 +60,10 @@ export default function ConnectedAccountsPage() {
     setIsLinking(true)
     setError('')
     try {
-      await initiateYunohostSSO()
+      await authClient.signIn.oauth2({
+        providerId: 'yunohost',
+        callbackURL: '/api/auth/yunohost/finalize',
+      })
     } catch {
       setError(t('errors.connectFailed'))
       setIsLinking(false)

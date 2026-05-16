@@ -16,8 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { signIn, useSession, twoFactor } from '@/lib/auth-client'
-import { initiateYunohostSSO } from '@/lib/actions/initiate-yunohost-sso'
+import { signIn, useSession, twoFactor, authClient } from '@/lib/auth-client'
 
 type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
@@ -373,12 +372,20 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
                       </span>
                     </div>
                   </div>
-                  <form action={initiateYunohostSSO} className="mt-4">
-                    <Button type="submit" variant="outline" className="w-full">
-                      <IconLogin className="mr-2 h-4 w-4" />
-                      {t('yunohostSso')}
-                    </Button>
-                  </form>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full mt-4"
+                    onClick={() =>
+                      authClient.signIn.oauth2({
+                        providerId: 'yunohost',
+                        callbackURL: '/api/auth/yunohost/finalize',
+                      })
+                    }
+                  >
+                    <IconLogin className="mr-2 h-4 w-4" />
+                    {t('yunohostSso')}
+                  </Button>
                 </div>
               )}
 
