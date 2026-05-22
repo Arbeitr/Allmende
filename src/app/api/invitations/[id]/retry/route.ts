@@ -13,7 +13,7 @@ import { sendYunohostInvitationEmail } from '@/lib/email'
  */
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
     const headers = await getHeaders()
@@ -24,6 +24,7 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const params = await context.params
     const invitationId = parseInt(params.id, 10)
     if (isNaN(invitationId)) {
       return NextResponse.json({ error: 'Invalid invitation ID' }, { status: 400 })
