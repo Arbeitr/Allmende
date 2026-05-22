@@ -48,6 +48,9 @@ export async function GET(request: Request) {
       email: invitation.email,
       role: invitation.role,
       brand: invitation.brand,
+      isYunohostUser: invitation.isYunohostUser || false,
+      firstName: invitation.firstName || undefined,
+      lastName: invitation.lastName || undefined,
     })
   } catch (error) {
     console.error('[Invitations] Validate error:', error)

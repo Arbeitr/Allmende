@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { signIn, useSession, twoFactor, authClient } from '@/lib/auth-client'
+import { setInvitationCookie } from '@/lib/actions/set-invitation-cookie'
 
 type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
@@ -49,6 +50,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
   // Use .has() so trailing slashes appended by YunoHost redirect app (?auto_yunohost=1/)
   // don't break the strict === '1' check.
   const autoYunohost = searchParams.has('auto_yunohost')
+  // Check for invitation token in URL (for YunoHost invitations)
+  const invitationToken = searchParams.get('invitation')
 
   // Function to handle WordPress token generation and redirect
   const handleWordPressRedirect = useCallback(async () => {
@@ -93,6 +96,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
   }, [session, isSessionLoading, isWordPressRedirect, handleWordPressRedirect])
 
   // Auto-trigger YunoHost SSO when ?auto_yunohost=1 (e.g. clicked from YunoHost app portal)
+  // Also handles ?invitation=TOKEN for YunoHost invitations
   useEffect(() => {
     if (!autoYunohost || isSessionLoading) return
 
@@ -107,13 +111,45 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
       return
     }
 
-    setIsAutoRedirecting(true)
-    authClient.signIn.oauth2({
-      providerId: 'yunohost',
-      callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
-      errorCallbackURL: '/login?yunohost_error=sso_failed',
-    })
-  }, [autoYunohost, yunohostSsoEnabled, isSessionLoading, session, yunohostError, redirect, router])
+    // Handle invitation cookie if present
+    if (invitationToken) {
+      ;(async () => {
+        try {
+          const result = await setInvitationCookie(invitationToken)
+          if (!result.success) {
+            setError(`invitationError: ${result.error}`)
+            return
+          }
+          // Cookie set successfully, proceed with OIDC
+          setIsAutoRedirecting(true)
+          authClient.signIn.oauth2({
+            providerId: 'yunohost',
+            callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+            errorCallbackURL: '/login?yunohost_error=sso_failed',
+          })
+        } catch (err) {
+          setError('invitationError: Unknown error')
+        }
+      })()
+    } else {
+      // No invitation, normal OIDC flow
+      setIsAutoRedirecting(true)
+      authClient.signIn.oauth2({
+        providerId: 'yunohost',
+        callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
+        errorCallbackURL: '/login?yunohost_error=sso_failed',
+      })
+    }
+  }, [
+    autoYunohost,
+    yunohostSsoEnabled,
+    isSessionLoading,
+    session,
+    yunohostError,
+    redirect,
+    router,
+    invitationToken,
+  ])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

@@ -2579,6 +2579,26 @@ export interface Invitation {
   id: number;
   email: string;
   /**
+   * Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.
+   */
+  isYunohostUser?: boolean | null;
+  /**
+   * Required for YunoHost users (PocketID account creation)
+   */
+  firstName?: string | null;
+  /**
+   * Required for YunoHost users (PocketID account creation)
+   */
+  lastName?: string | null;
+  /**
+   * PocketID user ID (cleared after acceptance)
+   */
+  pocketIdUserId?: string | null;
+  /**
+   * One-time access token for PocketID setup (cleared after acceptance)
+   */
+  pocketIdSetupToken?: string | null;
+  /**
    * Role the user will receive upon registration
    */
   role: 'creator' | 'viewer';
@@ -2587,7 +2607,7 @@ export interface Invitation {
    */
   brand?: (number | null) | Brand;
   token: string;
-  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
   expiresAt: string;
   invitedBy?: (number | null) | User;
   acceptedAt?: string | null;
@@ -3717,6 +3737,11 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
  */
 export interface InvitationsSelect<T extends boolean = true> {
   email?: T;
+  isYunohostUser?: T;
+  firstName?: T;
+  lastName?: T;
+  pocketIdUserId?: T;
+  pocketIdSetupToken?: T;
   role?: T;
   brand?: T;
   token?: T;

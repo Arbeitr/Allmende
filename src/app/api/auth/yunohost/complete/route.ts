@@ -16,6 +16,7 @@ import {
 } from '@/lib/rate-limiter'
 import { symmetricDecrypt } from 'better-auth/crypto'
 import { createOTP } from '@better-auth/utils/otp'
+import { applyInvitationToUser } from '@/lib/invitation-helpers'
 
 /**
  * Sign a cookie value the same way better-call does:
@@ -184,6 +185,31 @@ export async function POST(request: NextRequest) {
   markUsed(userId, totpCode)
   await clearAuthFailures(userId)
 
+  // ── Handle invitation if present (Branch A) ────────────────────────────────
+  const payload = await getPayload({ config })
+  if (pendingSession.invitationId) {
+    try {
+      const invitation = await payload.findByID({
+        collection: 'invitations',
+        id: pendingSession.invitationId,
+        depth: 0,
+      })
+
+      if (invitation) {
+        const applyResult = await applyInvitationToUser(payload, invitation, userId)
+        if (!applyResult.success) {
+          console.error('[YunoHost Complete] Failed to apply invitation:', applyResult.error)
+          // Don't fail the login — user can still access the platform
+        } else {
+          console.log('[YunoHost Complete] Invitation applied successfully')
+        }
+      }
+    } catch (error) {
+      console.error('[YunoHost Complete] Invitation application error:', error)
+      // Don't fail the login
+    }
+  }
+
   // Create a proper better-auth session for the user
   const ctx = await auth.$context
   const session = await ctx.internalAdapter.createSession(userId)
@@ -202,7 +228,7 @@ export async function POST(request: NextRequest) {
   // Fetch user to determine redirect destination and for audit log.
   // Hoisted outside the audit try/catch so the role is available for the redirect.
   // Default to 'viewer' so a fetch failure never accidentally grants dashboard access.
-  const payload = await getPayload({ config })
+  // Note: payload instance already initialized above for invitation handling
   let userRole: string = 'viewer'
   let userEmail: string | undefined
   try {

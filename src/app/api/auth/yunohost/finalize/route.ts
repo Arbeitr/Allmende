@@ -80,6 +80,79 @@ export async function GET(request: NextRequest) {
 
   const payload = await getPayload({ config })
 
+  // ── Check for invitation context ───────────────────────────────────────────
+  const invitationToken = request.cookies.get('__Host-yunohost_invitation')?.value
+  let invitationId: number | undefined
+  let invitationBrandId: number | undefined
+
+  if (invitationToken) {
+    try {
+      // Validate invitation exists and is pending
+      const invitationResult = await payload.find({
+        collection: 'invitations',
+        where: {
+          and: [{ token: { equals: invitationToken } }, { status: { equals: 'pending' } }],
+        },
+        limit: 1,
+        depth: 0,
+      })
+
+      if (invitationResult.docs.length > 0) {
+        const invitation = invitationResult.docs[0]
+
+        // Security: verify email matches invitation
+        if (invitation.email !== userEmail) {
+          console.error('[YunoHost Finalize] Email mismatch:', {
+            oidcEmail: userEmail,
+            invitationEmail: invitation.email,
+          })
+          // Clear cookie and continue without invitation context
+          const errorResponse = NextResponse.redirect(
+            new URL('/login?yunohost_error=invitation_email_mismatch', appBase),
+          )
+          errorResponse.cookies.delete('__Host-yunohost_invitation')
+          return errorResponse
+        }
+
+        // Check expiry
+        if (new Date(invitation.expiresAt) < new Date()) {
+          console.log('[YunoHost Finalize] Invitation expired, clearing cookie')
+          // Mark as expired and clear cookie
+          await payload.update({
+            collection: 'invitations',
+            id: invitation.id,
+            data: { status: 'expired' },
+            overrideAccess: true,
+          })
+          const errorResponse = NextResponse.redirect(
+            new URL('/login?yunohost_error=invitation_expired', appBase),
+          )
+          errorResponse.cookies.delete('__Host-yunohost_invitation')
+          return errorResponse
+        }
+
+        // Valid invitation — extract context
+        invitationId = invitation.id
+        invitationBrandId =
+          invitation.brand != null
+            ? typeof invitation.brand === 'object'
+              ? (invitation.brand as { id: number }).id
+              : (invitation.brand as number)
+            : undefined
+
+        console.log('[YunoHost Finalize] Valid invitation found:', {
+          invitationId,
+          brandId: invitationBrandId,
+        })
+      } else {
+        console.log('[YunoHost Finalize] Invalid invitation token, clearing cookie')
+      }
+    } catch (error) {
+      console.error('[YunoHost Finalize] Invitation validation error:', error)
+      // Continue without invitation context
+    }
+  }
+
   // Sign out the OIDC session immediately — users MUST re-authenticate via our
   // secure 2FA flow. Session is only created again after TOTP verification.
   try {
@@ -90,7 +163,7 @@ export async function GET(request: NextRequest) {
 
   if (twoFactorEnabled) {
     // ── Branch A: user already has 2FA ──────────────────────────────────────
-    const pendingId = await createPendingSession(userId)
+    const pendingId = await createPendingSession(userId, invitationId, invitationBrandId)
 
     // Write audit log
     try {
@@ -193,10 +266,29 @@ export async function GET(request: NextRequest) {
       // Non-critical
     }
 
+    // For Branch B with invitation: store invitation context in pending session
+    // (Branch B users don't have a pendingId yet, so we'll handle invitation
+    // in completeYunohostSetup after they finish 2FA enrollment)
+    // Store invitation context for later retrieval (we'll create pending session after 2FA setup)
+    const setupPendingId = invitationId
+      ? await createPendingSession(userId, invitationId, invitationBrandId)
+      : null
+
     const response = NextResponse.redirect(
       new URL('/settings/two-factor?setup_required=1', appBase),
     )
     response.headers.set('Cache-Control', 'no-store')
+
+    // If invitation context exists, store the pending session ID
+    if (setupPendingId) {
+      response.cookies.set('__Host-yunohost_pending', setupPendingId, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 60 * 60, // 1 hour (matches __Host-yunohost_2fa_setup)
+      })
+    }
 
     // Setup password — 5 minutes, used once to call twoFactor.enable
     response.cookies.set('__Host-yunohost_setup_pw', setupPassword, {

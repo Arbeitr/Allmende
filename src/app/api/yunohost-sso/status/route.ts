@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { countActivePendingSessions } from '@/lib/yunohost-pending-sessions'
+import { checkPocketIdHealth } from '@/lib/pocketid-api'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,10 +43,13 @@ export async function GET() {
     clientSecretConfigured: Boolean(process.env.YUNOHOST_OIDC_CLIENT_SECRET),
   }
 
-  // 2. Active pending sessions count
+  // 2. PocketID API health check
+  const pocketIdStatus = await checkPocketIdHealth()
+
+  // 3. Active pending sessions count
   const activePendingSessionsCount = await countActivePendingSessions()
 
-  // 3. Recent audit log events
+  // 4. Recent audit log events
   const payload = await getPayload({ config })
   const auditLog = await payload.find({
     collection: 'sso-audit-log',
@@ -56,6 +60,7 @@ export async function GET() {
 
   return NextResponse.json({
     config: oidcConfig,
+    pocketIdStatus,
     activePendingSessionsCount,
     recentEvents: auditLog.docs,
   })

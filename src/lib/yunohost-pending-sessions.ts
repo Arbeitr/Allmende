@@ -26,21 +26,28 @@ export interface PendingSession {
   userId: string
   createdAt: Date
   expiresAt: Date
+  invitationId?: number | null
+  brandId?: number | null
 }
 
 /**
  * Create a pending session record and return the pendingId.
+ * Optionally store invitation context for automatic role/brand assignment.
  */
-export async function createPendingSession(userId: string): Promise<string> {
+export async function createPendingSession(
+  userId: string,
+  invitationId?: number,
+  brandId?: number,
+): Promise<string> {
   const { randomUUID } = await import('crypto')
   const id = randomUUID()
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
 
   const pool = getPool()
   await pool.query(
-    `INSERT INTO yunohost_pending_sessions (id, user_id, created_at, expires_at)
-     VALUES ($1, $2, now(), $3)`,
-    [id, userId, expiresAt],
+    `INSERT INTO yunohost_pending_sessions (id, user_id, created_at, expires_at, invitation_id, brand_id)
+     VALUES ($1, $2, now(), $3, $4, $5)`,
+    [id, userId, expiresAt, invitationId ?? null, brandId ?? null],
   )
   return id
 }
@@ -56,8 +63,10 @@ export async function getPendingSession(id: string): Promise<PendingSession | nu
     user_id: string
     created_at: Date
     expires_at: Date
+    invitation_id: number | null
+    brand_id: number | null
   }>(
-    `SELECT id, user_id, created_at, expires_at
+    `SELECT id, user_id, created_at, expires_at, invitation_id, brand_id
      FROM yunohost_pending_sessions
      WHERE id = $1 AND expires_at > now()`,
     [id],
@@ -71,6 +80,8 @@ export async function getPendingSession(id: string): Promise<PendingSession | nu
     userId: row.user_id,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+    invitationId: row.invitation_id,
+    brandId: row.brand_id,
   }
 }
 

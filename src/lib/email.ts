@@ -198,6 +198,75 @@ export async function sendInvitationEmail(
   })
 }
 
+/**
+ * Send YunoHost invitation email with 2-step setup instructions
+ *
+ * Step 1: Set up PocketID account with passkey (required)
+ * Step 2: Log in to Brand Platform via YunoHost SSO
+ */
+export async function sendYunohostInvitationEmail(
+  email: string,
+  firstName: string,
+  pocketIdUrl: string,
+  setupToken: string,
+  brandPlatformUrl: string,
+  invitationToken: string,
+  inviterName: string,
+): Promise<void> {
+  const pocketIdSetupUrl = `${pocketIdUrl}/lc/${setupToken}?redirect=%2Fsettings`
+  const brandPlatformLoginUrl = `${brandPlatformUrl}/login?auto_yunohost=1&invitation=${invitationToken}`
+
+  await send({
+    to: email,
+    subject: "You're invited to Brand Platform (YunoHost)",
+    html: `
+      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+        <h2>You've been invited!</h2>
+        <p>Hi ${escapeHtml(firstName)},</p>
+        <p><strong>${escapeHtml(inviterName)}</strong> has invited you to join Brand Platform.</p>
+        <p>Your account will use YunoHost authentication with passkeys (hardware keys or device biometrics).</p>
+
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
+
+        <h3>Step 1: Set up your PocketID account</h3>
+        <p>First, activate your PocketID account and add a passkey:</p>
+        <p style="margin: 16px 0;">
+          <a href="${escapeHtml(pocketIdSetupUrl)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
+            Set up PocketID Account
+          </a>
+        </p>
+        <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 12px; border-radius: 6px; margin: 16px 0;">
+          <strong>⚠️ Important:</strong> You must add a passkey in PocketID settings before proceeding.
+          Without a passkey, you will be locked out of your account.
+        </div>
+        <p style="color: #666; font-size: 13px;">
+          After clicking the link above, you'll be logged into PocketID and redirected to settings.
+          Add a passkey using a hardware security key (YubiKey, etc.) or your device's biometric authentication.
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
+
+        <h3>Step 2: Log in to Brand Platform</h3>
+        <p>After adding your passkey, click below to access Brand Platform:</p>
+        <p style="margin: 16px 0;">
+          <a href="${escapeHtml(brandPlatformLoginUrl)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
+            Log in to Brand Platform
+          </a>
+        </p>
+        <p style="color: #666; font-size: 13px;">
+          You'll be asked to authenticate with your passkey and set up two-factor authentication (TOTP).
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
+
+        <p style="color: #666; font-size: 12px;">
+          This invitation expires in 7 days. If you didn't expect this, you can safely ignore it.
+        </p>
+      </div>
+    `,
+  })
+}
+
 // ============================================================================
 // Helpers
 // ============================================================================
