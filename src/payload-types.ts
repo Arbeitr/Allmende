@@ -2500,7 +2500,7 @@ export interface UserCreation {
 export interface SsoAuditLog {
   id: number;
   email: string;
-  method: 'emergency_token' | 'backup_code';
+  method: 'backup_code' | 'emergency_token';
   success: boolean;
   ipAddress?: string | null;
   userAgent?: string | null;

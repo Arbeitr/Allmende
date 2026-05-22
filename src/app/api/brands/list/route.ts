@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 
 /**
- * GET /api/brands — List all brands (admin only, used for invite form dropdown)
+ * GET /api/brands/list — List all brands (admin only, used for invite form dropdown)
  */
 export async function GET() {
   try {

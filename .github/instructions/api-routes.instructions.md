@@ -21,23 +21,11 @@ src/app/
 │   │   └── wp-challenge/
 │   │       └── route.ts          # WordPress SSO challenge flow
 │   ├── brands/
-│   │   ├── route.ts              # List brands for admin dropdowns
+│   │   ├── list/
+│   │   │   └── route.ts          # List brands for admin dropdowns
 │   │   └── [id]/
 │   │       └── assets/
 │   │           └── route.ts      # Aggregated brand assets (colors, typography, logos)
-│   ├── auth/
-│   │   ├── [...all]/
-│   │   │   └── route.ts          # better-auth handler (sign-in, sign-up, 2FA, etc.)
-│   │   ├── data-export/
-│   │   │   └── route.ts          # GDPR data portability export (Article 20)
-│   │   ├── emergency-credentials/
-│   │   │   └── route.ts          # Generate emergency tokens + backup codes
-│   │   ├── payload-bridge/
-│   │   │   └── route.ts          # Bridge better-auth sessions to Payload CMS
-│   │   ├── wordpress-token/
-│   │   │   └── route.ts          # WordPress emergency token exchange
-│   │   └── wp-challenge/
-│   │       └── route.ts          # WordPress SSO challenge flow
 │   ├── health/
 │   │   └── route.ts              # Health check (for WordPress SSO plugin)
 │   ├── invitations/
@@ -85,7 +73,7 @@ src/app/
 | `/api/auth/payload-bridge` | GET | Session | Bridge better-auth → Payload admin |
 | `/api/auth/wordpress-token` | POST | HMAC | WordPress emergency token exchange |
 | `/api/auth/wp-challenge` | POST | HMAC | WordPress SSO challenge flow |
-| `/api/brands` | GET | Admin | List brands for admin dropdowns |
+| `/api/brands/list` | GET | Admin | List brands for admin dropdowns |
 | `/api/brands/[id]/assets` | GET | Session | Aggregated brand assets (parallel queries) |
 | `/api/health` | GET, OPTIONS | None | Health check for WordPress plugin (CORS enabled) |
 | `/api/invitations` | GET, POST | Admin | List and create invitations |
@@ -398,7 +386,7 @@ This handles all better-auth routes:
 ## Brands List
 
 ```typescript
-// GET /api/brands — Admin only
+// GET /api/brands/list — Admin only
 // Returns all brands for use in admin dropdowns (e.g., invitation form)
 // Response: [{ id: number, name: string }]
 // Limit: 200, depth: 0
