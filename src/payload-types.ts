@@ -2622,7 +2622,16 @@ export interface Invitation {
  */
 export interface ActivityLog {
   id: number;
-  action: 'create' | 'update' | 'delete' | 'publish' | 'login' | 'invitation_sent' | 'invitation_accepted';
+  action:
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'publish'
+    | 'login'
+    | 'invitation_sent'
+    | 'invitation_accepted'
+    | 'invitation_retry_failed'
+    | 'invitation_retry_success';
   /**
    * The collection that was acted upon
    */

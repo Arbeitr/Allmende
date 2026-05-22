@@ -42,6 +42,8 @@ export const ActivityLog: CollectionConfig = {
         { label: 'Login', value: 'login' },
         { label: 'Invitation Sent', value: 'invitation_sent' },
         { label: 'Invitation Accepted', value: 'invitation_accepted' },
+        { label: 'Invitation Retry Failed', value: 'invitation_retry_failed' },
+        { label: 'Invitation Retry Success', value: 'invitation_retry_success' },
       ],
     },
     {
