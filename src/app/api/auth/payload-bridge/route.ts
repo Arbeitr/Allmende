@@ -103,8 +103,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Redirect to Payload admin
-    // Note: In production, you'd set a Payload session cookie here
-    // For now, we rely on Payload's own session management
+    // Session management: Payload authenticates via the 'better-auth' strategy
+    // defined in Users collection. The custom strategy validates the better-auth
+    // session server-side, so no explicit Payload session cookie is needed here.
     return NextResponse.redirect(new URL('/admin', request.url))
   } catch (error) {
     console.error('Payload bridge error:', error)

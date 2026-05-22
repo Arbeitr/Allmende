@@ -7,6 +7,11 @@ import config from '@payload-config'
  * POST /api/invitations/[id]/revoke — Revoke a pending invitation (admin only)
  *
  * Sets status to 'revoked'. The invitation record is kept for audit purposes.
+ *
+ * Authorization: Admin-only endpoint.
+ * Design decision: All admins can revoke any invitation to allow
+ * collaborative team management. Alternative (stricter): restrict to
+ * invitation creator + super-admin by checking invitation.invitedBy === user.id
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

@@ -28,18 +28,24 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         where: { brand: { equals: id } },
         depth: 1,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'typography-specs',
         where: { brand: { equals: id } },
         depth: 1,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'logo-sets',
         where: { brand: { equals: id } },
         depth: 2,
         limit: 100,
+        user,
+        overrideAccess: false,
       }),
     ])
 

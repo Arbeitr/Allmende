@@ -11,7 +11,10 @@ import { sendInvitationEmail } from '@/lib/email'
  * Re-sends the invitation email and refreshes the expiry to 7 days from now.
  * Generates a new token so the old link is invalidated.
  *
- * Access: admin, or the creator who sent the original invitation.
+ * Authorization: Admin-only endpoint.
+ * Design decision: All admins can resend any invitation to allow
+ * collaborative team management. Alternative (stricter): restrict to
+ * invitation creator + super-admin by checking invitation.invitedBy === user.id
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
