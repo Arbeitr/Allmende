@@ -2630,6 +2630,7 @@ export interface ActivityLog {
     | 'login'
     | 'invitation_sent'
     | 'invitation_accepted'
+    | 'invitation_failed'
     | 'invitation_retry_failed'
     | 'invitation_retry_success';
   /**
