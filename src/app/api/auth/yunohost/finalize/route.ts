@@ -70,9 +70,13 @@ export async function GET(request: NextRequest) {
   const userId = session.user.id
   const userEmail = session.user.email
   const oidcSub = (session.user as Record<string, unknown>).sub as string | undefined
-  const twoFactorEnabled = (session.user as Record<string, unknown>).twoFactorEnabled as
-    | boolean
-    | undefined
+
+  // Query the DB directly — session.user.twoFactorEnabled is not reliably populated
+  // after a genericOAuth OIDC login, so reading it from the session object always
+  // returns undefined and causes Branch B to re-run after TOTP setup is complete.
+  const authCtx = await auth.$context
+  const dbUser = await authCtx.internalAdapter.findUserById(userId)
+  const twoFactorEnabled = (dbUser as { twoFactorEnabled?: boolean })?.twoFactorEnabled === true
 
   const reqHeaders = await headers()
   const userAgent = reqHeaders.get('user-agent') ?? undefined
@@ -231,7 +235,6 @@ export async function GET(request: NextRequest) {
     // Create a temporary credentials account so better-auth's twoFactor.enable()
     // can verify the setupPassword (it always requires a credential account).
     // This account is deleted by completeYunohostSetup() after TOTP enrollment.
-    const authCtx = await auth.$context
     const hashedSetupPw = await hashPassword(setupPassword)
     // Remove any pre-existing credential account (idempotent for retried flows)
     const existingAccounts = await authCtx.internalAdapter.findAccounts(userId)
