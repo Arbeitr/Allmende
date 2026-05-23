@@ -160,7 +160,7 @@ export async function generateOneTimeAccessToken(
     }
   }
 
-  const url = `${pocketIdUrl}/api/users/${userId}/one-time-token`
+  const url = `${pocketIdUrl}/api/users/${userId}/one-time-access-token`
 
   for (let attempt = 0; attempt < RETRY_CONFIG.maxAttempts; attempt++) {
     try {
