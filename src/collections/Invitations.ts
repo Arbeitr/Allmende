@@ -70,7 +70,7 @@ export const Invitations: CollectionConfig = {
         condition: (data) => data.isYunohostUser === true,
         description: 'Required for YunoHost users (PocketID account creation)',
       },
-      validate: (value, { data }) => {
+      validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
           return 'First name is required for YunoHost users'
         }
@@ -85,7 +85,7 @@ export const Invitations: CollectionConfig = {
         condition: (data) => data.isYunohostUser === true,
         description: 'Required for YunoHost users (PocketID account creation)',
       },
-      validate: (value, { data }) => {
+      validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
           return 'Last name is required for YunoHost users'
         }

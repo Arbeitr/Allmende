@@ -116,7 +116,7 @@ export async function applyInvitationToUser(
 
     // 4. Clear PocketID tokens if this was a YunoHost invitation
     const updateData: {
-      status: string
+      status: 'accepted'
       acceptedAt: string
       pocketIdUserId?: null
       pocketIdSetupToken?: null
