@@ -82,10 +82,10 @@ export default function InvitationsPage() {
 
   async function fetchBrands() {
     try {
-      const res = await fetch('/api/brands?limit=1000')
+      const res = await fetch('/api/brands/list')
       if (!res.ok) return
       const data = await res.json()
-      setBrands(data.docs || [])
+      setBrands(Array.isArray(data) ? data : [])
     } catch {
       // Silently fail - brands are optional
     }
