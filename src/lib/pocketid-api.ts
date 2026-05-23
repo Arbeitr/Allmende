@@ -67,6 +67,7 @@ export async function createPocketIdUser(
         },
         body: JSON.stringify({
           email,
+          username: email, // Use email as unique username identifier
           firstName,
           lastName,
           verified: true, // Auto-verify email for invited users
