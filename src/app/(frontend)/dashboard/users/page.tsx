@@ -185,9 +185,9 @@ export default function AdminUsersPage() {
           <h2 className="text-2xl font-bold">{t('title')}</h2>
           <p className="text-muted-foreground">{t('totalUsers', { count: users.length })}</p>
         </div>
-        <Link href="/dashboard/invitations">
-          <Button>{t('inviteUser')}</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/dashboard/invitations">{t('inviteUser')}</Link>
+        </Button>
       </div>
 
       {/* Users Table */}
