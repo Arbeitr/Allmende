@@ -63,7 +63,7 @@ export async function createPocketIdUser(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
+          'X-API-KEY': apiKey,
         },
         body: JSON.stringify({
           email,
@@ -167,7 +167,7 @@ export async function generateOneTimeAccessToken(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
+          'X-API-KEY': apiKey,
         },
         body: JSON.stringify({ ttl }),
       })
@@ -249,7 +249,7 @@ export async function checkPocketIdHealth(): Promise<boolean> {
     const response = await fetch(`${pocketIdUrl}/api/version/current`, {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        'X-API-KEY': apiKey,
       },
       signal: AbortSignal.timeout(5000), // 5s timeout
     })
