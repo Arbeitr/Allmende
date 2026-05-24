@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   IconKey,
+  IconLink,
   IconLock,
   IconLogin,
   IconLogout,
@@ -15,6 +16,7 @@ import {
   IconUser,
 } from '@tabler/icons-react'
 import { useSession, signOut } from '@/lib/auth-client'
+import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarImage, AvatarFallback, getAvatarUrl } from '@/components/ui/avatar'
 import {
@@ -30,6 +32,7 @@ export function UserMenu() {
   const { data: session, isPending } = useSession()
   const router = useRouter()
   const t = useTranslations('common')
+  const { yunohostSsoEnabled } = usePlatformSettings()
 
   const handleSignOut = async () => {
     await signOut()
@@ -129,6 +132,17 @@ export function UserMenu() {
             {t('emergencyAccess')}
           </Link>
         </DropdownMenuItem>
+        {yunohostSsoEnabled && (
+          <DropdownMenuItem asChild>
+            <Link
+              href="/settings/connected-accounts"
+              className="flex w-full cursor-pointer items-center"
+            >
+              <IconLink className="mr-2 h-4 w-4" />
+              {t('connectedAccounts')}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleSignOut}

@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard | Brand Platform',
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
  */
 export default async function AdminPage() {
   const t = await getTranslations('dashboard')
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled, yunohostSsoEnabled } = resolveSettings(rawSettings)
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -82,37 +85,73 @@ export default async function AdminPage() {
         </div>
       </a>
 
-      {/* WordPress SSO Card */}
-      <a
-        href="/dashboard/wordpress-sso"
-        className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
-      >
-        {' '}
-        <div className="flex items-center gap-4">
-          <div className="rounded-full bg-purple-100 p-3">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-purple-600"
-            >
-              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" />
-              <path d="M2 12h20" />
-              <path d="M12 2a14.5 14.5 0 0 1 0 20a14.5 14.5 0 0 1 0-20" />
-            </svg>
+      {/* WordPress SSO Card — only shown when feature is enabled */}
+      {wordpressSsoEnabled && (
+        <a
+          href="/dashboard/wordpress-sso"
+          className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+        >
+          {' '}
+          <div className="flex items-center gap-4">
+            <div className="rounded-full bg-purple-100 p-3">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-purple-600"
+              >
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" />
+                <path d="M2 12h20" />
+                <path d="M12 2a14.5 14.5 0 0 1 0 20a14.5 14.5 0 0 1 0-20" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-semibold">{t('wordpressSso')}</h3>
+              <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold">{t('wordpressSso')}</h3>
-            <p className="text-sm text-muted-foreground">{t('wordpressSsoDesc')}</p>
+        </a>
+      )}
+
+      {/* YunoHost SSO Card — only shown when feature is enabled */}
+      {yunohostSsoEnabled && (
+        <a
+          href="/dashboard/yunohost-sso"
+          className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+        >
+          <div className="flex items-center gap-4">
+            <div className="rounded-full bg-teal-100 p-3">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-teal-600"
+              >
+                <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+                <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+                <line x1="6" x2="6.01" y1="6" y2="6" />
+                <line x1="6" x2="6.01" y1="18" y2="18" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-semibold">{t('yunohostSso')}</h3>
+              <p className="text-sm text-muted-foreground">{t('yunohostSsoDesc')}</p>
+            </div>
           </div>
-        </div>
-      </a>
+        </a>
+      )}
 
       {/* Invitations Card */}
       <a
@@ -140,6 +179,36 @@ export default async function AdminPage() {
           <div>
             <h3 className="font-semibold">{t('invitationManagement')}</h3>
             <p className="text-sm text-muted-foreground">{t('invitationManagementDesc')}</p>
+          </div>
+        </div>
+      </a>
+
+      {/* Settings & Features Card */}
+      <a
+        href="/dashboard/settings"
+        className="rounded-lg border bg-card p-6 transition-colors hover:bg-accent"
+      >
+        <div className="flex items-center gap-4">
+          <div className="rounded-full bg-orange-100 p-3">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-orange-600"
+            >
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="font-semibold">{t('settingsCardTitle')}</h3>
+            <p className="text-sm text-muted-foreground">{t('settingsCardDesc')}</p>
           </div>
         </div>
       </a>

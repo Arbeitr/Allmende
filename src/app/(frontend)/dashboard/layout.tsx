@@ -27,7 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         redirect('/login?redirect=/dashboard')
       } else if (session.user.role !== 'admin') {
         // Logged in but not admin - redirect home
-        redirect('/?error=unauthorized')
+        redirect('/')
       }
     }
   }, [session, isPending])

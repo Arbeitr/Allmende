@@ -37,6 +37,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       depth: 2,
+      user,
+      overrideAccess: false,
     })
 
     if (!template) {
@@ -67,6 +69,25 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     // Check role - allow admin and creator roles
     if (!user.role || !['admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Verify ownership - non-admin creators can only update their own templates
+    const existingTemplate = await payload.findByID({
+      collection: 'templates',
+      id,
+      depth: 0,
+      select: { createdBy: true },
+    })
+
+    if (!existingTemplate) {
+      return NextResponse.json({ error: 'Template not found' }, { status: 404 })
+    }
+
+    if (user.role !== 'admin' && existingTemplate.createdBy !== user.id) {
+      return NextResponse.json(
+        { error: 'Forbidden - You can only edit your own templates' },
+        { status: 403 },
+      )
     }
 
     const raw = await request.json()

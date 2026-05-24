@@ -42,6 +42,9 @@ const readAccess: Access = async ({ req }) => {
   // Admin sees everything
   if (user?.role === 'admin') return true
 
+  // yunohost_setup role has no access until TOTP setup is complete
+  if (user?.role === 'yunohost_setup') return false
+
   // Creator sees public + unlisted + private brands they are a member of
   if (user?.role === 'creator') {
     // First get private brands where user is a member (separate query to avoid JOIN issues)

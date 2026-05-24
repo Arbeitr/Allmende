@@ -54,7 +54,7 @@ Add to `.env`:
 ```env
 # Generate with: openssl rand -hex 32
 SSO_JWT_SECRET=your-256-bit-secret-key-here
-WORDPRESS_URL=http://qupils.local
+WORDPRESS_URL=http://wordpress.local
 WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here  # Same as SSO_JWT_SECRET
 
 # Optional: Use soft delete (deactivate) instead of hard delete
@@ -276,7 +276,7 @@ fetch('/api/auth/wordpress-token', {
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIs...",
-  "redirectUrl": "http://qupils.local/wp-login.php?sso_token=eyJhbGciOiJIUzI1NiIs..."
+  "redirectUrl": "http://wordpress.local/wp-login.php?sso_token=eyJhbGciOiJIUzI1NiIs..."
 }
 ```
 
@@ -665,7 +665,7 @@ const handleLogout = async () => {
 
 ### Manual Test Flow
 
-1. Go to `http://qupils.local/wp-login.php`
+1. Go to `http://wordpress.local/wp-login.php`
 2. Click "Login with Brand Platform"
 3. Enter credentials on Brand Platform
 4. Verify redirect back to WordPress, logged in

@@ -13,6 +13,21 @@ import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
 export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
 
+  // ── YunoHost 2FA setup guard ──────────────────────────────────────────────
+  // If the user is in the middle of 2FA setup (Branch B of OIDC flow), restrict
+  // them to the setup page and auth API routes only.
+  const isSetupPending = request.cookies.has('__Host-yunohost_2fa_setup')
+  if (isSetupPending) {
+    const allowed =
+      pathname.startsWith('/settings/two-factor') ||
+      pathname.startsWith('/api/auth') ||
+      pathname.startsWith('/api/better-auth')
+    if (!allowed) {
+      return NextResponse.redirect(new URL('/settings/two-factor?setup_required=1', request.url))
+    }
+  }
+  // ─────────────────────────────────────────────────────────────────────────
+
   // Skip if already has brand param or explicitly clearing brand
   if (searchParams.has('brand') || searchParams.has('clearBrand')) {
     // If clearBrand param exists, remove the cookie and redirect without it
@@ -43,7 +58,7 @@ export function middleware(request: NextRequest) {
   // Rewrite URL to include brand param (seamless, no redirect flash)
   const url = request.nextUrl.clone()
   url.searchParams.set('brand', brandSlug)
-  
+
   return NextResponse.rewrite(url)
 }
 

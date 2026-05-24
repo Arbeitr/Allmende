@@ -3,14 +3,31 @@ import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import { z } from 'zod'
-import { sendInvitationEmail } from '@/lib/email'
+import { sendInvitationEmail, sendYunohostInvitationEmail } from '@/lib/email'
 import { checkInvitationRateLimit } from '@/lib/quotas'
+import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 
-const CreateInvitationSchema = z.object({
-  email: z.string().email('Valid email required'),
-  role: z.enum(['creator', 'viewer']).optional().default('viewer'),
-  brand: z.number().optional(),
-})
+const CreateInvitationSchema = z
+  .object({
+    email: z.string().email('Valid email required'),
+    role: z.enum(['creator', 'viewer']).optional().default('viewer'),
+    brand: z.number().optional(),
+    isYunohostUser: z.boolean().optional().default(false),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      // If isYunohostUser is true, firstName and lastName are required
+      if (data.isYunohostUser) {
+        return !!data.firstName && !!data.lastName
+      }
+      return true
+    },
+    {
+      message: 'First name and last name are required for YunoHost users',
+    },
+  )
 
 /**
  * GET /api/invitations — List invitations (admin only)
@@ -68,7 +85,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { email, role, brand } = parsed.data
+    const { email, role, brand, isYunohostUser, firstName, lastName } = parsed.data
 
     // Check if user already exists — use the same response as "pending invitation" to
     // avoid leaking whether a given email is registered (user enumeration).
@@ -106,6 +123,62 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: (quotaError as Error).message }, { status: 429 })
     }
 
+    // For YunoHost users: create PocketID user + generate one-time token
+    let pocketIdUserId: string | undefined
+    let pocketIdSetupToken: string | undefined
+    let invitationStatus: 'pending' | 'failed' = 'pending'
+
+    if (isYunohostUser && firstName && lastName) {
+      const userResult = await createPocketIdUser(email, firstName, lastName)
+      if ('userId' in userResult) {
+        pocketIdUserId = userResult.userId
+
+        // Generate one-time access token
+        const tokenResult = await generateOneTimeAccessToken(userResult.userId)
+        if ('token' in tokenResult) {
+          pocketIdSetupToken = tokenResult.token
+        } else {
+          // Token generation failed, but user was created
+          console.error('[Invitations] PocketID token generation failed:', tokenResult.error)
+          invitationStatus = 'failed'
+
+          // Log to activity log
+          try {
+            await payload.create({
+              collection: 'activity-log',
+              data: {
+                action: 'invitation_failed',
+                collection: 'invitations',
+                summary: `PocketID token generation failed for ${email}: ${tokenResult.error}`,
+                user: user.id,
+              },
+            })
+          } catch {
+            // Never fail the parent operation
+          }
+        }
+      } else {
+        // User creation failed
+        console.error('[Invitations] PocketID user creation failed:', userResult.error)
+        invitationStatus = 'failed'
+
+        // Log to activity log
+        try {
+          await payload.create({
+            collection: 'activity-log',
+            data: {
+              action: 'invitation_failed',
+              collection: 'invitations',
+              summary: `PocketID user creation failed for ${email}: ${userResult.error}`,
+              user: user.id,
+            },
+          })
+        } catch {
+          // Never fail the parent operation
+        }
+      }
+    }
+
     // Create invitation (token + expiry auto-generated in beforeChange hook)
     const invitation = await payload.create({
       collection: 'invitations',
@@ -113,20 +186,47 @@ export async function POST(request: Request) {
         email,
         role,
         invitedBy: user.id,
+        status: invitationStatus,
         ...(brand ? { brand } : {}),
+        ...(isYunohostUser
+          ? {
+              isYunohostUser: true,
+              firstName,
+              lastName,
+              pocketIdUserId,
+              pocketIdSetupToken,
+            }
+          : {}),
       },
       draft: true,
     })
 
-    // Send invitation email
-    const baseUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SERVER_URL || ''
-    const inviteUrl = `${baseUrl}/register?token=${invitation.token}`
+    // Send invitation email (skip if PocketID setup failed)
+    if (invitationStatus === 'pending') {
+      const baseUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SERVER_URL || ''
 
-    try {
-      await sendInvitationEmail(email, inviteUrl, user.name || user.email)
-    } catch (emailError) {
-      console.error('[Invitations] Failed to send email:', emailError)
-      // Don't fail the creation — invitation exists, email can be resent
+      try {
+        if (isYunohostUser && pocketIdSetupToken) {
+          // YunoHost track: 2-step email with passkey warning
+          const pocketIdUrl = process.env.POCKET_ID_URL || ''
+          await sendYunohostInvitationEmail(
+            email,
+            firstName || '',
+            pocketIdUrl,
+            pocketIdSetupToken,
+            baseUrl,
+            invitation.token as string,
+            user.name || user.email,
+          )
+        } else {
+          // External track: standard registration email
+          const inviteUrl = `${baseUrl}/register?token=${invitation.token}`
+          await sendInvitationEmail(email, inviteUrl, user.name || user.email)
+        }
+      } catch (emailError) {
+        console.error('[Invitations] Failed to send email:', emailError)
+        // Don't fail the creation — invitation exists, email can be resent
+      }
     }
 
     // Activity log (fire-and-forget)

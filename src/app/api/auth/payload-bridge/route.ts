@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 /**
  * Payload Admin Bridge Endpoint
@@ -28,6 +29,13 @@ import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
  */
 
 export async function GET(request: NextRequest) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   try {
     // Rate limit to prevent abuse
     const clientIP = getClientIP(request)
@@ -95,8 +103,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Redirect to Payload admin
-    // Note: In production, you'd set a Payload session cookie here
-    // For now, we rely on Payload's own session management
+    // Session management: Payload authenticates via the 'better-auth' strategy
+    // defined in Users collection. The custom strategy validates the better-auth
+    // session server-side, so no explicit Payload session cookie is needed here.
     return NextResponse.redirect(new URL('/admin', request.url))
   } catch (error) {
     console.error('Payload bridge error:', error)

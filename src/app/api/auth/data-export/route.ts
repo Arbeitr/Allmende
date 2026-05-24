@@ -26,12 +26,16 @@ export async function GET() {
         where: { createdBy: { equals: user.id } },
         limit: 0, // all
         depth: 0,
+        user,
+        overrideAccess: false,
       }),
       payload.find({
         collection: 'sso-audit-log',
         where: { email: { equals: user.email } },
         limit: 0,
         depth: 0,
+        user,
+        overrideAccess: false,
       }),
     ])
 

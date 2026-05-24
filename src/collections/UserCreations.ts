@@ -15,7 +15,7 @@ export const UserCreations: CollectionConfig = {
       if (req.user.role === 'admin') return true
       return { createdBy: { equals: req.user.id } }
     },
-    create: ({ req }) => !!req.user,
+    create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
     update: ({ req }) => {
       if (!req.user) return false
       if (req.user.role === 'admin') return true

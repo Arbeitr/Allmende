@@ -1,0 +1,69 @@
+/**
+ * Server Action: Set invitation cookie for YunoHost SSO flow
+ *
+ * Called from login page when user clicks invitation link with ?invitation=TOKEN
+ * Sets a secure cookie that will be validated during OIDC finalize.
+ */
+'use server'
+
+import { cookies } from 'next/headers'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+
+export async function setInvitationCookie(
+  token: string,
+): Promise<{ success: boolean; error?: string }> {
+  if (!token || token.length !== 64) {
+    return { success: false, error: 'Invalid token' }
+  }
+
+  // Validate token exists and is pending
+  const payload = await getPayload({ config })
+  try {
+    const result = await payload.find({
+      collection: 'invitations',
+      where: {
+        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+      },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (result.docs.length === 0) {
+      return { success: false, error: 'Invitation not found or not pending' }
+    }
+
+    const invitation = result.docs[0]
+
+    // Check expiry
+    if (new Date(invitation.expiresAt) < new Date()) {
+      await payload.update({
+        collection: 'invitations',
+        id: invitation.id,
+        data: { status: 'expired' },
+        overrideAccess: true,
+      })
+      return { success: false, error: 'Invitation has expired' }
+    }
+
+    // Check if this is a YunoHost invitation
+    if (!invitation.isYunohostUser) {
+      return { success: false, error: 'Not a YunoHost invitation' }
+    }
+
+    // Set cookie (2-minute TTL for OIDC round-trip)
+    const cookieStore = await cookies()
+    cookieStore.set('__Host-yunohost_invitation', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 2 * 60, // 2 minutes
+    })
+
+    return { success: true }
+  } catch (error) {
+    console.error('[SetInvitationCookie] Error:', error)
+    return { success: false, error: 'Internal error' }
+  }
+}

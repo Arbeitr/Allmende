@@ -19,20 +19,21 @@
  * - No credentials are transmitted to WordPress
  */
 
-import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import * as jose from "jose"
-import * as crypto from "crypto"
+import { NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
+import * as jose from 'jose'
+import * as crypto from 'crypto'
 import {
   checkAuthRateLimits,
   getClientIP,
   recordAuthFailure,
   clearAuthFailures,
-} from "@/lib/rate-limiter"
+} from '@/lib/rate-limiter'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
-export const dynamic = "force-dynamic"
-export const runtime = "nodejs"
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
 
 // Challenge validity window (5 minutes)
 const CHALLENGE_VALIDITY_MS = 5 * 60 * 1000
@@ -54,20 +55,24 @@ interface ChallengePayload {
  * Validates challenge from WordPress and redirects to login if needed.
  */
 export async function GET(request: Request) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   const { searchParams } = new URL(request.url)
 
   // Extract challenge parameters
-  const nonce = searchParams.get("nonce")
-  const timestamp = searchParams.get("timestamp")
-  const callback = searchParams.get("callback")
-  const signature = searchParams.get("signature")
+  const nonce = searchParams.get('nonce')
+  const timestamp = searchParams.get('timestamp')
+  const callback = searchParams.get('callback')
+  const signature = searchParams.get('signature')
 
   // Validate required parameters
   if (!nonce || !timestamp || !callback || !signature) {
-    return NextResponse.json(
-      { error: "Missing required challenge parameters" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: 'Missing required challenge parameters' }, { status: 400 })
   }
 
   // Validate challenge
@@ -94,12 +99,12 @@ export async function GET(request: Request) {
   }
 
   // User not authenticated - redirect to login with challenge preserved
-  const loginUrl = new URL("/login", process.env.BETTER_AUTH_URL || request.url)
-  loginUrl.searchParams.set("redirect", "wordpress-sso")
-  loginUrl.searchParams.set("nonce", nonce)
-  loginUrl.searchParams.set("timestamp", timestamp)
-  loginUrl.searchParams.set("callback", callback)
-  loginUrl.searchParams.set("signature", signature)
+  const loginUrl = new URL('/login', process.env.BETTER_AUTH_URL || request.url)
+  loginUrl.searchParams.set('redirect', 'wordpress-sso')
+  loginUrl.searchParams.set('nonce', nonce)
+  loginUrl.searchParams.set('timestamp', timestamp)
+  loginUrl.searchParams.set('callback', callback)
+  loginUrl.searchParams.set('signature', signature)
 
   return NextResponse.redirect(loginUrl.toString())
 }
@@ -111,6 +116,13 @@ export async function GET(request: Request) {
  * Frontend calls this after authentication completes.
  */
 export async function POST(request: Request) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   // Rate limiting
   const rateLimitResponse = await checkAuthRateLimits(request)
   if (rateLimitResponse) {
@@ -123,10 +135,7 @@ export async function POST(request: Request) {
 
     // Validate required parameters
     if (!nonce || !timestamp || !callback || !signature) {
-      return NextResponse.json(
-        { error: "Missing required challenge parameters" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Missing required challenge parameters' }, { status: 400 })
     }
 
     // Validate challenge
@@ -150,25 +159,22 @@ export async function POST(request: Request) {
     })
 
     if (!session?.user) {
-      return NextResponse.json(
-        { error: "Not authenticated" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
     // Check 2FA requirement for admin/editor roles
     const role = (session.user as { role?: string }).role
-    if (role === "admin" || role === "editor") {
+    if (role === 'admin' || role === 'editor') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         // 2FA required but not enabled - redirect to 2FA setup
         return NextResponse.json(
           {
-            error: "Two-factor authentication required",
+            error: 'Two-factor authentication required',
             requiresTwoFactor: true,
-            redirectTo: "/settings/security",
+            redirectTo: '/settings/security',
           },
-          { status: 403 }
+          { status: 403 },
         )
       }
     }
@@ -186,23 +192,20 @@ export async function POST(request: Request) {
         role: (session.user as { role?: string | null }).role ?? undefined,
       },
       callback,
-      nonce
+      nonce,
     )
 
     // Return redirect URL with token
     const redirectUrl = new URL(callback)
-    redirectUrl.searchParams.set("sso_response", responseToken)
+    redirectUrl.searchParams.set('sso_response', responseToken)
 
     return NextResponse.json({
       success: true,
       redirectUrl: redirectUrl.toString(),
     })
   } catch (error) {
-    console.error("[WP Challenge] Error processing challenge:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    console.error('[WP Challenge] Error processing challenge:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
@@ -212,14 +215,14 @@ export async function POST(request: Request) {
 function validateChallenge(challenge: ChallengePayload): string | null {
   const secret = process.env.WORDPRESS_SSO_SECRET
   if (!secret) {
-    return "SSO not configured"
+    return 'SSO not configured'
   }
 
   // Check timestamp validity (5 minute window)
   const now = Date.now()
   const challengeTime = challenge.timestamp
   if (Math.abs(now - challengeTime) > CHALLENGE_VALIDITY_MS) {
-    return "Challenge expired"
+    return 'Challenge expired'
   }
 
   // Verify callback URL is from allowed WordPress site
@@ -229,24 +232,26 @@ function validateChallenge(challenge: ChallengePayload): string | null {
       const callbackUrl = new URL(challenge.callback)
       const allowedUrl = new URL(allowedWordPressUrl)
       if (callbackUrl.origin !== allowedUrl.origin) {
-        return "Invalid callback URL"
+        return 'Invalid callback URL'
       }
     } catch {
-      return "Malformed callback URL"
+      return 'Malformed callback URL'
     }
   }
 
   // Verify HMAC signature
   const expectedSignature = crypto
-    .createHmac("sha256", secret)
+    .createHmac('sha256', secret)
     .update(`${challenge.nonce}:${challenge.timestamp}:${challenge.callback}`)
-    .digest("hex")
+    .digest('hex')
 
-  if (!crypto.timingSafeEqual(
-    Buffer.from(challenge.signature, "hex"),
-    Buffer.from(expectedSignature, "hex")
-  )) {
-    return "Invalid challenge signature"
+  if (
+    !crypto.timingSafeEqual(
+      Buffer.from(challenge.signature, 'hex'),
+      Buffer.from(expectedSignature, 'hex'),
+    )
+  ) {
+    return 'Invalid challenge signature'
   }
 
   return null
@@ -258,11 +263,11 @@ function validateChallenge(challenge: ChallengePayload): string | null {
 async function generateResponseToken(
   user: { id: string; email: string; name?: string; role?: string },
   callback: string,
-  challengeNonce: string
+  challengeNonce: string,
 ): Promise<string> {
   const secret = process.env.WORDPRESS_SSO_SECRET
   if (!secret) {
-    throw new Error("WORDPRESS_SSO_SECRET not configured")
+    throw new Error('WORDPRESS_SSO_SECRET not configured')
   }
 
   const secretKey = new TextEncoder().encode(secret)
@@ -270,13 +275,13 @@ async function generateResponseToken(
   const token = await new jose.SignJWT({
     sub: user.id,
     email: user.email,
-    name: user.name || "",
-    role: (user as { role?: string }).role || "viewer",
-    type: "sso_response",
+    name: user.name || '',
+    role: (user as { role?: string }).role || 'viewer',
+    type: 'sso_response',
     challenge_nonce: challengeNonce,
     callback: callback,
   })
-    .setProtectedHeader({ alg: "HS256" })
+    .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(`${RESPONSE_TOKEN_VALIDITY_SEC}s`)
     .setJti(crypto.randomUUID())
@@ -291,20 +296,17 @@ async function generateResponseToken(
 async function generateResponseAndRedirect(
   user: { id: string; email: string; name?: string },
   callback: string,
-  nonce: string
+  nonce: string,
 ): Promise<NextResponse> {
   try {
     const responseToken = await generateResponseToken(user, callback, nonce)
 
     const redirectUrl = new URL(callback)
-    redirectUrl.searchParams.set("sso_response", responseToken)
+    redirectUrl.searchParams.set('sso_response', responseToken)
 
     return NextResponse.redirect(redirectUrl.toString())
   } catch (error) {
-    console.error("[WP Challenge] Error generating response:", error)
-    return NextResponse.json(
-      { error: "Failed to generate response token" },
-      { status: 500 }
-    )
+    console.error('[WP Challenge] Error generating response:', error)
+    return NextResponse.json({ error: 'Failed to generate response token' }, { status: 500 })
   }
 }

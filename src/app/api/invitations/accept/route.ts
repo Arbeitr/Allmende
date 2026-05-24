@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import { z } from 'zod'
 import { Pool } from 'pg'
+import { applyInvitationToUser } from '@/lib/invitation-helpers'
 
 const AcceptInvitationSchema = z.object({
   token: z.string().length(64, 'Invalid token'),
@@ -68,6 +69,17 @@ export async function POST(request: Request) {
 
     const invitation = result.docs[0]
 
+    // Block YunoHost invitations — they must be accepted via SSO login
+    if (invitation.isYunohostUser) {
+      return NextResponse.json(
+        {
+          error: 'YunoHost invitations must be accepted via SSO login',
+          isYunohostUser: true,
+        },
+        { status: 400 },
+      )
+    }
+
     // Verify email matches invitation
     if (invitation.email !== email) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -92,7 +104,7 @@ export async function POST(request: Request) {
       email,
     ])
 
-    // 2. Find Payload user and update role
+    // 2. Find Payload user and apply invitation
     const payloadUsers = await payload.find({
       collection: 'users',
       where: { email: { equals: email } },
@@ -100,72 +112,17 @@ export async function POST(request: Request) {
       depth: 0,
     })
 
-    let payloadUserId: number | null = null
-    if (payloadUsers.docs.length > 0) {
-      payloadUserId = payloadUsers.docs[0].id
-      await payload.update({
-        collection: 'users',
-        id: payloadUserId,
-        data: { role: role as 'creator' | 'viewer' },
-        overrideAccess: true,
-      })
+    if (payloadUsers.docs.length === 0) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // 3. Brand membership if invitation has a brand set
-    const brandId =
-      invitation.brand != null
-        ? typeof invitation.brand === 'object'
-          ? (invitation.brand as { id: number }).id
-          : (invitation.brand as number)
-        : null
+    const payloadUserId = String(payloadUsers.docs[0].id)
 
-    if (brandId && payloadUserId) {
-      try {
-        const brand = await payload.findByID({
-          collection: 'brands',
-          id: brandId,
-          depth: 0,
-        })
-        const currentMembers = (brand.members as (number | { id: number })[]) || []
-        const memberIds = currentMembers.map((m) => (typeof m === 'object' ? m.id : m))
-        if (!memberIds.includes(payloadUserId)) {
-          await payload.update({
-            collection: 'brands',
-            id: brandId,
-            data: { members: [...memberIds, payloadUserId] },
-            overrideAccess: true,
-          })
-        }
-      } catch (brandError) {
-        console.error('[Invitations] Failed to add user to brand:', brandError)
-        // Don't fail the accept — brand membership is a bonus, not critical
-      }
-    }
+    // Apply invitation (role assignment, brand membership, mark accepted, activity log)
+    const applyResult = await applyInvitationToUser(payload, invitation, payloadUserId)
 
-    // 4. Mark invitation as accepted
-    await payload.update({
-      collection: 'invitations',
-      id: invitation.id,
-      data: {
-        status: 'accepted',
-        acceptedAt: new Date().toISOString(),
-      },
-      overrideAccess: true,
-    })
-
-    // 5. Activity log (fire-and-forget)
-    try {
-      await payload.create({
-        collection: 'activity-log',
-        data: {
-          action: 'invitation_accepted',
-          collection: 'invitations',
-          documentId: String(invitation.id),
-          summary: `Accepted invitation for ${email}`,
-        },
-      })
-    } catch {
-      // Never fail the parent operation
+    if (!applyResult.success) {
+      return NextResponse.json({ error: applyResult.error }, { status: 500 })
     }
 
     return NextResponse.json({ success: true })

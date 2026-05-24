@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
-import { admin, twoFactor } from 'better-auth/plugins'
+import { admin, twoFactor, genericOAuth } from 'better-auth/plugins'
 import { Pool } from 'pg'
 import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from './wordpress-sync'
 import { generateEmergencyCredentials, formatBackupCodesForDisplay } from './emergency-tokens'
@@ -45,6 +45,16 @@ export const auth = betterAuth({
     cookieCache: {
       enabled: true,
       maxAge: 60 * 5, // 5 minutes
+    },
+  },
+
+  // Account linking — allow YunoHost OAuth to attach to an existing credential account
+  // with the same email address. Without this, better-auth returns /?error=unauthorized
+  // when the Pocket-ID email matches an already-registered credential user.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['yunohost'],
     },
   },
 
@@ -154,7 +164,45 @@ export const auth = betterAuth({
       // Skip 2FA for trusted devices (30 days)
       skipVerificationOnEnable: false,
     }),
+
+    // YunoHost SSO via Pocket-ID (OIDC)
+    // Only registered when env vars are present
+    ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
+      ? [
+          genericOAuth({
+            config: [
+              {
+                providerId: 'yunohost',
+                discoveryUrl: process.env.YUNOHOST_OIDC_DISCOVERY_URL,
+                clientId: process.env.YUNOHOST_OIDC_CLIENT_ID!,
+                clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
+                pkce: true,
+                scopes: ['openid', 'email', 'profile'],
+                // Allow JIT provisioning for new YunoHost users
+                disableImplicitSignUp: false,
+                mapProfileToUser: (profile: Record<string, unknown>) => {
+                  if (!profile.email) {
+                    throw new APIError('BAD_REQUEST', {
+                      message: 'OIDC profile missing email claim',
+                    })
+                  }
+                  // Pocket-ID manages users at the YunoHost infrastructure level.
+                  // All authenticated users are trusted — treat email as verified.
+                  return { emailVerified: true }
+                },
+              },
+            ],
+          }),
+        ]
+      : []),
   ],
+
+  // Redirect OAuth errors (e.g. PKCE mismatch, token exchange failure) to the
+  // login page instead of better-auth's built-in production fallback (/?error=...).
+  // This covers early-phase errors that fire before the OAuth state is parsed.
+  onAPIError: {
+    errorURL: '/login?yunohost_error=sso_failed',
+  },
 
   // Advanced configuration for SSO
   // This allows WordPress and other systems to authenticate

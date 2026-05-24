@@ -16,6 +16,7 @@
     "twoFactorAuth": "2FA-Authentifizierung",
     "changePassword": "Passwort ändern",
     "emergencyAccess": "Notfallzugang",
+    "connectedAccounts": "Verbundene Konten",
     "loading": "Wird geladen...",
     "save": "Speichern",
     "cancel": "Abbrechen",
@@ -41,6 +42,7 @@
     "checkingAuth": "Authentifizierung wird geprüft...",
     "redirectingToWordpress": "Sie werden zu WordPress weitergeleitet...",
     "pleaseWait": "Bitte warten Sie, während wir Sie sicher anmelden.",
+    "yunohostConnecting": "Verbindung zu YunoHost SSO wird hergestellt...",
     "redirectFailed": "Weiterleitung fehlgeschlagen",
     "redirectError": "Bei der Weiterleitung zu WordPress ist ein Fehler aufgetreten.",
     "retry": "Erneut versuchen",
@@ -52,8 +54,16 @@
       "tokenFailed": "Authentifizierungstoken konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
       "twoFactorRequired": "Zwei-Faktor-Authentifizierung muss für WordPress SSO aktiviert sein. Bitte richten Sie diese zuerst in Ihren Sicherheitseinstellungen ein.",
       "connectionFailed": "Verbindung zum Authentifizierungsdienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+      "yunohost_disabled": "YunoHost SSO ist derzeit deaktiviert.",
+      "yunohost_session_missing": "Authentifizierungssitzung nicht gefunden. Bitte versuchen Sie es erneut.",
+      "yunohost_session_expired": "Authentifizierungssitzung abgelaufen. Bitte versuchen Sie es erneut.",
+      "yunohost_rate_limited": "Zu viele Anfragen. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+      "yunohost_sso_failed": "YunoHost-Authentifizierung fehlgeschlagen. Bitte versuche es erneut.",
+      "yunohostGeneric": "Bei der YunoHost-Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
     },
+    "orContinueWith": "oder weiter mit",
+    "yunohostSso": "Mit YunoHost anmelden",
     "twoFactor": {
       "title": "Zwei-Faktor-Authentifizierung",
       "description": "Geben Sie den Code aus Ihrer Authenticator-App ein",
@@ -62,6 +72,21 @@
       "verify": "Verifizieren",
       "setup": "2FA einrichten",
       "backToLogin": "Zurück zur Anmeldung"
+    }
+  },
+  "yunohostTwoFactor": {
+    "title": "YunoHost-Authentifizierung",
+    "description": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",
+    "codeLabel": "Authentifizierungscode",
+    "codeHint": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein",
+    "sessionExpires": "Sitzung läuft in {time} ab",
+    "verify": "Verifizieren & anmelden",
+    "errors": {
+      "invalidCode": "Ungültiger oder abgelaufener Code. Bitte versuchen Sie es erneut.",
+      "codeAlreadyUsed": "Dieser Code wurde bereits verwendet. Bitte warten Sie auf einen neuen Code.",
+      "sessionExpired": "Ihre Authentifizierungssitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "rateLimited": "Zu viele Fehlversuche. Bitte warten Sie, bevor Sie es erneut versuchen.",
+      "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
     }
   },
   "home": {
@@ -425,6 +450,33 @@
     "contentManagementDesc": "Marken, Vorlagen und Medien verwalten",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "WordPress SSO-Einstellungen verwalten",
+    "yunohostSso": "YunoHost SSO",
+    "yunohostSsoDesc": "YunoHost SSO-Einstellungen verwalten",
+    "settingsCardTitle": "Einstellungen & Funktionen",
+    "settingsCardDesc": "Plattformfunktionen aktivieren oder deaktivieren",
+    "settings": {
+      "title": "Einstellungen & Funktionen",
+      "description": "Funktionen aktivieren oder deaktivieren, um die Plattformerfahrung anzupassen",
+      "backToDashboard": "Zurück zum Dashboard",
+      "saveChanges": "Änderungen speichern",
+      "saveSuccess": "Einstellungen gespeichert",
+      "saveError": "Einstellungen konnten nicht gespeichert werden",
+      "comingSoon": "Demnächst verfügbar",
+      "features": {
+        "wordpressSso": {
+          "label": "WordPress SSO",
+          "description": "Benutzern ermöglichen, sich über WordPress Single Sign-On anzumelden"
+        },
+        "templateBuilder": {
+          "label": "Vorlageneditor",
+          "description": "Den visuellen Vorlageneditor und den Bereich 'Meine Kreationen' aktivieren"
+        },
+        "yunohostSso": {
+          "label": "YunoHost SSO",
+          "description": "Benutzern ermöglichen, sich über YunoHost Single Sign-On anzumelden"
+        }
+      }
+    },
     "wordpressSsoPage": {
       "backToDashboard": "Zurück zum Dashboard",
       "fetchError": "SSO-Status konnte nicht geladen werden",
@@ -472,7 +524,47 @@
         "backupCode": "Backup-Code",
         "success": "Erfolgreich",
         "failure": "Fehlgeschlagen"
-      }
+      },
+      "featureDisabledTitle": "WordPress SSO deaktiviert",
+      "featureDisabledDescription": "WordPress SSO ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen & Funktionen, um auf diese Seite zuzugreifen."
+    },
+    "yunohostSsoPage": {
+      "backToDashboard": "Zurück zum Dashboard",
+      "fetchError": "YunoHost SSO-Status konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "config": {
+        "title": "OIDC-Konfiguration",
+        "description": "Status der YunoHost OIDC-Umgebungsvariablen",
+        "discoveryUrl": "Discovery URL",
+        "clientId": "Client ID",
+        "clientSecret": "Client Secret",
+        "configured": "Konfiguriert",
+        "notConfigured": "Nicht konfiguriert"
+      },
+      "activeSessions": {
+        "title": "Aktive ausstehende Sitzungen",
+        "description": "Sitzungen, die auf TOTP-Verifizierung warten (5 Min. TTL)",
+        "hint": "ausstehende 2FA-Verifizierungen"
+      },
+      "audit": {
+        "title": "Audit-Log",
+        "description": "Letzte YunoHost SSO-Authentifizierungsereignisse",
+        "empty": "Noch keine Ereignisse aufgezeichnet",
+        "email": "E-Mail",
+        "stage": "Phase",
+        "result": "Ergebnis",
+        "ip": "IP-Adresse",
+        "time": "Zeitpunkt",
+        "success": "Erfolgreich",
+        "failure": "Fehlgeschlagen"
+      },
+      "stages": {
+        "oidc_validated": "OIDC validiert",
+        "totp_verified": "TOTP verifiziert",
+        "unknown": "Unbekannt"
+      },
+      "featureDisabledTitle": "YunoHost SSO deaktiviert",
+      "featureDisabledDescription": "YunoHost SSO ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen & Funktionen, um auf diese Seite zuzugreifen."
     },
     "usersPage": {
       "backToDashboard": "Zurück zum Dashboard",
@@ -527,24 +619,51 @@
       "email": "E-Mail",
       "role": "Rolle",
       "brand": "Marke",
+      "type": "Typ",
       "invitedBy": "Eingeladen von",
       "expires": "Läuft ab",
       "status": "Status",
       "actions": "Aktionen",
       "resend": "Erneut senden",
       "revoke": "Widerrufen",
+      "retry": "Wiederholen",
       "resending": "Wird gesendet...",
       "revoking": "Wird widerrufen...",
+      "retrying": "Wird wiederholt...",
       "resendSuccess": "Einladung erneut gesendet.",
       "revokeSuccess": "Einladung widerrufen.",
+      "retrySuccess": "Wiederholung erfolgreich.",
       "resendError": "Einladung konnte nicht erneut gesendet werden.",
       "revokeError": "Einladung konnte nicht widerrufen werden.",
+      "retryError": "Wiederholung fehlgeschlagen.",
       "fetchError": "Einladungen konnten nicht geladen werden.",
+      "createNew": "Einladung erstellen",
+      "createDescription": "Senden Sie eine Einladung an einen neuen Benutzer.",
+      "emailPlaceholder": "benutzer@beispiel.de",
+      "optional": "optional",
+      "noBrand": "Keine Marke",
+      "yunohostUser": "YunoHost-Benutzer",
+      "yunohostUserDescription": "Benutzer authentifiziert sich über YunoHost SSO mit Passkeys. Vor- und Nachname sind für die PocketID-Kontoerstellung erforderlich.",
+      "firstName": "Vorname",
+      "firstNamePlaceholder": "Max",
+      "lastName": "Nachname",
+      "lastNamePlaceholder": "Mustermann",
+      "nameRequired": "Vor- und Nachname sind für YunoHost-Benutzer erforderlich.",
+      "emailRequired": "E-Mail ist erforderlich.",
+      "sendInvitation": "Einladung senden",
+      "creating": "Wird gesendet...",
+      "createSuccess": "Einladung erfolgreich gesendet.",
+      "createError": "Einladung konnte nicht gesendet werden: {error}",
+      "types": {
+        "yunohost": "YunoHost",
+        "email": "E-Mail/Passwort"
+      },
       "statuses": {
         "pending": "Ausstehend",
         "accepted": "Akzeptiert",
         "revoked": "Widerrufen",
-        "expired": "Abgelaufen"
+        "expired": "Abgelaufen",
+        "failed": "Fehlgeschlagen"
       },
       "roles": {
         "admin": "Admin",
@@ -908,6 +1027,12 @@
       "passwordPlaceholder": "Ihr Passwort",
       "button": "2FA deaktivieren"
     },
+    "yunohostSetup": {
+      "title": "Zwei-Faktor-Authentifizierung einrichten",
+      "banner": "Ihr YunoHost-Konto erfordert eine Zwei-Faktor-Authentifizierung. Scannen Sie den QR-Code, um fortzufahren.",
+      "pocketIdReminder": "Bevor Sie sich anmelden können, müssen Sie einen Passkey in Pocket-ID registrieren.",
+      "pocketIdButton": "Pocket-ID öffnen"
+    },
     "success": {
       "enabled": "Zwei-Faktor-Authentifizierung wurde erfolgreich aktiviert!",
       "disabled": "Zwei-Faktor-Authentifizierung wurde deaktiviert."
@@ -934,6 +1059,21 @@
       "minLength": "Das Passwort muss mindestens 8 Zeichen lang sein.",
       "passwordsMismatch": "Die neuen Passwörter stimmen nicht überein.",
       "changeFailed": "Passwort konnte nicht geändert werden. Bitte überprüfen Sie Ihr aktuelles Passwort und versuchen Sie es erneut."
+    }
+  },
+  "connectedAccountsPage": {
+    "title": "Verbundene Konten",
+    "description": "Externe Konten verwalten, die mit Ihrem Profil verknüpft sind",
+    "connected": "Verbunden",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "yunohost": {
+      "label": "YunoHost",
+      "description": "Mit Ihrem YunoHost-Konto anmelden"
+    },
+    "errors": {
+      "connectFailed": "YunoHost-Verbindung konnte nicht initiiert werden. Bitte versuchen Sie es erneut.",
+      "disconnectFailed": "Konto konnte nicht getrennt werden. Bitte versuchen Sie es erneut."
     }
   },
   "emergencyAccess": {

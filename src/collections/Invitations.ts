@@ -53,6 +53,66 @@ export const Invitations: CollectionConfig = {
       label: 'Invitee Email',
     },
     {
+      name: 'isYunohostUser',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'YunoHost User',
+      admin: {
+        description:
+          'Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.',
+      },
+    },
+    {
+      name: 'firstName',
+      type: 'text',
+      label: 'First Name',
+      admin: {
+        condition: (data) => data.isYunohostUser === true,
+        description: 'Required for YunoHost users (PocketID account creation)',
+      },
+      validate: (value: unknown, { data }: { data: any }) => {
+        if (data.isYunohostUser && !value) {
+          return 'First name is required for YunoHost users'
+        }
+        return true
+      },
+    },
+    {
+      name: 'lastName',
+      type: 'text',
+      label: 'Last Name',
+      admin: {
+        condition: (data) => data.isYunohostUser === true,
+        description: 'Required for YunoHost users (PocketID account creation)',
+      },
+      validate: (value: unknown, { data }: { data: any }) => {
+        if (data.isYunohostUser && !value) {
+          return 'Last name is required for YunoHost users'
+        }
+        return true
+      },
+    },
+    {
+      name: 'pocketIdUserId',
+      type: 'text',
+      label: 'PocketID User ID',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'PocketID user ID (cleared after acceptance)',
+      },
+    },
+    {
+      name: 'pocketIdSetupToken',
+      type: 'text',
+      label: 'PocketID Setup Token',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'One-time access token for PocketID setup (cleared after acceptance)',
+      },
+    },
+    {
       name: 'role',
       type: 'select',
       required: true,
@@ -96,6 +156,7 @@ export const Invitations: CollectionConfig = {
         { label: 'Accepted', value: 'accepted' },
         { label: 'Revoked', value: 'revoked' },
         { label: 'Expired', value: 'expired' },
+        { label: 'Failed', value: 'failed' },
       ],
       admin: {
         position: 'sidebar',

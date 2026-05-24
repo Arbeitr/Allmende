@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import * as crypto from 'crypto'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,6 +15,13 @@ export const dynamic = 'force-dynamic'
  * Admin-only endpoint.
  */
 export async function GET() {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   // Verify admin session
   const session = await auth.api.getSession({
     headers: await headers(),

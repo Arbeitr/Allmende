@@ -79,6 +79,17 @@ export const telemetryRateLimiterByUrl = new RateLimiterMemory({
   duration: TELEMETRY_WINDOW_SEC,
 })
 
+/**
+ * Per-IP rate limiter for the YunoHost OIDC finalize endpoint.
+ *
+ * Applied to GET /api/auth/yunohost/finalize to prevent abuse.
+ */
+export const yunohostFinalizeRateLimiter = new RateLimiterMemory({
+  keyPrefix: 'yunohost_finalize',
+  points: 20,
+  duration: 60,
+})
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -208,6 +219,39 @@ export async function clearAuthFailures(identifier: string): Promise<void> {
     await authFailureLimiterByUser.delete(identifier)
   } catch {
     // Ignore errors on cleanup
+  }
+}
+
+/**
+ * Check IP rate limit for the YunoHost OIDC finalize endpoint.
+ *
+ * @param ip - Client IP address
+ * @returns RateLimitResult with allowed status
+ */
+export async function checkYunohostFinalizeRateLimit(ip: string): Promise<RateLimitResult> {
+  try {
+    const result = await yunohostFinalizeRateLimiter.consume(ip)
+    return {
+      allowed: true,
+      remainingPoints: result.remainingPoints,
+      msBeforeNext: result.msBeforeNext,
+      consumedPoints: result.consumedPoints,
+    }
+  } catch (error) {
+    if (error instanceof RateLimiterRes) {
+      return {
+        allowed: false,
+        remainingPoints: 0,
+        msBeforeNext: error.msBeforeNext,
+        consumedPoints: error.consumedPoints,
+      }
+    }
+    return {
+      allowed: true,
+      remainingPoints: 20,
+      msBeforeNext: 0,
+      consumedPoints: 0,
+    }
   }
 }
 

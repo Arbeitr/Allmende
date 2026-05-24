@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import Link from 'next/link'
 
 interface User {
   id: string
@@ -52,7 +52,6 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showCreateForm, setShowCreateForm] = useState(false)
   const [userToDelete, setUserToDelete] = useState<User | null>(null)
   const [deleting, setDeleting] = useState(false)
   const t = useTranslations('dashboard.usersPage')
@@ -186,13 +185,10 @@ export default function AdminUsersPage() {
           <h2 className="text-2xl font-bold">{t('title')}</h2>
           <p className="text-muted-foreground">{t('totalUsers', { count: users.length })}</p>
         </div>
-        <Button onClick={() => setShowCreateForm(true)}>{t('inviteUser')}</Button>
+        <Button asChild>
+          <Link href="/dashboard/invitations">{t('inviteUser')}</Link>
+        </Button>
       </div>
-
-      {/* Invite User Form */}
-      {showCreateForm && (
-        <InviteUserForm onClose={() => setShowCreateForm(false)} onCreated={fetchUsers} />
-      )}
 
       {/* Users Table */}
       <UsersTable
@@ -345,125 +341,5 @@ function RoleSelect({
       <option value="creator">{t('creator')}</option>
       <option value="viewer">{t('viewer')}</option>
     </select>
-  )
-}
-
-/**
- * Invite User Form
- */
-function InviteUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState('viewer')
-  const [brandId, setBrandId] = useState<string>('')
-  const [brands, setBrands] = useState<{ id: number; name: string }[]>([])
-  const [submitting, setSubmitting] = useState(false)
-  const [success, setSuccess] = useState<string | null>(null)
-  const t = useTranslations('dashboard.usersPage')
-  const tf = useTranslations('dashboard.usersPage.inviteForm')
-  const tr = useTranslations('dashboard.usersPage.roles')
-  const tc = useTranslations('common')
-
-  useEffect(() => {
-    fetch('/api/brands/list', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setBrands(data)
-      })
-      .catch(() => {})
-  }, [])
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setSubmitting(true)
-    setSuccess(null)
-
-    try {
-      const body: Record<string, unknown> = { email, role }
-      if (brandId) body.brand = Number(brandId)
-
-      const res = await fetch('/api/invitations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-
-      if (res.ok) {
-        setSuccess(tf('successMessage', { email }))
-        setEmail('')
-        setRole('viewer')
-        setBrandId('')
-        onCreated()
-      } else {
-        const data = await res.json()
-        if (res.status === 409) {
-          alert(tf('errorAlreadyInvited'))
-        } else if (res.status === 429) {
-          alert(tf('errorRateLimited'))
-        } else {
-          alert(data.error || tf('errorGeneric'))
-        }
-      }
-    } catch {
-      alert(tf('errorGeneric'))
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <div className="rounded-lg border bg-card p-6">
-      <h3 className="mb-4 text-lg font-semibold">{tf('title')}</h3>
-      {success && (
-        <div className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{success}</div>
-      )}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="mb-1 block text-sm font-medium">{t('email')}</label>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={tf('emailPlaceholder')}
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium">{t('role')}</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full rounded-md border bg-background px-3 py-2"
-          >
-            <option value="creator">{tr('creator')}</option>
-            <option value="viewer">{tr('viewer')}</option>
-          </select>
-        </div>
-        {brands.length > 0 && (
-          <div>
-            <label className="mb-1 block text-sm font-medium">{tf('brand')}</label>
-            <select
-              value={brandId}
-              onChange={(e) => setBrandId(e.target.value)}
-              className="w-full rounded-md border bg-background px-3 py-2"
-            >
-              <option value="">{tf('noBrand')}</option>
-              {brands.map((b) => (
-                <option key={b.id} value={String(b.id)}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={submitting}>
-            {submitting ? tf('sending') : tf('send')}
-          </Button>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {tc('cancel')}
-          </Button>
-        </div>
-      </form>
-    </div>
   )
 }

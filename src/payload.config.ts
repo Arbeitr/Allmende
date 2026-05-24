@@ -24,6 +24,7 @@ import { SsoAuditLog } from './collections/SsoAuditLog'
 import { ComponentLibraries } from './collections/ComponentLibraries'
 import { Invitations } from './collections/Invitations'
 import { ActivityLog } from './collections/ActivityLog'
+import { PlatformSettings } from './globals/PlatformSettings'
 import { extractPlainText } from './lib/utils/extract-plain-text'
 
 const filename = fileURLToPath(import.meta.url)
@@ -59,6 +60,7 @@ export default buildConfig({
     ActivityLog,
   ],
   editor: lexicalEditor(),
+  globals: [PlatformSettings],
   secret: env.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

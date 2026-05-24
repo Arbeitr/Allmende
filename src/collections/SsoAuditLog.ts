@@ -69,7 +69,26 @@ export const SsoAuditLog: CollectionConfig = {
       options: [
         { label: 'Backup Code', value: 'backup_code' },
         { label: 'Emergency Token', value: 'emergency_token' },
+        { label: 'YunoHost OIDC', value: 'yunohost_oidc' },
       ],
+    },
+    {
+      name: 'oidcSub',
+      type: 'text',
+      admin: {
+        description: 'OIDC subject (sub) claim from the identity provider',
+      },
+    },
+    {
+      name: 'stage',
+      type: 'select',
+      options: [
+        { label: 'OIDC Validated', value: 'oidc_validated' },
+        { label: 'TOTP Verified', value: 'totp_verified' },
+      ],
+      admin: {
+        description: 'For YunoHost OIDC: the stage of the login flow',
+      },
     },
     {
       name: 'success',

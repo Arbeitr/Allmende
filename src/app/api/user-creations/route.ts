@@ -3,6 +3,7 @@ import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@/payload.config'
 import { z } from 'zod'
+import { RateLimiterMemory } from 'rate-limiter-flexible'
 
 const CreateUserCreationSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -11,18 +12,22 @@ const CreateUserCreationSchema = z.object({
   status: z.enum(['draft', 'final', 'exported']).optional(),
 })
 
+// Rate limiter for GET endpoint - 30 requests per minute per user
+const getUserCreationsLimiter = new RateLimiterMemory({
+  keyPrefix: 'user_creations_get',
+  points: 30,
+  duration: 60,
+})
+
 export async function POST(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
-    
+
     // Check if user is authenticated
     const { user } = await payload.auth({ headers })
     if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const raw = await request.json()
@@ -52,10 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ doc: creation })
   } catch (error) {
     console.error('Error creating user creation:', error)
-    return NextResponse.json(
-      { error: 'Failed to save' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to save' }, { status: 500 })
   }
 }
 
@@ -63,13 +65,20 @@ export async function GET(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
-    
+
     // Check if user is authenticated
     const { user } = await payload.auth({ headers })
     if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Rate limit to prevent abuse
+    try {
+      await getUserCreationsLimiter.consume(user.id)
+    } catch {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429 },
       )
     }
 
@@ -86,9 +95,6 @@ export async function GET(request: Request) {
     return NextResponse.json(creations)
   } catch (error) {
     console.error('Error fetching user creations:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 })
   }
 }

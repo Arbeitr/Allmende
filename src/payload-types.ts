@@ -119,8 +119,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'platform-settings': PlatformSetting;
+  };
+  globalsSelect: {
+    'platform-settings': PlatformSettingsSelect<false> | PlatformSettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -155,7 +159,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'creator' | 'viewer';
+  role: 'admin' | 'creator' | 'viewer' | 'yunohost_setup';
   avatar?: (number | null) | Media;
   /**
    * ID from better-auth (auto-synced)
@@ -2500,7 +2504,15 @@ export interface UserCreation {
 export interface SsoAuditLog {
   id: number;
   email: string;
-  method: 'backup_code' | 'emergency_token';
+  method: 'backup_code' | 'emergency_token' | 'yunohost_oidc';
+  /**
+   * OIDC subject (sub) claim from the identity provider
+   */
+  oidcSub?: string | null;
+  /**
+   * For YunoHost OIDC: the stage of the login flow
+   */
+  stage?: ('oidc_validated' | 'totp_verified') | null;
   success: boolean;
   ipAddress?: string | null;
   userAgent?: string | null;
@@ -2567,6 +2579,26 @@ export interface Invitation {
   id: number;
   email: string;
   /**
+   * Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.
+   */
+  isYunohostUser?: boolean | null;
+  /**
+   * Required for YunoHost users (PocketID account creation)
+   */
+  firstName?: string | null;
+  /**
+   * Required for YunoHost users (PocketID account creation)
+   */
+  lastName?: string | null;
+  /**
+   * PocketID user ID (cleared after acceptance)
+   */
+  pocketIdUserId?: string | null;
+  /**
+   * One-time access token for PocketID setup (cleared after acceptance)
+   */
+  pocketIdSetupToken?: string | null;
+  /**
    * Role the user will receive upon registration
    */
   role: 'creator' | 'viewer';
@@ -2575,7 +2607,7 @@ export interface Invitation {
    */
   brand?: (number | null) | Brand;
   token: string;
-  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
   expiresAt: string;
   invitedBy?: (number | null) | User;
   acceptedAt?: string | null;
@@ -2590,7 +2622,17 @@ export interface Invitation {
  */
 export interface ActivityLog {
   id: number;
-  action: 'create' | 'update' | 'delete' | 'publish' | 'login' | 'invitation_sent' | 'invitation_accepted';
+  action:
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'publish'
+    | 'login'
+    | 'invitation_sent'
+    | 'invitation_accepted'
+    | 'invitation_failed'
+    | 'invitation_retry_failed'
+    | 'invitation_retry_success';
   /**
    * The collection that was acted upon
    */
@@ -3667,6 +3709,8 @@ export interface UserCreationsSelect<T extends boolean = true> {
 export interface SsoAuditLogSelect<T extends boolean = true> {
   email?: T;
   method?: T;
+  oidcSub?: T;
+  stage?: T;
   success?: T;
   ipAddress?: T;
   userAgent?: T;
@@ -3703,6 +3747,11 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
  */
 export interface InvitationsSelect<T extends boolean = true> {
   email?: T;
+  isYunohostUser?: T;
+  firstName?: T;
+  lastName?: T;
+  pocketIdUserId?: T;
+  pocketIdSetupToken?: T;
   role?: T;
   brand?: T;
   token?: T;
@@ -3781,6 +3830,41 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Runtime feature toggles for the platform.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platform-settings".
+ */
+export interface PlatformSetting {
+  id: number;
+  /**
+   * Enable the WordPress SSO integration. When disabled, all SSO API endpoints return 403 and the WordPress SSO dashboard card is hidden.
+   */
+  wordpressSsoEnabled?: boolean | null;
+  /**
+   * Enable the visual Template Builder and My Creations pages. When disabled, those routes redirect to the home page.
+   */
+  templateBuilderEnabled?: boolean | null;
+  /**
+   * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
+   */
+  yunohostSsoEnabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platform-settings_select".
+ */
+export interface PlatformSettingsSelect<T extends boolean = true> {
+  wordpressSsoEnabled?: T;
+  templateBuilderEnabled?: T;
+  yunohostSsoEnabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

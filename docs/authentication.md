@@ -1,6 +1,6 @@
 # Authentication
 
-Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin and Two-Factor Authentication plugins.
+Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin, Two-Factor Authentication, and YunoHost OIDC plugins.
 
 ## Configuration
 
@@ -8,7 +8,7 @@ Brand Platform uses [better-auth](https://www.better-auth.com/) for authenticati
 
 ```typescript
 import { betterAuth } from "better-auth"
-import { admin, twoFactor } from "better-auth/plugins"
+import { admin, twoFactor, genericOAuth } from "better-auth/plugins"
 import { Pool } from "pg"
 
 export const auth = betterAuth({
@@ -367,15 +367,103 @@ Credentials managed at `/settings/emergency-access` and via `/api/auth/emergency
 
 See [WordPress SSO](wordpress-sso.md) for full details.
 
-## Database Migration
+## YunoHost SSO via Pocket-ID
 
-After configuring better-auth, run the migration to create/update tables:
+YunoHost users authenticate through [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. A **mandatory TOTP verification step** is enforced after OIDC — holding a YunoHost account alone never creates a session.
 
-```bash
-pnpm dlx @better-auth/cli migrate
+### Flow Summary
+
+```mermaid
+flowchart TD
+  A["User clicks 'Continue with YunoHost'"]
+  A --> OIDC["OIDC via Pocket-ID\n(PKCE, openid email profile)"]
+  OIDC --> F["/api/auth/yunohost/finalize\n(recency check, rate limit, sign out OIDC)"]
+  F --> Q{"twoFactorEnabled\n(DB lookup)"}
+  Q -- yes --> BA["Branch A\nCreate pending session (5-min)\nRedirect to /auth/yunohost/2fa"]
+  Q -- no --> BB["Branch B — JIT provisioning\nSet role=yunohost_setup\nRedirect to /settings/two-factor"]
+  BA --> TOTP["/api/auth/yunohost/complete\nVerify TOTP code"]
+  TOTP --> SESSION["Create better-auth session\nRedirect to /dashboard ✅"]
+  BB --> SETUP["User scans QR, enters TOTP code\ncompleteYunohostSetup()"]
+  SETUP --> BA
 ```
 
-This adds the required tables (`user`, `session`, `account`, `verification`) and plugin fields (`role`, `banned`, `banReason`, `banExpires`, `twoFactorSecret`, `twoFactorBackupCodes`, etc.).
+### Branch A — Returning user
+
+1. Finalize route validates OIDC session recency (≤60 s), checks feature flag, signs out OIDC immediately
+2. Inserts row into `yunohost_pending_sessions` (5-minute TTL), sets `__Host-yunohost_pending` cookie
+3. User enters TOTP at `/auth/yunohost/2fa`
+4. Complete route verifies code (replay prevention, ±1 period tolerance), creates session
+
+### Branch B — First-time user (JIT provisioning)
+
+1. Finalize JIT-provisions user via better-auth account linking, sets `role = yunohost_setup`
+2. Generates random setup password, links temporary credential account (needed for `twoFactor.enable`)
+3. Sets `__Host-yunohost_setup_pw` (5-min) and `__Host-yunohost_2fa_setup` (1-hour) cookies
+4. Redirects to `/settings/two-factor?setup_required=1`; middleware blocks all other routes while sentinel cookie is present
+5. After TOTP setup, `completeYunohostSetup()` upgrades role → `viewer`, deletes temp account/session, clears all setup cookies
+6. Triggers second OIDC login → Branch A
+
+### Pocket-ID REST API
+
+Used by `src/lib/pocketid-api.ts` to pre-create YunoHost user accounts before invitation acceptance.
+
+```typescript
+// Authentication: X-API-KEY header (not Bearer)
+// Base URL: process.env.POCKET_ID_API_URL
+
+// Create user
+POST /api/users
+Body: { email, username, firstName, lastName, verified: true }
+→ 201 { id: string, ... }
+
+// Generate one-time access token (for invitation setup link)
+POST /api/users/:id/one-time-access-token
+Body: { ttl: 900 }  // 15 minutes
+→ 200 { token: string }
+
+// Health check
+GET /api/health
+→ 200
+```
+
+All three functions use exponential backoff (3 attempts, 100–400 ms) and throw `APIError` with structured logging on failure.
+
+### `__Host-` Cookie Security
+
+All YunoHost flow cookies use the `__Host-` prefix, which browsers enforce by requiring `Secure` + `Path=/` + no `Domain` on **every** `Set-Cookie` operation — including deletions.
+
+> **`cookies.delete()` is broken for `__Host-` cookies.** Both `NextResponse.cookies.delete()` and `cookieStore.delete()` generate a `Set-Cookie` header without `Secure`, so browsers silently ignore the deletion.
+
+Always expire `__Host-` cookies explicitly:
+
+```typescript
+// ✅ Correct — browser honours this
+cookieStore.set('__Host-name', '', {
+  httpOnly: true,
+  secure: true,          // required for __Host- prefix
+  sameSite: 'strict',
+  path: '/',
+  maxAge: 0,
+})
+
+// ❌ Wrong — deletion ignored in production
+cookieStore.delete('__Host-name')
+```
+
+### Middleware Guard
+
+`src/middleware.ts` redirects all navigation to `/settings/two-factor?setup_required=1` while `__Host-yunohost_2fa_setup` is present. Allowed paths during setup:
+
+- `/settings/two-factor`
+- `/api/auth/**`
+- `/api/better-auth/**`
+
+### Monitoring
+
+`GET /api/yunohost-sso/status` (admin only) returns:
+- OIDC config presence flags
+- `activePendingSessionsCount`
+- Recent `SsoAuditLog` events (`method: yunohost_oidc`)
 
 ## Environment Variables
 
@@ -389,13 +477,23 @@ BETTER_AUTH_SECRET=generate-with-openssl-rand-hex-32
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # WordPress SSO (optional)
-WORDPRESS_URL=http://qupils.local
+WORDPRESS_URL=http://wordpress.local
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
 SSO_JWT_SECRET=jwt-signing-secret
 SSO_COOKIE_DOMAIN=.yourdomain.com
+
+# YunoHost SSO via Pocket-ID (optional — disables OIDC plugin if omitted)
+YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
+YUNOHOST_OIDC_CLIENT_ID=brand-platform
+YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
+
+# Pocket-ID REST API (required for YunoHost invitations)
+POCKET_ID_API_URL=https://pocket-id.yourdomain.com
+POCKET_ID_API_KEY=your-pocket-id-api-key  # Admin API key from Pocket-ID /settings/admin/api-keys
 ```
 
 Generate secrets:
 ```bash
 openssl rand -hex 32
 ```
+

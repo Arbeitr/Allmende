@@ -1,0 +1,112 @@
+#cloud-config
+# Hetzner CX22 (2 vCPU, 4 GB RAM, 40 GB SSD) — Debian 12 (Bookworm)
+# Installs YunoHost, then Pocket-ID as the OIDC provider for Brand Platform.
+#
+# NOTE: Select "Debian 12" as the OS image in Hetzner Console —
+#       YunoHost does not support Ubuntu.
+#       YunoHost manages its own firewall, Nginx, and fail2ban;
+#       do not install those separately.
+#
+# ─── BEFORE creating the server ─────────────────────────────────────────────
+#   1. Create a DNS A record pointing to the server IP BEFORE booting.
+#      YunoHost will try to resolve it during postinstall, e.g.:
+#        auth.yourdomain.com  →  <SERVER_IP>
+#   2. Replace <YOUR_SSH_PUBLIC_KEY> below.
+#
+# ─── AFTER first boot ────────────────────────────────────────────────────────
+#   SSH in as the deploy user, then run:
+#
+#   A) Complete YunoHost setup:
+#        sudo yunohost tools postinstall \
+#          --domain auth.yourdomain.com \
+#          --password 'StrongAdminPassword!' \
+#          --ignore-dyndns
+#      This sets the main domain, hashes the admin password, and requests
+#      a Let's Encrypt certificate. The server must be reachable on port 80.
+#
+#   B) Install Pocket-ID (OIDC provider):
+#        sudo yunohost app install https://github.com/YunoHost-Apps/pocket-id_ynh \
+#          --args "domain=auth.yourdomain.com&path=/&admin=<YUNOHOST_ADMIN_USER>"
+#      Or via the web admin: https://auth.yourdomain.com/yunohost/admin
+#        → Apps → Install → search "Pocket-ID"
+#
+#   C) Configure the Brand Platform OIDC client in Pocket-ID:
+#        Open https://auth.yourdomain.com/admin
+#        → OIDC Clients → Create client
+#             Name:          Brand Platform
+#             Callback URL:  https://your-brand-platform.com/api/auth/callback/yunohost
+#        Copy the generated Client ID and Client Secret.
+#
+#   D) In Brand Platform .env set:
+#        YUNOHOST_OIDC_DISCOVERY_URL=https://auth.yourdomain.com/.well-known/openid-configuration
+#        YUNOHOST_OIDC_CLIENT_ID=<Client ID from step C>
+#        YUNOHOST_OIDC_CLIENT_SECRET=<Client Secret from step C>
+#      Then restart Brand Platform (docker compose up -d).
+#
+# ─── ONGOING ─────────────────────────────────────────────────────────────────
+#   Manage users at https://auth.yourdomain.com/yunohost/admin → Users.
+#   Users created there can sign in to Brand Platform via YunoHost SSO.
+#   New users are JIT-provisioned with the 'viewer' role after completing
+#   TOTP setup in Brand Platform.
+# ─────────────────────────────────────────────────────────────────────────────
+
+users:
+  - name: deploy
+    groups: users, sudo
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - <YOUR_SSH_PUBLIC_KEY>  # cat ~/.ssh/id_ed25519.pub
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - curl
+  - ca-certificates
+  - git
+
+write_files:
+  # SSH hardening — applied before YunoHost installer runs.
+  # YunoHost may write its own sshd config; this drop-in takes precedence.
+  - path: /etc/ssh/sshd_config.d/hardening.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      MaxAuthTries 3
+      AllowUsers deploy
+
+runcmd:
+  # Reload SSH so the hardening config is active immediately
+  - systemctl reload sshd
+
+  # YunoHost requires the hostname to be set to the intended domain
+  # before running postinstall. Set it here so it is already in place.
+  # Replace with your actual FQDN.
+  - hostnamectl set-hostname auth.yourdomain.com
+
+  # Download and run the official YunoHost installer.
+  # -a: accept all prompts automatically (non-interactive).
+  # The installer adds YunoHost repos, installs packages, sets up Nginx,
+  # configures the firewall (nftables), and starts yunohost-api.
+  - curl -fsSL https://install.yunohost.org -o /tmp/yunohost-install.sh
+  - bash /tmp/yunohost-install.sh -a
+  - rm /tmp/yunohost-install.sh
+
+  # Reload SSH once more — the YunoHost installer may reset sshd settings
+  - systemctl reload sshd
+
+  # Print reminder to the cloud-init output log (visible in Hetzner console
+  # under Server → Console or via `cat /var/log/cloud-init-output.log`)
+  - |
+    echo "================================================================"
+    echo " YunoHost installed successfully."
+    echo " Next: SSH in as deploy and run:"
+    echo "   sudo yunohost tools postinstall \\"
+    echo "     --domain auth.yourdomain.com \\"
+    echo "     --password 'StrongAdminPassword!' \\"
+    echo "     --ignore-dyndns"
+    echo " Then install Pocket-ID and configure the OIDC client."
+    echo " See deploy/yunohost-cloud-init.yml for the full checklist."
+    echo "================================================================"

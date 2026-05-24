@@ -9,6 +9,7 @@ import {
 import { syncEmergencyCredentialsToWordPress } from '@/lib/wordpress-sync'
 import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
 import { sendEmergencyCredentialsNotificationEmail } from '@/lib/email'
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 /**
  * Emergency Credentials API Endpoint
@@ -31,6 +32,13 @@ import { sendEmergencyCredentialsNotificationEmail } from '@/lib/email'
  * - backupCodesDownload: Text content for download file
  */
 export async function POST(request: NextRequest) {
+  // Feature flag guard
+  const rawSettings = await getPlatformSettings()
+  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
+  if (!wordpressSsoEnabled) {
+    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
+  }
+
   // Rate limiting
   const rateLimitResponse = await checkAuthRateLimits(request)
   if (rateLimitResponse) {
