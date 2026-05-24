@@ -450,7 +450,8 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
   // 2. Upgrade role to 'viewer' via Payload (overrideAccess: true)
   // 3. Delete temporary credential account
   // 4. Destroy better-auth session
-  // 5. Clear __Host-yunohost_setup_pw and __Host-yunohost_2fa_setup cookies
+  // 5. Clear all setup cookies: __Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
+  //    __Host-yunohost_pending, __Host-yunohost_invitation
 }
 ```
 
@@ -471,6 +472,18 @@ if (isSetupPending) {
 }
 ```
 
+> **CRITICAL — `__Host-` Cookie Deletion**: Never use `cookieStore.delete('__Host-...')` or
+> `response.cookies.delete('__Host-...')` — these omit the `Secure` attribute and browsers
+> silently ignore the deletion for `__Host-` prefix cookies (per RFC 6265bis).
+>
+> Always expire them explicitly:
+> ```typescript
+> // ✅ Correct
+> cookieStore.set('__Host-name', '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })
+> // ❌ Wrong — silent no-op in production
+> cookieStore.delete('__Host-name')
+> ```
+
 ### Admin Monitoring
 
 ```typescript
@@ -485,6 +498,35 @@ if (isSetupPending) {
   activePendingSessionsCount: number,
   recentEvents: SsoAuditLog[]  // method: yunohost_oidc
 }
+```
+
+### Pocket-ID REST API
+
+`src/lib/pocketid-api.ts` pre-creates YunoHost accounts for invitation workflows.
+
+**Authentication**: `X-API-KEY: <POCKET_ID_API_KEY>` header — NOT `Authorization: Bearer`.
+
+```typescript
+// Create user (called when isYunohostUser invitation is created)
+POST /api/users
+Body: { email, username: email, firstName, lastName, verified: true }
+→ 201 { id: pocketIdUserId }
+
+// One-time access token (15-min setup link)
+POST /api/users/:id/one-time-access-token
+Body: { ttl: 900 }
+→ 200 { token: setupToken }
+
+// Retry provisioning (admin triggers)
+POST /api/invitations/:id/retry  →  calls createPocketIdUser + generateOneTimeAccessToken again
+```
+
+All functions: 3 attempts, exponential backoff (100–400 ms), throw `APIError` on permanent failure.
+
+Required env vars:
+```env
+POCKET_ID_API_URL=https://pocket-id.yourdomain.com
+POCKET_ID_API_KEY=your-admin-api-key
 ```
 
 ### Emergency Access System

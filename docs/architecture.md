@@ -163,9 +163,44 @@ sequenceDiagram
   Action->>DB: Upgrade role: yunohost_setup → viewer
   Action->>DB: Delete temporary credential account
   Action->>DB: Destroy temporary session
-  Action->>Action: Clear setup cookies (__Host-yunohost_setup_pw, __Host-yunohost_2fa_setup)
+  Action->>Action: Clear setup cookies (__Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
+  Action->>Action:   __Host-yunohost_pending, __Host-yunohost_invitation — all via .set() maxAge=0)
   Action-->>User: Redirect to YunoHost OIDC login (Branch A flow)
 ```
+
+#### YunoHost Invitation Flow (Branch B with Pre-Provisioned PocketID Account)
+
+When a user is invited via the admin dashboard with `isYunohostUser: true`, their PocketID account is pre-created before they first log in:
+
+```mermaid
+sequenceDiagram
+  participant Admin
+  participant API as POST /api/invitations
+  participant PID as Pocket-ID REST API
+  participant Invitee
+  participant Login as /login
+  participant Finalize as /api/auth/yunohost/finalize
+
+  Admin->>API: POST {email, role, brand, isYunohostUser: true, firstName, lastName}
+  API->>PID: POST /api/users {email, username, firstName, lastName, verified: true}
+  Note over API,PID: Auth: X-API-KEY header (not Bearer)
+  PID-->>API: 201 {id: pocketIdUserId}
+  API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
+  PID-->>API: 200 {token: setupToken}
+  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation
+  API->>API: Send invitation email with /login?invitation=<token>
+  Invitee->>Login: Open invitation link
+  Login->>Login: setInvitationCookie() — validates token, sets __Host-yunohost_invitation (2-min)
+  Invitee->>Login: Click "Continue with YunoHost"
+  Login->>PID: OIDC Authorization (redirects to Pocket-ID)
+  PID-->>Invitee: Pre-filled login via one-time setup token
+  PID->>Finalize: Redirect with auth code
+  Finalize->>Finalize: Read + validate __Host-yunohost_invitation cookie
+  Finalize->>Finalize: Mark invitation as accepted, apply brand membership
+  Finalize->>Finalize: (continues as Branch B — first-time user)
+```
+
+If PocketID user creation fails (network error, API key invalid), the invitation is still created with status `pending` and `pocketIdUserId: null`. A **Retry** button in the admin dashboard calls `POST /api/invitations/:id/retry`, which re-attempts PocketID provisioning with exponential backoff.
 
 #### Security Invariants
 
@@ -178,6 +213,7 @@ sequenceDiagram
 | `yunohost_setup` role lockout | All collections reject this role until TOTP is configured |
 | Recency check | Session must be ≤60 seconds old in finalize |
 | Account linking | `trustedProviders: ['yunohost']` allows OIDC to attach to existing credential accounts |
+| `__Host-` cookie deletion | All expirations use `.set('', { secure: true, maxAge: 0 })` — `.delete()` omits `Secure` and is silently ignored by browsers for `__Host-` prefix cookies |
 
 ## Database Schema
 
@@ -308,7 +344,8 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
 9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); YunoHost OIDC logins tracked with `oidcSub` + `stage` fields
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
-11. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
+11. **`__Host-` Cookie Security**: All cookies with `__Host-` prefix require `Secure` on every `Set-Cookie` operation including deletion. `NextResponse.cookies.delete()` and `cookieStore.delete()` omit `Secure`, so browsers silently ignore them. Always use `.set('__Host-name', '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })` to expire these cookies.
+12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
 12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
 13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
@@ -363,6 +400,10 @@ Brand sub-collections use `brandScopedRead` access control from `src/lib/access/
 
 ## Invitation Workflow
 
+Two invitation paths exist depending on the `isYunohostUser` flag.
+
+### Email/Password Invitation
+
 ```mermaid
 sequenceDiagram
   participant Admin
@@ -371,22 +412,51 @@ sequenceDiagram
   participant Email as Resend
   participant Invitee
 
-  Admin->>API: POST /api/invitations {email, role, brand}
+  Admin->>API: POST /api/invitations {email, role, brand, isYunohostUser: false}
   API->>Quotas: Check daily limit (INVITATION_DAILY_LIMIT)
   Quotas-->>API: OK / 429
   API->>API: Generate 64-char hex token, expiresAt = now+7d
-  API->>Email: Send invitation email (registration link + token)
-  Email-->>Invitee: Email with /register?token=<hex>
+  API->>Email: Send invitation email with /register?token=<hex>
+  Email-->>Invitee: Registration link
   Invitee->>API: GET /api/invitations/validate?token=<hex>
   API-->>Invitee: {valid: true, email, role}
   Invitee->>API: POST /api/invitations/accept {token}
   API->>API: status = accepted, acceptedAt = now
   API-->>Invitee: {success: true}
 
-  note over Admin,API: Admin can also revoke
+  note over Admin,API: Admin can revoke at any time
   Admin->>API: POST /api/invitations/:id/revoke
   API->>API: status = revoked
 ```
+
+### YunoHost Invitation (PocketID Pre-Provisioning)
+
+When `isYunohostUser: true`, the admin must also supply `firstName` and `lastName`. The platform pre-creates the user's PocketID account so they can authenticate via OIDC immediately.
+
+```mermaid
+sequenceDiagram
+  participant Admin
+  participant API as /api/invitations
+  participant PID as Pocket-ID REST API
+  participant Email as Resend
+  participant Invitee
+  participant Login as /login
+
+  Admin->>API: POST {email, role, brand, isYunohostUser: true, firstName, lastName}
+  API->>PID: POST /api/users {email, username, firstName, lastName, verified: true}
+  Note over API,PID: Auth: X-API-KEY: <POCKET_ID_API_KEY>
+  PID-->>API: 201 {id: pocketIdUserId}
+  API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
+  PID-->>API: 200 {token: setupToken}
+  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation record
+  API->>Email: Send invitation email with /login?invitation=<token>
+  Email-->>Invitee: YunoHost setup link
+  Invitee->>Login: Click link → setInvitationCookie() stores token in __Host-yunohost_invitation
+  Invitee->>Login: Click "Continue with YunoHost" → OIDC flow → Branch B
+  Note over Invitee,Login: See YunoHost Invitation Flow diagram in §5 YunoHost SSO
+```
+
+If PocketID provisioning fails, the invitation is saved with `status: pending` and `pocketIdUserId: null`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls with exponential backoff.
 
 ---
 
