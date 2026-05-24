@@ -55,7 +55,7 @@ export async function setInvitationCookie(
     const cookieStore = await cookies()
     cookieStore.set('__Host-yunohost_invitation', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: true,
       sameSite: 'strict',
       path: '/',
       maxAge: 2 * 60, // 2 minutes

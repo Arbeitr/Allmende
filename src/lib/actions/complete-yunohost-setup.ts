@@ -99,10 +99,34 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
   const sessionCookieName = ctx.authCookies.sessionToken.name
 
   cookieStore.delete(sessionCookieName)
-  cookieStore.delete('__Host-yunohost_setup_pw')
-  cookieStore.delete('__Host-yunohost_2fa_setup')
-  cookieStore.delete('__Host-yunohost_pending')
-  cookieStore.delete('__Host-yunohost_invitation')
+  cookieStore.set('__Host-yunohost_setup_pw', '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
+  cookieStore.set('__Host-yunohost_2fa_setup', '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
+  cookieStore.set('__Host-yunohost_pending', '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
+  cookieStore.set('__Host-yunohost_invitation', '', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
 
   return { success: true }
 }

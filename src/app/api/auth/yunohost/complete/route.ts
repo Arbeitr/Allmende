@@ -143,7 +143,13 @@ export async function POST(request: NextRequest) {
         },
         { status: 429 },
       )
-      lockedRes.cookies.delete('__Host-yunohost_pending')
+      lockedRes.cookies.set('__Host-yunohost_pending', '', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 0,
+      })
       return lockedRes
     }
     return response401('Code already used')
@@ -175,7 +181,13 @@ export async function POST(request: NextRequest) {
         },
         { status: 429 },
       )
-      lockedRes.cookies.delete('__Host-yunohost_pending')
+      lockedRes.cookies.set('__Host-yunohost_pending', '', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 0,
+      })
       return lockedRes
     }
     return response401('Invalid TOTP code')

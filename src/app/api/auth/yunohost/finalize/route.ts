@@ -114,7 +114,13 @@ export async function GET(request: NextRequest) {
           const errorResponse = NextResponse.redirect(
             new URL('/login?yunohost_error=invitation_email_mismatch', appBase),
           )
-          errorResponse.cookies.delete('__Host-yunohost_invitation')
+          errorResponse.cookies.set('__Host-yunohost_invitation', '', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            path: '/',
+            maxAge: 0,
+          })
           return errorResponse
         }
 
@@ -131,7 +137,13 @@ export async function GET(request: NextRequest) {
           const errorResponse = NextResponse.redirect(
             new URL('/login?yunohost_error=invitation_expired', appBase),
           )
-          errorResponse.cookies.delete('__Host-yunohost_invitation')
+          errorResponse.cookies.set('__Host-yunohost_invitation', '', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            path: '/',
+            maxAge: 0,
+          })
           return errorResponse
         }
 
@@ -203,8 +215,20 @@ export async function GET(request: NextRequest) {
     // didn't fully clear them through the OIDC round-trip (e.g. browser race).
     // Without this, the middleware guard would redirect the user back to the
     // setup page instead of letting them proceed to 2FA verification.
-    response.cookies.delete('__Host-yunohost_2fa_setup')
-    response.cookies.delete('__Host-yunohost_setup_pw')
+    response.cookies.set('__Host-yunohost_2fa_setup', '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 0,
+    })
+    response.cookies.set('__Host-yunohost_setup_pw', '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 0,
+    })
 
     return response
   } else {
