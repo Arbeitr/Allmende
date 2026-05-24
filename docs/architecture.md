@@ -10,7 +10,7 @@ graph TD
 
   BA --> FE["Frontend<br/>localhost:3000<br/>useSession() direct<br/>2FA (TOTP + backup codes)"]
   BA --> PA["Payload Admin<br/>/admin<br/>Bridge API → cookie<br/>Admin only"]
-  BA --> WP["WordPress<br/>qupils.local<br/>JWT Token → WP session<br/>Emergency access"]
+  BA --> WP["WordPress<br/>wordpress.local<br/>JWT Token → WP session<br/>Emergency access"]
   BA --> YH["YunoHost / Pocket-ID<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
 ```
 

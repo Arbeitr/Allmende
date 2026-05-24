@@ -32,7 +32,7 @@ pnpm generate:pwa-icons     # Generate PWA icons from source SVG
 
 # Database
 pnpm seed                   # Populate with sample data
-pnpm seed:qupils            # QuPiLs test brand data
+pnpm seed:qupils            # Seed secondary test brand data
 pnpm gc:thumbnails          # Garbage collect orphaned thumbnail media
 
 # Testing

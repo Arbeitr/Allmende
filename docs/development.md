@@ -49,7 +49,7 @@ pnpm dev
 | `pnpm generate:importmap` | Regenerate importMap after admin component changes |
 | `pnpm generate:pwa-icons` | Generate PWA icons from source SVG |
 | `pnpm seed` | Populate database with sample data |
-| `pnpm seed:qupils` | Seed QuPiLs test brand data |
+| `pnpm seed:qupils` | Seed secondary test brand data |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
 | `pnpm test` | Run integration + E2E tests |
 | `pnpm test:int` | Run Vitest integration tests |

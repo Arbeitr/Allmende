@@ -34,7 +34,7 @@ Technical documentation for the Brand Platform authentication and SSO system.
 - **Login**: `http://localhost:3000/login`
 - **Frontend Admin**: `http://localhost:3000/admin/users` (user management, invitations, WordPress SSO)
 - **Payload CMS**: `http://localhost:3000/admin` (content management — collections, media)
-- **WordPress**: `http://qupils.local` (SSO enabled)
+- **WordPress**: `http://wordpress.local` (SSO enabled)
 
 ## Getting Started
 
@@ -108,7 +108,7 @@ Technical documentation for the Brand Platform authentication and SSO system.
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                        WordPress                                 │
-│                     (qupils.local)                              │
+│                     (wordpress.local)                           │
 │              Brand Platform SSO Plugin                          │
 └─────────────────────────────────────────────────────────────────┘
 ```

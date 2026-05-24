@@ -322,7 +322,7 @@ Generate JWT for WordPress SSO. Requires 2FA for admin/creator roles. Rate limit
 // Response 200
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "redirectUrl": "http://qupils.local/wp-login.php?sso_token=eyJ..."
+  "redirectUrl": "http://wordpress.local/wp-login.php?sso_token=eyJ..."
 }
 
 // Response 401 (not authenticated)
@@ -769,8 +769,8 @@ List all brand names and IDs for admin dropdowns (e.g., invitation form). Requir
 ```typescript
 // Response 200
 [
-  { "id": 1, "name": "QuPiLs" },
-  { "id": 2, "name": "Acme Corp" }
+  { "id": 1, "name": "Acme Corp" },
+  { "id": 2, "name": "Example Brand" }
 ]
 ```
 

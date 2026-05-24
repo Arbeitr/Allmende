@@ -17,7 +17,7 @@ BETTER_AUTH_SECRET=your-better-auth-secret-key-min-32-chars
 
 # WordPress SSO (optional)
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
-WORDPRESS_URL=http://qupils.local
+WORDPRESS_URL=http://wordpress.local
 
 # SSO Cookie Domain (production only)
 # Set this to your root domain to enable cross-subdomain cookies
@@ -44,7 +44,7 @@ BETTER_AUTH_SECRET=development-auth-secret-for-local-dev
 
 # WordPress SSO (for local WordPress development)
 WORDPRESS_SSO_SECRET=local-dev-sso-secret
-WORDPRESS_URL=http://qupils.local
+WORDPRESS_URL=http://wordpress.local
 SSO_JWT_SECRET=local-dev-jwt-secret
 ```
 
