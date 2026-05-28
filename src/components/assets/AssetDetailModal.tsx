@@ -14,12 +14,7 @@ import {
   IconPhoto,
   IconCode,
 } from '@tabler/icons-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -114,6 +109,15 @@ export function AssetDetailModal({ asset, open, onClose }: AssetDetailModalProps
   const specs = asset.specifications
   const files = asset.templateFiles || []
 
+  const hasSpecContent = !!(
+    specs &&
+    ((specs.dimensions?.width && specs.dimensions?.height) ||
+      specs.colorMode ||
+      specs.resolution ||
+      specs.bleed ||
+      specs.safeZone)
+  )
+
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
@@ -135,11 +139,7 @@ export function AssetDetailModal({ asset, open, onClose }: AssetDetailModalProps
         {/* Preview Image */}
         {previewImage?.url && (
           <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
-            <img
-              src={previewImage.url}
-              alt={asset.name}
-              className="h-full w-full object-contain"
-            />
+            <img src={previewImage.url} alt={asset.name} className="h-full w-full object-contain" />
           </div>
         )}
 
@@ -161,10 +161,10 @@ export function AssetDetailModal({ asset, open, onClose }: AssetDetailModalProps
               {expiration.status === 'expired'
                 ? tExpiration('expired')
                 : expiration.daysUntil === 0
-                ? tExpiration('warningToday')
-                : expiration.daysUntil === 1
-                ? tExpiration('warningTomorrow')
-                : tExpiration('warning', { days: expiration.daysUntil ?? 0 })}
+                  ? tExpiration('warningToday')
+                  : expiration.daysUntil === 1
+                    ? tExpiration('warningTomorrow')
+                    : tExpiration('warning', { days: expiration.daysUntil ?? 0 })}
             </span>
           </div>
         )}
@@ -191,136 +191,135 @@ export function AssetDetailModal({ asset, open, onClose }: AssetDetailModalProps
           ))}
         </div>
 
-        <Separator />
-
         {/* Specifications */}
-        {specs && (
-          <div>
-            <h3 className="mb-3 font-semibold">{t('specifications')}</h3>
-            <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-              {specs.dimensions?.width && specs.dimensions?.height && (
-                <div>
-                  <dt className="text-muted-foreground">{t('dimensions')}</dt>
-                  <dd className="font-medium">
-                    {specs.dimensions.width} × {specs.dimensions.height} {specs.dimensions.unit}
-                  </dd>
-                </div>
-              )}
-              {specs.colorMode && (
-                <div>
-                  <dt className="text-muted-foreground">{t('colorMode')}</dt>
-                  <dd className="font-medium uppercase">{specs.colorMode}</dd>
-                </div>
-              )}
-              {specs.resolution && (
-                <div>
-                  <dt className="text-muted-foreground">{t('resolution')}</dt>
-                  <dd className="font-medium">{specs.resolution}</dd>
-                </div>
-              )}
-              {specs.bleed && (
-                <div>
-                  <dt className="text-muted-foreground">{t('bleed')}</dt>
-                  <dd className="font-medium">{specs.bleed}</dd>
-                </div>
-              )}
-              {specs.safeZone && (
-                <div>
-                  <dt className="text-muted-foreground">{t('safeZone')}</dt>
-                  <dd className="font-medium">{specs.safeZone}</dd>
-                </div>
-              )}
+        {hasSpecContent && (
+          <>
+            <Separator />
+            <div>
+              <h3 className="mb-3 font-semibold">{t('specifications')}</h3>
+              <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+                {specs.dimensions?.width && specs.dimensions?.height && (
+                  <div>
+                    <dt className="text-muted-foreground">{t('dimensions')}</dt>
+                    <dd className="font-medium">
+                      {specs.dimensions.width} × {specs.dimensions.height} {specs.dimensions.unit}
+                    </dd>
+                  </div>
+                )}
+                {specs.colorMode && (
+                  <div>
+                    <dt className="text-muted-foreground">{t('colorMode')}</dt>
+                    <dd className="font-medium uppercase">{specs.colorMode}</dd>
+                  </div>
+                )}
+                {specs.resolution && (
+                  <div>
+                    <dt className="text-muted-foreground">{t('resolution')}</dt>
+                    <dd className="font-medium">{specs.resolution}</dd>
+                  </div>
+                )}
+                {specs.bleed && (
+                  <div>
+                    <dt className="text-muted-foreground">{t('bleed')}</dt>
+                    <dd className="font-medium">{specs.bleed}</dd>
+                  </div>
+                )}
+                {specs.safeZone && (
+                  <div>
+                    <dt className="text-muted-foreground">{t('safeZone')}</dt>
+                    <dd className="font-medium">{specs.safeZone}</dd>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </>
         )}
 
-        <Separator />
-
         {/* Files */}
-        <div>
-          <h3 className="mb-3 font-semibold">{t('files')}</h3>
-          <div className="space-y-3">
-            {files.map((file, index) => {
-              const FileIcon = getFileIcon(file.format)
-              const mediaFile = file.file as Media | null
-              const metadata = file.fileMetadata
+        {files.length > 0 && (
+          <>
+            <Separator />
+            <div>
+              <h3 className="mb-3 font-semibold">{t('files')}</h3>
+              <div className="space-y-3">
+                {files.map((file, index) => {
+                  const FileIcon = getFileIcon(file.format)
+                  const mediaFile = file.file as Media | null
+                  const metadata = file.fileMetadata
 
-              return (
-                <div
-                  key={index}
-                  className="flex items-start gap-4 rounded-lg border p-4"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <FileIcon className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{getFormatLabel(file.format)}</span>
-                      {file.description && (
-                        <span className="text-sm text-muted-foreground">
-                          — {file.description}
-                        </span>
-                      )}
-                    </div>
+                  return (
+                    <div key={index} className="flex items-start gap-4 rounded-lg border p-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                        <FileIcon className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{getFormatLabel(file.format)}</span>
+                          {file.description && (
+                            <span className="text-sm text-muted-foreground">
+                              — {file.description}
+                            </span>
+                          )}
+                        </div>
 
-                    {/* File Metadata */}
-                    {metadata && (
-                      <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                        {metadata.softwareVersion && (
-                          <p>
-                            {tFileMetadata('softwareVersion')}: {metadata.softwareVersion}
-                          </p>
-                        )}
-                        {metadata.linkedAssets && (
-                          <p>
-                            {tFileMetadata(`linkedAssets.${metadata.linkedAssets}` as any)}
-                          </p>
-                        )}
-                        {metadata.fontsUsed && metadata.fontsUsed.length > 0 && (
-                          <div>
-                            <span>{tFileMetadata('fontsUsed')}:</span>
-                            <ul className="ml-4 list-disc">
-                              {metadata.fontsUsed.map((font, fontIndex) => (
-                                <li key={fontIndex}>
-                                  {font.fontName}
-                                  {font.fontSource && (
-                                    <span className="ml-1 text-xs">
-                                      ({tFileMetadata(`fontSource.${font.fontSource}` as any)})
-                                    </span>
-                                  )}
-                                  {font.downloadUrl && (
-                                    <a
-                                      href={font.downloadUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="ml-2 text-primary underline"
-                                    >
-                                      ↗
-                                    </a>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
+                        {/* File Metadata */}
+                        {metadata && (
+                          <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                            {metadata.softwareVersion && (
+                              <p>
+                                {tFileMetadata('softwareVersion')}: {metadata.softwareVersion}
+                              </p>
+                            )}
+                            {metadata.linkedAssets && (
+                              <p>{tFileMetadata(`linkedAssets.${metadata.linkedAssets}` as any)}</p>
+                            )}
+                            {metadata.fontsUsed && metadata.fontsUsed.length > 0 && (
+                              <div>
+                                <span>{tFileMetadata('fontsUsed')}:</span>
+                                <ul className="ml-4 list-disc">
+                                  {metadata.fontsUsed.map((font, fontIndex) => (
+                                    <li key={fontIndex}>
+                                      {font.fontName}
+                                      {font.fontSource && (
+                                        <span className="ml-1 text-xs">
+                                          ({tFileMetadata(`fontSource.${font.fontSource}` as any)})
+                                        </span>
+                                      )}
+                                      {font.downloadUrl && (
+                                        <a
+                                          href={font.downloadUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="ml-2 text-primary underline"
+                                        >
+                                          ↗
+                                        </a>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
 
-                  {/* Download Button */}
-                  {mediaFile?.url && (
-                    <Button size="sm" variant="outline" asChild className="shrink-0">
-                      <a href={mediaFile.url} download>
-                        <IconDownload className="mr-1 h-4 w-4" />
-                        {t('download')}
-                      </a>
-                    </Button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
+                      {/* Download Button */}
+                      {mediaFile?.url && (
+                        <Button size="sm" variant="outline" asChild className="shrink-0">
+                          <a href={mediaFile.url} download>
+                            <IconDownload className="mr-1 h-4 w-4" />
+                            {t('download')}
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Usage Guidelines */}
         {asset.usageGuidelines && (
@@ -334,10 +333,8 @@ export function AssetDetailModal({ asset, open, onClose }: AssetDetailModalProps
                   {typeof asset.usageGuidelines === 'object' &&
                     (asset.usageGuidelines as any)?.root?.children?.map(
                       (node: any, index: number) => (
-                        <p key={index}>
-                          {node.children?.map((child: any) => child.text).join('')}
-                        </p>
-                      )
+                        <p key={index}>{node.children?.map((child: any) => child.text).join('')}</p>
+                      ),
                     )}
                 </div>
               </div>

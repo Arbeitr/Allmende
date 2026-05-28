@@ -19,15 +19,15 @@ function getExpirationStatus(expirationDate: string | null | undefined): {
   daysUntil: number | null
 } {
   if (!expirationDate) return { status: 'valid', daysUntil: null }
-  
+
   const expDate = new Date(expirationDate)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   expDate.setHours(0, 0, 0, 0)
-  
+
   const diffTime = expDate.getTime() - today.getTime()
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  
+
   if (diffDays < 0) return { status: 'expired', daysUntil: diffDays }
   if (diffDays <= 7) return { status: 'warning', daysUntil: diffDays }
   return { status: 'valid', daysUntil: diffDays }
@@ -38,32 +38,23 @@ export function DownloadableAssetsSection({ assets }: DownloadableAssetsSectionP
   const tTypes = useTranslations('downloadableAssets.type')
   const tExpiration = useTranslations('downloadableAssets.expiration')
   const tLicense = useTranslations('downloadableAssets.license')
-  
+
   const [selectedAsset, setSelectedAsset] = useState<DownloadableAsset | null>(null)
 
   if (assets.length === 0) {
-    return (
-      <section className="mb-12">
-        <div className="mb-4 flex items-center gap-2">
-          <IconFileDownload className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">{t('downloadableTemplates')}</h2>
-        </div>
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            {t('noDownloadableAssets')}
-          </CardContent>
-        </Card>
-      </section>
-    )
+    return null
   }
 
   // Group assets by type
-  const assetsByType = assets.reduce((acc, asset) => {
-    const type = asset.type || 'other'
-    if (!acc[type]) acc[type] = []
-    acc[type].push(asset)
-    return acc
-  }, {} as Record<string, DownloadableAsset[]>)
+  const assetsByType = assets.reduce(
+    (acc, asset) => {
+      const type = asset.type || 'other'
+      if (!acc[type]) acc[type] = []
+      acc[type].push(asset)
+      return acc
+    },
+    {} as Record<string, DownloadableAsset[]>,
+  )
 
   return (
     <section className="mb-12">
@@ -83,10 +74,10 @@ export function DownloadableAssetsSection({ assets }: DownloadableAssetsSectionP
                 const expiration = getExpirationStatus(asset.license?.expirationDate)
                 const previewImage = asset.previewImage as Media | null
                 const fileCount = asset.templateFiles?.length || 0
-                
+
                 return (
-                  <Card 
-                    key={asset.id} 
+                  <Card
+                    key={asset.id}
                     className="group cursor-pointer transition-shadow hover:shadow-md"
                     onClick={() => setSelectedAsset(asset)}
                   >
@@ -107,20 +98,23 @@ export function DownloadableAssetsSection({ assets }: DownloadableAssetsSectionP
                                 {tExpiration('expired')}
                               </Badge>
                             ) : (
-                              <Badge variant="secondary" className="gap-1 bg-amber-100 text-amber-800">
+                              <Badge
+                                variant="secondary"
+                                className="gap-1 bg-amber-100 text-amber-800"
+                              >
                                 <IconAlertTriangle className="h-3 w-3" />
-                                {expiration.daysUntil === 0 
+                                {expiration.daysUntil === 0
                                   ? tExpiration('warningToday')
                                   : expiration.daysUntil === 1
-                                  ? tExpiration('warningTomorrow')
-                                  : tExpiration('warning', { days: expiration.daysUntil ?? 0 })}
+                                    ? tExpiration('warningTomorrow')
+                                    : tExpiration('warning', { days: expiration.daysUntil ?? 0 })}
                               </Badge>
                             )}
                           </div>
                         )}
                       </div>
                     )}
-                    
+
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
                         <CardTitle className="text-base">{asset.name}</CardTitle>
@@ -132,16 +126,22 @@ export function DownloadableAssetsSection({ assets }: DownloadableAssetsSectionP
                       </div>
                       <CardDescription>
                         {fileCount} {t('files')}
-                        {asset.specifications?.dimensions?.width && asset.specifications?.dimensions?.height && (
-                          <> • {asset.specifications.dimensions.width}×{asset.specifications.dimensions.height} {asset.specifications.dimensions.unit}</>
-                        )}
+                        {asset.specifications?.dimensions?.width &&
+                          asset.specifications?.dimensions?.height && (
+                            <>
+                              {' '}
+                              • {asset.specifications.dimensions.width}×
+                              {asset.specifications.dimensions.height}{' '}
+                              {asset.specifications.dimensions.unit}
+                            </>
+                          )}
                       </CardDescription>
                     </CardHeader>
-                    
+
                     <CardContent className="pt-0">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
+                      <Button
+                        size="sm"
+                        variant="outline"
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation()

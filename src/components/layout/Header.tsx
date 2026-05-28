@@ -132,6 +132,11 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="border-t md:hidden">
           <nav className="container grid gap-2 py-4">
+            {' '}
+            {/* Brand Switcher - visible on mobile */}
+            <div className="pb-2">
+              <BrandSwitcher />
+            </div>{' '}
             {navigation.map((item) => {
               const Icon = item.icon
               const isActive = pathname.startsWith(item.href)
@@ -150,7 +155,6 @@ export function Header() {
                 </BrandLink>
               )
             })}
-
             {/* Template Builder - Admin/Editor only */}
             {canAccessBuilder && (
               <Link

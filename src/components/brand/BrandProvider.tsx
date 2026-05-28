@@ -7,6 +7,7 @@ import {
   useState,
   useCallback,
   useRef,
+  useTransition,
   type ReactNode,
 } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -33,6 +34,7 @@ interface BrandContextType {
   clearBrand: () => void
   isLoading: boolean
   isSingleBrand: boolean
+  isNavigating: boolean
 }
 
 const BrandContext = createContext<BrandContextType | undefined>(undefined)
@@ -57,6 +59,7 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
   const [brands, setBrands] = useState<Brand[]>(initialBrands)
   const [isLoading, setIsLoading] = useState(initialBrands.length === 0)
   const hasFetched = useRef(false)
+  const [isNavigating, startTransition] = useTransition()
 
   // Get brand from URL param first, then fall back to cookie
   // This handles the case where middleware rewrites don't update client-side searchParams
@@ -133,7 +136,9 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
         clearBrandCookie()
         setBrandFromCookie(null)
       }
-      router.push(`${pathname}?${params.toString()}`, { scroll: false })
+      startTransition(() => {
+        router.push(`${pathname}?${params.toString()}`, { scroll: false })
+      })
     },
     [pathname, router, searchParams],
   )
@@ -143,7 +148,9 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     setBrandFromCookie(null)
     const params = new URLSearchParams(searchParams.toString())
     params.delete('brand')
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+    startTransition(() => {
+      router.push(`${pathname}?${params.toString()}`, { scroll: false })
+    })
   }, [pathname, router, searchParams])
 
   return (
@@ -156,6 +163,7 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
         clearBrand,
         isLoading,
         isSingleBrand,
+        isNavigating,
       }}
     >
       {children}
