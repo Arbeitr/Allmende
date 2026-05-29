@@ -12,10 +12,12 @@ import { StartPageHero } from '@/components/brand/start-page/StartPageHero'
 import { StartPageAnnouncements } from '@/components/brand/start-page/StartPageAnnouncements'
 import { StartPageQuickLinks } from '@/components/brand/start-page/StartPageQuickLinks'
 import { StartPageRecentActivity } from '@/components/brand/start-page/StartPageRecentActivity'
-import type { Brand, UserCreation } from '@/payload-types'
+import { MoodboardGrid } from '@/components/brand/MoodboardGrid'
+import type { Brand, UserCreation, Moodboard } from '@/payload-types'
 
 export default async function HomePage() {
   const t = await getTranslations('home')
+  const tBrand = await getTranslations('brand')
   const payload = await getPayload({ config })
   const headers = await getHeaders()
   const cookieStore = await cookies()
@@ -31,6 +33,7 @@ export default async function HomePage() {
   let brand: Brand | null = null
   let brandColor: string | undefined
   let recentCreations: UserCreation[] = []
+  let featuredMoodboard: Moodboard | null = null
 
   if (brandSlug) {
     // Fetch brand with access control enforced
@@ -84,6 +87,31 @@ export default async function HomePage() {
       recentCreations = creationsResult.docs
     }
 
+    // Fetch featured moodboard (pinned or first published)
+    const featuredMoodboardId = brand.featuredMoodboard
+      ? typeof brand.featuredMoodboard === 'object'
+        ? brand.featuredMoodboard.id
+        : brand.featuredMoodboard
+      : null
+    const pinnedMoodboard = featuredMoodboardId
+      ? await payload
+          .findByID({ collection: 'moodboards', id: featuredMoodboardId, depth: 2 })
+          .catch(() => null)
+      : null
+    if (pinnedMoodboard?.status === 'published') {
+      featuredMoodboard = pinnedMoodboard as Moodboard
+    } else {
+      const fallback = await payload.find({
+        collection: 'moodboards',
+        where: {
+          and: [{ brand: { equals: brand.id } }, { status: { equals: 'published' } }],
+        },
+        depth: 2,
+        limit: 1,
+      })
+      featuredMoodboard = (fallback.docs[0] as Moodboard) ?? null
+    }
+
     // Render brand-adaptive start page
     return (
       <div
@@ -93,6 +121,20 @@ export default async function HomePage() {
         <StartPageHero brand={brand} brandColor={brandColor} />
         <StartPageAnnouncements brand={brand} />
         <StartPageQuickLinks brand={brand} isAuthenticated={!!user} brandColor={brandColor} />
+        {featuredMoodboard && (
+          <section className="container py-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-semibold">{featuredMoodboard.name}</h2>
+              <a
+                href={`/brand/${brandSlug}/moodboards/${featuredMoodboard.id}`}
+                className="text-sm text-primary hover:underline"
+              >
+                {tBrand('moodboards.viewFullBoard')} →
+              </a>
+            </div>
+            <MoodboardGrid items={featuredMoodboard.items ?? []} />
+          </section>
+        )}
         {user && brand.startPageRecentActivity?.enabled && (
           <StartPageRecentActivity creations={recentCreations} />
         )}

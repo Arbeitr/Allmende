@@ -979,6 +979,28 @@ export const Brands: CollectionConfig = {
                 },
               ],
             },
+            // ---- Featured Moodboard ----
+            {
+              name: 'featuredMoodboard',
+              type: 'relationship',
+              relationTo: 'moodboards',
+              label: { en: 'Featured Moodboard', de: 'Ausgewähltes Moodboard' },
+              admin: {
+                description: {
+                  en: 'Pin a published moodboard to the brand hub page.',
+                  de: 'Veröffentlichtes Moodboard auf der Markenhub-Seite hervorheben.',
+                },
+              },
+              filterOptions: ({ id }) => {
+                if (!id) return false
+                return {
+                  and: [
+                    { brand: { equals: id } },
+                    { status: { equals: 'published' } },
+                  ],
+                } as import('payload').Where
+              },
+            },
           ],
         },
       ],

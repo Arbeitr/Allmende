@@ -84,6 +84,7 @@ export interface Config {
     'component-libraries': ComponentLibrary;
     invitations: Invitation;
     'activity-log': ActivityLog;
+    moodboards: Moodboard;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -109,6 +110,7 @@ export interface Config {
     'component-libraries': ComponentLibrariesSelect<false> | ComponentLibrariesSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     'activity-log': ActivityLogSelect<false> | ActivityLogSelect<true>;
+    moodboards: MoodboardsSelect<false> | MoodboardsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -829,6 +831,10 @@ export interface Brand {
     itemCount?: number | null;
   };
   /**
+   * Pin a published moodboard to the brand hub page.
+   */
+  featuredMoodboard?: (number | null) | Moodboard;
+  /**
    * 0 or empty = unlimited
    */
   maxTemplates?: number | null;
@@ -836,6 +842,56 @@ export interface Brand {
    * 0 or empty = unlimited
    */
   maxStorageMB?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand moodboards — curated visual reference boards
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moodboards".
+ */
+export interface Moodboard {
+  id: number;
+  /**
+   * e.g. "Summer Campaign 2026"
+   */
+  name: string;
+  /**
+   * Describe the mood, theme, or purpose of this board.
+   */
+  description?: string | null;
+  /**
+   * The brand this moodboard belongs to.
+   */
+  brand: number | Brand;
+  status: 'draft' | 'published';
+  /**
+   * Add images, colors, logos, or text to the moodboard.
+   */
+  items?:
+    | {
+        itemType: 'image' | 'colorPalette' | 'logo' | 'text';
+        /**
+         * Select an image from the media library.
+         */
+        media?: (number | null) | Media;
+        colorPalette?: (number | null) | ColorPalette;
+        colorId?: string | null;
+        logo?: (number | null) | LogoSet;
+        /**
+         * The text to display on the board.
+         */
+        textContent?: string | null;
+        textStyle?: ('heading' | 'quote' | 'body') | null;
+        /**
+         * Optional label shown on hover (image, logo) or below (color).
+         */
+        caption?: string | null;
+        size?: ('small' | 'medium' | 'large') | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -956,123 +1012,6 @@ export interface ColorPalette {
         id?: string | null;
       }[]
     | null;
-  brand?: (number | null) | Brand;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Brand typography definitions
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "typography-specs".
- */
-export interface TypographySpec {
-  id: number;
-  /**
-   * e.g., "Heading 1", "Body Text", "Caption"
-   */
-  name: string;
-  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
-  /**
-   * e.g., "Inter", "Playfair Display"
-   */
-  fontFamily: string;
-  /**
-   * System fonts to use if primary font is unavailable
-   */
-  fallbackFonts?:
-    | {
-        /**
-         * e.g., "Arial", "Helvetica", "sans-serif"
-         */
-        fontName: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Upload the font file (WOFF2, WOFF, TTF, OTF)
-   */
-  fontFile?: (number | null) | Media;
-  /**
-   * Alternative: Link to Google Fonts embed URL
-   */
-  googleFontUrl?: string | null;
-  weights?:
-    | {
-        weight: '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
-        fontFile?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  styles?: {
-    /**
-     * e.g., "16px", "1.5rem", "clamp(1rem, 2vw, 2rem)"
-     */
-    fontSize?: string | null;
-    /**
-     * e.g., "1.5", "24px"
-     */
-    lineHeight?: string | null;
-    /**
-     * e.g., "0.02em", "1px"
-     */
-    letterSpacing?: string | null;
-    textTransform?: ('none' | 'uppercase' | 'lowercase' | 'capitalize') | null;
-  };
-  /**
-   * Guidelines for combining this font with others
-   */
-  pairingRules?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Minimum sizes, readability considerations, and WCAG guidance
-   */
-  accessibilityNotes?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * When and how to use this typography style
-   */
-  usage?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
   brand?: (number | null) | Brand;
   updatedAt: string;
   createdAt: string;
@@ -1214,6 +1153,123 @@ export interface LogoSet {
    * Rules for placing this logo alongside partner logos
    */
   cobrandingGuidelines?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  brand?: (number | null) | Brand;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand typography definitions
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "typography-specs".
+ */
+export interface TypographySpec {
+  id: number;
+  /**
+   * e.g., "Heading 1", "Body Text", "Caption"
+   */
+  name: string;
+  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
+  /**
+   * e.g., "Inter", "Playfair Display"
+   */
+  fontFamily: string;
+  /**
+   * System fonts to use if primary font is unavailable
+   */
+  fallbackFonts?:
+    | {
+        /**
+         * e.g., "Arial", "Helvetica", "sans-serif"
+         */
+        fontName: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Upload the font file (WOFF2, WOFF, TTF, OTF)
+   */
+  fontFile?: (number | null) | Media;
+  /**
+   * Alternative: Link to Google Fonts embed URL
+   */
+  googleFontUrl?: string | null;
+  weights?:
+    | {
+        weight: '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
+        fontFile?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  styles?: {
+    /**
+     * e.g., "16px", "1.5rem", "clamp(1rem, 2vw, 2rem)"
+     */
+    fontSize?: string | null;
+    /**
+     * e.g., "1.5", "24px"
+     */
+    lineHeight?: string | null;
+    /**
+     * e.g., "0.02em", "1px"
+     */
+    letterSpacing?: string | null;
+    textTransform?: ('none' | 'uppercase' | 'lowercase' | 'capitalize') | null;
+  };
+  /**
+   * Guidelines for combining this font with others
+   */
+  pairingRules?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Minimum sizes, readability considerations, and WCAG guidance
+   */
+  accessibilityNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * When and how to use this typography style
+   */
+  usage?: {
     root: {
       type: string;
       children: {
@@ -2808,6 +2864,10 @@ export interface PayloadLockedDocument {
         value: number | ActivityLog;
       } | null)
     | ({
+        relationTo: 'moodboards';
+        value: number | Moodboard;
+      } | null)
+    | ({
         relationTo: 'search';
         value: number | Search;
       } | null);
@@ -3093,6 +3153,7 @@ export interface BrandsSelect<T extends boolean = true> {
         enabled?: T;
         itemCount?: T;
       };
+  featuredMoodboard?: T;
   maxTemplates?: T;
   maxStorageMB?: T;
   updatedAt?: T;
@@ -3773,6 +3834,32 @@ export interface ActivityLogSelect<T extends boolean = true> {
   user?: T;
   summary?: T;
   ipAddress?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moodboards_select".
+ */
+export interface MoodboardsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  brand?: T;
+  status?: T;
+  items?:
+    | T
+    | {
+        itemType?: T;
+        media?: T;
+        colorPalette?: T;
+        colorId?: T;
+        logo?: T;
+        textContent?: T;
+        textStyle?: T;
+        caption?: T;
+        size?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

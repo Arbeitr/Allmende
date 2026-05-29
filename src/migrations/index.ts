@@ -9,8 +9,10 @@ import * as migration_20260419_141800 from './20260419_141800'
 import * as migration_20260420_102817_add_invitations_activitylog_quotas from './20260420_102817_add_invitations_activitylog_quotas'
 import * as migration_20260513_095903 from './20260513_095903'
 import * as migration_20260513_101547 from './20260513_101547'
+import * as migration_20260529_080959 from './20260529_080959'
 import * as migration_20260601_000000_yunohost_pending_sessions from './20260601_000000_yunohost_pending_sessions'
-
+import * as migration_20260602_000000_yunohost_invitation_context from './20260602_000000_yunohost_invitation_context'
+import * as migration_20260529_120000_moodboard_color_id from './20260529_120000_moodboard_color_id'
 export const migrations = [
   {
     up: migration_20251219_221935_initial.up,
@@ -68,8 +70,23 @@ export const migrations = [
     name: '20260513_101547',
   },
   {
+    up: migration_20260529_080959.up,
+    down: migration_20260529_080959.down,
+    name: '20260529_080959',
+  },
+  {
     up: migration_20260601_000000_yunohost_pending_sessions.up,
     down: migration_20260601_000000_yunohost_pending_sessions.down,
     name: '20260601_000000_yunohost_pending_sessions',
+  },
+  {
+    up: migration_20260602_000000_yunohost_invitation_context.up,
+    down: migration_20260602_000000_yunohost_invitation_context.down,
+    name: '20260602_000000_yunohost_invitation_context',
+  },
+  {
+    up: migration_20260529_120000_moodboard_color_id.up,
+    down: migration_20260529_120000_moodboard_color_id.down,
+    name: '20260529_120000_moodboard_color_id',
   },
 ]

@@ -22,13 +22,14 @@ import {
   IconUser,
   IconMail,
   IconBuilding,
+  IconLayoutGrid,
 } from '@tabler/icons-react'
 import { BrandHero } from '@/components/brand/BrandHero'
 import { BrandSectionCard } from '@/components/brand/BrandSectionCard'
 import { ColorSwatchThumbnail } from '@/components/brand/ColorSwatchThumbnail'
 import { SidebarNav, type NavSection } from '@/components/brand/SidebarNav'
 import { RichText } from '@/components/RichText'
-import type { Media, Guideline } from '@/payload-types'
+import type { Media, Guideline, Moodboard } from '@/payload-types'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -79,6 +80,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     iconographyGuidelines,
     layoutSystems,
     guidelines,
+    moodboards,
   ] = await Promise.all([
     payload.find({
       collection: 'color-palettes',
@@ -125,6 +127,17 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       limit: 100,
       depth: 1,
     }),
+    payload.find({
+      collection: 'moodboards',
+      where: {
+        and: [
+          { brand: { equals: brand.id } },
+          { status: { equals: 'published' } },
+        ],
+      },
+      depth: 2,
+      limit: 1,
+    }),
   ])
 
   // Extract first few colors for thumbnail preview
@@ -153,6 +166,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   const hasAccessibilityContent =
     brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
   const hasGovernanceContent = brand.brandContact || brand.usageRights || brand.lastReviewed
+  const hasMoodboards = moodboards.docs.length > 0
   const hasImageryContent = imageryGuidelines.docs.length > 0
   const hasIconographyContent = iconographyGuidelines.docs.length > 0
   const hasLayoutsContent = layoutSystems.docs.length > 0
@@ -232,6 +246,16 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             label: t('visual.layouts'),
             icon: <IconLayout className="h-4 w-4" />,
             href: `/brand/${slug}/layouts`,
+          },
+        ]
+      : []),
+    ...(hasMoodboards
+      ? [
+          {
+            id: 'moodboards',
+            label: t('sections.moodboards'),
+            icon: <IconLayoutGrid className="h-4 w-4" />,
+            href: `/brand/${slug}/moodboards`,
           },
         ]
       : []),
@@ -318,7 +342,8 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             logoSets.docs.length > 0 ||
             hasImageryContent ||
             hasIconographyContent ||
-            hasLayoutsContent) && (
+            hasLayoutsContent ||
+            hasMoodboards) && (
             <section className="mt-12">
               <h2 className="mb-6 text-2xl font-semibold">{t('sections.visual')}</h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -391,6 +416,16 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     title={t('visual.layouts')}
                     description={t('hub.layoutsDescription')}
                     icon={<IconLayout className="h-12 w-12" />}
+                  />
+                )}
+
+                {/* Moodboards Card */}
+                {hasMoodboards && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/moodboards`}
+                    title={t('sections.moodboards')}
+                    description={t('hub.moodboardsDescription')}
+                    icon={<IconLayoutGrid className="h-12 w-12" />}
                   />
                 )}
               </div>

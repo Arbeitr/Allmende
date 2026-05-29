@@ -24,6 +24,7 @@ import { SsoAuditLog } from './collections/SsoAuditLog'
 import { ComponentLibraries } from './collections/ComponentLibraries'
 import { Invitations } from './collections/Invitations'
 import { ActivityLog } from './collections/ActivityLog'
+import { Moodboards } from './collections/Moodboards'
 import { PlatformSettings } from './globals/PlatformSettings'
 import { extractPlainText } from './lib/utils/extract-plain-text'
 
@@ -58,6 +59,7 @@ export default buildConfig({
     ComponentLibraries,
     Invitations,
     ActivityLog,
+    Moodboards,
   ],
   editor: lexicalEditor(),
   globals: [PlatformSettings],

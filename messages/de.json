@@ -146,7 +146,8 @@
       "voice": "Stimme & Tonalität",
       "guidelines": "Richtlinien",
       "accessibility": "Barrierefreiheit",
-      "governance": "Governance"
+      "governance": "Governance",
+      "moodboards": "Moodboards"
     },
     "identity": {
       "vision": "Vision",
@@ -217,7 +218,23 @@
       "viewAll": "Alle anzeigen",
       "colors": "Farben",
       "fonts": "Schriften",
-      "sets": "Sets"
+      "sets": "Sets",
+      "moodboardsDescription": "Visuelle Stimmungs- und Inspirationsboards",
+      "featuredMoodboard": "Ausgewähltes Moodboard"
+    },
+    "moodboards": {
+      "title": "Moodboards",
+      "empty": "Noch keine Moodboards",
+      "emptyDescription": "Veröffentlichte Moodboards erscheinen hier.",
+      "backToList": "Zurück zu Moodboards",
+      "viewFullBoard": "Board vollständig ansehen",
+      "itemCount": "{count} Elemente",
+      "itemTypes": {
+        "image": "Bild",
+        "colorPalette": "Farbe",
+        "logo": "Logo",
+        "text": "Text"
+      }
     },
     "backToOverview": "Zurück zur Übersicht"
   },
