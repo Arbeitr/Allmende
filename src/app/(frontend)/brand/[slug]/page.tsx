@@ -19,11 +19,15 @@ import {
   IconCamera,
   IconIcons,
   IconLayout,
+  IconUser,
+  IconMail,
+  IconBuilding,
 } from '@tabler/icons-react'
 import { BrandHero } from '@/components/brand/BrandHero'
 import { BrandSectionCard } from '@/components/brand/BrandSectionCard'
 import { ColorSwatchThumbnail } from '@/components/brand/ColorSwatchThumbnail'
 import { SidebarNav, type NavSection } from '@/components/brand/SidebarNav'
+import { RichText } from '@/components/RichText'
 import type { Media, Guideline } from '@/payload-types'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -148,7 +152,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
   const hasAccessibilityContent =
     brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
-  const hasGovernanceContent = brand.brandContact || brand.usageRights
+  const hasGovernanceContent = brand.brandContact || brand.usageRights || brand.lastReviewed
   const hasImageryContent = imageryGuidelines.docs.length > 0
   const hasIconographyContent = iconographyGuidelines.docs.length > 0
   const hasLayoutsContent = layoutSystems.docs.length > 0
@@ -267,7 +271,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             id: 'governance',
             label: t('sections.governance'),
             icon: <IconShield className="h-4 w-4" />,
-            href: `/brand/${slug}/governance`,
           },
         ]
       : []),
@@ -428,16 +431,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     icon={<IconAccessible className="h-12 w-12" />}
                   />
                 )}
-
-                {/* Governance Card */}
-                {hasGovernanceContent && (
-                  <BrandSectionCard
-                    href={`/brand/${slug}/governance`}
-                    title={t('sections.governance')}
-                    description={t('hub.governanceDescription')}
-                    icon={<IconShield className="h-12 w-12" />}
-                  />
-                )}
               </div>
             </section>
           )}
@@ -476,6 +469,91 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     />
                   )
                 })}
+              </div>
+            </section>
+          )}
+
+          {/* Governance Section */}
+          {hasGovernanceContent && (
+            <section id="governance" className="mt-12">
+              <h2 className="mb-6 text-2xl font-semibold">{t('sections.governance')}</h2>
+              <div className="space-y-8">
+                {/* Brand Contact */}
+                {(brand.brandContact?.name ||
+                  brand.brandContact?.email ||
+                  brand.brandContact?.department) && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.brandContact')}</h3>
+                    <div className="rounded-lg border bg-card p-6">
+                      <div className="space-y-4">
+                        {brand.brandContact?.name && (
+                          <div className="flex items-center gap-3">
+                            <IconUser className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.name')}
+                              </div>
+                              <div className="font-medium">{brand.brandContact.name}</div>
+                            </div>
+                          </div>
+                        )}
+                        {brand.brandContact?.email && (
+                          <div className="flex items-center gap-3">
+                            <IconMail className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.email')}
+                              </div>
+                              <a
+                                href={`mailto:${brand.brandContact.email}`}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {brand.brandContact.email}
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                        {brand.brandContact?.department && (
+                          <div className="flex items-center gap-3">
+                            <IconBuilding className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.department')}
+                              </div>
+                              <div className="font-medium">{brand.brandContact.department}</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Usage Rights */}
+                {brand.usageRights && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.usageRights')}</h3>
+                    <div className="prose prose-neutral dark:prose-invert max-w-none">
+                      <RichText content={brand.usageRights} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Last Reviewed */}
+                {brand.lastReviewed && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.lastReviewed')}</h3>
+                    <div className="rounded-lg border bg-card p-6">
+                      <time className="text-lg font-medium">
+                        {new Date(brand.lastReviewed).toLocaleDateString('de-DE', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
+                      </time>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}

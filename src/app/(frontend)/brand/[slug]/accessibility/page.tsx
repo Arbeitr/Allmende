@@ -54,9 +54,6 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
     ),
   ])
 
-  const hasGovernance =
-    brand.brandContact?.name || brand.brandContact?.email || brand.usageRights || brand.lastReviewed
-
   return (
     <BrandDetailLayout
       brandSlug={slug}
@@ -70,11 +67,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
             ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
             : null
       }
-      nextPage={
-        hasGovernance
-          ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
-          : null
-      }
+      nextPage={null}
     >
       <div className="space-y-12">
         {/* Color Contrast Guidelines */}
