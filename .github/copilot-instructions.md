@@ -126,7 +126,7 @@ src/
 ├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard, settings)
 ├── app/(payload)/      # Payload Admin panel (/admin)
 ├── app/api/            # 15 custom API routes (auth, health, offline-bundle, WordPress SSO, templates, brands)
-├── collections/        # 15 Payload collection configs
+├── collections/        # 18 Payload collection configs
 ├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/, search/)
 ├── i18n/               # next-intl config (de/en)
 └── lib/                # auth, canvas, offline, WordPress sync, access control, utilities

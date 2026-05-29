@@ -14,6 +14,7 @@ Brands (core identity)
 ├── LayoutSystems (brand → brands)
 ├── Templates (brand → brands)
 ├── DownloadableAssets (brand → brands)
+├── Moodboards (brand → brands)
 └── Guidelines (brand → brands)
 
 Templates
@@ -41,6 +42,12 @@ Guidelines
 ComponentLibraries
 ├── brand → Brands
 └── thumbnail → Media
+
+Moodboards
+├── brand → Brands
+├── items[].media → Media (optional, itemType=image)
+├── items[].colorPalette → ColorPalettes (optional, itemType=colorPalette)
+└── items[].logo → LogoSets (optional, itemType=logo)
 
 SsoAuditLog (standalone - no relationships)
 Invitations
@@ -72,6 +79,7 @@ ActivityLog
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
 | Invitations | `invitations` | Brand/platform member invitations | Admin write, admin/own-invites read |
 | ActivityLog | `activity-log` | Platform-wide audit trail | Admin read-only, system write |
+| Moodboards | `moodboards` | Curated visual reference boards | Brand-scoped read, creator+ write |
 
 ## Users
 

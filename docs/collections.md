@@ -14,6 +14,7 @@ Brands (core identity)
 ├── IconographyGuidelines
 ├── Templates
 ├── DownloadableAssets
+├── Moodboards
 └── Guidelines
 
 Templates
@@ -51,6 +52,7 @@ UserCreations
 | ComponentLibraries | `component-libraries` | Reusable brand components | Brand-scoped | Creator+ |
 | Invitations | `invitations` | Team member invitations | Admin only | Admin |
 | ActivityLog | `activity-log` | Audit trail | Admin only | None (programmatic) |
+| Moodboards | `moodboards` | Curated visual reference boards | Brand-scoped | Creator+ |
 
 ## Core Collections
 
@@ -1000,6 +1002,50 @@ Platform-wide audit trail. Each significant write operation appends one entry. E
 ```
 
 Entries are written by Payload `afterChange` / `afterLogin` hooks across collections. Retention cleanup is probabilistic: on each read, there is a small chance expired entries are deleted (no dedicated cron job needed).
+
+### Moodboards
+
+Curated visual reference boards for brand inspiration. Max 50 items per board. Items are one of four types: `image`, `colorPalette`, `logo`, or `text`. Each item can specify a cell size (small 1×1, medium 2×1, large 2×2).
+
+```typescript
+{
+  slug: 'moodboards',
+  admin: { useAsTitle: 'name', group: 'Assets' },
+  access: {
+    read: brandScopedRead,
+    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
+    delete: ({ req }) => req.user?.role === 'admin',
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    { name: 'description', type: 'textarea' },
+    { name: 'brand', type: 'relationship', relationTo: 'brands', required: true, index: true },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'draft',
+      options: ['draft', 'published'],
+    },
+    {
+      name: 'items',
+      type: 'array',
+      maxRows: 50,
+      fields: [
+        { name: 'itemType', type: 'select', options: ['image', 'colorPalette', 'logo', 'text'] },
+        { name: 'media', type: 'relationship', relationTo: 'media' },              // image
+        { name: 'colorPalette', type: 'relationship', relationTo: 'color-palettes' }, // colorPalette
+        { name: 'colorId', type: 'text' },                                         // single color within palette
+        { name: 'logo', type: 'relationship', relationTo: 'logo-sets' },           // logo
+        { name: 'textContent', type: 'textarea' },                                 // text
+        { name: 'textStyle', type: 'select', options: ['heading', 'quote', 'body'], defaultValue: 'body' },
+        { name: 'caption', type: 'text' },
+        { name: 'size', type: 'select', options: ['small', 'medium', 'large'], defaultValue: 'medium' },
+      ],
+    },
+  ],
+}
+```
 
 ## Access Control Patterns
 

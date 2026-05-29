@@ -499,3 +499,34 @@ flowchart TD
 ```
 
 Entries are written for: `create`, `update`, `delete`, `login`, `logout`, `password_reset`, `invitation_sent`.
+
+---
+
+## Feature Flags (PlatformSettings)
+
+A singleton `PlatformSettings` global (`src/globals/PlatformSettings.ts`) stores runtime feature toggles. Only admins can read or update it via the Payload admin panel under the **System** group.
+
+| Flag | Default | Effect when disabled |
+|------|---------|----------------------|
+| `wordpressSsoEnabled` | `true` | All WordPress SSO API endpoints return 403; WP SSO dashboard card hidden |
+| `templateBuilderEnabled` | `true` | Template Builder and My Creations routes redirect to home page |
+| `yunohostSsoEnabled` | `false` | YunoHost OIDC login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
+
+```typescript
+// Read in a server component or API route
+import { getPayload } from 'payload'
+import config from '@payload-config'
+
+const payload = await getPayload({ config })
+const settings = await payload.findGlobal({
+  slug: 'platform-settings',
+  overrideAccess: false, // respects admin-only access
+})
+
+if (!settings.templateBuilderEnabled) {
+  redirect('/')
+}
+```
+
+The `PlatformSettingsProvider` component (`src/components/PlatformSettingsProvider.tsx`) wraps the root layout, making settings available to server components without per-request round-trips.
+

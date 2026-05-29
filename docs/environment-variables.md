@@ -94,9 +94,17 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `S3_REGION` | No | S3 region (if using S3 storage adapter) |
 | `S3_ENDPOINT` | No | S3 endpoint URL (if using S3-compatible storage) |
 | `RESEND_API_KEY` | No | Resend API key for sending invitation emails |
+| `EMAIL_FROM_ADDRESS` | No | From address for platform emails (default: `Brand Platform <noreply@brand-platform.com>`) |
+| `NEXT_PUBLIC_SERVER_URL` | No | Used in email templates for account settings links |
 | `INVITATION_DAILY_LIMIT` | No | Maximum invitations per admin user per day (default: `10`) |
-| `ACTIVITY_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
-| `AUTH_RATE_LIMIT_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
-| `AUTH_FAILURE_LIMIT` | No | Max failed auth attempts before user lockout (default: `5`) |
-| `AUTH_LOCKOUT_BASE_SEC` | No | Lockout window in seconds (default: `900` = 15 min) |
+| `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
+| `RATE_LIMIT_AUTH_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
+| `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
+| `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction |
+| `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Number of one-time backup codes to generate (default: `10`) |
+| `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL for Pocket-ID (SSRF-protected; must be public HTTPS host) |
+| `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in Pocket-ID |
+| `YUNOHOST_OIDC_CLIENT_SECRET` | No | OIDC client secret registered in Pocket-ID |
+| `POCKET_ID_URL` | No | Base URL of the Pocket-ID REST API (e.g. `https://pocket-id.yourdomain.com`) |
+| `POCKET_ID_API_KEY` | No | Admin API key from Pocket-ID `/settings/admin/api-keys` |
 | `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |

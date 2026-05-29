@@ -93,7 +93,7 @@ src/
 │   ├── (frontend)/          # Frontend routes (pages, templates, brand, dashboard, etc.)
 │   ├── (payload)/           # Payload admin routes
 │   └── api/                 # Custom API routes (auth, health, offline-bundle, WordPress SSO)
-├── collections/             # 15 Payload collection configs
+├── collections/             # 18 Payload collection configs
 ├── components/              # Custom React components (ui/, layout/, brand/, template-builder/, admin/, assets/)
 ├── i18n/                    # next-intl config (de/en)
 ├── lib/                     # Auth, canvas, offline, WordPress sync, utilities

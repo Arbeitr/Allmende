@@ -409,7 +409,7 @@ Used by `src/lib/pocketid-api.ts` to pre-create YunoHost user accounts before in
 
 ```typescript
 // Authentication: X-API-KEY header (not Bearer)
-// Base URL: process.env.POCKET_ID_API_URL
+// Base URL: process.env.POCKET_ID_URL
 
 // Create user
 POST /api/users
@@ -488,7 +488,7 @@ YUNOHOST_OIDC_CLIENT_ID=brand-platform
 YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
 
 # Pocket-ID REST API (required for YunoHost invitations)
-POCKET_ID_API_URL=https://pocket-id.yourdomain.com
+POCKET_ID_URL=https://pocket-id.yourdomain.com
 POCKET_ID_API_KEY=your-pocket-id-api-key  # Admin API key from Pocket-ID /settings/admin/api-keys
 ```
 
