@@ -1,6 +1,7 @@
 'use client'
 
-import { IconCopy, IconCheck } from '@tabler/icons-react'
+import { IconCopy, IconCheck, IconPlus, IconMinus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import type { ColorPalette } from '@/payload-types'
 
@@ -31,30 +32,57 @@ export function ColorPaletteDisplay({ palettes }: ColorPaletteDisplayProps) {
 }
 
 function ColorSwatch({ color }: { color: NonNullable<ColorPalette['colors']>[number] }) {
-  const [copied, setCopied] = useState(false)
+  const t = useTranslations('brand.colorSwatch')
+  const [copiedField, setCopiedField] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
 
-  const copyToClipboard = async (text: string) => {
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyToClipboard = async (field: string, value: string) => {
+    await navigator.clipboard.writeText(value)
+    setCopiedField(field)
+    setTimeout(() => setCopiedField(null), 2000)
   }
+
+  const hasExtra = !!(
+    color.rgb ||
+    color.cmyk ||
+    color.pantone ||
+    color.contrastColor ||
+    color.colorRatio ||
+    color.shade
+  )
+
+  const extraFields: { key: string; label: string; value: string }[] = []
+  if (color.rgb) extraFields.push({ key: 'rgb', label: t('labels.rgb'), value: color.rgb })
+  if (color.shade) extraFields.push({ key: 'shade', label: t('labels.shade'), value: color.shade })
+  if (color.cmyk) extraFields.push({ key: 'cmyk', label: t('labels.cmyk'), value: color.cmyk })
+  if (color.pantone)
+    extraFields.push({ key: 'pantone', label: t('labels.pantone'), value: color.pantone })
+  if (color.contrastColor)
+    extraFields.push({
+      key: 'contrastColor',
+      label: t('labels.contrastColor'),
+      value: color.contrastColor,
+    })
+  if (color.colorRatio != null)
+    extraFields.push({
+      key: 'colorRatio',
+      label: t('labels.colorRatio'),
+      value: `${color.colorRatio}%`,
+    })
 
   return (
     <div className="group overflow-hidden rounded-lg border">
-      <div
-        className="h-24 w-full"
-        style={{ backgroundColor: color.hex }}
-      />
+      <div className="h-24 w-full" style={{ backgroundColor: color.hex }} />
       <div className="p-3">
         <p className="font-medium">{color.name}</p>
         <button
-          onClick={() => copyToClipboard(color.hex)}
+          onClick={() => copyToClipboard('hex', color.hex)}
           className="mt-1 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          {copied ? (
+          {copiedField === 'hex' ? (
             <>
               <IconCheck className="h-3 w-3 text-green-500" />
-              Copied!
+              {t('copied')}
             </>
           ) : (
             <>
@@ -63,11 +91,50 @@ function ColorSwatch({ color }: { color: NonNullable<ColorPalette['colors']>[num
             </>
           )}
         </button>
-        {color.rgb && (
-          <p className="mt-1 text-xs text-muted-foreground">{color.rgb}</p>
+        {color.usage && <p className="mt-1 text-xs text-muted-foreground">{color.usage}</p>}
+        {expanded && (
+          <div className="mt-1 space-y-0.5">
+            {extraFields.map(({ key, label, value }) => (
+              <button
+                key={key}
+                onClick={() => copyToClipboard(key, value)}
+                className="flex w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {copiedField === key ? (
+                  <>
+                    <IconCheck className="h-3 w-3 shrink-0 text-green-500" />
+                    {t('copied')}
+                  </>
+                ) : (
+                  <>
+                    <IconCopy className="h-3 w-3 shrink-0" />
+                    <span className="font-medium">{label}:</span>&nbsp;{value}
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
         )}
-        {color.usage && (
-          <p className="mt-2 text-xs text-muted-foreground">{color.usage}</p>
+        {hasExtra && (
+          <div className="mt-2 flex justify-end">
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              aria-label={expanded ? t('showLess') : t('showMore')}
+            >
+              {expanded ? (
+                <>
+                  <IconMinus className="h-3 w-3" />
+                  {t('less')}
+                </>
+              ) : (
+                <>
+                  <IconPlus className="h-3 w-3" />
+                  {t('more')}
+                </>
+              )}
+            </button>
+          </div>
         )}
       </div>
     </div>

@@ -255,7 +255,22 @@
         "text": "Text"
       }
     },
-    "backToOverview": "Back to overview"
+    "backToOverview": "Back to overview",
+    "colorSwatch": {
+      "more": "More",
+      "less": "Less",
+      "copied": "Copied!",
+      "showMore": "Show more color values",
+      "showLess": "Show less color values",
+      "labels": {
+        "rgb": "RGB",
+        "shade": "Shade",
+        "cmyk": "CMYK",
+        "pantone": "Pantone",
+        "contrastColor": "Contrast",
+        "colorRatio": "Usage ratio"
+      }
+    }
   },
   "assets": {
     "title": "Brand Assets",
