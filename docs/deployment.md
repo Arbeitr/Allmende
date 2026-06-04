@@ -137,7 +137,9 @@ Then log in at `https://your-domain.com/login`.
 ```bash
 cd /srv/brand-platform
 git pull
-docker compose up -d --build
+docker compose down
+docker compose build --no-cache
+docker compose up -d
 docker compose --profile migrate run --rm migrator
 docker image prune -f
 ```
