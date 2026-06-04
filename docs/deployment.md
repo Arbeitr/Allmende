@@ -140,6 +140,7 @@ git pull
 docker compose down
 docker compose build --no-cache
 docker compose up -d
+docker compose --profile migrate build --no-cache migrator
 docker compose --profile migrate run --rm migrator
 docker image prune -f
 ```
