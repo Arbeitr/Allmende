@@ -2,6 +2,7 @@
 
 import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { BrandLink } from '@/components/brand/BrandLink'
+import { SectionNav, type SectionNavItem } from '@/components/brand/SectionNav'
 
 interface BrandDetailLayoutProps {
   brandSlug: string
@@ -11,6 +12,7 @@ interface BrandDetailLayoutProps {
   children: React.ReactNode
   prevPage?: { href: string; label: string } | null
   nextPage?: { href: string; label: string } | null
+  navSections?: SectionNavItem[]
 }
 
 export function BrandDetailLayout({
@@ -21,6 +23,7 @@ export function BrandDetailLayout({
   children,
   prevPage,
   nextPage,
+  navSections,
 }: BrandDetailLayoutProps) {
   return (
     <div className="container py-8">
@@ -58,9 +61,15 @@ export function BrandDetailLayout({
       {/* Main content */}
       <main>{children}</main>
 
+      {/* Right-side section navigator */}
+      {navSections && navSections.length > 1 && <SectionNav sections={navSections} />}
+
       {/* Prev/Next navigation */}
       {(prevPage || nextPage) && (
-        <nav className="mt-16 pt-8 border-t flex items-center justify-between" aria-label="Page navigation">
+        <nav
+          className="mt-16 pt-8 border-t flex items-center justify-between"
+          aria-label="Page navigation"
+        >
           {prevPage ? (
             <BrandLink
               href={prevPage.href}

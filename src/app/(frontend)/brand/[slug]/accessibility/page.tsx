@@ -54,12 +54,26 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
     ),
   ])
 
+  const navSections = [
+    brand.colorContrastNotes
+      ? { id: 'color-contrast', label: t('accessibility.colorContrast') }
+      : null,
+    brand.fontAccessibility
+      ? { id: 'font-accessibility', label: t('accessibility.fontAccessibility') }
+      : null,
+    brand.altTextGuidelines ? { id: 'alt-text', label: t('accessibility.altText') } : null,
+    brand.inclusiveImageryNotes
+      ? { id: 'inclusive-imagery', label: t('accessibility.inclusiveImagery') }
+      : null,
+  ].filter((s): s is { id: string; label: string } => s !== null)
+
   return (
     <BrandDetailLayout
       brandSlug={slug}
       brandName={brand.name}
       pageTitle={t('sections.accessibility')}
       backLabel={t('backToOverview')}
+      navSections={navSections}
       prevPage={
         guidelines.docs.length > 0
           ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
@@ -72,7 +86,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
       <div className="space-y-12">
         {/* Color Contrast Guidelines */}
         {brand.colorContrastNotes && (
-          <section>
+          <section id="color-contrast">
             <h2 className="text-xl font-semibold mb-4">{t('accessibility.colorContrast')}</h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.colorContrastNotes} />
@@ -82,7 +96,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
 
         {/* Font Accessibility */}
         {brand.fontAccessibility && (
-          <section>
+          <section id="font-accessibility">
             <h2 className="text-xl font-semibold mb-4">{t('accessibility.fontAccessibility')}</h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.fontAccessibility} />
@@ -92,7 +106,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
 
         {/* Alt Text Guidelines */}
         {brand.altTextGuidelines && (
-          <section>
+          <section id="alt-text">
             <h2 className="text-xl font-semibold mb-4">{t('accessibility.altText')}</h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.altTextGuidelines} />
@@ -102,7 +116,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
 
         {/* Inclusive Imagery */}
         {brand.inclusiveImageryNotes && (
-          <section>
+          <section id="inclusive-imagery">
             <h2 className="text-xl font-semibold mb-4">{t('accessibility.inclusiveImagery')}</h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.inclusiveImageryNotes} />

@@ -130,10 +130,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     payload.find({
       collection: 'moodboards',
       where: {
-        and: [
-          { brand: { equals: brand.id } },
-          { status: { equals: 'published' } },
-        ],
+        and: [{ brand: { equals: brand.id } }, { status: { equals: 'published' } }],
       },
       depth: 2,
       limit: 1,
@@ -160,9 +157,25 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   // Check what content exists
   const hasIdentityContent =
-    brand.vision || brand.values?.length || brand.personality?.length || brand.targetAudience
+    brand.vision ||
+    brand.values?.length ||
+    brand.personality?.length ||
+    brand.targetAudience ||
+    brand.selfUnderstanding ||
+    brand.goals?.length ||
+    brand.brandPromise ||
+    brand.uniqueValueProposition ||
+    brand.brandEssence ||
+    brand.taglines?.length
   const hasVoiceContent =
-    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+    brand.tonalityMatrix?.length ||
+    brand.voiceAttributes?.length ||
+    brand.languageGuidelines ||
+    brand.internalCommunication ||
+    brand.externalCommunication ||
+    brand.terminologyGlossary?.length ||
+    brand.nameUsage ||
+    brand.boilerplateCopy
   const hasAccessibilityContent =
     brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
   const hasGovernanceContent = brand.brandContact || brand.usageRights || brand.lastReviewed
@@ -295,6 +308,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             id: 'governance',
             label: t('sections.governance'),
             icon: <IconShield className="h-4 w-4" />,
+            href: `/brand/${slug}#governance`,
           },
         ]
       : []),

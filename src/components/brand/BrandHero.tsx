@@ -14,6 +14,14 @@ interface BrandHeroProps {
 
 export function BrandHero({ brand }: BrandHeroProps) {
   const primaryLogo = brand.logo?.primary as Media | null
+  const secondaryLogo = brand.logo?.secondary as Media | null
+  const logoIcon = brand.logo?.icon as Media | null
+  const logomark = brand.logo?.logomark as Media | null
+  const extraLogos = [
+    { media: secondaryLogo, label: 'Secondary' },
+    { media: logoIcon, label: 'Icon' },
+    { media: logomark, label: 'Logomark' },
+  ].filter((l) => l.media?.url)
   const hasAboutContent = brand.description || brand.mission
 
   return (
@@ -34,14 +42,8 @@ export function BrandHero({ brand }: BrandHeroProps) {
 
         {/* Brand Info */}
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-            {brand.name}
-          </h1>
-          {brand.tagline && (
-            <p className="mt-2 text-lg text-muted-foreground">
-              {brand.tagline}
-            </p>
-          )}
+          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{brand.name}</h1>
+          {brand.tagline && <p className="mt-2 text-lg text-muted-foreground">{brand.tagline}</p>}
 
           {/* Mission Statement */}
           {brand.mission && (
@@ -60,12 +62,30 @@ export function BrandHero({ brand }: BrandHeroProps) {
               About {brand.name}
             </AccordionTrigger>
             <AccordionContent>
-              {brand.description && (
-                <p className="text-muted-foreground">{brand.description}</p>
-              )}
+              {brand.description && <p className="text-muted-foreground">{brand.description}</p>}
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+      )}
+
+      {/* Extra Logos Row */}
+      {extraLogos.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-4">
+          {extraLogos.map(({ media, label }) => (
+            <div key={label} className="flex flex-col items-center gap-1">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg border bg-white p-2">
+                <Image
+                  src={media!.url!}
+                  alt={label}
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <span className="text-xs text-muted-foreground">{label}</span>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   )

@@ -155,7 +155,18 @@
       "personality": "Persönlichkeit",
       "targetAudience": "Zielgruppe",
       "brandStory": "Markengeschichte",
-      "positioning": "Positionierung"
+      "positioning": "Positionierung",
+      "selfUnderstanding": "Selbstverständnis",
+      "goals": "Markenziele",
+      "brandPromise": "Markenversprechen",
+      "uniqueValueProposition": "Alleinstellungsmerkmal",
+      "brandEssence": "Markenessenz",
+      "taglines": "Taglines & Slogans",
+      "taglinesContext": {
+        "primary": "Primär",
+        "secondary": "Sekundär",
+        "campaign": "Kampagne"
+      }
     },
     "visual": {
       "colors": "Farbpaletten",
@@ -163,12 +174,20 @@
       "logos": "Logo-System",
       "imagery": "Bildsprache",
       "iconography": "Ikonografie",
-      "layouts": "Layoutsystem"
+      "layouts": "Layoutsystem",
+      "secondaryLogo": "Sekundärlogo",
+      "logoIcon": "Icon / Favicon",
+      "logomark": "Logomarke"
     },
     "voice": {
       "tonality": "Tonalitätsmatrix",
       "attributes": "Stimmenattribute",
-      "languageGuidelines": "Sprachrichtlinien"
+      "languageGuidelines": "Sprachrichtlinien",
+      "internalCommunication": "Interne Kommunikation",
+      "externalCommunication": "Externe Kommunikation",
+      "terminologyGlossary": "Begriffsglossar",
+      "nameUsage": "Namensverwendung",
+      "boilerplateCopy": "Standardtexte"
     },
     "accessibility": {
       "vision": "Barrierefreiheits-Vision",

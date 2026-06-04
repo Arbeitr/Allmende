@@ -155,7 +155,18 @@
       "personality": "Personality",
       "targetAudience": "Target Audience",
       "brandStory": "Brand Story",
-      "positioning": "Positioning"
+      "positioning": "Positioning",
+      "selfUnderstanding": "Self-Understanding",
+      "goals": "Brand Goals",
+      "brandPromise": "Brand Promise",
+      "uniqueValueProposition": "Unique Value Proposition",
+      "brandEssence": "Brand Essence",
+      "taglines": "Taglines & Slogans",
+      "taglinesContext": {
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "campaign": "Campaign"
+      }
     },
     "visual": {
       "colors": "Color Palettes",
@@ -163,12 +174,20 @@
       "logos": "Logo System",
       "imagery": "Imagery",
       "iconography": "Iconography",
-      "layouts": "Layout System"
+      "layouts": "Layout System",
+      "secondaryLogo": "Secondary Logo",
+      "logoIcon": "Icon / Favicon",
+      "logomark": "Logomark"
     },
     "voice": {
       "tonality": "Tonality Matrix",
       "attributes": "Voice Attributes",
-      "languageGuidelines": "Language Guidelines"
+      "languageGuidelines": "Language Guidelines",
+      "internalCommunication": "Internal Communication",
+      "externalCommunication": "External Communication",
+      "terminologyGlossary": "Terminology Glossary",
+      "nameUsage": "Name Usage",
+      "boilerplateCopy": "Boilerplate Copy"
     },
     "accessibility": {
       "vision": "Accessibility Vision",
