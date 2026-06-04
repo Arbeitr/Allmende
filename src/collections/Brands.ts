@@ -97,6 +97,9 @@ export const Brands: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     description: 'Core brand identity configuration',
+    components: {
+      beforeList: ['/components/admin/BrandImportLink#BrandImportLink'],
+    },
   },
   access: {
     read: readAccess,
@@ -994,10 +997,7 @@ export const Brands: CollectionConfig = {
               filterOptions: ({ id }) => {
                 if (!id) return false
                 return {
-                  and: [
-                    { brand: { equals: id } },
-                    { status: { equals: 'published' } },
-                  ],
+                  and: [{ brand: { equals: id } }, { status: { equals: 'published' } }],
                 } as import('payload').Where
               },
             },
@@ -1029,6 +1029,15 @@ export const Brands: CollectionConfig = {
       },
       access: {
         update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'brandExport',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/BrandExportButton#BrandExportButton',
+        },
       },
     },
   ],
