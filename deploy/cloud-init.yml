@@ -92,7 +92,7 @@ runcmd:
 
   # Clone repo (use a GitHub PAT with contents:read scope)
   # Generate at: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
-  - git clone https://x-access-token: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@github.com/Arbeitr/Brand-Platform.git /srv/brand-platform
+  - git clone https://x-access-token:PAT_TOKEN@github.com/Arbeitr/Brand-Platform.git /srv/brand-platform
   - chown -R deploy:deploy /srv/brand-platform
 
   # Persistent media storage (bind-mounted into container)
