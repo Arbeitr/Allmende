@@ -96,8 +96,9 @@ runcmd:
   - chown -R deploy:deploy /srv/brand-platform
 
   # Persistent media storage (bind-mounted into container)
+  # UID 1001 matches the 'nextjs' user created in the Dockerfile runner stage
   - mkdir -p /srv/brand-platform-media
-  - chown -R deploy:deploy /srv/brand-platform-media
+  - chown -R 1001:1001 /srv/brand-platform-media
 
   # Firewall
   - ufw allow ssh

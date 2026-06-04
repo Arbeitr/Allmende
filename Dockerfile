@@ -69,6 +69,9 @@ ENV NODE_ENV production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
+# Create media directory with correct ownership for uploads
+RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
+
 # Remove this line if you do not have this folder
 COPY --from=builder /app/public ./public
 
