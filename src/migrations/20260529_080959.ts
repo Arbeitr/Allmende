@@ -1,26 +1,50 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
-  // 1. New enum types for moodboards
+  // 1. New enum types for moodboards (idempotent)
   await db.execute(sql`
-    CREATE TYPE "public"."enum_moodboards_items_item_type" AS ENUM('image', 'colorPalette', 'logo', 'text');
-    CREATE TYPE "public"."enum_moodboards_items_text_style" AS ENUM('heading', 'quote', 'body');
-    CREATE TYPE "public"."enum_moodboards_items_size" AS ENUM('small', 'medium', 'large');
-    CREATE TYPE "public"."enum_moodboards_status" AS ENUM('draft', 'published');
+    DO $$ BEGIN
+      CREATE TYPE "public"."enum_moodboards_items_item_type" AS ENUM('image', 'colorPalette', 'logo', 'text');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN
+      CREATE TYPE "public"."enum_moodboards_items_text_style" AS ENUM('heading', 'quote', 'body');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN
+      CREATE TYPE "public"."enum_moodboards_items_size" AS ENUM('small', 'medium', 'large');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN
+      CREATE TYPE "public"."enum_moodboards_status" AS ENUM('draft', 'published');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
   `)
 
-  // 2. Create enum for sso_audit_log stage (stage column already exists as varchar from prev migration)
+  // 2. Create enum for sso_audit_log stage and convert column if not already done
   await db.execute(sql`
-    CREATE TYPE "public"."enum_sso_audit_log_stage" AS ENUM('oidc_validated', 'totp_verified');
-    ALTER TABLE "sso_audit_log" ALTER COLUMN "stage" TYPE "public"."enum_sso_audit_log_stage"
-      USING "stage"::"public"."enum_sso_audit_log_stage";
+    DO $$ BEGIN
+      CREATE TYPE "public"."enum_sso_audit_log_stage" AS ENUM('oidc_validated', 'totp_verified');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+  `)
+  await db.execute(sql`
+    DO $$
+    DECLARE col_type text;
+    BEGIN
+      SELECT data_type INTO col_type FROM information_schema.columns
+        WHERE table_name = 'sso_audit_log' AND column_name = 'stage';
+      IF col_type IS NOT NULL AND col_type != 'USER-DEFINED' THEN
+        ALTER TABLE "sso_audit_log" ALTER COLUMN "stage"
+          TYPE "public"."enum_sso_audit_log_stage"
+          USING "stage"::"public"."enum_sso_audit_log_stage";
+      END IF;
+    END $$;
   `)
 
-  // 3. Add new activity_log action enum values
+  // 3. Add new activity_log action enum values (IF NOT EXISTS requires PG 14+, use DO block)
   await db.execute(sql`
-    ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_failed';
-    ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_retry_failed';
-    ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_retry_success';
+    DO $$ BEGIN ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_failed';
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_retry_failed';
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN ALTER TYPE "public"."enum_activity_log_action" ADD VALUE 'invitation_retry_success';
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
   `)
 
   // 4. Create moodboards tables
