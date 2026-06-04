@@ -20,22 +20,14 @@ const STRIP_KEYS = new Set(['id', 'createdAt', 'updatedAt', '_status', 'globalTy
 
 /**
  * Determines if an object is a populated Payload media document
- * (has id + filename + mimeType).
+ * (has id + filename + mimeType — works for both numeric and string ids).
  */
 function isMediaObject(obj: Record<string, unknown>): boolean {
   return (
-    typeof obj.id === 'string' &&
+    (typeof obj.id === 'string' || typeof obj.id === 'number') &&
     typeof obj.filename === 'string' &&
     typeof obj.mimeType === 'string'
   )
-}
-
-/**
- * Determines if an object is any populated Payload relationship document
- * (has an id field — could be a media object or any other collection doc).
- */
-function isRelationshipObject(obj: Record<string, unknown>): boolean {
-  return typeof obj.id === 'string'
 }
 
 /**
@@ -45,7 +37,9 @@ function isRelationshipObject(obj: Record<string, unknown>): boolean {
  * - Strips `id`, `createdAt`, `updatedAt` from objects
  * - Replaces populated media objects with just the new media ID string
  * - Replaces other populated relationship objects with the new ID string
- *   (looked up from allMaps; falls back to old ID if not found)
+ *   ONLY when the old ID is found in one of the allMaps entries
+ * - Objects whose id is NOT found in any map are treated as sub-documents
+ *   (array row items, nested groups) and are recursed into normally
  * - Recurses into arrays and nested objects
  */
 export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
@@ -60,19 +54,22 @@ export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
 
   // Handle populated media objects — return just the new ID
   if (isMediaObject(obj)) {
-    const oldId = obj.id as string
+    const oldId = String(obj.id)
     return allMaps.media.get(oldId) ?? oldId
   }
 
-  // Handle other populated relationship objects — look up in all entity maps
-  if (isRelationshipObject(obj)) {
-    const oldId = obj.id as string
+  // If this object has an id, check whether it corresponds to a known entity.
+  // Payload PostgreSQL child-table rows (array items, blocks) also carry string
+  // uuid ids, but those will never appear in any allMaps entry.
+  // Only collapse to an ID string when the lookup actually succeeds.
+  if (typeof obj.id === 'string' || typeof obj.id === 'number') {
+    const oldId = String(obj.id)
     for (const map of Object.values(allMaps)) {
       const newId = (map as IdMap).get(oldId)
       if (newId) return newId
     }
-    // Not found in any map — return old ID (cross-brand ref or unknown)
-    return oldId
+    // id not found in any map → sub-document (array item / nested group),
+    // fall through to plain-object processing below
   }
 
   // Plain object — recurse, stripping reserved keys

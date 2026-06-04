@@ -117,6 +117,18 @@ export async function POST(request: NextRequest) {
     cleanBrand.slug = brandSlug
     delete cleanBrand.members
 
+    // featuredMoodboard references a moodboard that doesn't exist yet (created in Phase 3).
+    // Save the original ID and create the brand without it; patch after moodboards are imported.
+    const rawFeaturedMoodboard = manifest.brand.featuredMoodboard as unknown
+    const originalFeaturedMoodboardId = rawFeaturedMoodboard
+      ? String(
+          typeof rawFeaturedMoodboard === 'object' && rawFeaturedMoodboard !== null
+            ? (rawFeaturedMoodboard as Record<string, unknown>).id
+            : rawFeaturedMoodboard,
+        )
+      : null
+    delete cleanBrand.featuredMoodboard
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const newBrand = await payload.create({
       collection: 'brands',
@@ -182,6 +194,24 @@ export async function POST(request: NextRequest) {
     await importCollection('layout-systems', manifest.collections.layoutSystems, 'layoutSystems')
     await importCollection('guidelines', manifest.collections.guidelines, 'guidelines')
     await importCollection('moodboards', manifest.collections.moodboards, 'moodboards')
+
+    // Patch featuredMoodboard now that moodboards have been imported
+    if (originalFeaturedMoodboardId) {
+      const newMoodboardId = allMaps.moodboards.get(originalFeaturedMoodboardId)
+      if (newMoodboardId) {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await payload.update({
+            collection: 'brands',
+            id: newBrand.id,
+            data: { featuredMoodboard: newMoodboardId } as any,
+          })
+        } catch (err) {
+          console.warn('[Brand Import] Failed to restore featuredMoodboard:', err)
+        }
+      }
+    }
+
     await importCollection(
       'downloadable-assets',
       manifest.collections.downloadableAssets,

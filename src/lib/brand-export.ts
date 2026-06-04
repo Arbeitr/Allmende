@@ -74,14 +74,16 @@ export function extractMediaDocs(
 
   const obj = data as Record<string, unknown>
 
-  // Detect a populated Payload media object
+  // Detect a populated Payload media object (id can be number in PostgreSQL)
   if (
-    typeof obj.id === 'string' &&
+    (typeof obj.id === 'string' || typeof obj.id === 'number') &&
     typeof obj.filename === 'string' &&
-    typeof obj.mimeType === 'string' &&
-    !map.has(obj.id)
+    typeof obj.mimeType === 'string'
   ) {
-    map.set(obj.id, obj as unknown as Media)
+    const key = String(obj.id)
+    if (!map.has(key)) {
+      map.set(key, obj as unknown as Media)
+    }
   }
 
   // Recurse into all object values
