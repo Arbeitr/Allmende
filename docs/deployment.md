@@ -65,8 +65,10 @@ cd /srv/brand-platform
 # Switch to the correct branch
 git checkout dev-sec   # or main once merged
 
-# Start all services (builds app image locally)
-docker compose up -d --build
+# Build app + migrator images (migrator is a separate profile — must be built explicitly)
+docker compose build
+docker compose --profile migrate build migrator
+docker compose up -d
 
 # Wait for app to be healthy, then run Payload migrations
 docker compose --profile migrate run --rm migrator
@@ -134,13 +136,15 @@ Then log in at `https://your-domain.com/login`.
 
 ### Update application
 
+> **Important**: The migrator is a separate Docker image from the app. `docker compose up -d --build` does **not** rebuild it. Always rebuild the migrator explicitly after a `git pull` that includes new migration files, otherwise the migrator runs stale code and silently reports "Done." without applying new migrations.
+
 ```bash
 cd /srv/brand-platform
 git pull
 docker compose down
 docker compose build --no-cache
-docker compose up -d
 docker compose --profile migrate build --no-cache migrator
+docker compose up -d
 docker compose --profile migrate run --rm migrator
 docker image prune -f
 ```
