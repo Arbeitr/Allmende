@@ -1,9 +1,11 @@
 import { getPayload } from 'payload'
 import Link from 'next/link'
+import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
 import { headers as getHeaders } from 'next/headers'
 import config from '@/payload.config'
 import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
+import type { Media } from '@/payload-types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ClearBrandFilter } from '@/components/brand/ClearBrandFilter'
@@ -107,18 +109,41 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {logos.docs.map((logo) => {
-                const svgFile = logo.files?.svg as any
-                const pngFile = logo.files?.png as any
+                const svgFile = logo.files?.svg as Media | null | undefined
+                const pngFile = logo.files?.png as Media | null | undefined
+                const jpgFile = logo.files?.jpg as Media | null | undefined
+                const epsFile = logo.files?.eps as Media | null | undefined
+                const pdfFile = logo.files?.pdf as Media | null | undefined
+                const previewFile = svgFile?.url ? svgFile : pngFile?.url ? pngFile : null
 
                 return (
-                  <Card key={logo.id}>
-                    <CardHeader>
+                  <Card key={logo.id} className="overflow-hidden">
+                    {/* Preview */}
+                    <div className="relative flex h-40 items-center justify-center bg-muted">
+                      {previewFile?.url ? (
+                        <Image
+                          src={previewFile.url}
+                          alt={logo.name}
+                          fill
+                          className="object-contain p-6"
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No preview</span>
+                      )}
+                    </div>
+                    <CardHeader className="pb-3">
                       <CardTitle className="text-base">{logo.name}</CardTitle>
-                      <CardDescription>
-                        {logo.variant} • {logo.format}
+                      <CardDescription className="flex flex-wrap gap-1.5">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                          {logo.variant}
+                        </span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                          {logo.format}
+                        </span>
                       </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pt-0">
+                      {/* All format downloads */}
                       <div className="flex flex-wrap gap-2">
                         {svgFile?.url && (
                           <Button size="sm" variant="outline" asChild>
@@ -136,7 +161,124 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
                             </a>
                           </Button>
                         )}
+                        {jpgFile?.url && (
+                          <Button size="sm" variant="outline" asChild>
+                            <a href={jpgFile.url} download>
+                              <IconDownload className="mr-1 h-3 w-3" />
+                              JPG
+                            </a>
+                          </Button>
+                        )}
+                        {epsFile?.url && (
+                          <Button size="sm" variant="outline" asChild>
+                            <a href={epsFile.url} download>
+                              <IconDownload className="mr-1 h-3 w-3" />
+                              EPS
+                            </a>
+                          </Button>
+                        )}
+                        {pdfFile?.url && (
+                          <Button size="sm" variant="outline" asChild>
+                            <a href={pdfFile.url} download>
+                              <IconDownload className="mr-1 h-3 w-3" />
+                              PDF
+                            </a>
+                          </Button>
+                        )}
                       </div>
+
+                      {/* Subdivision variants */}
+                      {logo.subdivisionVariants && logo.subdivisionVariants.length > 0 && (
+                        <div className="mt-4 border-t pt-4 space-y-3">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                            Subdivision Variants
+                          </p>
+                          {logo.subdivisionVariants.map((variant) => {
+                            const vSvg = variant.files?.svg as Media | null | undefined
+                            const vPng = variant.files?.png as Media | null | undefined
+                            const vJpg = variant.files?.jpg as Media | null | undefined
+                            const vEps = variant.files?.eps as Media | null | undefined
+                            const vPdf = variant.files?.pdf as Media | null | undefined
+                            return (
+                              <div
+                                key={variant.id}
+                                className="flex items-start justify-between gap-3"
+                              >
+                                <p className="text-sm font-medium leading-tight pt-0.5">
+                                  {variant.name}
+                                </p>
+                                <div className="flex flex-wrap gap-1.5 shrink-0">
+                                  {vSvg?.url && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs"
+                                      asChild
+                                    >
+                                      <a href={vSvg.url} download>
+                                        <IconDownload className="mr-1 h-3 w-3" />
+                                        SVG
+                                      </a>
+                                    </Button>
+                                  )}
+                                  {vPng?.url && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs"
+                                      asChild
+                                    >
+                                      <a href={vPng.url} download>
+                                        <IconDownload className="mr-1 h-3 w-3" />
+                                        PNG
+                                      </a>
+                                    </Button>
+                                  )}
+                                  {vJpg?.url && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs"
+                                      asChild
+                                    >
+                                      <a href={vJpg.url} download>
+                                        <IconDownload className="mr-1 h-3 w-3" />
+                                        JPG
+                                      </a>
+                                    </Button>
+                                  )}
+                                  {vEps?.url && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs"
+                                      asChild
+                                    >
+                                      <a href={vEps.url} download>
+                                        <IconDownload className="mr-1 h-3 w-3" />
+                                        EPS
+                                      </a>
+                                    </Button>
+                                  )}
+                                  {vPdf?.url && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs"
+                                      asChild
+                                    >
+                                      <a href={vPdf.url} download>
+                                        <IconDownload className="mr-1 h-3 w-3" />
+                                        PDF
+                                      </a>
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 )
