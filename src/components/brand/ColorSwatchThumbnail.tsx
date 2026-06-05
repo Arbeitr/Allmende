@@ -1,13 +1,14 @@
 /**
  * ColorSwatchThumbnail - Dynamic thumbnail showing colors from a palette.
- * Auto-scales the grid to maximize use of the card area.
- * When colors exceed maxColors, the last cell becomes an overflow counter.
+ * Swatch widths are proportional to each color's usage ratio (colorRatio).
+ * When colors exceed maxColors, a fixed-width overflow counter is appended.
  */
 
 interface ColorSwatchThumbnailProps {
   colors: Array<{
     hex: string
     name?: string
+    colorRatio?: number | null
   }>
   maxColors?: number
   className?: string
@@ -26,36 +27,21 @@ export function ColorSwatchThumbnail({
     )
   }
 
-  const hasOverflow = colors.length > maxColors
-  // When overflow, reserve the last slot for the counter cell
-  const displayColors = hasOverflow ? colors.slice(0, maxColors - 1) : colors
-  const overflowCount = hasOverflow ? colors.length - (maxColors - 1) : 0
-  const cellCount = displayColors.length + (hasOverflow ? 1 : 0)
-
-  // Compute column count to best fill a ~4:3 container with equal cells
-  const cols = Math.max(1, Math.ceil(Math.sqrt(cellCount * (4 / 3))))
+  const displayColors = colors.slice(0, maxColors)
 
   return (
-    <div
-      className={`h-full w-full gap-0.5 overflow-hidden ${className}`}
-      style={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(${cols}, 1fr)`,
-        gridAutoRows: '1fr',
-      }}
-    >
+    <div className={`flex h-full w-full overflow-hidden ${className}`}>
       {displayColors.map((color, index) => (
         <div
           key={`${color.hex}-${index}`}
-          style={{ backgroundColor: color.hex }}
+          style={{
+            flex: Math.max(color.colorRatio ?? 1, 1),
+            minWidth: '6px',
+            backgroundColor: color.hex,
+          }}
           title={color.name || color.hex}
         />
       ))}
-      {hasOverflow && (
-        <div className="flex items-center justify-center bg-muted text-xs font-medium text-muted-foreground">
-          +{overflowCount}
-        </div>
-      )}
     </div>
   )
 }

@@ -137,14 +137,12 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     }),
   ])
 
-  // Extract first few colors for thumbnail preview
-  const previewColors: Array<{ hex: string; name?: string }> = []
+  // Extract colors for thumbnail preview (all colors, thumbnail handles the cap)
+  const previewColors: Array<{ hex: string; name?: string; colorRatio?: number | null }> = []
   for (const palette of colorPalettes.docs) {
     if (palette.colors) {
       for (const color of palette.colors) {
-        if (previewColors.length < 10) {
-          previewColors.push({ hex: color.hex, name: color.name })
-        }
+        previewColors.push({ hex: color.hex, name: color.name, colorRatio: color.colorRatio })
       }
     }
   }
