@@ -27,12 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { useBuilder } from './BuilderContext'
 import { Rect, Circle, Line, IText, FabricImage, loadSVGFromURL, Group } from 'fabric'
@@ -46,7 +41,18 @@ interface BuilderToolbarProps {
 
 export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: BuilderToolbarProps) {
   const t = useTranslations('templateBuilder.builder.toolbar')
-  const { canvas, addObject, selectedObjectId, undo, redo, canUndo, canRedo, builderMode, setBuilderMode, setShowConstraints } = useBuilder()
+  const {
+    canvas,
+    addObject,
+    selectedObjectId,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    builderMode,
+    setBuilderMode,
+    setShowConstraints,
+  } = useBuilder()
 
   // Generate unique ID
   const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
@@ -225,7 +231,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     // Get the SVG or PNG file from logo set
     const svgFile = logoSet.files?.svg
     const pngFile = logoSet.files?.png
-    
+
     const id = generateId()
 
     try {
@@ -235,10 +241,10 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
         if (svgUrl) {
           // Use loadSVGFromURL for proper SVG parsing with correct bounding boxes
           const { objects } = await loadSVGFromURL(svgUrl, undefined, { crossOrigin: 'anonymous' })
-          
+
           // Filter out null objects
           const validObjects = objects.filter((obj): obj is NonNullable<typeof obj> => obj !== null)
-          
+
           if (validObjects.length > 0) {
             // Create a group from SVG objects or use single object
             let logoObject: any
@@ -247,9 +253,9 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
             } else {
               logoObject = new Group(validObjects)
             }
-            
+
             logoObject.name = id
-            
+
             // Scale down if too large
             const maxSize = 200
             const width = logoObject.width || 100
@@ -277,7 +283,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
           }
         }
       }
-      
+
       // Fallback to PNG if SVG not available or failed
       const logoFile = pngFile || svgFile
       if (!logoFile || typeof logoFile === 'number') return
@@ -316,6 +322,64 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     }
   }
 
+  const handleAddLogoFiles = async (files: { svg?: unknown; png?: unknown }, label: string) => {
+    if (!canvas) return
+
+    const svgFile = files.svg
+    const pngFile = files.png
+    const id = generateId()
+
+    try {
+      if (svgFile && typeof svgFile !== 'number') {
+        const svgUrl = (svgFile as any).url
+        if (svgUrl) {
+          const { objects } = await loadSVGFromURL(svgUrl, undefined, { crossOrigin: 'anonymous' })
+          const validObjects = objects.filter((obj): obj is NonNullable<typeof obj> => obj !== null)
+          if (validObjects.length > 0) {
+            let logoObject: any
+            if (validObjects.length === 1) {
+              logoObject = validObjects[0]
+            } else {
+              logoObject = new Group(validObjects)
+            }
+            logoObject.name = id
+            const maxSize = 200
+            const width = logoObject.width || 100
+            const height = logoObject.height || 100
+            if (width > maxSize || height > maxSize) {
+              logoObject.scale(maxSize / Math.max(width, height))
+            }
+            logoObject.set({ left: 100, top: 100 })
+            canvas.add(logoObject)
+            canvas.setActiveObject(logoObject)
+            canvas.renderAll()
+            addObject({ id, type: 'image', name: `Logo: ${label}` })
+            return
+          }
+        }
+      }
+
+      const logoFile = pngFile || svgFile
+      if (!logoFile || typeof logoFile === 'number') return
+      const logoUrl = (logoFile as any).url
+      if (!logoUrl) return
+
+      const img = await FabricImage.fromURL(logoUrl, { crossOrigin: 'anonymous' })
+      ;(img as any).name = id
+      const maxSize = 200
+      if (img.width && img.height && (img.width > maxSize || img.height > maxSize)) {
+        img.scale(maxSize / Math.max(img.width, img.height))
+      }
+      img.set({ left: 100, top: 100 })
+      canvas.add(img)
+      canvas.setActiveObject(img)
+      canvas.renderAll()
+      addObject({ id, type: 'image', name: `Logo: ${label}` })
+    } catch (err) {
+      console.error('Failed to load logo:', err)
+    }
+  }
+
   // Alignment functions
   const alignSelected = (alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
     if (!canvas) return
@@ -331,19 +395,31 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
         activeObject.set('left', 0)
         break
       case 'center':
-        activeObject.set('left', (canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1)) / 2)
+        activeObject.set(
+          'left',
+          (canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1)) / 2,
+        )
         break
       case 'right':
-        activeObject.set('left', canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1))
+        activeObject.set(
+          'left',
+          canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1),
+        )
         break
       case 'top':
         activeObject.set('top', 0)
         break
       case 'middle':
-        activeObject.set('top', (canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1)) / 2)
+        activeObject.set(
+          'top',
+          (canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1)) / 2,
+        )
         break
       case 'bottom':
-        activeObject.set('top', canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1))
+        activeObject.set(
+          'top',
+          canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1),
+        )
         break
     }
 
@@ -464,9 +540,25 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
               </Tooltip>
               <DropdownMenuContent align="start">
                 {logoSets.map((logoSet) => (
-                  <DropdownMenuItem key={logoSet.id} onClick={() => handleAddLogo(logoSet)}>
-                    {logoSet.name}
-                  </DropdownMenuItem>
+                  <div key={logoSet.id}>
+                    <DropdownMenuItem onClick={() => handleAddLogo(logoSet)}>
+                      {logoSet.name}
+                    </DropdownMenuItem>
+                    {logoSet.subdivisionVariants?.map((variant) => (
+                      <DropdownMenuItem
+                        key={variant.id}
+                        className="pl-6 text-muted-foreground"
+                        onClick={() =>
+                          handleAddLogoFiles(
+                            variant.files ?? {},
+                            `${logoSet.name} – ${variant.name}`,
+                          )
+                        }
+                      >
+                        {logoSet.name} – {variant.name}
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>

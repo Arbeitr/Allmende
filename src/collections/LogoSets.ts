@@ -326,6 +326,74 @@ export const LogoSets: CollectionConfig = {
       },
     },
     {
+      name: 'subdivisionVariants',
+      type: 'array',
+      label: 'Subdivision Variants',
+      admin: {
+        description:
+          'Logo variants for different countries, regions, or divisions — same base logo with different subtext or localization',
+      },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          label: 'Variant Name',
+          admin: {
+            description: 'e.g., "Germany", "Asia Pacific", "Pro Division"',
+          },
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: 'Description',
+          admin: {
+            description: 'When and where to use this variant',
+          },
+        },
+        {
+          name: 'files',
+          type: 'group',
+          label: 'Logo Files',
+          fields: [
+            {
+              name: 'svg',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'SVG (Vector)',
+              admin: {
+                description: 'Preferred format for web and scaling',
+              },
+            },
+            {
+              name: 'png',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'PNG (Transparent)',
+            },
+            {
+              name: 'jpg',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'JPG (With Background)',
+            },
+            {
+              name: 'eps',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'EPS (Print)',
+            },
+            {
+              name: 'pdf',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'PDF (Print)',
+            },
+          ],
+        },
+      ],
+    },
+    {
       name: 'brand',
       type: 'relationship',
       relationTo: 'brands',

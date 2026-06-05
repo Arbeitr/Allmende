@@ -1167,6 +1167,32 @@ export interface LogoSet {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Logo variants for different countries, regions, or divisions — same base logo with different subtext or localization
+   */
+  subdivisionVariants?:
+    | {
+        /**
+         * e.g., "Germany", "Asia Pacific", "Pro Division"
+         */
+        name: string;
+        /**
+         * When and where to use this variant
+         */
+        description?: string | null;
+        files?: {
+          /**
+           * Preferred format for web and scaling
+           */
+          svg?: (number | null) | Media;
+          png?: (number | null) | Media;
+          jpg?: (number | null) | Media;
+          eps?: (number | null) | Media;
+          pdf?: (number | null) | Media;
+        };
+        id?: string | null;
+      }[]
+    | null;
   brand?: (number | null) | Brand;
   updatedAt: string;
   createdAt: string;
@@ -3309,6 +3335,22 @@ export interface LogoSetsSelect<T extends boolean = true> {
             };
       };
   cobrandingGuidelines?: T;
+  subdivisionVariants?:
+    | T
+    | {
+        name?: T;
+        description?: T;
+        files?:
+          | T
+          | {
+              svg?: T;
+              png?: T;
+              jpg?: T;
+              eps?: T;
+              pdf?: T;
+            };
+        id?: T;
+      };
   brand?: T;
   updatedAt?: T;
   createdAt?: T;
