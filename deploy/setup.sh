@@ -296,6 +296,9 @@ EOF
     success "Repository already cloned"
   fi
 
+  # Allow root to run git commands in this directory even though it's owned by deploy
+  git config --global --add safe.directory /srv/brand-platform
+
   # Strip PAT from .git/config (security: git clone embeds credentials in remote URL)
   configure_git_pat "$GITHUB_REPO_URL" "$GITHUB_PAT"
 

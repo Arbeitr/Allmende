@@ -57,6 +57,7 @@ RUN \
   else echo "Lockfile not found." && exit 1; \
   fi
 
+
 # Migrator image — has full node_modules + payload CLI for running migrations
 FROM base AS migrator
 RUN apk add --no-cache libc6-compat python3 make g++ cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev pixman-dev pkgconfig
