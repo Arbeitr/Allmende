@@ -14,140 +14,92 @@ This guide covers deploying Brand Platform to a self-managed VPS using Docker Co
 
 ## Prerequisites
 
-- Domain A record pointing to the server IP (Cloudflare proxy **disabled**, gray cloud)
+- Domain A record pointing to the server IP (**Cloudflare proxy disabled**, gray cloud — required for TLS)
 - SSH key added to Hetzner during server creation
-- GitHub PAT with `repo` read scope (to clone private repo)
-
-## Server Bootstrap (cloud-init)
-
-Use `deploy/cloud-init.yml` when creating the Hetzner server. It:
-
-- Creates a `deploy` user with SSH key
-- Hardens SSH (no root/password login)
-- Installs Docker (official repo), UFW, fail2ban
-- Allocates 2 GB swap
-- Opens ports 22, 80, 443
-- Clones the repository to `/srv/brand-platform`
-
-After creation, SSH in as the `deploy` user:
-
-```bash
-ssh deploy@<server-ip>
-```
-
-## Environment Setup
-
-Create `/srv/brand-platform/.env` from the example:
-
-```bash
-cp /srv/brand-platform/.env.example /srv/brand-platform/.env
-nano /srv/brand-platform/.env
-```
-
-Key variables to set for production:
-
-```bash
-DATABASE_URI=postgresql://payload:<strong-password>@postgres:5432/brand_platform
-PAYLOAD_SECRET=<openssl rand -base64 32>
-BETTER_AUTH_SECRET=<openssl rand -base64 32>
-BETTER_AUTH_URL=https://your-domain.com
-NEXT_PUBLIC_APP_URL=https://your-domain.com
-DOMAIN=your-domain.com          # Used by Caddy for TLS
-```
-
-See [Environment Variables](./environment-variables.md) for the full reference.
+- GitHub fine-grained PAT with **Contents: read-only** scope
 
 ## First Deploy
 
-```bash
-cd /srv/brand-platform
-
-# Switch to the correct branch
-git checkout dev-sec   # or main once merged
-
-# Build app + migrator images (migrator is a separate profile — must be built explicitly)
-docker compose build
-docker compose --profile migrate build migrator
-docker compose up -d
-
-# Wait for app to be healthy, then run Payload migrations
-docker compose --profile migrate run --rm migrator
-
-# Run better-auth schema migrations
-docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
-```
-
-The build takes ~3-4 minutes on CX33. All 9 Payload migrations run automatically.
-
-## Verifying the Stack
+### 1. Fill in `.env`
 
 ```bash
-# Check container status
-docker compose ps
-
-# App logs
-docker compose logs app
-
-# Caddy TLS status (should show "certificate obtained successfully")
-docker compose logs caddy
+cp .env.example .env
+# Edit .env — set all required values (DOMAIN, passwords, secrets, GITHUB_PAT, etc.)
 ```
 
-The app is healthy when `/api/health` returns 200.
+### 2. One command
 
-## Creating the First Admin Account
+```bash
+bash deploy/deploy-remote.sh root@<server-ip>
+```
 
-### Payload CMS admin (content management)
+This copies `.env` and `deploy/setup.sh` to the server and runs the full setup remotely (~5–8 min). Output is streamed to your terminal.
+
+**What it does automatically:**
+- Installs Docker (official repo), UFW, fail2ban, unattended-upgrades
+- Creates 2 GB swapfile
+- Creates `deploy` user (sudo NOPASSWD + docker group) with your SSH key
+- Hardens SSH (root login disabled, deploy user only, 8 directives)
+- Configures UFW firewall (22, 80, 443 only)
+- Clones repository
+- Builds app and migrator images
+- Starts all services
+- Waits for health check
+- Runs all Payload + better-auth migrations
+- Removes sensitive files from root home
+- Prints remaining manual steps
+
+### 3. After deploy completes
+
+**Create Payload CMS admin** (content management):
 
 Navigate to `https://your-domain.com/admin` — Payload shows a "Create first user" form on first visit.
 
-### Better-auth admin (frontend login)
+**Create better-auth admin** (frontend login):
+
+> ⚠ `requireEmailVerification` is enabled in production. The account will not be able to log in until email is verified. If `RESEND_API_KEY` is not set, run the SQL step below — it marks the account verified immediately.
 
 ```bash
-# 1. Create account via API
+# 1. Create account
 curl -s -X POST https://your-domain.com/api/auth/sign-up/email \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@example.com","password":"<strong-password>","name":"Admin"}'
 
-# 2. Mark email verified + set admin role
+# 2. Mark email verified + set admin role (required if no Resend key set)
+cd /srv/brand-platform
 docker compose exec postgres psql -U payload -d brand_platform -c \
   "UPDATE \"user\" SET \"emailVerified\" = true, role = 'admin' WHERE email = 'admin@example.com';"
 ```
 
 Then log in at `https://your-domain.com/login`.
 
-## Automated Deploys (GitHub Actions)
+> **Cloudflare users**: Switch from DNS-only (gray cloud) to proxied (orange cloud) only **after** Caddy has issued the TLS certificate:
+> ```bash
+> ssh deploy@<server-ip> "docker compose -C /srv/brand-platform logs caddy | grep obtained"
+> ```
 
-`.github/workflows/deploy.yml` runs on push to `main`:
-
-1. SSHes into the server
-2. `git pull`
-3. `docker compose up -d --build`
-4. Runs Payload migrations
-5. Prunes old Docker images
-
-**Required GitHub secrets:**
-
-| Secret | Value |
-|--------|-------|
-| `DEPLOY_HOST` | Server IP or hostname |
-| `DEPLOY_SSH_KEY` | Private SSH key for the `deploy` user |
-
-## Maintenance
-
-### Update application
-
-> **Important**: The migrator is a separate Docker image from the app. `docker compose up -d --build` does **not** rebuild it. Always rebuild the migrator explicitly after a `git pull` that includes new migration files, otherwise the migrator runs stale code and silently reports "Done." without applying new migrations.
+## Updates
 
 ```bash
-cd /srv/brand-platform
-git pull
-docker compose down
-docker compose build --no-cache
-docker compose --profile migrate build --no-cache migrator
-docker compose up -d
-docker compose --profile migrate run --rm migrator
-docker image prune -f
+bash deploy/deploy-remote.sh deploy@<server-ip> --update
 ```
+
+This scps the latest `setup.sh`, then on the server: pulls latest code, rebuilds images with `--no-cache`, restarts services, waits for health, **takes a database backup before migrations**, runs both migration steps, prunes old images.
+
+> **Note**: Root SSH is disabled after first setup. Updates always use the `deploy` user.
+
+## Verifying the Stack
+
+```bash
+ssh deploy@<server-ip>
+cd /srv/brand-platform
+
+docker compose ps                         # All containers running
+docker compose logs caddy | grep obtained  # TLS cert issued
+curl https://your-domain.com/api/health   # Returns {"status":"ok"}
+```
+
+## Maintenance
 
 ### View logs
 
@@ -160,8 +112,11 @@ docker compose logs -f postgres  # Database logs
 ### Database backup
 
 ```bash
+cd /srv/brand-platform
 docker compose exec postgres pg_dump -U payload brand_platform > backup-$(date +%Y%m%d).sql
 ```
+
+Automatic backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql`.
 
 ### Restore backup
 
@@ -200,8 +155,10 @@ docker compose exec app wget -qO- http://127.0.0.1:3000/api/health
 
 ### better-auth tables missing
 
-Run the better-auth migration:
+Run the better-auth migration manually:
 
 ```bash
+cd /srv/brand-platform
 docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
 ```
+

@@ -2,10 +2,19 @@
 # Hetzner CX33 (4 vCPU, 8 GB RAM, 80 GB SSD)
 # Ubuntu 24.04 LTS
 #
-# Usage: paste into "Cloud config" field when creating the server in Hetzner Console.
-# After first boot: fill in /srv/brand-platform/.env, then run:
-#   cd /srv/brand-platform && docker compose up -d --build
-#   docker compose exec -T app pnpm payload migrate
+# ⚠ SUPERSEDED — This cloud-init file is no longer the recommended deploy path.
+# Use deploy/setup.sh instead:
+#   bash deploy/deploy-remote.sh root@<server-ip>
+#
+# This file is kept as a reference and fallback only.
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# If you still use this file, after first boot run (from /srv/brand-platform):
+#   docker compose build
+#   docker compose --profile migrate build migrator
+#   docker compose up -d
+#   docker compose --profile migrate run --rm migrator
+#   docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
 
 users:
   - name: deploy
@@ -105,6 +114,9 @@ runcmd:
   - ufw allow 80/tcp
   - ufw allow 443/tcp
   - ufw allow 443/udp
+  # Note: 'ufw deny 3000/tcp' is NOT used here because Docker bypasses UFW iptables
+  # chains and would ignore it. Port 3000 is bound to 127.0.0.1 in docker-compose.yml
+  # instead, which is the correct fix.
   - ufw --force enable
 
   # fail2ban
