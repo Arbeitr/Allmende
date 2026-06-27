@@ -78,4 +78,9 @@ function validateEnv(): Env {
   return result.data
 }
 
-export const env = validateEnv()
+// Skip strict validation during Next.js build phase — secrets are not available
+// in the Docker builder stage and should not be baked into the image.
+// Full validation runs at runtime (server start).
+const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build'
+
+export const env = isBuildPhase ? (process.env as unknown as Env) : validateEnv()
