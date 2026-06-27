@@ -13,6 +13,10 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // ESLint and TypeScript checks are run in CI, not during Docker build.
+  // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
