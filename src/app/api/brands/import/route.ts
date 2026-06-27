@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
     ) {
       for (const doc of docs) {
         try {
-        const clean = remapDoc(doc as Record<string, unknown>, allMaps)
+          const clean = remapDoc(doc as Record<string, unknown>, allMaps)
           clean.brand = newBrand.id
           const oldId = (doc as Record<string, unknown>).id as string
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -87,7 +87,10 @@ export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
  * Use this for the Brand document itself (which carries an `id` that must not
  * be resolved against the ID maps).
  */
-export function remapDoc(doc: Record<string, unknown>, allMaps: AllIdMaps): Record<string, unknown> {
+export function remapDoc(
+  doc: Record<string, unknown>,
+  allMaps: AllIdMaps,
+): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   for (const [key, val] of Object.entries(doc)) {
     if (STRIP_KEYS.has(key)) continue
