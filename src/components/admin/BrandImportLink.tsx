@@ -1,14 +1,8 @@
-'use client'
-
-import { useRouter } from 'next/navigation'
-
 export function BrandImportLink() {
-  const router = useRouter()
-
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 0 1rem' }}>
-      <button
-        onClick={() => router.push('/admin/collections/brands/import')}
+      <a
+        href="/admin/collections/brands/import"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -21,6 +15,7 @@ export function BrandImportLink() {
           fontSize: '0.875rem',
           fontWeight: 500,
           color: 'var(--theme-text)',
+          textDecoration: 'none',
           transition: 'all 0.15s ease',
         }}
       >
@@ -39,7 +34,7 @@ export function BrandImportLink() {
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
         Import Brand
-      </button>
+      </a>
     </div>
   )
 }
