@@ -16,6 +16,20 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
   
   // Combine all systems into one view (usually there's only one per brand)
   const system = systems[0]
+
+  // Group examples by context for tabs
+  const examplesByContext = useMemo(() => {
+    if (!system?.examples) return {}
+    return system.examples.reduce((acc, example) => {
+      const context = example.context || 'other'
+      if (!acc[context]) acc[context] = []
+      acc[context].push(example)
+      return acc
+    }, {} as Record<string, typeof system.examples>)
+  }, [system?.examples])
+
+  const exampleContexts = Object.keys(examplesByContext)
+
   if (!system) return null
 
   const hasGridSpecs = system.gridSpecifications?.columns ||
@@ -31,19 +45,6 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
   const hasComposition = system.compositionRules || system.whiteSpaceGuidelines || system.alignmentRules
 
   const hasExamples = system.examples && system.examples.length > 0
-
-  // Group examples by context for tabs
-  const examplesByContext = useMemo(() => {
-    if (!system.examples) return {}
-    return system.examples.reduce((acc, example) => {
-      const context = example.context || 'other'
-      if (!acc[context]) acc[context] = []
-      acc[context].push(example)
-      return acc
-    }, {} as Record<string, typeof system.examples>)
-  }, [system.examples])
-
-  const exampleContexts = Object.keys(examplesByContext)
 
   const contextLabels: Record<string, string> = {
     website: t('contexts.website'),

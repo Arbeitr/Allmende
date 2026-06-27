@@ -1,7 +1,9 @@
+import Link from 'next/link'
+
 export function BrandImportLink() {
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 0 1rem' }}>
-      <a
+      <Link
         href="/admin/collections/brands/import"
         style={{
           display: 'inline-flex',
@@ -34,7 +36,7 @@ export function BrandImportLink() {
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
         Import Brand
-      </a>
+      </Link>
     </div>
   )
 }

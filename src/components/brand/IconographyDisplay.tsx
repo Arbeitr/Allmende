@@ -17,6 +17,31 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
   
   // Combine all guidelines into one view (usually there's only one per brand)
   const guideline = guidelines[0]
+
+  // Group examples by category for tabs
+  const examplesByCategory = useMemo(() => {
+    if (!guideline?.examples) return {}
+    return guideline.examples.reduce((acc, example) => {
+      const category = example.category || 'other'
+      if (!acc[category]) acc[category] = []
+      acc[category].push(example)
+      return acc
+    }, {} as Record<string, typeof guideline.examples>)
+  }, [guideline?.examples])
+
+  const exampleCategories = Object.keys(examplesByCategory)
+
+  // Group affiliation symbols by purpose for tabs
+  const symbolsByPurpose = useMemo(() => {
+    if (!guideline?.affiliationSymbols?.symbols) return {}
+    return guideline.affiliationSymbols.symbols.reduce((acc, symbol) => {
+      const purpose = symbol.purpose || 'other'
+      if (!acc[purpose]) acc[purpose] = []
+      acc[purpose].push(symbol)
+      return acc
+    }, {} as Record<string, typeof guideline.affiliationSymbols.symbols>)
+  }, [guideline?.affiliationSymbols?.symbols])
+
   if (!guideline) return null
 
   const hasSpecs = guideline.specifications?.strokeWidth || 
@@ -39,30 +64,6 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
   const hasDonts = guideline.donts && guideline.donts.length > 0
 
   const hasLibrary = guideline.iconLibrary?.name || guideline.iconLibrary?.url
-
-  // Group examples by category for tabs
-  const examplesByCategory = useMemo(() => {
-    if (!guideline.examples) return {}
-    return guideline.examples.reduce((acc, example) => {
-      const category = example.category || 'other'
-      if (!acc[category]) acc[category] = []
-      acc[category].push(example)
-      return acc
-    }, {} as Record<string, typeof guideline.examples>)
-  }, [guideline.examples])
-
-  const exampleCategories = Object.keys(examplesByCategory)
-
-  // Group affiliation symbols by purpose for tabs
-  const symbolsByPurpose = useMemo(() => {
-    if (!guideline.affiliationSymbols?.symbols) return {}
-    return guideline.affiliationSymbols.symbols.reduce((acc, symbol) => {
-      const purpose = symbol.purpose || 'other'
-      if (!acc[purpose]) acc[purpose] = []
-      acc[purpose].push(symbol)
-      return acc
-    }, {} as Record<string, typeof guideline.affiliationSymbols.symbols>)
-  }, [guideline.affiliationSymbols?.symbols])
 
   const symbolPurposes = Object.keys(symbolsByPurpose)
 

@@ -94,7 +94,7 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
                 <IconInfoCircle className="mt-0.5 h-4 w-4 text-muted-foreground" />
                 <p className="text-xs text-muted-foreground">
                   This template has {editableCount} customizable{' '}
-                  {editableCount === 1 ? 'element' : 'elements'}. Click "Customize" to edit.
+                  {editableCount === 1 ? 'element' : 'elements'}. Click &ldquo;Customize&rdquo; to edit.
                 </p>
               </div>
             </div>
