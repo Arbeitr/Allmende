@@ -393,12 +393,16 @@ run_update() {
 
   cd /srv/brand-platform
 
-  # Backup database before migrations
+  # Backup database before migrations (skip if postgres is not running)
   info "Backing up database before update..."
   BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql"
-  docker compose exec -T postgres \
-    pg_dump -U payload brand_platform > "$BACKUP_FILE"
-  success "Database backed up to $BACKUP_FILE"
+  if docker compose ps postgres 2>/dev/null | grep -q "running"; then
+    docker compose exec -T postgres \
+      pg_dump -U payload brand_platform > "$BACKUP_FILE"
+    success "Database backed up to $BACKUP_FILE"
+  else
+    warn "Postgres not running — skipping pre-update backup"
+  fi
 
   # Pull latest code (PAT is in root gitconfig insteadOf rule)
   info "Pulling latest code (branch: ${GIT_BRANCH:-main})..."
