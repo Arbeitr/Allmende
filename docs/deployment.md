@@ -95,11 +95,19 @@ Then log in at `https://your-domain.com/login`.
 
 ## Updates
 
+**From your local machine** (also copies the latest `setup.sh` from your working tree first):
+
 ```bash
 bash deploy/deploy-remote.sh deploy@<server-ip> --update
 ```
 
-This scps the latest `setup.sh`, then on the server: pulls latest code, rebuilds images with `--no-cache`, restarts services, waits for health, **takes a database backup before migrations**, runs both migration steps, prunes old images.
+**Directly on the server** (if you're already SSH'd in):
+
+```bash
+sudo bash /srv/brand-platform/deploy/setup.sh --update
+```
+
+Both do the same thing: pull latest code, rebuild images with `--no-cache`, take a database backup, restart services, wait for health, run migrations, prune old images. The local wrapper just ensures any changes you've made to `setup.sh` itself are pushed to the server before running.
 
 > **Note**: Root SSH is disabled after first setup. Updates always use the `deploy` user.
 
