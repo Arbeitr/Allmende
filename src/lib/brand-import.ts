@@ -52,10 +52,12 @@ export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
 
   const obj = value as Record<string, unknown>
 
-  // Handle populated media objects — return just the new ID
+  // Handle populated media objects — return just the new ID.
+  // If the media file wasn't uploaded (e.g. missing from ZIP), return null
+  // so the field is left empty rather than pointing to a stale foreign-key ID.
   if (isMediaObject(obj)) {
     const oldId = String(obj.id)
-    return allMaps.media.get(oldId) ?? oldId
+    return allMaps.media.get(oldId) ?? null
   }
 
   // If this object has an id, check whether it corresponds to a known entity.
