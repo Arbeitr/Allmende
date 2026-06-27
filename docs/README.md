@@ -1,42 +1,66 @@
 # Brand Platform Documentation
 
-Technical documentation for the Brand Platform authentication and SSO system.
+Brand Platform is a self-hosted brand management system for creating and distributing on-brand marketing materials. It combines a Fabric.js canvas editor, a Payload CMS content backend, offline PWA support, and multiple SSO integrations into a single Next.js application deployed on a VPS.
 
-## Table of Contents
+## Key Features
 
-### Getting Started
+- **Template Builder**: Fabric.js canvas editor with per-brand design constraints
+- **Brand Management**: Color palettes, typography specs, logo sets, imagery guidelines, layout systems
+- **Offline Support**: Service worker caching and background sync (PWA)
+- **Dual Authentication**: better-auth (frontend) + Payload (admin panel)
+- **YunoHost SSO**: OIDC login via Pocket-ID (`genericOAuth` plugin, `providerId: 'yunohost'`)
+- **WordPress SSO**: JWT-based single sign-on with zero-trust audit trail
+- **Role-Based Access**: Admin, Creator, and Viewer roles
+- **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
+- **User Creations**: Personal workspace for template customizations
+- **Team Invitations**: Admin-managed invitation flow with 7-day expiry tokens
+- **Activity Logging**: Platform-wide audit trail with configurable retention (default: 180 days)
+- **Rate Limiting & Quotas**: Per-IP and per-user auth rate limiting; per-brand template and storage quotas
 
-- [Quick Reference](./quick-reference.md) - ⚡ Common commands, patterns, and troubleshooting
+## Architecture
 
-### Core Documentation
+```mermaid
+graph TB
+  Browser -->|HTTPS| Caddy
 
-1. [Architecture Overview](./architecture.md) - System design and data flow
-2. [Authentication](./authentication.md) - better-auth setup and configuration
-3. [Collections](./collections.md) - Payload CMS collections and relationships
-4. [Environment Variables](./environment-variables.md) - Configuration reference
+  subgraph VPS ["VPS — Docker Compose"]
+    Caddy["Caddy 2\nAuto-TLS + reverse proxy"]
+    App["Next.js 15\nport 3000, loopback only"]
+    PG["PostgreSQL 16"]
+    SW["Service Worker + IndexedDB\noffline caching"]
+    Caddy --> App
+    App --> PG
+    App -.->|PWA| SW
+  end
 
-### Features
+  App <-->|"OIDC (genericOAuth)"| OIDC["Pocket-ID\nYunoHost SSO"]
+  App -->|"JWT SSO"| WP["WordPress\nSSO plugin"]
+```
 
-5. [Template System](./template-system.md) - Canvas editor, constraints, and permissions
-6. [Offline Mode](./offline-mode.md) - Service workers, caching, and sync
-7. [UI Components](./ui-components.md) - Design system and component library
+**Data flow**: Brands → ColorPalettes / TypographySpecs / LogoSets / Guidelines / LayoutSystems → Templates + ComponentLibraries → UserCreations
 
-### Administration
+## Tech Stack
 
-8. [Development Guide](./development.md) - Workflow, best practices, testing, and debugging
-9. [Deployment](./deployment.md) - Production deployment on Hetzner VPS with Docker Compose + Caddy
-10. [Admin User Management](./admin-ui.md) - Frontend admin interface
-11. [WordPress SSO](./wordpress-sso.md) - Single sign-on integration
-12. [API Reference](./api-reference.md) - REST and GraphQL endpoints
-
-## Quick Links
-
-- **Login**: `http://localhost:3000/login`
-- **Frontend Admin**: `http://localhost:3000/admin/users` (user management, invitations, WordPress SSO)
-- **Payload CMS**: `http://localhost:3000/admin` (content management — collections, media)
-- **WordPress**: `http://wordpress.local` (SSO enabled)
+| Category | Technologies |
+|----------|--------------|
+| **Framework** | Next.js 15 (App Router), React 19, TypeScript |
+| **CMS** | Payload CMS 3.x |
+| **Database** | PostgreSQL 16 |
+| **Auth** | better-auth (frontend), Payload auth (admin) |
+| **SSO** | YunoHost / Pocket-ID (OIDC), WordPress (JWT) |
+| **Canvas** | Fabric.js |
+| **UI** | Radix UI, Tailwind CSS v4, CVA |
+| **Icons** | Tabler Icons |
+| **i18n** | next-intl (de/en) |
+| **Offline** | Service Workers, IndexedDB (idb), Serwist |
+| **State** | React Context, use-undo, fabric-history |
+| **Runtime** | Node.js 22, pnpm 10 |
+| **Deployment** | Docker Compose, Caddy 2, Hetzner VPS |
+| **Testing** | Vitest (integration), Playwright (E2E) |
 
 ## Getting Started
+
+### Local Development
 
 1. **Install dependencies**
    ```bash
@@ -45,23 +69,36 @@ Technical documentation for the Brand Platform authentication and SSO system.
 
 2. **Set up environment**
    ```bash
-   cp .env.example .env.local
-   # Edit .env.local with your values
+   cp .env.example .env
+   # Edit .env — set DATABASE_URI, PAYLOAD_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL
    ```
 
-3. **Run database migrations**
+3. **Start dev server** (Payload auto-runs schema migrations on first start)
    ```bash
-   pnpm dev  # Payload auto-creates tables
+   pnpm dev
    ```
 
-4. **Seed the database**
+4. **Seed sample data** (optional)
    ```bash
    pnpm seed
    ```
 
-5. **Login with admin**
-   - Email: `admin@example.com`
-   - Password: `admin123`
+5. **Log in** (after seeding)
+   - URL: `http://localhost:3000/login`
+   - Email: `admin@example.com` / Password: `admin123` *(dev seed data only)*
+   - Payload admin: `http://localhost:3000/admin`
+
+### Production Deployment
+
+See [Deployment Guide](./deployment.md) for the full VPS setup. In short:
+
+```bash
+cp .env.example .env
+# Fill in all required values including GITHUB_PAT, DOMAIN, secrets
+bash deploy/deploy-remote.sh root@<server-ip>
+```
+
+The script handles Docker install, SSH hardening, UFW, repo clone, image build, migrations, and TLS.
 
 ## Roles
 
@@ -71,60 +108,25 @@ Technical documentation for the Brand Platform authentication and SSO system.
 | `creator` | Content creators | Create/edit templates, brands |
 | `viewer` | Read-only users | View published content only |
 
-## Key Features
+## Documentation Index
 
-- **Template Builder**: Fabric.js-based canvas editor with brand constraint enforcement
-- **Brand Management**: Color palettes, typography, logos, and guidelines
-- **Offline Support**: Service worker caching and background sync
-- **Dual Authentication**: better-auth (frontend) + Payload (admin)
-- **WordPress SSO**: JWT-based single sign-on with zero-trust audit trail
-- **Role-Based Access**: Admin, Creator, and Viewer roles
-- **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
-- **User Creations**: Personal workspace for template customizations
-- **Team Invitations**: Admin-managed invitation flow with 7-day expiry tokens
-- **Activity Logging**: Platform-wide audit trail with configurable retention (default: 180 days)
-- **Rate Limiting & Quotas**: Per-IP and per-user auth rate limiting; per-brand template and storage quotas
+### Getting Started
+- [Quick Reference](./quick-reference.md) — Common commands, patterns, and troubleshooting
 
-## Architecture Summary
+### Core
+1. [Architecture Overview](./architecture.md) — System design and data flow
+2. [Authentication](./authentication.md) — better-auth, Pocket-ID OIDC, 2FA
+3. [Collections](./collections.md) — Payload CMS collections and relationships
+4. [Environment Variables](./environment-variables.md) — Configuration reference
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Brand Platform                           │
-├──────────────────┬──────────────────┬──────────────────────────┤
-│   Frontend UI    │   Admin Panel    │     Payload CMS          │
-│   (Next.js 15)   │   (/admin)       │  (Collections + Media)   │
-├──────────────────┴──────────────────┴──────────────────────────┤
-│                       better-auth                               │
-│              (Single Source of Truth for Users)                 │
-├─────────────────────────────────────────────────────────────────┤
-│                       PostgreSQL                                │
-│    (user, session, account tables + Payload collections)        │
-├─────────────────────────────────────────────────────────────────┤
-│                   Service Worker + IndexedDB                    │
-│              (Offline caching and background sync)              │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              │ JWT SSO Token
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                        WordPress                                 │
-│                     (wordpress.local)                           │
-│              Brand Platform SSO Plugin                          │
-└─────────────────────────────────────────────────────────────────┘
-```
+### Features
+5. [Template System](./template-system.md) — Canvas editor, constraints, and permissions
+6. [Offline Mode](./offline-mode.md) — Service workers, caching, and sync
+7. [UI Components](./ui-components.md) — Design system and component library
 
-## Tech Stack
-
-| Category | Technologies |
-|----------|--------------|
-| **Framework** | Next.js 15 (App Router), React 19, TypeScript |
-| **CMS** | Payload CMS 3.x |
-| **Database** | PostgreSQL |
-| **Auth** | better-auth (frontend), Payload auth (admin) |
-| **Canvas** | Fabric.js |
-| **UI** | Radix UI, Tailwind CSS v4, CVA |
-| **Icons** | Tabler Icons |
-| **i18n** | next-intl (de/en) |
-| **Offline** | Service Workers, IndexedDB (idb), Serwist |
-| **State** | React Context, use-undo, fabric-history |
-| **Testing** | Vitest (integration), Playwright (E2E) |
+### Administration
+8. [Development Guide](./development.md) — Workflow, best practices, testing, and debugging
+9. [Deployment](./deployment.md) — Production deployment on Hetzner VPS with Docker Compose + Caddy
+10. [Admin User Management](./admin-ui.md) — Frontend admin interface
+11. [WordPress SSO](./wordpress-sso.md) — Single sign-on integration
+12. [API Reference](./api-reference.md) — REST endpoints

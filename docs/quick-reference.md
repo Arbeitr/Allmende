@@ -5,6 +5,7 @@ Quick reference for common tasks and patterns in the Brand Platform.
 ## Table of Contents
 
 - [Common Commands](#common-commands)
+- [Server Management](#server-management)
 - [Payload Patterns](#payload-patterns)
 - [Authentication](#authentication)
 - [Template Editing](#template-editing)
@@ -38,6 +39,31 @@ pnpm gc:thumbnails          # Garbage collect orphaned thumbnail media
 # Testing
 pnpm test:int               # Vitest integration tests
 pnpm test:e2e               # Playwright E2E tests
+```
+
+## Server Management
+
+```bash
+# First deploy (from local machine)
+bash deploy/deploy-remote.sh root@<server-ip>
+
+# Update (after first deploy)
+bash deploy/deploy-remote.sh deploy@<server-ip> --update
+
+# View live app logs
+ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs -f app"
+
+# Restart a service
+ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose restart app"
+
+# Check all service status
+ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose ps"
+
+# Database backup
+ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose exec postgres pg_dump -U payload brand_platform" > backup-$(date +%Y%m%d).sql
+
+# Connect to database
+ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose exec postgres psql -U payload brand_platform"
 ```
 
 ## Payload Patterns
@@ -568,6 +594,50 @@ pnpm build
 2. Verify `sw.ts` compiles to `public/sw.js` during build (Serwist)
 3. Check console for service worker errors
 4. Unregister and re-register: DevTools > Application > Service Workers > Unregister
+
+### YunoHost SSO not redirecting
+
+**Problem**: Clicking "Login with YunoHost" fails or loops
+
+**Solution**:
+1. Check `YUNOHOST_OIDC_DISCOVERY_URL` is set and reachable
+2. Verify the user has access in Pocket-ID — open the OIDC client in Pocket-ID admin and check **Allowed Users**
+3. Confirm the callback URL registered in Pocket-ID is exactly:
+   ```
+   https://your-domain.com/api/auth/oauth2/callback/yunohost
+   ```
+   (Note: it's `/oauth2/` not `/callback/` — `genericOAuth` plugin uses this prefix)
+
+### Migrations not applying
+
+**Problem**: Schema changes or better-auth tables missing after deploy
+
+**Solution**:
+```bash
+ssh deploy@<server-ip>
+cd /srv/brand-platform
+
+# Rebuild migrator image first (important after code changes)
+docker compose --profile migrate build migrator
+
+# Run all migrations
+docker compose --profile migrate run --rm migrator
+
+# Run better-auth migrations only
+docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
+```
+
+### Docker build pnpm engine error
+
+**Problem**: Build fails with `ERR_PNPM_UNSUPPORTED_ENGINE` or corepack installs pnpm@11
+
+**Solution**: The Dockerfile pins pnpm@10 via `corepack prepare pnpm@10 --activate`. Verify both the `deps` and `builder` stages contain that line. Then rebuild:
+
+```bash
+ssh deploy@<server-ip>
+cd /srv/brand-platform
+docker compose build --no-cache app
+```
 
 ## Keyboard Shortcuts
 

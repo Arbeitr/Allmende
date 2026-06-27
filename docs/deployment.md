@@ -12,11 +12,26 @@ This guide covers deploying Brand Platform to a self-managed VPS using Docker Co
 | Database | PostgreSQL 16 (Docker) | Local, no managed DB needed |
 | DNS | Cloudflare | DNS-only mode (gray cloud) — required for Caddy ACME |
 
+## Deployment Flow
+
+```mermaid
+flowchart TD
+  A["Fill in .env"] --> B["bash deploy/deploy-remote.sh root@ip"]
+  B --> C["scp .env + setup.sh to server"]
+  C --> D["setup.sh runs as root"]
+  D --> E["Phase A: System hardening\nDocker · swap · deploy user · SSH · UFW · fail2ban"]
+  E --> F["Phase B: App deployment\ngit clone → build → docker compose up"]
+  F --> G["Poll /api/health until 200"]
+  G --> H["Migrations\nPayload + better-auth"]
+  H --> I["Print manual steps\nRemoves .env + setup.sh from root home"]
+```
+
 ## Prerequisites
 
 - Domain A record pointing to the server IP (**Cloudflare proxy disabled**, gray cloud — required for TLS)
 - SSH key added to Hetzner during server creation
 - GitHub fine-grained PAT with **Contents: read-only** scope
+- `.env` filled in — including `GITHUB_REPO_URL`, `GITHUB_PAT`, and optionally `GIT_BRANCH` (default: `main`)
 
 ## First Deploy
 
@@ -75,7 +90,7 @@ Then log in at `https://your-domain.com/login`.
 
 > **Cloudflare users**: Switch from DNS-only (gray cloud) to proxied (orange cloud) only **after** Caddy has issued the TLS certificate:
 > ```bash
-> ssh deploy@<server-ip> "docker compose -C /srv/brand-platform logs caddy | grep obtained"
+> ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs caddy | grep obtained"
 > ```
 
 ## Updates
@@ -161,4 +176,71 @@ Run the better-auth migration manually:
 cd /srv/brand-platform
 docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
 ```
+
+### Git clone failed
+
+The most common causes are an expired/invalid PAT or a wrong repo URL.
+
+```bash
+# On the server, verify the values in .env
+grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' /srv/brand-platform/.env 2>/dev/null || grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' ~/.env
+
+# Test the PAT manually
+git ls-remote https://oauth2:<your-pat>@github.com/<owner>/<repo>.git HEAD
+```
+
+Once corrected, re-run setup:
+```bash
+bash deploy/deploy-remote.sh root@<server-ip>
+```
+
+### Docker build failed (pnpm engine error)
+
+If the build fails with a message like `ERR_PNPM_UNSUPPORTED_ENGINE` or corepack downloads pnpm@11:
+
+```bash
+# On the server, rebuild with no cache after a codebase fix
+cd /srv/brand-platform
+docker compose build --no-cache app
+```
+
+The Dockerfile uses `corepack prepare pnpm@10 --activate` to pin the version. If you see this error on a freshly cloned copy, verify the Dockerfile contains that pin in both the `deps` and `builder` stages.
+
+### Migrations failed
+
+Check which migration failed:
+
+```bash
+cd /srv/brand-platform
+docker compose --profile migrate logs migrator
+```
+
+Re-run migrations manually after fixing:
+
+```bash
+# Payload schema migrations
+docker compose --profile migrate run --rm migrator
+
+# better-auth migrations only
+docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/better-auth migrate"
+```
+
+### Update rollback
+
+Before every update, `setup.sh` creates a backup at `/srv/backup-pre-update-<timestamp>.sql`.
+
+```bash
+# List available backups
+ls -lh /srv/backup-pre-update-*.sql
+
+# Stop the app and restore
+cd /srv/brand-platform
+docker compose down
+docker compose up -d postgres
+sleep 5
+docker compose exec -T postgres psql -U payload brand_platform < /srv/backup-pre-update-<timestamp>.sql
+docker compose up -d
+```
+
+After restoring, roll back the code to a matching commit and rebuild before starting the app.
 

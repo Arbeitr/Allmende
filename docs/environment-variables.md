@@ -29,7 +29,7 @@ DOMAIN=your-domain.com
 
 ## Development Setup
 
-Create a `.env.local` file in the project root:
+Create a `.env` file in the project root:
 
 ```bash
 # Database (local PostgreSQL)
@@ -74,6 +74,17 @@ define('BRAND_PLATFORM_URL', 'https://brand.yourdomain.com');
 define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 ```
 
+## Deployment Variables
+
+These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.sh`. They are not used at runtime by the application.
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `GITHUB_REPO_URL` | Deploy only | — | Full HTTPS clone URL of the private repo (e.g. `https://github.com/owner/repo.git`) |
+| `GITHUB_PAT` | Deploy only | — | GitHub fine-grained PAT with **Contents: read-only** scope |
+| `GIT_BRANCH` | Deploy only | `main` | Branch to deploy |
+| `POSTGRES_PASSWORD` | Yes | — | PostgreSQL superuser password — must match the password component in `DATABASE_URI` |
+
 ## Variable Reference
 
 | Variable | Required | Description |
@@ -82,7 +93,8 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `PAYLOAD_SECRET` | Yes | Encryption key for Payload CMS |
 | `BETTER_AUTH_URL` | Yes | Base URL for better-auth |
 | `BETTER_AUTH_SECRET` | Yes | Encryption key for better-auth sessions |
-| `NEXT_PUBLIC_APP_URL` | No | Public URL for auth client (defaults to `http://localhost:3000`) |
+| `NEXT_PUBLIC_APP_URL` | Yes | Public app URL — **baked into the Docker image as a build ARG**; must be set before building (e.g. `https://yourdomain.com`) |
+| `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
 | `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
 | `WORDPRESS_URL` | No | WordPress site URL (used by SSO, health check, telemetry) |
 | `SSO_JWT_SECRET` | No | JWT signing secret for WordPress SSO tokens |
@@ -100,7 +112,7 @@ define('BRAND_PLATFORM_SSO_SECRET', 'same-secret-as-WORDPRESS_SSO_SECRET');
 | `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
 | `RATE_LIMIT_AUTH_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
 | `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
-| `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction |
+| `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction (e.g. Cloudflare IP ranges) |
 | `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Number of one-time backup codes to generate (default: `10`) |
 | `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL for Pocket-ID (SSRF-protected; must be public HTTPS host) |
 | `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in Pocket-ID |
