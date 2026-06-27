@@ -13,26 +13,30 @@ interface LayoutSystemDisplayProps {
 
 export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
   const t = useTranslations('layouts')
-  
+
   // Combine all systems into one view (usually there's only one per brand)
   const system = systems[0]
 
   // Group examples by context for tabs
   const examplesByContext = useMemo(() => {
     if (!system?.examples) return {}
-    return system.examples.reduce((acc, example) => {
-      const context = example.context || 'other'
-      if (!acc[context]) acc[context] = []
-      acc[context].push(example)
-      return acc
-    }, {} as Record<string, typeof system.examples>)
+    return system.examples.reduce(
+      (acc, example) => {
+        const context = example.context || 'other'
+        if (!acc[context]) acc[context] = []
+        acc[context].push(example)
+        return acc
+      },
+      {} as Record<string, typeof system.examples>,
+    )
   }, [system?.examples])
 
   const exampleContexts = Object.keys(examplesByContext)
 
   if (!system) return null
 
-  const hasGridSpecs = system.gridSpecifications?.columns ||
+  const hasGridSpecs =
+    system.gridSpecifications?.columns ||
     system.gridSpecifications?.gutterSize ||
     system.gridSpecifications?.marginSize ||
     system.gridSpecifications?.maxWidth ||
@@ -42,7 +46,8 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
 
   const hasSpacingScale = system.spacingScale && system.spacingScale.length > 0
 
-  const hasComposition = system.compositionRules || system.whiteSpaceGuidelines || system.alignmentRules
+  const hasComposition =
+    system.compositionRules || system.whiteSpaceGuidelines || system.alignmentRules
 
   const hasExamples = system.examples && system.examples.length > 0
 
@@ -119,15 +124,9 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
                     <td className="py-3 px-4 font-mono text-sm">
                       {bp.maxWidth ? `${bp.maxWidth}px` : '—'}
                     </td>
-                    <td className="py-3 px-4 font-mono text-sm">
-                      {bp.columns || '—'}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-sm">
-                      {bp.gutterSize || '—'}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-sm">
-                      {bp.marginSize || '—'}
-                    </td>
+                    <td className="py-3 px-4 font-mono text-sm">{bp.columns || '—'}</td>
+                    <td className="py-3 px-4 font-mono text-sm">{bp.gutterSize || '—'}</td>
+                    <td className="py-3 px-4 font-mono text-sm">{bp.marginSize || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -247,12 +246,7 @@ function GridVisualization({ image }: { image: Media }) {
   return (
     <div className="rounded-lg border overflow-hidden">
       <div className="relative aspect-video bg-muted">
-        <Image
-          src={image.url}
-          alt="Grid visualization"
-          fill
-          className="object-contain"
-        />
+        <Image src={image.url} alt="Grid visualization" fill className="object-contain" />
       </div>
     </div>
   )
@@ -296,12 +290,7 @@ function ExampleGrid({ examples }: { examples: NonNullable<LayoutSystem['example
           <figure key={idx} className="rounded-lg border overflow-hidden">
             {media?.url && (
               <div className="relative aspect-video bg-muted">
-                <Image
-                  src={media.url}
-                  alt={example.name}
-                  fill
-                  className="object-contain p-2"
-                />
+                <Image src={media.url} alt={example.name} fill className="object-contain p-2" />
               </div>
             )}
             <figcaption className="p-4">
