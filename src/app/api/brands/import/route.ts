@@ -226,6 +226,7 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('[Brand Import] Error:', error)
-    return Response.json({ error: 'Import failed' }, { status: 500 })
+    const message = error instanceof Error ? error.message : String(error)
+    return Response.json({ error: `Import failed: ${message}` }, { status: 500 })
   }
 }
