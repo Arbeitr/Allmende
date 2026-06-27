@@ -4,7 +4,7 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { unzipSync, strFromU8 } from 'fflate'
 import { EXPORT_SCHEMA, EXPORT_VERSION, type BrandExportManifest } from '@/lib/brand-export'
-import { remapValue, type AllIdMaps } from '@/lib/brand-import'
+import { remapDoc, type AllIdMaps } from '@/lib/brand-import'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Phase 2: Create Brand ────────────────────────────────────────────────
-    const cleanBrand = remapValue(manifest.brand, allMaps) as Record<string, unknown>
+    const cleanBrand = remapDoc(manifest.brand as unknown as Record<string, unknown>, allMaps)
     // Override with admin-provided name/slug and strip members
     cleanBrand.name = brandName
     cleanBrand.slug = brandSlug
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
     ) {
       for (const doc of docs) {
         try {
-          const clean = remapValue(doc, allMaps) as Record<string, unknown>
+        const clean = remapDoc(doc as Record<string, unknown>, allMaps)
           clean.brand = newBrand.id
           const oldId = (doc as Record<string, unknown>).id as string
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
