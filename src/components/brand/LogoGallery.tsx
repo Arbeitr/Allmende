@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { IconDownload, IconInfoCircle } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { LogoDetailDialog } from '@/components/brand/LogoDetailDialog'
@@ -26,6 +27,9 @@ function DownloadButton({ file, label }: { file: Media; label: string }) {
 export function LogoGallery({ logos }: LogoGalleryProps) {
   const [selectedLogo, setSelectedLogo] = useState<LogoSet | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const t = useTranslations('logoDetail')
+  const tVariant = useTranslations('logoDetail.variant')
+  const tFormat = useTranslations('logoDetail.format')
 
   function openDetail(logo: LogoSet) {
     setSelectedLogo(logo)
@@ -63,7 +67,7 @@ export function LogoGallery({ logos }: LogoGalleryProps) {
                     className="object-contain p-4"
                   />
                 ) : (
-                  <span className="text-muted-foreground">No preview</span>
+                  <span className="text-muted-foreground">{t('noPreview')}</span>
                 )}
               </div>
 
@@ -77,8 +81,16 @@ export function LogoGallery({ logos }: LogoGalleryProps) {
                   </span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-2">
-                  <span className="rounded bg-muted px-2 py-0.5 text-xs">{logo.variant}</span>
-                  <span className="rounded bg-muted px-2 py-0.5 text-xs">{logo.format}</span>
+                  {logo.variant && (
+                    <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                      {tVariant(logo.variant as Parameters<typeof tVariant>[0])}
+                    </span>
+                  )}
+                  {logo.format && (
+                    <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                      {tFormat(logo.format as Parameters<typeof tFormat>[0])}
+                    </span>
+                  )}
                 </div>
 
                 {/* Dimensions */}

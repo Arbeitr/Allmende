@@ -152,6 +152,7 @@ export const Guidelines: CollectionConfig = {
             { label: 'Logo Gallery', value: 'logo-gallery' },
             { label: 'Download Section', value: 'downloads' },
             { label: "Do & Don't", value: 'do-dont' },
+            { label: 'Image Carousel', value: 'image-carousel' },
             { label: 'Personality Traits', value: 'personality-traits' },
             { label: 'Tonality Matrix', value: 'tonality-matrix' },
             { label: 'Imagery Guidelines', value: 'imagery-reference' },
@@ -266,6 +267,33 @@ export const Guidelines: CollectionConfig = {
               name: 'description',
               type: 'text',
               label: 'Description',
+            },
+          ],
+        },
+        {
+          name: 'carouselItems',
+          type: 'array',
+          label: 'Carousel Slides',
+          admin: {
+            condition: (data, siblingData) => siblingData?.sectionType === 'image-carousel',
+          },
+          fields: [
+            {
+              name: 'image',
+              type: 'upload',
+              relationTo: 'media',
+              required: true,
+              label: 'Image',
+            },
+            {
+              name: 'title',
+              type: 'text',
+              label: 'Slide Title',
+            },
+            {
+              name: 'caption',
+              type: 'text',
+              label: 'Caption',
             },
           ],
         },

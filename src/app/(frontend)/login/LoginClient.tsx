@@ -333,7 +333,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
             </>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="pb-8">
           {twoFactorRequired ? (
             <form onSubmit={handleTwoFactorVerify} className="space-y-4">
               {error && (
@@ -470,8 +470,6 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
                   </Button>
                 </div>
               )}
-
-              <div className="mt-6 text-center text-sm text-muted-foreground">{t('noAccount')}</div>
             </>
           )}
         </CardContent>

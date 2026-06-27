@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { IconCheck, IconDownload, IconX } from '@tabler/icons-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -28,18 +29,12 @@ function DownloadButton({ file, label }: { file: Media; label: string }) {
   )
 }
 
-const CONTEXT_LABELS: Record<string, string> = {
-  'web-desktop': 'Web Desktop',
-  'web-mobile': 'Web Mobile',
-  'app-icon': 'App Icon',
-  social: 'Social Media',
-  'print-small': 'Print Small',
-  'print-large': 'Print Large',
-  signage: 'Signage',
-}
-
 export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps) {
   const [previewBg, setPreviewBg] = useState<string | null>(null)
+  const t = useTranslations('logoDetail')
+  const tVariant = useTranslations('logoDetail.variant')
+  const tFormat = useTranslations('logoDetail.format')
+  const tContext = useTranslations('logoDetail.context')
 
   if (!logo) return null
 
@@ -64,15 +59,10 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
   const hasSubdivisions = logo.subdivisionVariants && logo.subdivisionVariants.length > 0
 
   const variantLabel = logo.variant
-    ? logo.variant.charAt(0).toUpperCase() + logo.variant.slice(1)
+    ? tVariant(logo.variant as Parameters<typeof tVariant>[0])
     : null
 
-  const formatLabel = logo.format
-    ? logo.format
-        .split('-')
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ')
-    : null
+  const formatLabel = logo.format ? tFormat(logo.format as Parameters<typeof tFormat>[0]) : null
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -104,14 +94,14 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                     className="object-contain p-8"
                   />
                 ) : (
-                  <span className="text-muted-foreground">No preview</span>
+                  <span className="text-muted-foreground">{t('noPreview')}</span>
                 )}
               </div>
 
               {/* Background color swatches — directly below preview for immediate interactivity */}
               {hasBackgroundColors && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Preview on:</span>
+                  <span className="text-xs text-muted-foreground">{t('previewOn')}</span>
                   {logo.usage!.backgroundColors!.map((entry, idx) => {
                     const isActive = previewBg === entry.color
                     return (
@@ -137,7 +127,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                       onClick={() => setPreviewBg(null)}
                       className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      Reset
+                      {t('reset')}
                     </button>
                   )}
                 </div>
@@ -169,7 +159,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
               <>
                 <Separator />
                 <div>
-                  <h3 className="text-base font-semibold mb-3">Downloads</h3>
+                  <h3 className="text-base font-semibold mb-3">{t('downloads')}</h3>
                   <div className="flex flex-wrap gap-2">
                     {logo.files?.svg && (
                       <DownloadButton file={logo.files.svg as Media} label="SVG" />
@@ -196,11 +186,11 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
               <>
                 <Separator />
                 <div>
-                  <h3 className="text-base font-semibold mb-3">Technical Specifications</h3>
+                  <h3 className="text-base font-semibold mb-3">{t('technicalSpecs')}</h3>
                   <div className="space-y-2 text-sm">
                     {logo.dimensions?.minimumSize?.width && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Minimum Width</span>
+                        <span className="text-muted-foreground">{t('minimumWidth')}</span>
                         <span className="font-medium">
                           {logo.dimensions.minimumSize.width}
                           {logo.dimensions.minimumSize.unit || 'px'}
@@ -209,7 +199,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                     )}
                     {logo.dimensions?.minimumSize?.height && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Minimum Height</span>
+                        <span className="text-muted-foreground">{t('minimumHeight')}</span>
                         <span className="font-medium">
                           {logo.dimensions.minimumSize.height}
                           {logo.dimensions.minimumSize.unit || 'px'}
@@ -218,21 +208,22 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                     )}
                     {logo.dimensions?.aspectRatio && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Aspect Ratio</span>
+                        <span className="text-muted-foreground">{t('aspectRatio')}</span>
                         <span className="font-medium font-mono">{logo.dimensions.aspectRatio}</span>
                       </div>
                     )}
                     {logo.construction?.clearSpaceRatio && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Clear Space Ratio</span>
+                        <span className="text-muted-foreground">{t('clearSpaceRatio')}</span>
                         <span className="font-medium">
-                          {logo.construction.clearSpaceRatio}× logo height
+                          {logo.construction.clearSpaceRatio}
+                          {t('clearSpaceRatioSuffix')}
                         </span>
                       </div>
                     )}
                     {logo.dimensions?.clearSpace && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Clear Space</span>
+                        <span className="text-muted-foreground">{t('clearSpace')}</span>
                         <span className="font-medium">{logo.dimensions.clearSpace}</span>
                       </div>
                     )}
@@ -246,7 +237,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
               <>
                 <Separator />
                 <div>
-                  <h3 className="text-base font-semibold mb-3">Logo Construction</h3>
+                  <h3 className="text-base font-semibold mb-3">{t('construction')}</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {logo.construction?.constructionImage && (
                       <figure>
@@ -259,7 +250,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                           />
                         </div>
                         <figcaption className="mt-2 text-xs text-muted-foreground text-center">
-                          Construction Grid
+                          {t('constructionGridCaption')}
                         </figcaption>
                       </figure>
                     )}
@@ -274,7 +265,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                           />
                         </div>
                         <figcaption className="mt-2 text-xs text-muted-foreground text-center">
-                          Clear Space Diagram
+                          {t('clearSpaceDiagramCaption')}
                         </figcaption>
                       </figure>
                     )}
@@ -289,7 +280,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                 <Separator />
                 <div>
                   <h3 className="text-base font-semibold mb-3">
-                    Responsive Versions ({logo.responsiveVersions!.length})
+                    {t('responsiveVersions')} ({logo.responsiveVersions!.length})
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {logo.responsiveVersions!.map((version) => {
@@ -317,7 +308,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               {version.context && (
                                 <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                                  {CONTEXT_LABELS[version.context] ?? version.context}
+                                  {tContext(version.context as Parameters<typeof tContext>[0])}
                                 </span>
                               )}
                               {(version.minWidth || version.maxWidth) && (
@@ -337,7 +328,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                               >
                                 <a href={file.url} download>
                                   <IconDownload className="mr-1 h-3 w-3" />
-                                  Download
+                                  {t('download')}
                                 </a>
                               </Button>
                             )}
@@ -355,12 +346,12 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
               <>
                 <Separator />
                 <div className="space-y-6">
-                  <h3 className="text-base font-semibold">Usage Guidelines</h3>
+                  <h3 className="text-base font-semibold">{t('usageGuidelines')}</h3>
 
                   {logo.usage?.description && (
                     <div>
                       <h4 className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">
-                        When to Use
+                        {t('whenToUse')}
                       </h4>
                       <div className="prose prose-neutral dark:prose-invert max-w-none text-sm">
                         <RichText content={logo.usage.description} />
@@ -371,7 +362,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                   {hasDos && (
                     <div>
                       <h4 className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">
-                        Dos
+                        {t('dos')}
                       </h4>
                       <ul className="space-y-2">
                         {logo.usage!.dos!.map((item, idx) => {
@@ -405,7 +396,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                   {hasDonts && (
                     <div>
                       <h4 className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">
-                        Don&apos;ts
+                        {t('donts')}
                       </h4>
                       <ul className="space-y-2">
                         {logo.usage!.donts!.map((item, idx) => {
@@ -444,7 +435,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
               <>
                 <Separator />
                 <div>
-                  <h3 className="text-base font-semibold mb-3">Co-Branding Guidelines</h3>
+                  <h3 className="text-base font-semibold mb-3">{t('cobrandingGuidelines')}</h3>
                   <div className="prose prose-neutral dark:prose-invert max-w-none text-sm">
                     <RichText content={logo.cobrandingGuidelines} />
                   </div>
@@ -458,7 +449,7 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                 <Separator />
                 <div>
                   <h3 className="text-base font-semibold mb-3">
-                    Subdivision Variants ({logo.subdivisionVariants!.length})
+                    {t('subdivisionVariants')} ({logo.subdivisionVariants!.length})
                   </h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {logo.subdivisionVariants!.map((variant) => {
@@ -475,7 +466,9 @@ export function LogoDetailDialog({ logo, open, onClose }: LogoDetailDialogProps)
                                 className="object-contain p-3"
                               />
                             ) : (
-                              <span className="text-xs text-muted-foreground">No preview</span>
+                              <span className="text-xs text-muted-foreground">
+                                {t('noPreview')}
+                              </span>
                             )}
                           </div>
                           {/* Info */}

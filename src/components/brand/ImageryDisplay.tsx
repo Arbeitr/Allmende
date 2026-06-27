@@ -375,7 +375,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                   <IconCheck className="h-5 w-5" />
                   {t('goodExamples')}
                 </h3>
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.goodExamples!.map((example, idx) => {
                     const media = example.image as Media
                     return (
@@ -412,7 +412,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                   <IconX className="h-5 w-5" />
                   {t('badExamples')}
                 </h3>
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.badExamples!.map((example, idx) => {
                     const media = example.image as Media
                     return (

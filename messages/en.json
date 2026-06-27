@@ -38,7 +38,6 @@
     "password": "Password",
     "submit": "Sign in",
     "submitWordpress": "Sign in & continue to WordPress",
-    "noAccount": "Don't have an account?",
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
@@ -308,6 +307,55 @@
     "usageGuidelines": "Usage Guidelines",
     "relatedAssets": "Related Assets",
     "closeModal": "Close"
+  },
+  "logoDetail": {
+    "noPreview": "No preview",
+    "previewOn": "Preview on:",
+    "reset": "Reset",
+    "downloads": "Downloads",
+    "technicalSpecs": "Technical Specifications",
+    "minimumWidth": "Minimum Width",
+    "minimumHeight": "Minimum Height",
+    "aspectRatio": "Aspect Ratio",
+    "clearSpaceRatio": "Clear Space Ratio",
+    "clearSpaceRatioSuffix": "× logo height",
+    "clearSpace": "Clear Space",
+    "construction": "Logo Construction",
+    "constructionGridCaption": "Construction Grid",
+    "clearSpaceDiagramCaption": "Clear Space Diagram",
+    "responsiveVersions": "Responsive Versions",
+    "download": "Download",
+    "usageGuidelines": "Usage Guidelines",
+    "whenToUse": "When to Use",
+    "dos": "Dos",
+    "donts": "Don'ts",
+    "cobrandingGuidelines": "Co-Branding Guidelines",
+    "subdivisionVariants": "Subdivision Variants",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "icon": "Icon/Mark",
+      "wordmark": "Wordmark",
+      "horizontal": "Horizontal",
+      "vertical": "Vertical/Stacked",
+      "monochrome": "Monochrome",
+      "reversed": "Reversed"
+    },
+    "format": {
+      "full-color": "Full Color",
+      "black": "Black",
+      "white": "White",
+      "single-color": "Single Color"
+    },
+    "context": {
+      "web-desktop": "Web Desktop",
+      "web-mobile": "Web Mobile",
+      "app-icon": "App Icon",
+      "social": "Social Media",
+      "print-small": "Print Small",
+      "print-large": "Print Large",
+      "signage": "Signage"
+    }
   },
   "downloadableAssets": {
     "title": "Downloadable Templates",

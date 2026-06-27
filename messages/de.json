@@ -38,7 +38,6 @@
     "password": "Passwort",
     "submit": "Anmelden",
     "submitWordpress": "Anmelden & zu WordPress weiter",
-    "noAccount": "Noch kein Konto?",
     "checkingAuth": "Authentifizierung wird geprüft...",
     "redirectingToWordpress": "Sie werden zu WordPress weitergeleitet...",
     "pleaseWait": "Bitte warten Sie, während wir Sie sicher anmelden.",
@@ -308,6 +307,55 @@
     "usageGuidelines": "Nutzungshinweise",
     "relatedAssets": "Verwandte Assets",
     "closeModal": "Schließen"
+  },
+  "logoDetail": {
+    "noPreview": "Keine Vorschau",
+    "previewOn": "Vorschau auf:",
+    "reset": "Zurücksetzen",
+    "downloads": "Downloads",
+    "technicalSpecs": "Technische Spezifikationen",
+    "minimumWidth": "Minimale Breite",
+    "minimumHeight": "Minimale Höhe",
+    "aspectRatio": "Seitenverhältnis",
+    "clearSpaceRatio": "Freiräume-Verhältnis",
+    "clearSpaceRatioSuffix": "× Logo-Höhe",
+    "clearSpace": "Freiräume",
+    "construction": "Logo-Konstruktion",
+    "constructionGridCaption": "Konstruktionsraster",
+    "clearSpaceDiagramCaption": "Freiräume-Diagramm",
+    "responsiveVersions": "Responsive Varianten",
+    "download": "Herunterladen",
+    "usageGuidelines": "Verwendungsrichtlinien",
+    "whenToUse": "Wann verwenden",
+    "dos": "Do's",
+    "donts": "Don'ts",
+    "cobrandingGuidelines": "Co-Branding-Richtlinien",
+    "subdivisionVariants": "Unternehmens-Varianten",
+    "variant": {
+      "primary": "Primär",
+      "secondary": "Sekundär",
+      "icon": "Icon/Markenzeichen",
+      "wordmark": "Wortmarke",
+      "horizontal": "Horizontal",
+      "vertical": "Vertikal/Gestapelt",
+      "monochrome": "Monochrom",
+      "reversed": "Invertiert"
+    },
+    "format": {
+      "full-color": "Vollfarbe",
+      "black": "Schwarz",
+      "white": "Weiß",
+      "single-color": "Einfarbig"
+    },
+    "context": {
+      "web-desktop": "Web – Desktop",
+      "web-mobile": "Web – Mobil",
+      "app-icon": "App-Icon",
+      "social": "Social Media",
+      "print-small": "Druck – Klein",
+      "print-large": "Druck – Groß",
+      "signage": "Beschilderung"
+    }
   },
   "downloadableAssets": {
     "title": "Herunterladbare Vorlagen",

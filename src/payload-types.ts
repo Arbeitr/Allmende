@@ -2485,6 +2485,7 @@ export interface Guideline {
               | 'logo-gallery'
               | 'downloads'
               | 'do-dont'
+              | 'image-carousel'
               | 'personality-traits'
               | 'tonality-matrix'
               | 'imagery-reference'
@@ -2510,6 +2511,14 @@ export interface Guideline {
               name: string;
               file: number | Media;
               description?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        carouselItems?:
+          | {
+              image: number | Media;
+              title?: string | null;
+              caption?: string | null;
               id?: string | null;
             }[]
           | null;
@@ -3764,6 +3773,14 @@ export interface GuidelinesSelect<T extends boolean = true> {
               name?: T;
               file?: T;
               description?: T;
+              id?: T;
+            };
+        carouselItems?:
+          | T
+          | {
+              image?: T;
+              title?: T;
+              caption?: T;
               id?: T;
             };
         doDontItems?:

@@ -20,104 +20,120 @@ export const LogoSets: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
-      label: 'Logo Name',
+      label: { en: 'Logo Name', de: 'Logo-Name' },
       admin: {
-        description: 'e.g., "Primary Logo", "Monochrome Logo", "Icon Only"',
+        description: {
+          en: 'e.g., "Primary Logo", "Monochrome Logo", "Icon Only"',
+          de: 'z.B. „Primärlogo“, „Monochrom-Logo“, „Nur Icon“',
+        },
       },
     },
     {
       name: 'variant',
       type: 'select',
       required: true,
+      label: { en: 'Variant', de: 'Variante' },
       options: [
-        { label: 'Primary', value: 'primary' },
-        { label: 'Secondary', value: 'secondary' },
-        { label: 'Icon/Mark', value: 'icon' },
-        { label: 'Wordmark', value: 'wordmark' },
-        { label: 'Horizontal', value: 'horizontal' },
-        { label: 'Vertical/Stacked', value: 'vertical' },
-        { label: 'Monochrome', value: 'monochrome' },
-        { label: 'Reversed', value: 'reversed' },
+        { label: { en: 'Primary', de: 'Primär' }, value: 'primary' },
+        { label: { en: 'Secondary', de: 'Sekundär' }, value: 'secondary' },
+        { label: { en: 'Icon/Mark', de: 'Icon/Markenzeichen' }, value: 'icon' },
+        { label: { en: 'Wordmark', de: 'Wortmarke' }, value: 'wordmark' },
+        { label: { en: 'Horizontal', de: 'Horizontal' }, value: 'horizontal' },
+        { label: { en: 'Vertical/Stacked', de: 'Vertikal/Gestapelt' }, value: 'vertical' },
+        { label: { en: 'Monochrome', de: 'Monochrom' }, value: 'monochrome' },
+        { label: { en: 'Reversed', de: 'Invertiert' }, value: 'reversed' },
       ],
     },
     {
       name: 'format',
       type: 'select',
       required: true,
+      label: { en: 'Format', de: 'Format' },
       options: [
-        { label: 'Full Color', value: 'full-color' },
-        { label: 'Black', value: 'black' },
-        { label: 'White', value: 'white' },
-        { label: 'Single Color', value: 'single-color' },
+        { label: { en: 'Full Color', de: 'Vollfarbe' }, value: 'full-color' },
+        { label: { en: 'Black', de: 'Schwarz' }, value: 'black' },
+        { label: { en: 'White', de: 'Weiß' }, value: 'white' },
+        { label: { en: 'Single Color', de: 'Einfarbig' }, value: 'single-color' },
       ],
     },
     {
       name: 'files',
       type: 'group',
-      label: 'Logo Files',
+      label: { en: 'Logo Files', de: 'Logo-Dateien' },
       fields: [
         {
           name: 'svg',
           type: 'upload',
           relationTo: 'media',
-          label: 'SVG (Vector)',
+          label: { en: 'SVG (Vector)', de: 'SVG (Vektor)' },
           admin: {
-            description: 'Preferred format for web and scaling',
+            description: {
+              en: 'Preferred format for web and scaling',
+              de: 'Bevorzugtes Format für Web und Skalierung',
+            },
           },
         },
         {
           name: 'png',
           type: 'upload',
           relationTo: 'media',
-          label: 'PNG (Transparent)',
+          label: { en: 'PNG (Transparent)', de: 'PNG (Transparent)' },
         },
         {
           name: 'jpg',
           type: 'upload',
           relationTo: 'media',
-          label: 'JPG (With Background)',
+          label: { en: 'JPG (With Background)', de: 'JPG (Mit Hintergrund)' },
         },
         {
           name: 'eps',
           type: 'upload',
           relationTo: 'media',
-          label: 'EPS (Print)',
+          label: { en: 'EPS (Print)', de: 'EPS (Druck)' },
           admin: {
-            description: 'For print production use',
+            description: { en: 'For print production use', de: 'Für den Druckproduktionseinsatz' },
           },
         },
         {
           name: 'pdf',
           type: 'upload',
           relationTo: 'media',
-          label: 'PDF (Print)',
+          label: { en: 'PDF (Print)', de: 'PDF (Druck)' },
         },
       ],
     },
     {
       name: 'construction',
       type: 'group',
-      label: 'Logo Construction',
+      label: { en: 'Logo Construction', de: 'Logo-Konstruktion' },
       admin: {
-        description: 'Technical specifications for logo construction',
+        description: {
+          en: 'Technical specifications for logo construction',
+          de: 'Technische Spezifikationen für die Logo-Konstruktion',
+        },
       },
       fields: [
         {
           name: 'constructionImage',
           type: 'upload',
           relationTo: 'media',
-          label: 'Construction Grid Image',
+          label: { en: 'Construction Grid Image', de: 'Konstruktionsraster' },
           admin: {
-            description: 'Image showing logo grid, proportions, and construction',
+            description: {
+              en: 'Image showing logo grid, proportions, and construction',
+              de: 'Bild mit Logo-Raster, Proportionen und Konstruktion',
+            },
           },
         },
         {
           name: 'clearSpaceRatio',
           type: 'number',
-          label: 'Clear Space Ratio',
+          label: { en: 'Clear Space Ratio', de: 'Freiraume-Verhältnis' },
           admin: {
-            description:
-              'Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)',
+            description: {
+              en: 'Multiplier of logo height for minimum clear space (e.g., 0.5 = half logo height)',
+              de: 'Faktor der Logo-Höhe für den Mindestfreiraum (z.B. 0,5 = halbe Logo-Höhe)',
+            },
             step: 0.1,
           },
         },
@@ -125,9 +141,12 @@ export const LogoSets: CollectionConfig = {
           name: 'clearSpaceImage',
           type: 'upload',
           relationTo: 'media',
-          label: 'Clear Space Diagram',
+          label: { en: 'Clear Space Diagram', de: 'Freiraume-Diagramm' },
           admin: {
-            description: 'Visual showing clear space requirements',
+            description: {
+              en: 'Visual showing clear space requirements',
+              de: 'Darstellung der Freiraum-Anforderungen',
+            },
           },
         },
       ],
@@ -135,38 +154,44 @@ export const LogoSets: CollectionConfig = {
     {
       name: 'dimensions',
       type: 'group',
-      label: 'Dimensions & Specifications',
+      label: { en: 'Dimensions & Specifications', de: 'Abmessungen & Spezifikationen' },
       fields: [
         {
           name: 'minimumSize',
           type: 'group',
-          label: 'Minimum Size',
+          label: { en: 'Minimum Size', de: 'Minimale Größe' },
           fields: [
             {
               name: 'width',
               type: 'number',
-              label: 'Minimum Width',
+              label: { en: 'Minimum Width', de: 'Minimale Breite' },
               admin: {
-                description: 'Smallest width the logo should be displayed',
+                description: {
+                  en: 'Smallest width the logo should be displayed',
+                  de: 'Kleinste Breite, in der das Logo angezeigt werden soll',
+                },
               },
             },
             {
               name: 'height',
               type: 'number',
-              label: 'Minimum Height',
+              label: { en: 'Minimum Height', de: 'Minimale Höhe' },
               admin: {
-                description: 'Smallest height the logo should be displayed',
+                description: {
+                  en: 'Smallest height the logo should be displayed',
+                  de: 'Kleinste Höhe, in der das Logo angezeigt werden soll',
+                },
               },
             },
             {
               name: 'unit',
               type: 'select',
-              label: 'Unit',
+              label: { en: 'Unit', de: 'Einheit' },
               defaultValue: 'px',
               options: [
-                { label: 'Pixels (px)', value: 'px' },
-                { label: 'Millimeters (mm)', value: 'mm' },
-                { label: 'Inches (in)', value: 'in' },
+                { label: { en: 'Pixels (px)', de: 'Pixel (px)' }, value: 'px' },
+                { label: { en: 'Millimeters (mm)', de: 'Millimeter (mm)' }, value: 'mm' },
+                { label: { en: 'Inches (in)', de: 'Zoll (in)' }, value: 'in' },
               ],
             },
           ],
@@ -174,17 +199,20 @@ export const LogoSets: CollectionConfig = {
         {
           name: 'clearSpace',
           type: 'text',
-          label: 'Clear Space (Legacy)',
+          label: { en: 'Clear Space (Legacy)', de: 'Freiraume (Legacy)' },
           admin: {
-            description: 'Text description of minimum space around logo',
+            description: {
+              en: 'Text description of minimum space around logo',
+              de: 'Textbeschreibung des Mindestabstands um das Logo',
+            },
           },
         },
         {
           name: 'aspectRatio',
           type: 'text',
-          label: 'Aspect Ratio',
+          label: { en: 'Aspect Ratio', de: 'Seitenverhältnis' },
           admin: {
-            description: 'e.g., "16:9", "1:1", "4:3"',
+            description: { en: 'e.g., "16:9", "1:1", "4:3"', de: 'z.B. „16:9“, „1:1“, „4:3“' },
           },
         },
       ],
@@ -192,18 +220,24 @@ export const LogoSets: CollectionConfig = {
     {
       name: 'responsiveVersions',
       type: 'array',
-      label: 'Responsive Versions',
+      label: { en: 'Responsive Versions', de: 'Responsive Varianten' },
       admin: {
-        description: 'Size-specific logo variants for different contexts',
+        description: {
+          en: 'Size-specific logo variants for different contexts',
+          de: 'Größenspezifische Logo-Varianten für verschiedene Kontexte',
+        },
       },
       fields: [
         {
           name: 'name',
           type: 'text',
           required: true,
-          label: 'Version Name',
+          label: { en: 'Version Name', de: 'Variantenname' },
           admin: {
-            description: 'e.g., "Mobile", "Favicon", "Large Print"',
+            description: {
+              en: 'e.g., "Mobile", "Favicon", "Large Print"',
+              de: 'z.B. „Mobil“, „Favicon“, „Großdruck“',
+            },
           },
         },
         {
@@ -211,30 +245,30 @@ export const LogoSets: CollectionConfig = {
           type: 'upload',
           relationTo: 'media',
           required: true,
-          label: 'Logo File',
+          label: { en: 'Logo File', de: 'Logo-Datei' },
         },
         {
           name: 'minWidth',
           type: 'number',
-          label: 'Min Viewport/Size (px)',
+          label: { en: 'Min Viewport/Size (px)', de: 'Min. Ansichtsfenster/Größe (px)' },
         },
         {
           name: 'maxWidth',
           type: 'number',
-          label: 'Max Viewport/Size (px)',
+          label: { en: 'Max Viewport/Size (px)', de: 'Max. Ansichtsfenster/Größe (px)' },
         },
         {
           name: 'context',
           type: 'select',
-          label: 'Use Context',
+          label: { en: 'Use Context', de: 'Verwendungskontext' },
           options: [
-            { label: 'Web - Desktop', value: 'web-desktop' },
-            { label: 'Web - Mobile', value: 'web-mobile' },
-            { label: 'App Icon', value: 'app-icon' },
-            { label: 'Social Media', value: 'social' },
-            { label: 'Print - Small', value: 'print-small' },
-            { label: 'Print - Large', value: 'print-large' },
-            { label: 'Signage', value: 'signage' },
+            { label: { en: 'Web - Desktop', de: 'Web – Desktop' }, value: 'web-desktop' },
+            { label: { en: 'Web - Mobile', de: 'Web – Mobil' }, value: 'web-mobile' },
+            { label: { en: 'App Icon', de: 'App-Icon' }, value: 'app-icon' },
+            { label: { en: 'Social Media', de: 'Social Media' }, value: 'social' },
+            { label: { en: 'Print - Small', de: 'Druck – Klein' }, value: 'print-small' },
+            { label: { en: 'Print - Large', de: 'Druck – Groß' }, value: 'print-large' },
+            { label: { en: 'Signage', de: 'Beschilderung' }, value: 'signage' },
           ],
         },
       ],
@@ -242,76 +276,90 @@ export const LogoSets: CollectionConfig = {
     {
       name: 'usage',
       type: 'group',
-      label: 'Usage Guidelines',
+      label: { en: 'Usage Guidelines', de: 'Verwendungsrichtlinien' },
       fields: [
         {
           name: 'description',
           type: 'richText',
-          label: 'When to Use',
+          label: { en: 'When to Use', de: 'Wann verwenden' },
         },
         {
           name: 'dos',
           type: 'array',
-          label: 'Dos',
+          label: { en: 'Dos', de: "Do's" },
           admin: {
-            description: 'Correct ways to use this logo',
+            description: {
+              en: 'Correct ways to use this logo',
+              de: 'Richtige Verwendung dieses Logos',
+            },
           },
           fields: [
             {
               name: 'rule',
               type: 'text',
               required: true,
+              label: { en: 'Rule', de: 'Regel' },
               admin: {
-                description: 'e.g., "Use on plain, uncluttered backgrounds"',
+                description: {
+                  en: 'e.g., "Use on plain, uncluttered backgrounds"',
+                  de: 'z.B. „Auf schlichten, aufgeräumten Hintergründen verwenden“',
+                },
               },
             },
             {
               name: 'example',
               type: 'upload',
               relationTo: 'media',
-              label: 'Good Example Image',
+              label: { en: 'Good Example Image', de: 'Positives Beispielbild' },
             },
           ],
         },
         {
           name: 'donts',
           type: 'array',
-          label: "Don'ts",
+          label: { en: "Don'ts", de: "Don'ts" },
           admin: {
-            description: 'What NOT to do with this logo',
+            description: {
+              en: 'What NOT to do with this logo',
+              de: 'Was man mit diesem Logo NICHT tun soll',
+            },
           },
           fields: [
             {
               name: 'rule',
               type: 'text',
               required: true,
+              label: { en: 'Rule', de: 'Regel' },
               admin: {
-                description: 'e.g., "Do not stretch or distort"',
+                description: {
+                  en: 'e.g., "Do not stretch or distort"',
+                  de: 'z.B. „Nicht strecken oder verzerren“',
+                },
               },
             },
             {
               name: 'example',
               type: 'upload',
               relationTo: 'media',
-              label: 'Bad Example Image',
+              label: { en: 'Bad Example Image', de: 'Negatives Beispielbild' },
             },
           ],
         },
         {
           name: 'backgroundColors',
           type: 'array',
-          label: 'Approved Background Colors',
+          label: { en: 'Approved Background Colors', de: 'Genehmigte Hintergrundfarben' },
           fields: [
             {
               name: 'color',
               type: 'text',
               required: true,
-              label: 'Color (hex)',
+              label: { en: 'Color (hex)', de: 'Farbe (hex)' },
             },
             {
               name: 'name',
               type: 'text',
-              label: 'Color Name',
+              label: { en: 'Color Name', de: 'Farbname' },
             },
           ],
         },
@@ -320,74 +368,88 @@ export const LogoSets: CollectionConfig = {
     {
       name: 'cobrandingGuidelines',
       type: 'richText',
-      label: 'Co-Branding Guidelines',
+      label: { en: 'Co-Branding Guidelines', de: 'Co-Branding-Richtlinien' },
       admin: {
-        description: 'Rules for placing this logo alongside partner logos',
+        description: {
+          en: 'Rules for placing this logo alongside partner logos',
+          de: 'Regeln für die Platzierung dieses Logos neben Partnerlogos',
+        },
       },
     },
     {
       name: 'subdivisionVariants',
       type: 'array',
-      label: 'Subdivision Variants',
+      label: { en: 'Subdivision Variants', de: 'Unternehmens-Varianten' },
       admin: {
-        description:
-          'Logo variants for different countries, regions, or divisions — same base logo with different subtext or localization',
+        description: {
+          en: 'Logo variants for different countries, regions, or divisions — same base logo with different subtext or localization',
+          de: 'Logo-Varianten für verschiedene Länder, Regionen oder Abteilungen – gleiches Basislogo mit unterschiedlichem Zusatztext oder Lokalisierung',
+        },
       },
       fields: [
         {
           name: 'name',
           type: 'text',
           required: true,
-          label: 'Variant Name',
+          label: { en: 'Variant Name', de: 'Variantenname' },
           admin: {
-            description: 'e.g., "Germany", "Asia Pacific", "Pro Division"',
+            description: {
+              en: 'e.g., "Germany", "Asia Pacific", "Pro Division"',
+              de: 'z.B. „Deutschland“, „Asien-Pazifik“, „Pro-Division“',
+            },
           },
         },
         {
           name: 'description',
           type: 'textarea',
-          label: 'Description',
+          label: { en: 'Description', de: 'Beschreibung' },
           admin: {
-            description: 'When and where to use this variant',
+            description: {
+              en: 'When and where to use this variant',
+              de: 'Wann und wo diese Variante verwendet werden soll',
+            },
           },
         },
         {
           name: 'files',
           type: 'group',
-          label: 'Logo Files',
+          label: { en: 'Logo Files', de: 'Logo-Dateien' },
           fields: [
             {
               name: 'svg',
               type: 'upload',
               relationTo: 'media',
-              label: 'SVG (Vector)',
+              label: { en: 'SVG (Vector)', de: 'SVG (Vektor)' },
               admin: {
-                description: 'Preferred format for web and scaling',
+                description: {
+                  en: 'Preferred format for web and scaling',
+                  de: 'Bevorzugtes Format für Web und Skalierung',
+                },
               },
             },
             {
               name: 'png',
               type: 'upload',
               relationTo: 'media',
-              label: 'PNG (Transparent)',
+              label: { en: 'PNG (Transparent)', de: 'PNG (Transparent)' },
             },
             {
               name: 'jpg',
               type: 'upload',
               relationTo: 'media',
-              label: 'JPG (With Background)',
+              label: { en: 'JPG (With Background)', de: 'JPG (Mit Hintergrund)' },
             },
             {
               name: 'eps',
               type: 'upload',
               relationTo: 'media',
-              label: 'EPS (Print)',
+              label: { en: 'EPS (Print)', de: 'EPS (Druck)' },
             },
             {
               name: 'pdf',
               type: 'upload',
               relationTo: 'media',
-              label: 'PDF (Print)',
+              label: { en: 'PDF (Print)', de: 'PDF (Druck)' },
             },
           ],
         },
@@ -397,7 +459,7 @@ export const LogoSets: CollectionConfig = {
       name: 'brand',
       type: 'relationship',
       relationTo: 'brands',
-      label: 'Brand',
+      label: { en: 'Brand', de: 'Marke' },
     },
   ],
 }
