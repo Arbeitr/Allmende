@@ -17,6 +17,10 @@ const nextConfig = {
   // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
+  // Limit worker threads to 1 to prevent OOM on low-memory build servers
+  experimental: {
+    cpus: 1,
+  },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

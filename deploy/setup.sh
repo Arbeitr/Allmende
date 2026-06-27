@@ -410,9 +410,9 @@ run_update() {
   git reset --hard "origin/${GIT_BRANCH:-main}"
   success "Code updated"
 
-  # Rebuild
+  # Rebuild — build BEFORE stopping the running service so a failed build
+  # doesn't leave the site down. Only bring down once the new image is ready.
   info "Rebuilding app image..."
-  docker compose down
   docker compose build --no-cache
   success "App image rebuilt"
 
@@ -420,8 +420,9 @@ run_update() {
   docker compose --profile migrate build --no-cache migrator
   success "Migrator image rebuilt"
 
-  # Start
-  info "Starting services..."
+  # Now it's safe to swap: bring down old containers and start new ones
+  info "Swapping to new image..."
+  docker compose down
   docker compose up -d
   success "Services started"
 
