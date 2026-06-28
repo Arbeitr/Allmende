@@ -67,6 +67,12 @@ export default async function BrandPortalPage({
     )
   }
 
+  // Single brand: skip selector and redirect directly
+  if (brands.docs.length === 1) {
+    const onlyBrand = brands.docs[0]
+    redirect(`/brand/${onlyBrand.slug}?brand=${onlyBrand.slug}`)
+  }
+
   // Multiple brands: show brand selector grid
   return (
     <div className="container py-8">
