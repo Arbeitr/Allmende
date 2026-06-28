@@ -413,7 +413,7 @@ run_update() {
   # Rebuild — build BEFORE stopping the running service so a failed build
   # doesn't leave the site down. Only bring down once the new image is ready.
   info "Rebuilding app image..."
-  docker compose build --no-cache
+  docker compose build
   success "App image rebuilt"
 
   info "Rebuilding migrator image..."
