@@ -14,6 +14,7 @@ import * as migration_20260529_120000_moodboard_color_id from './20260529_120000
 import * as migration_20260601_000000_yunohost_pending_sessions from './20260601_000000_yunohost_pending_sessions';
 import * as migration_20260602_000000_yunohost_invitation_context from './20260602_000000_yunohost_invitation_context';
 import * as migration_20260605_000007 from './20260605_000007';
+import * as migration_20260628_094749 from './20260628_094749';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20260605_000007.up,
     down: migration_20260605_000007.down,
-    name: '20260605_000007'
+    name: '20260605_000007',
+  },
+  {
+    up: migration_20260628_094749.up,
+    down: migration_20260628_094749.down,
+    name: '20260628_094749'
   },
 ];
