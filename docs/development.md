@@ -20,6 +20,9 @@ cd Brand-Platform
 # Install dependencies
 pnpm install
 
+# Activate git hooks (runs migrate:check automatically on collection changes)
+git config core.hooksPath .githooks
+
 # Setup environment
 cp .env.example .env.local
 # Edit .env.local with your database credentials
@@ -48,6 +51,8 @@ pnpm dev
 | `pnpm generate:types` | Regenerate Payload types after schema changes |
 | `pnpm generate:importmap` | Regenerate importMap after admin component changes |
 | `pnpm generate:pwa-icons` | Generate PWA icons from source SVG |
+| `pnpm migrate:check` | Check schema sync; creates migration if out of sync |
+| `pnpm migrate:create` | Manually create a new Payload migration |
 | `pnpm seed` | Populate database with sample data |
 | `pnpm seed:qupils` | Seed secondary test brand data |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
@@ -123,6 +128,36 @@ Then regenerate types:
 ```bash
 pnpm generate:types
 ```
+
+#### Database Migrations
+
+The PostgreSQL adapter uses `push: false` — schema changes are **never** applied automatically. Every DB-affecting change requires a migration file committed alongside the code.
+
+**After adding or modifying fields**, run:
+
+```bash
+# Requires local PostgreSQL running: docker compose up postgres -d
+pnpm migrate:check
+```
+
+This runs `payload migrate:create` internally and then:
+- **Schema changed** → keeps the new migration file, prints its path, exits 1. Review and commit `src/migrations/`.
+- **Already in sync** → cleans up the empty file and exits 0.
+
+The pre-commit git hook (activated during Initial Setup) runs this automatically whenever you stage files in `src/collections/` or `src/globals/`.
+
+**What requires a migration:**
+- Adding/removing/renaming data fields
+- Adding new options to a `select` field (stored as PostgreSQL ENUMs)
+- Changing a field's `type`
+- Adding `index: true` or `unique: true`
+- Adding/removing sub-fields in `array` or `blocks`
+
+**What does NOT require a migration:**
+- `label`, `admin.*`, `access`, `hooks`, `validate`, `defaultValue`
+- `virtual` and `ui` field types
+
+**Symptom of a missing migration**: Payload admin shows blank list views or "Something went wrong" on create.
 
 #### Access Control Patterns
 
