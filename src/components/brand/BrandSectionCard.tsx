@@ -83,9 +83,7 @@ export function BrandSectionCard({
 
         {/* Badge */}
         {badge && (
-          <span
-            className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur-sm transition-colors group-hover:[color:var(--brand-primary,var(--primary))]"
-          >
+          <span className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur-sm transition-colors group-hover:[color:var(--brand-primary,var(--primary))]">
             {badge}
           </span>
         )}
@@ -94,14 +92,10 @@ export function BrandSectionCard({
       {/* Content area */}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between">
-          <h3
-            className="font-semibold text-foreground transition-colors group-hover:[color:var(--brand-primary,var(--primary))]"
-          >
+          <h3 className="font-semibold text-foreground transition-colors group-hover:[color:var(--brand-primary,var(--primary))]">
             {title}
           </h3>
-          <IconChevronRight
-            className="h-4 w-4 text-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:[color:var(--brand-primary,var(--primary))]"
-          />
+          <IconChevronRight className="h-4 w-4 text-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:[color:var(--brand-primary,var(--primary))]" />
         </div>
         {description && (
           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{description}</p>
