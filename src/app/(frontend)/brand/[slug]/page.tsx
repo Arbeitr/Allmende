@@ -6,7 +6,6 @@ import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import {
-  IconArrowLeft,
   IconPalette,
   IconTypography,
   IconPhoto,
@@ -328,17 +327,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="container py-8">
-      {/* Breadcrumb */}
-      <nav className="mb-6">
-        <Link
-          href="/brand"
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <IconArrowLeft className="mr-1 h-4 w-4" />
-          {t('backToPortal')}
-        </Link>
-      </nav>
-
       <div className="flex gap-8">
         {/* Sidebar Navigation */}
         <SidebarNav sections={navSections} brandName={brand.name} />

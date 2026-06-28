@@ -34,7 +34,7 @@ export function SidebarNav({ sections, brandName, className }: SidebarNavProps) 
   useEffect(() => {
     // In link mode, set active based on pathname
     if (isLinkMode) {
-      const activeItem = sections.find((s) => s.href && pathname.includes(s.href))
+      const activeItem = sections.find((s) => s.href && pathname === s.href)
       if (activeItem) {
         setActiveSection(activeItem.id)
       }
@@ -88,7 +88,7 @@ export function SidebarNav({ sections, brandName, className }: SidebarNavProps) 
   const NavItems = ({ onItemClick }: { onItemClick?: () => void }) => (
     <div className="space-y-1">
       {sections.map((section) => {
-        const isActive = activeSection === section.id || (section.href && pathname === section.href)
+        const isActive = section.href ? pathname === section.href : activeSection === section.id
 
         if (section.href) {
           return (

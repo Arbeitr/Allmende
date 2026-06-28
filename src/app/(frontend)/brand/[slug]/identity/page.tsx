@@ -100,7 +100,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.vision')}
@@ -118,7 +118,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.values')}
@@ -134,7 +134,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.personality')}
@@ -150,7 +150,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.targetAudience')}
@@ -168,7 +168,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.brandStory')}
@@ -186,7 +186,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.positioning')}
@@ -204,7 +204,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.selfUnderstanding')}
@@ -222,7 +222,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.brandPromise')}
@@ -237,7 +237,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
         {brand.uniqueValueProposition && (
           <section id="uvp" className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0">
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.uniqueValueProposition')}
@@ -252,7 +252,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
         {brand.goals && brand.goals.length > 0 && (
           <section id="goals" className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0">
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.goals')}
@@ -291,7 +291,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.brandEssence')}
@@ -321,7 +321,7 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('identity.taglines')}

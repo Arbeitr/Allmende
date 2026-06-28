@@ -123,7 +123,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.tonality')}
@@ -139,7 +139,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.attributes')}
@@ -169,7 +169,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.languageGuidelines')}
@@ -187,7 +187,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.nameUsage')}
@@ -205,7 +205,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.internalCommunication')}
@@ -223,7 +223,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.externalCommunication')}
@@ -241,7 +241,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.boilerplateCopy')}
@@ -259,7 +259,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
           >
             <h2
-              className="mb-6 pl-4 text-2xl font-semibold"
+              className="mb-6 pl-3 text-2xl font-semibold"
               style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
             >
               {t('voice.terminologyGlossary')}

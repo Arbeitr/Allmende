@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { cn } from '@/lib/utils'
@@ -29,8 +29,6 @@ interface BrandSectionCardProps {
   className?: string
 }
 
-const ACCENT = 'var(--brand-primary, var(--primary))'
-
 export function BrandSectionCard({
   href,
   title,
@@ -41,8 +39,6 @@ export function BrandSectionCard({
   badge,
   className,
 }: BrandSectionCardProps) {
-  const [isHovered, setIsHovered] = useState(false)
-
   // Determine image URL (prefer card size, then thumbnail, then original)
   const imageUrl = image?.sizes?.card?.url || image?.sizes?.thumbnail?.url || image?.url
 
@@ -50,17 +46,18 @@ export function BrandSectionCard({
     <BrandLink
       href={href}
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-lg border bg-card transition-all hover:shadow-md',
+        'group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition-all hover:shadow-md hover:[border-color:var(--brand-primary,var(--primary))]',
         className,
       )}
-      style={isHovered ? { borderColor: ACCENT } : undefined}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      style={{
+        borderBottomColor:
+          'color-mix(in oklch, var(--brand-primary, var(--primary)) 30%, transparent)',
+      }}
     >
       {/* Top accent bar — slides in from left on hover */}
       <div
-        className="h-0.5 w-full origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
-        style={{ backgroundColor: ACCENT }}
+        className="absolute top-0 left-0 right-0 h-0.5 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+        style={{ backgroundColor: 'var(--brand-primary, var(--primary))' }}
       />
 
       {/* Thumbnail area */}
@@ -87,8 +84,7 @@ export function BrandSectionCard({
         {/* Badge */}
         {badge && (
           <span
-            className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur-sm"
-            style={isHovered ? { color: ACCENT } : undefined}
+            className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur-sm transition-colors group-hover:[color:var(--brand-primary,var(--primary))]"
           >
             {badge}
           </span>
@@ -99,14 +95,12 @@ export function BrandSectionCard({
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between">
           <h3
-            className="font-semibold text-foreground transition-colors"
-            style={isHovered ? { color: ACCENT } : undefined}
+            className="font-semibold text-foreground transition-colors group-hover:[color:var(--brand-primary,var(--primary))]"
           >
             {title}
           </h3>
           <IconChevronRight
-            className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-            style={isHovered ? { color: ACCENT } : undefined}
+            className="h-4 w-4 text-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:[color:var(--brand-primary,var(--primary))]"
           />
         </div>
         {description && (

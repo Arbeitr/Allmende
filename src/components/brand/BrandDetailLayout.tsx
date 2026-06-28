@@ -1,6 +1,6 @@
 'use client'
 
-import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { SectionNav, type SectionNavItem } from '@/components/brand/SectionNav'
 
@@ -28,16 +28,14 @@ export function BrandDetailLayout({
   return (
     <div className="container py-8">
       {/* Breadcrumb */}
-      <nav className="mb-6" aria-label="Breadcrumb">
-        <ol className="flex items-center gap-2 text-sm text-muted-foreground">
+      <nav className="mb-8" aria-label="Breadcrumb">
+        <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <li>
-            <BrandLink href="/brand" className="hover:text-foreground">
-              Brand Portal
-            </BrandLink>
-          </li>
-          <li>/</li>
-          <li>
-            <BrandLink href={`/brand/${brandSlug}`} className="hover:text-foreground">
+            <BrandLink
+              href={`/brand/${brandSlug}`}
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+            >
+              <IconChevronLeft className="h-3.5 w-3.5" />
               {brandName}
             </BrandLink>
           </li>
@@ -47,15 +45,6 @@ export function BrandDetailLayout({
           </li>
         </ol>
       </nav>
-
-      {/* Back link */}
-      <BrandLink
-        href={`/brand/${brandSlug}`}
-        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
-      >
-        <IconArrowLeft className="mr-1 h-4 w-4" />
-        {backLabel}
-      </BrandLink>
 
       {/* Page title */}
       <h1
