@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit
+#
+# Runs migrate:check automatically when collection or global configs change.
+# Requires local PostgreSQL to be running; skips gracefully if not.
+#
+# Activate once after cloning:
+#   git config core.hooksPath .githooks
+
+# Check if any staged files are collection or global configs
+CHANGED=$(git diff --cached --name-only | grep -E '^src/(collections|globals)/' || true)
+
+if [[ -z "$CHANGED" ]]; then
+  exit 0
+fi
+
+echo "[pre-commit] Collection/global changes detected — checking migration sync..."
+echo "$CHANGED" | sed 's/^/  /'
+echo ""
+
+pnpm migrate:check
+STATUS=$?
+
+if [[ $STATUS -eq 1 ]]; then
+  echo ""
+  echo "Commit blocked: schema changes need a migration."
+  echo "Review the migration above, then:"
+  echo "   git add src/migrations/ && git commit"
+  exit 1
+fi
+
+exit 0

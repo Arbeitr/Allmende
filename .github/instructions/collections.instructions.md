@@ -2,6 +2,28 @@
 
 Related: `authentication.instructions.md`, `template-system.instructions.md`, `AGENTS.md#collections`
 
+## After Schema Changes
+
+Whenever you add, remove, or modify fields that affect the **database schema**, run:
+
+```bash
+pnpm migrate:check   # creates + validates a migration if needed, cleans up if not
+```
+
+Then commit `src/migrations/` (the new `.ts` file + updated `index.ts`) before deploying. The Payload admin will show blank list views and "Something went wrong" on create if the DB schema is out of sync.
+
+**Requires a migration:**
+- Adding/removing/renaming data fields (`text`, `number`, `relationship`, `array`, `blocks`, `upload`, `select`, `checkbox`, `date`, `json`, `richText`, `point`, `group`, `tabs`, `collapsible`)
+- Adding a new option to a `select` field (PostgreSQL represents select fields as ENUMs — new option = `ALTER TYPE`)
+- Changing a field's `type`
+- Adding `index: true` or `unique: true`
+- Adding/removing sub-fields inside `array` or `blocks`
+
+**Does NOT require a migration:**
+- `label`, `admin.*`, `access`, `hooks`, `validate`, `defaultValue`
+- `virtual` and `ui` field types
+- Changing `required` — Postgres doesn't enforce `NOT NULL` via Payload
+
 ## Collection Relationships
 
 ```
