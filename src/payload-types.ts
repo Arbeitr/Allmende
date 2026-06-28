@@ -3978,7 +3978,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Runtime feature toggles for the platform.
+ * Runtime feature toggles and whitelabel configuration for the platform.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "platform-settings".
@@ -3997,6 +3997,18 @@ export interface PlatformSetting {
    * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
    */
   yunohostSsoEnabled?: boolean | null;
+  /**
+   * When set, this brand's configured start page replaces the generic fallback homepage for users without a brand selected.
+   */
+  featuredBrand?: (number | null) | Brand;
+  /**
+   * Display name shown in the header next to the logo (e.g. "QuPiLs"). Leave empty to show "Brand Platform".
+   */
+  platformName?: string | null;
+  /**
+   * Logo displayed in the header. Leave empty to show the default icon. Recommended: SVG or PNG with transparent background, min 48×48px.
+   */
+  platformLogo?: (number | null) | Media;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4008,6 +4020,9 @@ export interface PlatformSettingsSelect<T extends boolean = true> {
   wordpressSsoEnabled?: T;
   templateBuilderEnabled?: T;
   yunohostSsoEnabled?: T;
+  featuredBrand?: T;
+  platformName?: T;
+  platformLogo?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

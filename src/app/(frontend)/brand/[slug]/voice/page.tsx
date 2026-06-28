@@ -118,21 +118,42 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
       <div className="space-y-12">
         {/* Tonality Matrix */}
         {brand.tonalityMatrix && brand.tonalityMatrix.length > 0 && (
-          <section id="tonality">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.tonality')}</h2>
+          <section
+            id="tonality"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.tonality')}
+            </h2>
             <TonalityMatrix matrix={brand.tonalityMatrix} />
           </section>
         )}
 
         {/* Voice Attributes */}
         {brand.voiceAttributes && brand.voiceAttributes.length > 0 && (
-          <section id="attributes">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.attributes')}</h2>
+          <section
+            id="attributes"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.attributes')}
+            </h2>
             <div className="flex flex-wrap gap-3">
               {brand.voiceAttributes.map((attr, index) => (
                 <span
                   key={index}
-                  className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary"
+                  className="rounded-full px-4 py-2 text-sm font-medium"
+                  style={{
+                    backgroundColor:
+                      'var(--brand-primary-muted, color-mix(in oklch, var(--primary) 15%, transparent))',
+                    color: 'var(--brand-primary, var(--primary))',
+                  }}
                 >
                   {attr.attribute}
                 </span>
@@ -143,8 +164,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* Language Guidelines */}
         {brand.languageGuidelines && (
-          <section id="language">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.languageGuidelines')}</h2>
+          <section
+            id="language"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.languageGuidelines')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.languageGuidelines} />
             </div>
@@ -153,8 +182,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* Name Usage */}
         {brand.nameUsage && (
-          <section id="name-usage">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.nameUsage')}</h2>
+          <section
+            id="name-usage"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.nameUsage')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.nameUsage} />
             </div>
@@ -163,8 +200,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* Internal Communication */}
         {brand.internalCommunication && (
-          <section id="internal">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.internalCommunication')}</h2>
+          <section
+            id="internal"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.internalCommunication')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.internalCommunication} />
             </div>
@@ -173,8 +218,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* External Communication */}
         {brand.externalCommunication && (
-          <section id="external">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.externalCommunication')}</h2>
+          <section
+            id="external"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.externalCommunication')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.externalCommunication} />
             </div>
@@ -183,8 +236,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* Boilerplate Copy */}
         {brand.boilerplateCopy && (
-          <section id="boilerplate">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.boilerplateCopy')}</h2>
+          <section
+            id="boilerplate"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.boilerplateCopy')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.boilerplateCopy} />
             </div>
@@ -193,8 +254,16 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
 
         {/* Terminology Glossary */}
         {brand.terminologyGlossary && brand.terminologyGlossary.length > 0 && (
-          <section id="glossary">
-            <h2 className="text-xl font-semibold mb-4">{t('voice.terminologyGlossary')}</h2>
+          <section
+            id="glossary"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-4 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('voice.terminologyGlossary')}
+            </h2>
             <div className="overflow-hidden rounded-lg border">
               <table className="w-full text-sm">
                 <thead>

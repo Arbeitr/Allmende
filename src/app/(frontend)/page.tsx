@@ -22,13 +22,13 @@ export default async function HomePage() {
   const headers = await getHeaders()
   const cookieStore = await cookies()
 
-  const { templateBuilderEnabled } = resolveSettings(await getPlatformSettings())
+  const { templateBuilderEnabled, featuredBrandSlug } = resolveSettings(await getPlatformSettings())
 
   // Get current user (may be null for anonymous)
   const { user } = await payload.auth({ headers })
 
-  // Check for selected brand cookie
-  const brandSlug = cookieStore.get(BRAND_COOKIE_NAME)?.value
+  // Check for selected brand cookie; fall back to admin-configured featured brand
+  const brandSlug = cookieStore.get(BRAND_COOKIE_NAME)?.value || featuredBrandSlug || null
 
   let brand: Brand | null = null
   let brandColor: string | undefined

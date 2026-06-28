@@ -1,7 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { revalidateTag, unstable_cache } from 'next/cache'
-import type { PlatformSetting } from '@/payload-types'
+import type { PlatformSetting, Media } from '@/payload-types'
 
 const CACHE_TAG = 'platform-settings'
 
@@ -19,7 +19,7 @@ const DEFAULTS: Required<
 
 async function fetchPlatformSettings(): Promise<PlatformSetting> {
   const payload = await getPayload({ config })
-  return payload.findGlobal({ slug: 'platform-settings' })
+  return payload.findGlobal({ slug: 'platform-settings', depth: 1 })
 }
 
 /**
@@ -39,19 +39,34 @@ export function revalidatePlatformSettings() {
 }
 
 /**
- * Helper that resolves nullable booleans to a definite boolean using safe defaults.
+ * Helper that resolves nullable booleans to a definite boolean using safe defaults,
+ * and extracts whitelabel configuration from relationship fields.
  */
 export function resolveSettings(settings: PlatformSetting): {
   wordpressSsoEnabled: boolean
   templateBuilderEnabled: boolean
   yunohostSsoEnabled: boolean
+  featuredBrandSlug: string | null
+  platformName: string | null
+  platformLogoUrl: string | null
 } {
+  const featuredBrand = settings.featuredBrand
+  const featuredBrandSlug =
+    featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.slug : null
+
+  const platformLogo = settings.platformLogo
+  const platformLogoUrl =
+    platformLogo && typeof platformLogo === 'object' ? ((platformLogo as Media).url ?? null) : null
+
   return {
     wordpressSsoEnabled: Boolean(settings.wordpressSsoEnabled ?? DEFAULTS.wordpressSsoEnabled),
     templateBuilderEnabled: Boolean(
       settings.templateBuilderEnabled ?? DEFAULTS.templateBuilderEnabled,
     ),
     yunohostSsoEnabled: Boolean(settings.yunohostSsoEnabled ?? DEFAULTS.yunohostSsoEnabled),
+    featuredBrandSlug,
+    platformName: settings.platformName ?? null,
+    platformLogoUrl,
   }
 }
 
