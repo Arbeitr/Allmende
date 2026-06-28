@@ -95,9 +95,17 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
       <div className="space-y-12">
         {/* Vision */}
         {brand.vision && (
-          <section id="vision">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.vision')}</h2>
-            <div className="prose prose-neutral dark:prose-invert max-w-none">
+          <section
+            id="vision"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.vision')}
+            </h2>
+            <div className="prose prose-neutral dark:prose-invert max-w-none text-lg leading-relaxed text-foreground/80">
               <RichText content={brand.vision} />
             </div>
           </section>
@@ -105,24 +113,48 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Values */}
         {brand.values && brand.values.length > 0 && (
-          <section id="values">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.values')}</h2>
+          <section
+            id="values"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.values')}
+            </h2>
             <ValuesGrid values={brand.values} />
           </section>
         )}
 
         {/* Personality */}
         {brand.personality && brand.personality.length > 0 && (
-          <section id="personality">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.personality')}</h2>
+          <section
+            id="personality"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.personality')}
+            </h2>
             <PersonalityTraits traits={brand.personality} />
           </section>
         )}
 
         {/* Target Audience */}
         {brand.targetAudience && (
-          <section id="target-audience">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.targetAudience')}</h2>
+          <section
+            id="target-audience"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.targetAudience')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.targetAudience} />
             </div>
@@ -131,8 +163,16 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Brand Story */}
         {brand.brandStory && (
-          <section id="brand-story">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.brandStory')}</h2>
+          <section
+            id="brand-story"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.brandStory')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.brandStory} />
             </div>
@@ -141,8 +181,16 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Positioning */}
         {brand.positioningStatement && (
-          <section id="positioning">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.positioning')}</h2>
+          <section
+            id="positioning"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.positioning')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.positioningStatement} />
             </div>
@@ -151,8 +199,16 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Self-Understanding */}
         {brand.selfUnderstanding && (
-          <section id="self-understanding">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.selfUnderstanding')}</h2>
+          <section
+            id="self-understanding"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.selfUnderstanding')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.selfUnderstanding} />
             </div>
@@ -161,8 +217,16 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Brand Promise */}
         {brand.brandPromise && (
-          <section id="brand-promise">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.brandPromise')}</h2>
+          <section
+            id="brand-promise"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.brandPromise')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.brandPromise} />
             </div>
@@ -171,8 +235,13 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Unique Value Proposition */}
         {brand.uniqueValueProposition && (
-          <section id="uvp">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.uniqueValueProposition')}</h2>
+          <section id="uvp" className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0">
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.uniqueValueProposition')}
+            </h2>
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <RichText content={brand.uniqueValueProposition} />
             </div>
@@ -181,13 +250,25 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Goals */}
         {brand.goals && brand.goals.length > 0 && (
-          <section id="goals">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.goals')}</h2>
+          <section id="goals" className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0">
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.goals')}
+            </h2>
             <ol className="space-y-3">
               {brand.goals.map((goal, index) => (
                 <li key={index} className="rounded-lg border bg-card p-4">
                   <div className="flex gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                      style={{
+                        backgroundColor:
+                          'var(--brand-primary-muted, color-mix(in oklch, var(--primary) 15%, transparent))',
+                        color: 'var(--brand-primary, var(--primary))',
+                      }}
+                    >
                       {index + 1}
                     </span>
                     <div>
@@ -205,35 +286,76 @@ export default async function IdentityPage({ params }: { params: Promise<{ slug:
 
         {/* Brand Essence */}
         {brand.brandEssence && (
-          <section id="brand-essence">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.brandEssence')}</h2>
-            <blockquote className="rounded-lg border-l-4 border-primary bg-primary/5 px-6 py-4">
-              <p className="text-2xl font-semibold italic text-primary">{brand.brandEssence}</p>
+          <section
+            id="brand-essence"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.brandEssence')}
+            </h2>
+            <blockquote
+              className="rounded-lg border-l-4 px-8 py-10"
+              style={{
+                borderLeftColor: 'var(--brand-primary, var(--primary))',
+                background:
+                  'var(--brand-primary-muted, color-mix(in oklch, var(--primary) 5%, transparent))',
+              }}
+            >
+              <p
+                className="text-4xl font-bold italic tracking-tight md:text-5xl"
+                style={{ color: 'var(--brand-primary, var(--primary))' }}
+              >
+                {brand.brandEssence}
+              </p>
             </blockquote>
           </section>
         )}
 
         {/* Taglines */}
         {brand.taglines && brand.taglines.length > 0 && (
-          <section id="taglines">
-            <h2 className="text-xl font-semibold mb-4">{t('identity.taglines')}</h2>
-            <div className="space-y-3">
+          <section
+            id="taglines"
+            className="border-b border-border/30 pb-10 last:border-b-0 last:pb-0"
+          >
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('identity.taglines')}
+            </h2>
+            <div className="space-y-0 divide-y divide-border/40">
               {brand.taglines.map((item, index) => {
-                const contextColors: Record<string, string> = {
-                  primary: 'bg-primary/10 text-primary',
-                  secondary: 'bg-muted text-muted-foreground',
-                  campaign: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-                }
-                const colorClass = item.context
-                  ? (contextColors[item.context] ?? contextColors.secondary)
-                  : contextColors.secondary
+                const isPrimary = item.context === 'primary'
                 return (
-                  <div key={index} className="rounded-lg border bg-card p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-medium">{item.tagline}</p>
+                  <div key={index} className="py-6 first:pt-0">
+                    <div className="flex items-start justify-between gap-4">
+                      <p
+                        className={
+                          isPrimary
+                            ? 'text-2xl font-semibold tracking-tight md:text-3xl'
+                            : 'text-xl font-medium'
+                        }
+                      >
+                        {item.tagline}
+                      </p>
                       {item.context && (
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${colorClass}`}
+                          className="mt-1 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                          style={
+                            isPrimary
+                              ? {
+                                  backgroundColor:
+                                    'var(--brand-primary-muted, color-mix(in oklch, var(--primary) 15%, transparent))',
+                                  color: 'var(--brand-primary, var(--primary))',
+                                }
+                              : {
+                                  backgroundColor: 'var(--muted)',
+                                  color: 'var(--muted-foreground)',
+                                }
+                          }
                         >
                           {t(`identity.taglinesContext.${item.context}`)}
                         </span>

@@ -32,12 +32,15 @@ export default async function TypographyPage({ params }: { params: Promise<{ slu
   if (!brand) notFound()
 
   // Fetch typography specs for this brand
-  const typographySpecs = await payload.find({
-    collection: 'typography-specs',
-    where: { brand: { equals: brand.id } },
-    limit: 50,
-    depth: 1,
-  })
+  const [typographySpecs, tAssets] = await Promise.all([
+    payload.find({
+      collection: 'typography-specs',
+      where: { brand: { equals: brand.id } },
+      limit: 50,
+      depth: 1,
+    }),
+    getTranslations('assets'),
+  ])
 
   if (typographySpecs.docs.length === 0) notFound()
 
@@ -72,7 +75,7 @@ export default async function TypographyPage({ params }: { params: Promise<{ slu
           : null
       }
     >
-      <TypographyDisplay specs={typographySpecs.docs} />
+      <TypographyDisplay specs={typographySpecs.docs} specimenText={tAssets('sampleText')} />
     </BrandDetailLayout>
   )
 }

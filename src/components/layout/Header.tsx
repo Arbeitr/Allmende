@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -27,7 +28,7 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const t = useTranslations('common')
   const { data: session } = useSession()
-  const { templateBuilderEnabled } = usePlatformSettings()
+  const { templateBuilderEnabled, platformName, platformLogoUrl } = usePlatformSettings()
 
   // Check if user is admin or creator
   const canAccessBuilder =
@@ -48,8 +49,21 @@ export function Header() {
       <div className="container flex h-14 max-w-screen-2xl items-center">
         {/* Logo */}
         <Link href="/" className="mr-4 flex items-center space-x-2">
-          <IconPalette className="h-6 w-6 text-primary" />
-          <span className="hidden font-bold sm:inline-block">{t('brandPlatform')}</span>
+          {platformLogoUrl ? (
+            <Image
+              src={platformLogoUrl}
+              alt={platformName ?? 'Brand Platform'}
+              width={120}
+              height={32}
+              className="h-7 w-auto max-w-[120px] object-contain"
+              unoptimized={platformLogoUrl.toLowerCase().includes('.svg')}
+            />
+          ) : (
+            <IconPalette className="h-6 w-6 text-primary" />
+          )}
+          <span className="hidden font-bold sm:inline-block">
+            {platformName ?? t('brandPlatform')}
+          </span>
         </Link>
 
         {/* Brand Switcher - Shows when multiple brands exist */}

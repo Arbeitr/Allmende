@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getLocale } from 'next-intl/server'
 import type { Metadata, Viewport } from 'next'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import './globals.css'
 import { Header } from '@/components/layout/Header'
 import { CommandPalette } from '@/components/search/CommandPalette'
@@ -50,9 +52,38 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const rawSettings = await getPlatformSettings()
   const platformSettings = resolveSettings(rawSettings)
 
+  // Fetch featured brand's heading/display font for platform-wide typography
+  let brandFontFamily: string | null = null
+  let brandFontUrl: string | null = null
+  if (platformSettings.featuredBrandId) {
+    const payload = await getPayload({ config })
+    const typoResult = await payload.find({
+      collection: 'typography-specs',
+      where: { brand: { equals: platformSettings.featuredBrandId } },
+      limit: 10,
+      depth: 0,
+    })
+    const spec =
+      typoResult.docs.find((s) => s.category === 'heading' || s.category === 'display') ??
+      typoResult.docs[0]
+    if (spec?.googleFontUrl) {
+      brandFontUrl = spec.googleFontUrl
+      brandFontFamily = spec.fontFamily
+    }
+  }
+
+  const bodyStyle = brandFontFamily
+    ? ({ '--font-brand': `'${brandFontFamily}'` } as React.CSSProperties)
+    : undefined
+
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      {brandFontUrl && (
+        <head>
+          <link rel="stylesheet" href={brandFontUrl} />
+        </head>
+      )}
+      <body className="min-h-screen bg-background text-foreground antialiased" style={bodyStyle}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Suspense fallback={null}>
             <PlatformSettingsProvider initialSettings={platformSettings}>

@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import './load-env'
 import { getPayload } from 'payload'
 import { Pool } from 'pg'
 import config from '../src/payload.config'
@@ -20,12 +20,15 @@ async function createAdminUser() {
       'admin@example.com',
     ])
 
+    const ADMIN_EMAIL = 'admin@example.com'
+    const ADMIN_PASSWORD = 'AdminSeed2024x'
+
     if (existingUser.rows.length === 0) {
       // Use better-auth's API to create the user with proper password hashing
       const result = await auth.api.signUpEmail({
         body: {
-          email: 'admin@example.com',
-          password: 'AdminSeed2024x',
+          email: ADMIN_EMAIL,
+          password: ADMIN_PASSWORD,
           name: 'Admin User',
         },
       })
@@ -34,14 +37,24 @@ async function createAdminUser() {
         // Update the user's role to admin and verify email (seed users skip email verification)
         await pool.query('UPDATE "user" SET role = $1, "emailVerified" = true WHERE email = $2', [
           'admin',
-          'admin@example.com',
+          ADMIN_EMAIL,
         ])
-        console.log('✅ Admin user created: admin@example.com / AdminSeed2024x')
+        console.log(`✅ Admin user created: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`)
       } else {
         console.error('❌ Failed to create admin user')
       }
     } else {
-      console.log('ℹ️  Admin user already exists')
+      // Reset password so re-running seed always restores access
+      const { rows: userRows } = await pool.query('SELECT id FROM "user" WHERE email = $1', [
+        ADMIN_EMAIL,
+      ])
+      const ctx = await auth.$context
+      const hash = await ctx.password.hash(ADMIN_PASSWORD)
+      await pool.query(
+        'UPDATE account SET password = $1 WHERE "userId" = $2 AND "providerId" = $3',
+        [hash, userRows[0].id, 'credential'],
+      )
+      console.log(`ℹ️  Admin user exists — password reset to: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`)
     }
 
     // Ensure 2FA is disabled for the default admin user
@@ -63,14 +76,27 @@ async function seed() {
 
   const payload = await getPayload({ config: await config })
 
-  // Always try to create admin user first (even if other data exists)
+  // Always try to create/reset admin user first (even if other data exists)
   await createAdminUser()
+
+  // Also reset Payload /admin password
+  const { docs: adminDocs } = await payload.find({
+    collection: 'users',
+    where: { email: { equals: 'admin@example.com' } },
+    limit: 1,
+  })
+  if (adminDocs.length > 0) {
+    await payload.update({
+      collection: 'users',
+      id: adminDocs[0].id,
+      data: { password: 'AdminSeed2024x' },
+    })
+  }
 
   // Check if data already exists
   const existingPalettes = await payload.find({ collection: 'color-palettes', limit: 1 })
   if (existingPalettes.docs.length > 0) {
     console.log('⚠️  Seed data already exists. Skipping content creation.')
-    console.log('✅ Admin user check completed.')
     console.log('')
     console.log('Login with: admin@example.com / AdminSeed2024x')
     process.exit(0)

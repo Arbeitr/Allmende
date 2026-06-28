@@ -15,6 +15,7 @@ import * as migration_20260601_000000_yunohost_pending_sessions from './20260601
 import * as migration_20260602_000000_yunohost_invitation_context from './20260602_000000_yunohost_invitation_context';
 import * as migration_20260605_000007 from './20260605_000007';
 import * as migration_20260628_094749 from './20260628_094749';
+import * as migration_20260628_125648 from './20260628_125648';
 
 export const migrations = [
   {
@@ -100,6 +101,11 @@ export const migrations = [
   {
     up: migration_20260628_094749.up,
     down: migration_20260628_094749.down,
-    name: '20260628_094749'
+    name: '20260628_094749',
+  },
+  {
+    up: migration_20260628_125648.up,
+    down: migration_20260628_125648.down,
+    name: '20260628_125648'
   },
 ];
