@@ -53,9 +53,9 @@ export function Header() {
             <Image
               src={platformLogoUrl}
               alt={platformName ?? 'Brand Platform'}
-              width={24}
-              height={24}
-              className="h-6 w-6 object-contain"
+              width={120}
+              height={32}
+              className="h-7 w-auto max-w-[120px] object-contain"
               unoptimized={platformLogoUrl.toLowerCase().includes('.svg')}
             />
           ) : (
