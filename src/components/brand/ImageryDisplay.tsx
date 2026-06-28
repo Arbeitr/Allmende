@@ -381,7 +381,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                     return (
                       <figure
                         key={idx}
-                        className="rounded-lg border border-green-200 dark:border-green-800 overflow-hidden"
+                        className="rounded-lg border border-green-200 dark:border-green-800 overflow-hidden flex flex-col"
                       >
                         {media?.url && (
                           <Image
@@ -392,7 +392,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                             className="w-full h-auto max-h-[480px] object-contain"
                           />
                         )}
-                        <figcaption className="p-3 bg-green-50 dark:bg-green-950/30">
+                        <figcaption className="p-3 bg-green-50 dark:bg-green-950/30 flex-1">
                           {example.caption && <p className="font-medium">{example.caption}</p>}
                           {example.whyGood && (
                             <p className="mt-1 text-sm text-muted-foreground">{example.whyGood}</p>
@@ -418,7 +418,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                     return (
                       <figure
                         key={idx}
-                        className="rounded-lg border border-red-200 dark:border-red-800 overflow-hidden"
+                        className="rounded-lg border border-red-200 dark:border-red-800 overflow-hidden flex flex-col"
                       >
                         {media?.url && (
                           <Image
@@ -429,7 +429,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                             className="w-full h-auto max-h-[480px] object-contain"
                           />
                         )}
-                        <figcaption className="p-3 bg-red-50 dark:bg-red-950/30">
+                        <figcaption className="p-3 bg-red-50 dark:bg-red-950/30 flex-1">
                           {example.caption && <p className="font-medium">{example.caption}</p>}
                           {example.whyBad && (
                             <p className="mt-1 text-sm text-muted-foreground">{example.whyBad}</p>
