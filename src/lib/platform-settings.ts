@@ -47,12 +47,15 @@ export function resolveSettings(settings: PlatformSetting): {
   templateBuilderEnabled: boolean
   yunohostSsoEnabled: boolean
   featuredBrandSlug: string | null
+  featuredBrandId: string | number | null
   platformName: string | null
   platformLogoUrl: string | null
 } {
   const featuredBrand = settings.featuredBrand
   const featuredBrandSlug =
     featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.slug : null
+  const featuredBrandId =
+    featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.id : null
 
   const platformLogo = settings.platformLogo
   const platformLogoUrl =
@@ -65,6 +68,7 @@ export function resolveSettings(settings: PlatformSetting): {
     ),
     yunohostSsoEnabled: Boolean(settings.yunohostSsoEnabled ?? DEFAULTS.yunohostSsoEnabled),
     featuredBrandSlug,
+    featuredBrandId,
     platformName: settings.platformName ?? null,
     platformLogoUrl,
   }
