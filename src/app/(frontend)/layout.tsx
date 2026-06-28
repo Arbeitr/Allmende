@@ -83,10 +83,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           <link rel="stylesheet" href={brandFontUrl} />
         </head>
       )}
-      <body
-        className="min-h-screen bg-background text-foreground antialiased"
-        style={bodyStyle}
-      >
+      <body className="min-h-screen bg-background text-foreground antialiased" style={bodyStyle}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Suspense fallback={null}>
             <PlatformSettingsProvider initialSettings={platformSettings}>
