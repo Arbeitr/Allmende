@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { revalidateTag } from 'next/cache'
 
 /**
  * PlatformSettings Global
@@ -85,4 +86,11 @@ export const PlatformSettings: GlobalConfig = {
       },
     },
   ],
+  hooks: {
+    afterChange: [
+      () => {
+        revalidateTag('platform-settings')
+      },
+    ],
+  },
 }
