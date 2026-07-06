@@ -13,8 +13,8 @@ const WEIGHT_NAMES: Record<string, string> = {
 }
 
 const SPECIMEN_ROWS = [
-  'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ',
-  'abcdefghijklmnñopqrstuvwxyz',
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  'abcdefghijklmnopqrstuvwxyz',
   "1234567890'¡?¿^*",
 ]
 
@@ -52,9 +52,11 @@ export function TypographyDisplay({ specs, specimenText }: TypographyDisplayProp
     <div>
       {specs.map((spec) => (
         <section key={spec.id} className="border-t pt-12 pb-16">
-          {/* Font loading */}
+          {/* Font loading — precedence hoists the <link> into <head> (React 19), fixing Firefox Android */}
           {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-          {spec.googleFontUrl && <link rel="stylesheet" href={spec.googleFontUrl} />}
+          {spec.googleFontUrl && (
+            <link rel="stylesheet" href={spec.googleFontUrl} precedence="default" />
+          )}
 
           {/* Header: font name + category | Google Fonts source */}
           <div className="mb-2 flex items-start justify-between gap-6">
