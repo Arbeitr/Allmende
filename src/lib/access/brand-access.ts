@@ -41,8 +41,7 @@ export async function getAccessibleBrandIds(req: PayloadRequest): Promise<number
  * Items without a brand assigned are only visible to admins.
  *
  * - Admin → all
- * - Authenticated → only items whose brand is in their accessible brand list
- * - Anonymous → same, but isPrivate items are also excluded
+ * - Others → only items whose brand is in their accessible brand list
  */
 export const brandScopedRead: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -50,16 +49,6 @@ export const brandScopedRead: Access = async ({ req }) => {
   const brandIds = await getAccessibleBrandIds(req)
 
   if (brandIds.length === 0) return false
-
-  // Anonymous users cannot see items explicitly marked as private
-  if (!req.user) {
-    return {
-      and: [
-        { brand: { in: brandIds } },
-        { or: [{ isPrivate: { not_equals: true } }, { isPrivate: { exists: false } }] },
-      ],
-    } as Where
-  }
 
   return {
     brand: { in: brandIds },
@@ -71,8 +60,7 @@ export const brandScopedRead: Access = async ({ req }) => {
  * Used for collections like Guidelines where global (brandless) items are intentional.
  *
  * - Admin → all
- * - Authenticated → items with no brand OR items whose brand is accessible
- * - Anonymous → same, but isPrivate items are also excluded
+ * - Others → items with no brand OR items whose brand is accessible
  */
 export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -85,18 +73,38 @@ export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
     } as Where
   }
 
-  // Anonymous users cannot see items explicitly marked as private
+  return {
+    or: [{ brand: { exists: false } }, { brand: { in: brandIds } }],
+  } as Where
+}
+
+/**
+ * Brand-scoped read for the 4 assets-page collections (LogoSets, ColorPalettes,
+ * TypographySpecs, DownloadableAssets) that also have an `isPrivate` field.
+ * Anonymous users cannot see items marked as private, even on public/unlisted brands.
+ *
+ * - Admin → all
+ * - Authenticated → all items whose brand is accessible (isPrivate has no effect)
+ * - Anonymous → brand-accessible items where isPrivate is not true
+ */
+export const assetScopedRead: Access = async ({ req }) => {
+  if (req.user?.role === 'admin') return true
+
+  const brandIds = await getAccessibleBrandIds(req)
+
+  if (brandIds.length === 0) return false
+
   if (!req.user) {
     return {
       and: [
-        { or: [{ brand: { exists: false } }, { brand: { in: brandIds } }] },
+        { brand: { in: brandIds } },
         { or: [{ isPrivate: { not_equals: true } }, { isPrivate: { exists: false } }] },
       ],
     } as Where
   }
 
   return {
-    or: [{ brand: { exists: false } }, { brand: { in: brandIds } }],
+    brand: { in: brandIds },
   } as Where
 }
 

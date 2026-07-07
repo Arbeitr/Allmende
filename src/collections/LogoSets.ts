@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { brandScopedRead } from '@/lib/access/brand-access'
+import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const LogoSets: CollectionConfig = {
   slug: 'logo-sets',
@@ -10,7 +10,7 @@ export const LogoSets: CollectionConfig = {
     group: 'Assets',
   },
   access: {
-    read: brandScopedRead,
+    read: assetScopedRead,
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
