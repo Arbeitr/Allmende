@@ -2,7 +2,7 @@ import { getPayload } from 'payload'
 import { notFound } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { IconChevronLeft } from '@tabler/icons-react'
 import config from '@/payload.config'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
@@ -75,26 +75,26 @@ export default async function MoodboardDetailPage({
     <div className="min-h-screen bg-[#f4f2ee]">
       {/* Header on the same warm surface */}
       <div className="container pt-8 pb-6">
-        <nav className="mb-5" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-foreground/60">
+        <nav className="mb-8" aria-label="Breadcrumb">
+          <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <li>
-              <BrandLink href="/brand" className="hover:text-foreground">Brand Portal</BrandLink>
+              <BrandLink
+                href={`/brand/${slug}/moodboards`}
+                className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+              >
+                <IconChevronLeft className="h-3.5 w-3.5" />
+                {brand.name}
+              </BrandLink>
             </li>
             <li>/</li>
-            <li>
-              <BrandLink href={`/brand/${slug}`} className="hover:text-foreground">{brand.name}</BrandLink>
+            <li
+              className="font-medium"
+              style={{ color: 'var(--brand-primary, var(--foreground))' }}
+            >
+              {moodboard.name}
             </li>
-            <li>/</li>
-            <li className="text-foreground font-medium">{moodboard.name}</li>
           </ol>
         </nav>
-        <BrandLink
-          href={`/brand/${slug}`}
-          className="inline-flex items-center text-sm text-foreground/60 hover:text-foreground mb-5"
-        >
-          <IconArrowLeft className="mr-1 h-4 w-4" />
-          {t('moodboards.backToList')}
-        </BrandLink>
         <h1 className="text-3xl font-bold mb-2 text-center">{moodboard.name}</h1>
         {moodboard.description && (
           <p className="text-muted-foreground max-w-prose mt-1">{moodboard.description}</p>

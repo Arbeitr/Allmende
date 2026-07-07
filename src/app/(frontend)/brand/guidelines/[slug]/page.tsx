@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
-import { IconArrowLeft, IconChevronRight, IconDownload } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconDownload } from '@tabler/icons-react'
 import { RichText } from '@/components/RichText'
 import { ColorPaletteDisplay } from '@/components/brand/ColorPaletteDisplay'
 import { TypographyDisplay } from '@/components/brand/TypographyDisplay'
@@ -75,14 +75,22 @@ export default async function GuidelinePage({
   return (
     <div className="container py-8">
       {/* Breadcrumb */}
-      <nav className="mb-6">
-        <Link
-          href={brandSlug ? `/brand/${brandSlug}` : '/brand'}
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <IconArrowLeft className="mr-1 h-4 w-4" />
-          {t('backToPortal')}
-        </Link>
+      <nav className="mb-8" aria-label="Breadcrumb">
+        <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <li>
+            <Link
+              href={brandSlug ? `/brand/${brandSlug}` : '/brand'}
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+            >
+              <IconChevronLeft className="h-3.5 w-3.5" />
+              {brandSlug && typeof guideline.brand === 'object' && guideline.brand?.name
+                ? guideline.brand.name
+                : t('backToPortal')}
+            </Link>
+          </li>
+          <li>/</li>
+          <li className="font-medium text-foreground">{guideline.title}</li>
+        </ol>
       </nav>
 
       <article className="mx-auto max-w-4xl">
