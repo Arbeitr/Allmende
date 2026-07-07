@@ -30,7 +30,9 @@ export function BrandHero({ brand }: BrandHeroProps) {
 
         {/* Brand Info */}
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{brand.name}</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            {brand.name}
+          </h1>
           {/* Pantone-chip accent strip */}
           <div
             className="mt-3 h-[3px] w-10 rounded-full"

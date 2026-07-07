@@ -47,7 +47,7 @@ export function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
         />
       )}
 
-      <h1 className="text-3xl font-bold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
+      <h1 className="font-display text-3xl font-bold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
         {title}
       </h1>
 

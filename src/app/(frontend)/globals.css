@@ -125,7 +125,7 @@
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-brand, ui-sans-serif), system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: var(--font-body, ui-sans-serif), system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   letter-spacing: 0.01em;
   line-height: 1.65;
 }
@@ -133,11 +133,33 @@ body {
 h1,
 h2,
 h3,
-h4 {
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
   letter-spacing: -0.02em;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern' 1, 'liga' 1;
   line-height: 1.2;
+}
+
+button,
+[role="button"],
+nav a,
+label,
+input,
+select,
+textarea {
+  font-family: var(--font-ui, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
+}
+
+.caption,
+figcaption {
+  font-family: var(--font-caption, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display, var(--font-heading, var(--font-body, ui-sans-serif))), system-ui, sans-serif;
 }
 
 /* Container utility */

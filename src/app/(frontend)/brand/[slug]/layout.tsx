@@ -60,13 +60,21 @@ export default async function BrandLayout({
   let cssVars: React.CSSProperties | undefined
 
   if (brand) {
-    // Fetch all palettes for the brand in one query
-    const allPalettes = await payload.find({
-      collection: 'color-palettes',
-      where: { brand: { equals: brand.id } },
-      limit: 20,
-      depth: 0,
-    })
+    // Fetch colors and typography specs in parallel
+    const [allPalettes, typoResult] = await Promise.all([
+      payload.find({
+        collection: 'color-palettes',
+        where: { brand: { equals: brand.id } },
+        limit: 20,
+        depth: 0,
+      }),
+      payload.find({
+        collection: 'typography-specs',
+        where: { brand: { equals: brand.id } },
+        limit: 20,
+        depth: 0,
+      }),
+    ])
 
     // Sort: primary palettes first, then others
     const sorted = [...allPalettes.docs].sort((a) => (a.type === 'primary' ? -1 : 1))
@@ -88,10 +96,54 @@ export default async function BrandLayout({
         '--brand-primary-muted': `${hex}26`,
       } as React.CSSProperties
     }
+
+    // Build font CSS variables from typography specs
+    const fontVars: Record<string, string> = {}
+    const googleFontUrls = new Set<string>()
+
+    for (const spec of typoResult.docs) {
+      if (spec.googleFontUrl) googleFontUrls.add(spec.googleFontUrl)
+
+      const value = `'${spec.fontFamily}'`
+      if (spec.category === 'heading' && !fontVars['--font-heading']) {
+        fontVars['--font-heading'] = value
+        fontVars['--font-brand'] = value // backwards compat
+      }
+      if (spec.category === 'body' && !fontVars['--font-body']) {
+        fontVars['--font-body'] = value
+      }
+      if (spec.category === 'ui' && !fontVars['--font-ui']) {
+        fontVars['--font-ui'] = value
+      }
+      if (spec.category === 'caption' && !fontVars['--font-caption']) {
+        fontVars['--font-caption'] = value
+      }
+      if (spec.category === 'display' && !fontVars['--font-display']) {
+        fontVars['--font-display'] = value
+      }
+    }
+
+    if (Object.keys(fontVars).length > 0) {
+      cssVars = { ...cssVars, ...fontVars } as React.CSSProperties
+    }
+
+    // Return font link tags alongside the layout div
+    const fontLinks = Array.from(googleFontUrls)
+
+    return (
+      <div style={cssVars}>
+        {fontLinks.map((url) => (
+          // eslint-disable-next-line @next/next/no-page-custom-font
+          <link key={url} rel="stylesheet" href={url} precedence="default" />
+        ))}
+        <BrandCacheProvider slug={slug}>{children}</BrandCacheProvider>
+      </div>
+    )
   }
 
+  // No brand found — render without scoped vars
   return (
-    <div style={cssVars}>
+    <div>
       <BrandCacheProvider slug={slug}>{children}</BrandCacheProvider>
     </div>
   )
