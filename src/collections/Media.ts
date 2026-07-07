@@ -1,5 +1,6 @@
-import type { CollectionConfig, Where } from 'payload'
+import type { CollectionConfig } from 'payload'
 import { checkStorageQuota } from '@/lib/quotas'
+import { mediaRead } from '@/lib/access/brand-access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -8,20 +9,7 @@ export const Media: CollectionConfig = {
     group: 'Assets',
   },
   access: {
-    read: ({ req: { user } }) => {
-      // Admin can see all
-      if (user?.role === 'admin') return true
-      // yunohost_setup role has no access until TOTP setup is complete
-      if (user?.role === 'yunohost_setup') return false
-      // Authenticated users can see authenticated + public
-      if (user) {
-        return {
-          or: [{ visibility: { equals: 'public' } }, { visibility: { equals: 'authenticated' } }],
-        } as Where
-      }
-      // Public only for unauthenticated
-      return { visibility: { equals: 'public' } } as Where
-    },
+    read: mediaRead,
     // Allow authenticated users to upload media
     create: ({ req: { user } }) => {
       // Admin and creator can upload
@@ -84,16 +72,6 @@ export const Media: CollectionConfig = {
           name: 'tag',
           type: 'text',
         },
-      ],
-    },
-    {
-      name: 'visibility',
-      type: 'select',
-      defaultValue: 'authenticated',
-      options: [
-        { label: 'Public', value: 'public' },
-        { label: 'Authenticated Users', value: 'authenticated' },
-        { label: 'Admins Only', value: 'admin' },
       ],
     },
     {

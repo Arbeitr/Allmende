@@ -70,6 +70,18 @@ export const DownloadableAssets: CollectionConfig = {
       label: 'Brand',
     },
     {
+      name: 'isPrivate',
+      type: 'checkbox',
+      label: 'Private (hide from external/anonymous users)',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+      },
+    },
+    {
       name: 'outputType',
       type: 'select',
       label: 'Output Type',

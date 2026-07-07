@@ -33,6 +33,9 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
   // If brand slug provided, get the brand ID for filtering
   let brandId: number | null = null
   let brandName: string | null = null
+  // Tracks whether this is an anonymous user accessing via an unlisted brand's direct URL.
+  // In that case overrideAccess is true (no brandScopedRead), so we apply isPrivate filter manually.
+  let isUnlistedAnon = false
 
   if (brandSlug) {
     const brands = await payload.find({
@@ -57,12 +60,23 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
       if (unlisted.docs[0]) {
         brandId = unlisted.docs[0].id
         brandName = unlisted.docs[0].name
+        isUnlistedAnon = !user
       }
     }
   }
 
+  // For anonymous users on unlisted brands, exclude items marked as private.
+  // (This path uses overrideAccess:true so brandScopedRead doesn't run automatically.)
+  const noPrivateFilter: Where = {
+    or: [{ isPrivate: { not_equals: true } }, { isPrivate: { exists: false } }],
+  }
+
   // Build filter for brand-scoped queries
-  const brandFilter: Where = brandId ? { brand: { equals: brandId } } : {}
+  const brandFilter: Where = brandId
+    ? isUnlistedAnon
+      ? { and: [{ brand: { equals: brandId } }, noPrivateFilter] }
+      : { brand: { equals: brandId } }
+    : {}
 
   // Fetch all assets (filtered by brand if provided)
   const [logos, colorPalettes, typography, downloadableAssets] = await Promise.all([

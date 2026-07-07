@@ -41,7 +41,8 @@ export async function getAccessibleBrandIds(req: PayloadRequest): Promise<number
  * Items without a brand assigned are only visible to admins.
  *
  * - Admin → all
- * - Others → only items whose brand is in their accessible brand list
+ * - Authenticated → only items whose brand is in their accessible brand list
+ * - Anonymous → same, but isPrivate items are also excluded
  */
 export const brandScopedRead: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -49,6 +50,16 @@ export const brandScopedRead: Access = async ({ req }) => {
   const brandIds = await getAccessibleBrandIds(req)
 
   if (brandIds.length === 0) return false
+
+  // Anonymous users cannot see items explicitly marked as private
+  if (!req.user) {
+    return {
+      and: [
+        { brand: { in: brandIds } },
+        { or: [{ isPrivate: { not_equals: true } }, { isPrivate: { exists: false } }] },
+      ],
+    } as Where
+  }
 
   return {
     brand: { in: brandIds },
@@ -60,7 +71,8 @@ export const brandScopedRead: Access = async ({ req }) => {
  * Used for collections like Guidelines where global (brandless) items are intentional.
  *
  * - Admin → all
- * - Others → items with no brand OR items whose brand is accessible
+ * - Authenticated → items with no brand OR items whose brand is accessible
+ * - Anonymous → same, but isPrivate items are also excluded
  */
 export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -73,7 +85,59 @@ export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
     } as Where
   }
 
+  // Anonymous users cannot see items explicitly marked as private
+  if (!req.user) {
+    return {
+      and: [
+        { or: [{ brand: { exists: false } }, { brand: { in: brandIds } }] },
+        { or: [{ isPrivate: { not_equals: true } }, { isPrivate: { exists: false } }] },
+      ],
+    } as Where
+  }
+
   return {
     or: [{ brand: { exists: false } }, { brand: { in: brandIds } }],
+  } as Where
+}
+
+/**
+ * Access control for the Media collection.
+ * Derives access from the associated brand's visibility rather than a per-item field.
+ *
+ * - Admin → all
+ * - yunohost_setup → none (TOTP not yet complete)
+ * - Authenticated → brandScopedReadWithUnbranded (inherits brand visibility)
+ * - Anonymous → only media from public/unlisted brands, plus unbranded media
+ */
+export const mediaRead: Access = async ({ req }) => {
+  if (req.user?.role === 'admin') return true
+  if (req.user?.role === 'yunohost_setup') return false
+
+  if (req.user) {
+    return brandScopedReadWithUnbranded({ req } as Parameters<
+      typeof brandScopedReadWithUnbranded
+    >[0])
+  }
+
+  // Anonymous: find all public/unlisted brand IDs (admin-level query, no user context)
+  const result = await req.payload.find({
+    collection: 'brands',
+    where: { accessLevel: { in: ['public', 'unlisted'] } },
+    limit: 0,
+    depth: 0,
+    select: { name: true },
+    overrideAccess: true,
+  })
+
+  const ids = result.docs.map((doc) => doc.id)
+
+  if (ids.length === 0) {
+    return {
+      brand: { exists: false },
+    } as Where
+  }
+
+  return {
+    or: [{ brand: { exists: false } }, { brand: { in: ids } }],
   } as Where
 }

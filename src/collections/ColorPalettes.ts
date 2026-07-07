@@ -226,5 +226,17 @@ export const ColorPalettes: CollectionConfig = {
       relationTo: 'brands',
       label: 'Brand',
     },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      label: 'Private (hide from external/anonymous users)',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+      },
+    },
   ],
 }

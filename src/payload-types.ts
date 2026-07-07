@@ -205,7 +205,6 @@ export interface Media {
         id?: string | null;
       }[]
     | null;
-  visibility?: ('public' | 'authenticated' | 'admin') | null;
   description?: string | null;
   /**
    * Associate this media with a brand (for storage quota tracking)
@@ -1013,6 +1012,7 @@ export interface ColorPalette {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1194,6 +1194,7 @@ export interface LogoSet {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1311,6 +1312,7 @@ export interface TypographySpec {
     [k: string]: unknown;
   } | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2090,6 +2092,7 @@ export interface DownloadableAsset {
    */
   previewImage?: (number | null) | Media;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   /**
    * Intended output/usage context
    */
@@ -2987,7 +2990,6 @@ export interface MediaSelect<T extends boolean = true> {
         tag?: T;
         id?: T;
       };
-  visibility?: T;
   description?: T;
   brand?: T;
   updatedAt?: T;
@@ -3229,6 +3231,7 @@ export interface ColorPalettesSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3267,6 +3270,7 @@ export interface TypographySpecsSelect<T extends boolean = true> {
   accessibilityNotes?: T;
   usage?: T;
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3361,6 +3365,7 @@ export interface LogoSetsSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3606,6 +3611,7 @@ export interface DownloadableAssetsSelect<T extends boolean = true> {
   description?: T;
   previewImage?: T;
   brand?: T;
+  isPrivate?: T;
   outputType?: T;
   templateFiles?:
     | T

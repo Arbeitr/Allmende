@@ -461,5 +461,20 @@ export const LogoSets: CollectionConfig = {
       relationTo: 'brands',
       label: { en: 'Brand', de: 'Marke' },
     },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      label: {
+        en: 'Private (hide from external/anonymous users)',
+        de: 'Privat (für externe/anonyme Nutzer verbergen)',
+      },
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+      },
+    },
   ],
 }
