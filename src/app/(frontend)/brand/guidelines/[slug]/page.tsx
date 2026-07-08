@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
+import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { IconChevronLeft, IconChevronRight, IconDownload } from '@tabler/icons-react'
@@ -29,10 +30,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
+  const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
+
   const guidelines = await payload.find({
     collection: 'guidelines',
     where: { slug: { equals: slug } },
     limit: 1,
+    user: user ?? undefined,
+    overrideAccess: false,
   })
 
   const guideline = guidelines.docs[0]
@@ -55,15 +61,36 @@ export default async function GuidelinePage({
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
 
+  const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
+
   const guidelines = await payload.find({
     collection: 'guidelines',
     where: { slug: { equals: slug } },
     limit: 1,
     depth: 3,
+    user: user ?? undefined,
+    overrideAccess: false,
   })
 
   const guideline = guidelines.docs[0]
   if (!guideline) {
+    // Check if the guideline exists but is restricted (visibility gate)
+    // so we can redirect to login rather than showing a generic 404
+    if (!user) {
+      const unrestricted = await payload.find({
+        collection: 'guidelines',
+        where: { slug: { equals: slug } },
+        limit: 1,
+        depth: 0,
+      })
+      if (unrestricted.docs[0]) {
+        const returnUrl = encodeURIComponent(
+          `/brand/guidelines/${slug}${brandSlug ? `?brand=${brandSlug}` : ''}`,
+        )
+        redirect(`/login?redirect=${returnUrl}`)
+      }
+    }
     notFound()
   }
 
