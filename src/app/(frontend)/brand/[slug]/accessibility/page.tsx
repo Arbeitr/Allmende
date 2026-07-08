@@ -1,5 +1,5 @@
 import { getPayload } from 'payload'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
@@ -29,9 +29,13 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
   const t = await getTranslations('brand')
 
   const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
 
   const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
   if (!brand) notFound()
+
+  if (brand.pageVisibility?.accessibilityPrivate && !user)
+    redirect(`/login?redirect=${encodeURIComponent(`/brand/${slug}/accessibility`)}`)
 
   const hasAccessibilityContent =
     brand.colorContrastNotes ||

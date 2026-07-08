@@ -266,6 +266,15 @@ export interface Brand {
    */
   accessLevel: 'public' | 'unlisted' | 'private';
   /**
+   * Hide specific brand pages from anonymous (non-logged-in) visitors
+   */
+  pageVisibility?: {
+    identityPrivate?: boolean | null;
+    voicePrivate?: boolean | null;
+    accessibilityPrivate?: boolean | null;
+    governancePrivate?: boolean | null;
+  };
+  /**
    * Users with access to this brand (relevant for private/unlisted brands)
    */
   members?: (number | User)[] | null;
@@ -3046,6 +3055,14 @@ export interface BrandsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   accessLevel?: T;
+  pageVisibility?:
+    | T
+    | {
+        identityPrivate?: T;
+        voicePrivate?: T;
+        accessibilityPrivate?: T;
+        governancePrivate?: T;
+      };
   members?: T;
   tagline?: T;
   description?: T;

@@ -1,4 +1,5 @@
 import { getPayload } from 'payload'
+import type { Where } from 'payload'
 import { notFound, redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import Link from 'next/link'
@@ -53,6 +54,11 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   const t = await getTranslations('brand')
 
   const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
+  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const noPrivateFilter: Where = {
+    or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
+  }
 
   // Fetch brand by slug with access control
   const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
@@ -85,21 +91,33 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   ] = await Promise.all([
     payload.find({
       collection: 'color-palettes',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 50,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'typography-specs',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 50,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'logo-sets',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 10,
       depth: 2,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'imagery-guidelines',
@@ -191,7 +209,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       icon: <IconTarget className="h-4 w-4" />,
       href: `/brand/${slug}`,
     },
-    ...(hasIdentityContent
+    ...(hasIdentityContent && !(brand.pageVisibility?.identityPrivate && !user)
       ? [
           {
             id: 'identity',
@@ -271,7 +289,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasVoiceContent
+    ...(hasVoiceContent && !(brand.pageVisibility?.voicePrivate && !user)
       ? [
           {
             id: 'voice',
@@ -291,7 +309,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasAccessibilityContent
+    ...(hasAccessibilityContent && !(brand.pageVisibility?.accessibilityPrivate && !user)
       ? [
           {
             id: 'accessibility',
@@ -301,7 +319,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasGovernanceContent
+    ...(hasGovernanceContent && !(brand.pageVisibility?.governancePrivate && !user)
       ? [
           {
             id: 'governance',
@@ -582,7 +600,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           )}
 
           {/* Governance Section */}
-          {hasGovernanceContent && (
+          {hasGovernanceContent && !(brand.pageVisibility?.governancePrivate && !user) && (
             <section id="governance" className="mt-12">
               <h2
                 className="mb-6 pl-3 text-2xl font-semibold"

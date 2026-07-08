@@ -278,6 +278,53 @@ export const Brands: CollectionConfig = {
       },
     },
     {
+      name: 'pageVisibility',
+      type: 'group',
+      label: 'Page Visibility',
+      admin: {
+        position: 'sidebar',
+        description: 'Hide specific brand pages from anonymous (non-logged-in) visitors',
+      },
+      fields: [
+        {
+          name: 'identityPrivate',
+          type: 'checkbox',
+          label: 'Hide Identity page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'voicePrivate',
+          type: 'checkbox',
+          label: 'Hide Voice & Tone page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'accessibilityPrivate',
+          type: 'checkbox',
+          label: 'Hide Accessibility page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'governancePrivate',
+          type: 'checkbox',
+          label: 'Hide Governance section',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+      ],
+    },
+    {
       name: 'members',
       type: 'relationship',
       relationTo: 'users',
