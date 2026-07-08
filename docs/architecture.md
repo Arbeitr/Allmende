@@ -530,3 +530,67 @@ if (!settings.templateBuilderEnabled) {
 
 The `PlatformSettingsProvider` component (`src/components/PlatformSettingsProvider.tsx`) wraps the root layout, making settings available to server components without per-request round-trips.
 
+---
+
+## Content Visibility & Access Control
+
+Content visibility is enforced in three independent layers. All three must pass for content to be visible.
+
+### Layer 1 — Brand `accessLevel`
+
+Controls whether the brand itself is accessible at all.
+
+| Value | Who can access |
+|---|---|
+| `public` | Everyone, including anonymous |
+| `unlisted` | Everyone via direct URL (not listed in brand directory) |
+| `private` | Only `members` array + admins; anonymous → 404 |
+
+### Layer 2 — Item `isPrivate` flag
+
+Four asset collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets) have an `isPrivate: boolean` checkbox. When set, the item is hidden from non-internal users even on public brands.
+
+Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `creator` or `admin`.
+
+### Layer 3 — Brand `pageVisibility` flags
+
+Four checkboxes on the brand doc gate specific portal sections from anonymous visitors. Authenticated users (any role) are always allowed through.
+
+| Flag | Effect when `true` |
+|---|---|
+| `identityPrivate` | `/brand/[slug]/identity` → redirect to `/login?redirect=...` |
+| `voicePrivate` | `/brand/[slug]/voice` → redirect to `/login?redirect=...` |
+| `accessibilityPrivate` | `/brand/[slug]/accessibility` → redirect to `/login?redirect=...` |
+| `governancePrivate` | Governance section + nav card hidden on hub page |
+
+### Anonymous User Decision Tree
+
+```mermaid
+flowchart TD
+    REQ["Request (anonymous)"]
+    BRAND_AC{Brand accessLevel?}
+    PRIVATE_BRAND["404 Not Found"]
+    ITEM_PRIV{"isPrivate or\npageVisibility flag?"}
+    REDIRECT["Redirect → /login?redirect=..."]
+    VISIBLE["Content visible ✅"]
+
+    REQ --> BRAND_AC
+    BRAND_AC -->|private| PRIVATE_BRAND
+    BRAND_AC -->|public / unlisted| ITEM_PRIV
+    ITEM_PRIV -->|flag set| REDIRECT
+    ITEM_PRIV -->|not set| VISIBLE
+```
+
+### Role/Visibility Matrix
+
+| Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
+|---|---|---|
+| `admin` | ✅ | ✅ |
+| `creator` | ✅ | ✅ |
+| `viewer` | ❌ | ✅ (authenticated) |
+| anonymous | ❌ | ❌ (→ `/login`) |
+
+### Defense-in-Depth
+
+All brand portal Server Components pass `user` + `overrideAccess: false` to every `payload.find()` call, **plus** an explicit `isPrivate: { not_equals: true }` WHERE clause when the user is not internal. This means collection-level access control and page-level filtering both independently enforce the same policy — a misconfiguration in one layer does not expose data.
+

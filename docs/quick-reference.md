@@ -92,6 +92,39 @@ const publishedOrAuth = ({ req }) => {
 }
 ```
 
+### Project Access Control Functions
+
+Defined in `src/lib/access/brand-access.ts`:
+
+```typescript
+// brandScopedRead — filters to brands accessible by the current user
+// assetScopedRead — same, plus hides isPrivate items from viewer/anonymous
+// mediaRead       — inherits brand accessLevel; no per-item field
+// getAccessibleBrandIds(req) — cached list of accessible brand IDs
+
+// Usage in asset collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets):
+access: {
+  read: assetScopedRead,
+}
+```
+
+> **Critical** — In Server Components always pass both `user` AND `overrideAccess: false`.
+> Omitting either silently runs the query with admin privileges:
+>
+> ```typescript
+> // ❌ Runs as admin — access control bypassed
+> const { docs } = await payload.find({ collection: 'color-palettes', where: ... })
+>
+> // ✅ Correct — enforces collection access control
+> const user = (await payload.auth({ headers })).user ?? undefined
+> const { docs } = await payload.find({
+>   collection: 'color-palettes',
+>   where: { brand: { equals: brandId } },
+>   user,
+>   overrideAccess: false,
+> })
+> ```
+
 ### Local API Operations
 
 ```typescript

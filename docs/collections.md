@@ -36,17 +36,17 @@ UserCreations
 | Collection | Slug | Purpose | Public Read | Creator Write |
 |------------|------|---------|-------------|---------------|
 | Users | `users` | Authentication, profiles | No | Self only |
-| Media | `media` | File uploads | Visibility field | Creator+ |
+| Media | `media` | File uploads | Inherits brand `accessLevel` | Creator+ |
 | Brands | `brands` | Brand identities | accessLevel-based | Admin only |
-| ColorPalettes | `color-palettes` | Brand color schemes | Brand-scoped | Creator+ |
-| TypographySpecs | `typography-specs` | Font configurations | Brand-scoped | Creator+ |
-| LogoSets | `logo-sets` | Logo variations | Brand-scoped | Admin |
+| ColorPalettes | `color-palettes` | Brand color schemes | Brand-scoped + `isPrivate` | Creator+ |
+| TypographySpecs | `typography-specs` | Font configurations | Brand-scoped + `isPrivate` | Creator+ |
+| LogoSets | `logo-sets` | Logo variations | Brand-scoped + `isPrivate` | Admin |
 | LayoutSystems | `layout-systems` | Grid/spacing rules | Brand-scoped | Creator+ |
 | ImageryGuidelines | `imagery-guidelines` | Photo/illustration rules | Brand-scoped | Creator+ |
 | IconographyGuidelines | `iconography-guidelines` | Icon usage rules | Brand-scoped | Creator+ |
 | Templates | `templates` | Marketing templates | Published + brand-scoped | Creator+ |
-| DownloadableAssets | `downloadable-assets` | Design files | Brand-scoped | Creator+ |
-| Guidelines | `guidelines` | Brand documentation | Visibility field | Creator+ |
+| DownloadableAssets | `downloadable-assets` | Design files | Brand-scoped + `isPrivate` | Creator+ |
+| Guidelines | `guidelines` | Brand documentation | `visibility` field (public/authenticated/internal) | Creator+ |
 | UserCreations | `user-creations` | User-generated content | Owner only | Owner |
 | SsoAuditLog | `sso-audit-log` | Emergency login audit | Admin only | None (programmatic) |
 | ComponentLibraries | `component-libraries` | Reusable brand components | Brand-scoped | Creator+ |
@@ -105,51 +105,31 @@ Authentication-enabled collection with role-based access control.
 
 ### Media
 
-File upload collection with visibility control.
+File upload collection. There is **no per-item visibility field** — visibility is derived from the brand the media belongs to. Anonymous users can only access media from `public` or `unlisted` brands. Unbranded media (platform assets) is accessible to all.
+
+Access is enforced by `mediaRead` in `src/lib/access/brand-access.ts`:
+
+| User | Can read |
+|---|---|
+| Admin | All media |
+| Authenticated | All media whose brand is accessible to them |
+| Anonymous | Media from public/unlisted brands + unbranded media |
 
 ```typescript
 {
   slug: 'media',
-  upload: {
-    staticDir: 'media',
-    imageSizes: [
-      { name: 'thumbnail', width: 400, height: 300, position: 'centre' },
-      { name: 'card', width: 768, height: 1024, position: 'centre' },
-      { name: 'tablet', width: 1024, height: undefined, position: 'centre' },
-    ],
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
+  access: {
+    read: mediaRead, // src/lib/access/brand-access.ts
   },
   fields: [
+    { name: 'alt', type: 'text' },
     {
-      name: 'alt',
-      type: 'text',
-    },
-    {
-      name: 'visibility',
-      type: 'select',
-      defaultValue: 'private',
-      options: [
-        { label: 'Public', value: 'public' },
-        { label: 'Private', value: 'private' },
-        { label: 'Internal', value: 'internal' },
-      ],
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      // Visibility is inherited from this relationship
     },
   ],
-  access: {
-    read: ({ req }) => {
-      if (!req.user) {
-        return { visibility: { equals: 'public' } }
-      }
-      if (req.user.role === 'admin') return true
-      return {
-        or: [
-          { visibility: { equals: 'public' } },
-          { visibility: { equals: 'internal' } },
-          { uploadedBy: { equals: req.user.id } },
-        ],
-      }
-    },
-  },
 }
 ```
 
@@ -157,39 +137,50 @@ File upload collection with visibility control.
 
 ### Brands
 
-Core brand identity container. Uses `accessLevel` (public/unlisted/private) and `members` for visibility control. Admin panel organized with tabs (Core, Identity, Visual, Voice & Content, Accessibility & Governance).
+Core brand identity container. Uses `accessLevel` for brand-level visibility, `members` for private brand access, and `pageVisibility` for fine-grained control over individual portal sections.
+
+**Sidebar fields:**
+- `accessLevel` — controls who can access the brand at all (admin-only to change)
+- `pageVisibility` — per-section anonymous visibility toggles (admin/creator to change)
+- `members` — users with access to private/unlisted brands
+
+**`accessLevel` values:**
+- `public` — listed and accessible to everyone including anonymous
+- `unlisted` — not listed, but accessible via direct URL to everyone
+- `private` — only accessible to `members` and admins; anonymous gets 404
+
+**`pageVisibility` group** (all default `false`; only relevant for public/unlisted brands):
+
+| Field | What it hides from anonymous visitors |
+|---|---|
+| `identityPrivate` | `/brand/[slug]/identity` page → redirects to `/login` |
+| `voicePrivate` | `/brand/[slug]/voice` page → redirects to `/login` |
+| `accessibilityPrivate` | `/brand/[slug]/accessibility` page → redirects to `/login` |
+| `governancePrivate` | Governance section + nav card on hub page |
 
 ```typescript
 {
   slug: 'brands',
-  admin: {
-    useAsTitle: 'name',
-    defaultColumns: ['name', 'slug', 'status', 'createdAt'],
-  },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'slug', type: 'text', unique: true, index: true },
-    { name: 'tagline', type: 'text' },
-    { name: 'description', type: 'textarea' },
-    {
-      name: 'logo',
-      type: 'upload',
-      relationTo: 'media',
-    },
-    {
-      name: 'status',
-      type: 'select',
-      defaultValue: 'active',
-      options: ['active', 'archived', 'draft'],
-    },
     {
       name: 'accessLevel',
       type: 'select',
       defaultValue: 'public',
-      options: [
-        { label: 'Public', value: 'public' },
-        { label: 'Unlisted (link only)', value: 'unlisted' },
-        { label: 'Private (members only)', value: 'private' },
+      options: ['public', 'unlisted', 'private'],
+      admin: { position: 'sidebar' },
+      access: { update: ({ req }) => req.user?.role === 'admin' },
+    },
+    {
+      name: 'pageVisibility',
+      type: 'group',
+      admin: { position: 'sidebar' },
+      fields: [
+        { name: 'identityPrivate', type: 'checkbox', defaultValue: false },
+        { name: 'voicePrivate', type: 'checkbox', defaultValue: false },
+        { name: 'accessibilityPrivate', type: 'checkbox', defaultValue: false },
+        { name: 'governancePrivate', type: 'checkbox', defaultValue: false },
       ],
     },
     {
@@ -197,71 +188,56 @@ Core brand identity container. Uses `accessLevel` (public/unlisted/private) and 
       type: 'relationship',
       relationTo: 'users',
       hasMany: true,
-      label: 'Members',
-      admin: {
-        condition: (data) => data?.accessLevel === 'private',
-        description: 'Users who can access this private brand',
-      },
+      admin: { position: 'sidebar' },
     },
+    // tabs: identity, voice (Kommunikation), accessibility (Barrierefreiheit), governance
   ],
   access: {
-    // Async access: admins see all, members see private brands, others see public/unlisted
     read: async ({ req }) => {
       if (!req.user) return { accessLevel: { equals: 'public' } }
       if (req.user.role === 'admin') return true
-      // Checks membership for private brands
+      // public + unlisted + private brands where user is a member
       return { or: [
         { accessLevel: { in: ['public', 'unlisted'] } },
         { id: { in: memberBrandIds } },
       ] }
     },
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role),
-    delete: ({ req }) => req.user?.role === 'admin',
   },
 }
 ```
 
 ### ColorPalettes
 
-Brand color schemes with accessibility checks.
+Brand color schemes. Uses `assetScopedRead` for access control, which enforces the `isPrivate` flag.
+
+**`isPrivate` field** (sidebar checkbox, default `false`, admin/creator only):
+- When `true`: hidden from anonymous visitors and `viewer`-role users, even on public brands
+- When `false`: visible to anyone who can access the brand
 
 ```typescript
 {
   slug: 'color-palettes',
+  access: { read: assetScopedRead }, // src/lib/access/brand-access.ts
   fields: [
-    {
-      name: 'brand',
-      type: 'relationship',
-      relationTo: 'brands',
-      required: true,
-    },
+    { name: 'brand', type: 'relationship', relationTo: 'brands', required: true },
     { name: 'name', type: 'text', required: true },
-    { name: 'description', type: 'textarea' },
+    { name: 'type', type: 'select', options: ['primary', 'secondary', 'accent', 'neutral', 'semantic'] },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar' },
+      access: { update: ({ req }) => ['admin', 'creator'].includes(req.user?.role) },
+    },
     {
       name: 'colors',
       type: 'array',
-      required: true,
-      minRows: 1,
       fields: [
         { name: 'name', type: 'text', required: true },
         { name: 'hex', type: 'text', required: true },
         { name: 'rgb', type: 'text' },
         { name: 'cmyk', type: 'text' },
-        {
-          name: 'usage',
-          type: 'select',
-          options: ['primary', 'secondary', 'accent', 'neutral', 'semantic'],
-        },
-        { name: 'contrastRatio', type: 'number' },
-      ],
-    },
-    {
-      name: 'accessibility',
-      type: 'group',
-      fields: [
-        { name: 'wcagLevel', type: 'select', options: ['AA', 'AAA'] },
-        { name: 'notes', type: 'textarea' },
+        { name: 'colorRatio', type: 'number' },
       ],
     },
   ],
@@ -270,11 +246,12 @@ Brand color schemes with accessibility checks.
 
 ### TypographySpecs
 
-Font configurations and usage rules.
+Font configurations and usage rules. Uses `assetScopedRead`; supports `isPrivate` flag (same behavior as ColorPalettes).
 
 ```typescript
 {
   slug: 'typography-specs',
+  access: { read: assetScopedRead },
   fields: [
     {
       name: 'brand',
@@ -283,6 +260,13 @@ Font configurations and usage rules.
       required: true,
     },
     { name: 'name', type: 'text', required: true },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar' },
+      access: { update: ({ req }) => ['admin', 'creator'].includes(req.user?.role) },
+    },
     {
       name: 'fontFamily',
       type: 'text',
@@ -324,11 +308,12 @@ Font configurations and usage rules.
 
 ### LogoSets
 
-Logo variations for different contexts.
+Logo variations for different contexts. Uses `assetScopedRead`; supports `isPrivate` flag (same behavior as ColorPalettes).
 
 ```typescript
 {
   slug: 'logo-sets',
+  access: { read: assetScopedRead },
   fields: [
     {
       name: 'brand',
@@ -337,6 +322,13 @@ Logo variations for different contexts.
       required: true,
     },
     { name: 'name', type: 'text', required: true },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar' },
+      access: { update: ({ req }) => ['admin', 'creator'].includes(req.user?.role) },
+    },
     {
       name: 'variants',
       type: 'array',
@@ -710,11 +702,12 @@ User-generated content from templates.
 
 ### DownloadableAssets
 
-Design files for download. 16 format types including Adobe suite, Microsoft Office, Google suite, Figma, Canva, Sketch, HTML, PNG, SVG, ZIP. Each file includes metadata (software version, fonts used, color profiles, dimensions). Supports license types, version notes, and specifications.
+Design files for download. 16 format types including Adobe suite, Microsoft Office, Google suite, Figma, Canva, Sketch, HTML, PNG, SVG, ZIP. Uses `assetScopedRead`; supports `isPrivate` flag (same behavior as ColorPalettes).
 
 ```typescript
 {
   slug: 'downloadable-assets',
+  access: { read: assetScopedRead },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'description', type: 'richText' },
@@ -723,6 +716,13 @@ Design files for download. 16 format types including Adobe suite, Microsoft Offi
       type: 'relationship',
       relationTo: 'brands',
       required: true,
+    },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar' },
+      access: { update: ({ req }) => ['admin', 'creator'].includes(req.user?.role) },
     },
     {
       name: 'category',
@@ -1146,23 +1146,80 @@ const templates = await payload.find({
 - [API Reference](./api-reference.md) - REST/GraphQL endpoints
 - [Authentication](./authentication.md) - User roles
 
+## Content Visibility Model
+
+Access to brand content is enforced in layers:
+
+```mermaid
+flowchart TD
+    REQ["Request (anonymous)"]
+    BRAND_AC{Brand accessLevel?}
+    PRIVATE_BRAND["404 Not Found"]
+    ITEM_PRIV{"isPrivate or\npageVisibility flag?"}
+    REDIRECT["Redirect → /login"]
+    VISIBLE["Content visible ✅"]
+
+    REQ --> BRAND_AC
+    BRAND_AC -->|private| PRIVATE_BRAND
+    BRAND_AC -->|public / unlisted| ITEM_PRIV
+    ITEM_PRIV -->|flag set| REDIRECT
+    ITEM_PRIV -->|not set| VISIBLE
+```
+
+**Guidelines visibility** (restricted-vs-missing distinction):
+
+```mermaid
+flowchart TD
+    GANON["Anonymous → /brand/guidelines/slug"]
+    GQUERY["Query with overrideAccess:false"]
+    GFOUND{Guideline returned?}
+    GSHOW["Render guideline ✅"]
+    GFALLBACK["Admin fallback query"]
+    GEXISTS{"Slug exists in DB?"}
+    G404["404 Not Found"]
+    GLOGIN["Redirect → /login"]
+
+    GANON --> GQUERY
+    GQUERY --> GFOUND
+    GFOUND -->|yes| GSHOW
+    GFOUND -->|no| GFALLBACK
+    GFALLBACK --> GEXISTS
+    GEXISTS -->|yes, restricted| GLOGIN
+    GEXISTS -->|no| G404
+```
+
 ## Brand-Scoped Access Control
 
-Brand collections (ColorPalettes, TypographySpecs, LogoSets, etc.) use brand-scoped access control via `src/lib/access/brand-access.ts`:
+Brand collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets) use brand-scoped access control via `src/lib/access/brand-access.ts`:
 
 ```typescript
 // Key exports:
 getAccessibleBrandIds(req)              // Returns brand IDs the user can access
 brandScopedRead                         // Access function: filters by accessible brands
-brandScopedReadWithUnbranded           // Same + includes docs without a brand
+assetScopedRead                         // Same + blocks isPrivate items for non-internal users
+mediaRead                               // Brand-scoped; inherits brand accessLevel (no per-item field)
+brandScopedReadWithUnbranded           // Same as brandScopedRead + includes docs without a brand
+
+// isPrivate logic — internal = creator or admin:
+// viewer + anonymous → WHERE isPrivate != true
+// creator / admin → no isPrivate filter
 
 // Usage in collections:
 access: {
-  read: brandScopedRead,  // Automatically filters by brand visibility
+  read: assetScopedRead,  // Filters by brand + respects isPrivate
 }
 ```
 
+**Role/visibility matrix:**
+
+| Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
+|------|---|---|
+| `admin` | ✅ | ✅ |
+| `creator` | ✅ | ✅ |
+| `viewer` | ❌ | ✅ (authenticated) |
+| anonymous | ❌ | ❌ (→ `/login`) |
+
 Brands use three access levels:
 - **public**: Visible to everyone
-- **unlisted**: Visible to authenticated users via direct link
-- **private**: Visible only to `members` array and admins
+- **unlisted**: Visible to authenticated users and anonymous via direct link
+- **private**: Visible only to `members` array and admins; anonymous gets 404
