@@ -81,11 +81,12 @@ export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
 /**
  * Brand-scoped read for the 4 assets-page collections (LogoSets, ColorPalettes,
  * TypographySpecs, DownloadableAssets) that also have an `isPrivate` field.
- * Anonymous users cannot see items marked as private, even on public/unlisted brands.
+ * Items marked as private are visible only to admins and creators (internal team).
+ * Viewers and anonymous users are excluded from private items.
  *
  * - Admin → all
- * - Authenticated → all items whose brand is accessible (isPrivate has no effect)
- * - Anonymous → brand-accessible items where isPrivate is not true
+ * - Creator → all brand-accessible items (isPrivate has no effect)
+ * - Viewer / Anonymous → brand-accessible items where isPrivate is not true
  */
 export const assetScopedRead: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -94,7 +95,10 @@ export const assetScopedRead: Access = async ({ req }) => {
 
   if (brandIds.length === 0) return false
 
-  if (!req.user) {
+  const isInternalUser = req.user?.role === 'creator'
+
+  if (!isInternalUser) {
+    // Viewer-role and anonymous users cannot see private items
     return {
       and: [
         { brand: { in: brandIds } },
