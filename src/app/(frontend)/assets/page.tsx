@@ -80,10 +80,33 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
 
   // Fetch all assets (filtered by brand if provided)
   const [logos, colorPalettes, typography, downloadableAssets] = await Promise.all([
-    payload.find({ collection: 'logo-sets', where: brandFilter, limit: 100, depth: 2 }),
-    payload.find({ collection: 'color-palettes', where: brandFilter, limit: 100 }),
-    payload.find({ collection: 'typography-specs', where: brandFilter, limit: 100, depth: 1 }),
-    payload.find({ collection: 'downloadable-assets', where: brandFilter, limit: 100, depth: 2 }),
+    payload.find({
+      collection: 'logo-sets',
+      where: brandFilter,
+      limit: 100,
+      depth: 2,
+      ...(isUnlistedAnon ? {} : { user: user ?? undefined, overrideAccess: false }),
+    }),
+    payload.find({
+      collection: 'color-palettes',
+      where: brandFilter,
+      limit: 100,
+      ...(isUnlistedAnon ? {} : { user: user ?? undefined, overrideAccess: false }),
+    }),
+    payload.find({
+      collection: 'typography-specs',
+      where: brandFilter,
+      limit: 100,
+      depth: 1,
+      ...(isUnlistedAnon ? {} : { user: user ?? undefined, overrideAccess: false }),
+    }),
+    payload.find({
+      collection: 'downloadable-assets',
+      where: brandFilter,
+      limit: 100,
+      depth: 2,
+      ...(isUnlistedAnon ? {} : { user: user ?? undefined, overrideAccess: false }),
+    }),
   ])
 
   const hasAnyContent =
