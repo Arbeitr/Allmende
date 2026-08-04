@@ -17,8 +17,13 @@ set -uo pipefail
 
 echo "[migrate:check] Checking schema sync..."
 
-# Run migrate:create; if DB is unreachable, warn and exit 0 (don't block offline work)
-if ! OUTPUT=$(pnpm payload migrate:create 2>&1); then
+# Snapshot the newest migration file BEFORE running migrate:create so we can
+# detect whether a genuinely new file was produced (vs. the existing one).
+BEFORE_MIGRATION=$(ls -t src/migrations/*.ts 2>/dev/null | grep -v 'index\.ts' | head -1 || true)
+
+# Run migrate:create; pipe "n" so the interactive "create blank migration?" prompt
+# is answered automatically.  If DB is unreachable, warn and exit 0.
+if ! OUTPUT=$(echo "n" | pnpm payload migrate:create 2>&1); then
   echo "$OUTPUT"
   echo ""
   echo "[migrate:check] WARNING: Could not connect to the database — sync check skipped."
@@ -28,11 +33,13 @@ fi
 
 echo "$OUTPUT"
 
-# Find the newest migration .ts file (not index.ts)
+# Find the newest migration .ts file (not index.ts) AFTER migrate:create ran.
 MIGRATION_TS=$(ls -t src/migrations/*.ts 2>/dev/null | grep -v 'index\.ts' | head -1 || true)
 
-if [[ -z "$MIGRATION_TS" ]]; then
-  echo "[migrate:check] No migration files found."
+# If no new file was produced, schema is already in sync.
+if [[ -z "$MIGRATION_TS" ]] || [[ "$MIGRATION_TS" == "$BEFORE_MIGRATION" ]]; then
+  echo ""
+  echo "[migrate:check] ✓ Schema is in sync with migrations."
   exit 0
 fi
 
