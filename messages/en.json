@@ -1229,5 +1229,11 @@
   "cookieNotice": {
     "message": "This site uses essential cookies for authentication and session management. No tracking cookies are used.",
     "ok": "OK"
+  },
+  "footer": {
+    "imprint": "Imprint",
+    "privacyPolicy": "Privacy Policy",
+    "copyright": "All rights reserved.",
+    "ariaLabel": "Footer navigation"
   }
 }

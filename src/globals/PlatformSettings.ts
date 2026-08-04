@@ -85,6 +85,66 @@ export const PlatformSettings: GlobalConfig = {
           'Logo displayed in the header. Leave empty to show the default icon. Recommended: SVG or PNG with transparent background, min 48×48px.',
       },
     },
+    {
+      name: 'footerSettings',
+      type: 'group',
+      label: 'Footer',
+      admin: {
+        description:
+          'Platform-wide footer content shown on all pages. Brands can override individual fields.',
+      },
+      fields: [
+        {
+          name: 'copyrightText',
+          type: 'text',
+          label: 'Copyright Text',
+          admin: {
+            description: 'e.g. "© 2025 ACME GmbH". Leave empty to hide the copyright line.',
+          },
+        },
+        {
+          name: 'imprintContent',
+          type: 'richText',
+          label: 'Imprint / Impressum',
+          admin: {
+            description:
+              'Full imprint text shown on the /imprint page. Leave empty to hide the Imprint link.',
+          },
+        },
+        {
+          name: 'privacyPolicyUrl',
+          type: 'text',
+          label: 'Privacy Policy URL',
+          admin: {
+            description:
+              'URL to the privacy policy page (internal or external). Leave empty to hide the link.',
+          },
+        },
+        {
+          name: 'footerLinks',
+          type: 'array',
+          label: 'Custom Footer Links',
+          admin: {
+            description:
+              'Additional links shown in the footer. Brands can append their own links on top of these.',
+          },
+          fields: [
+            {
+              name: 'label',
+              type: 'text',
+              required: true,
+              label: 'Label',
+            },
+            {
+              name: 'url',
+              type: 'text',
+              required: true,
+              label: 'URL',
+            },
+          ],
+        },
+      ],
+    },
   ],
   hooks: {
     afterChange: [

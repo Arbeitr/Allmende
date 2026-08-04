@@ -1053,6 +1053,78 @@ export const Brands: CollectionConfig = {
       ],
     }, // Quota settings (admin-only)
     {
+      name: 'footerSettings',
+      type: 'group',
+      label: { en: 'Brand Footer Override', de: 'Marken-Footer-Überschreibung' },
+      admin: {
+        description: {
+          en: 'Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.',
+          de: 'Plattform-Footer-Inhalte für diese Marke überschreiben. Textfelder ersetzen den Plattformwert; eigene Links werden nach den Plattform-Links angehängt.',
+        },
+      },
+      fields: [
+        {
+          name: 'copyrightText',
+          type: 'text',
+          label: { en: 'Copyright Text', de: 'Copyright-Text' },
+          admin: {
+            description: {
+              en: 'Overrides the platform copyright line for this brand.',
+              de: 'Überschreibt die Plattform-Urheberrechtszeile für diese Marke.',
+            },
+          },
+        },
+        {
+          name: 'imprintContent',
+          type: 'richText',
+          label: { en: 'Imprint / Impressum', de: 'Impressum' },
+          admin: {
+            description: {
+              en: 'Brand-specific imprint shown on /imprint when this brand is active.',
+              de: 'Markenspezifisches Impressum, das auf /imprint angezeigt wird, wenn diese Marke aktiv ist.',
+            },
+          },
+        },
+        {
+          name: 'privacyPolicyUrl',
+          type: 'text',
+          label: { en: 'Privacy Policy URL', de: 'Datenschutz-URL' },
+          admin: {
+            description: {
+              en: 'Overrides the platform privacy policy URL for this brand.',
+              de: 'Überschreibt die Plattform-Datenschutz-URL für diese Marke.',
+            },
+          },
+        },
+        {
+          name: 'footerLinks',
+          type: 'array',
+          label: { en: 'Additional Footer Links', de: 'Zusätzliche Footer-Links' },
+          admin: {
+            description: {
+              en: 'Extra links appended after the platform footer links when this brand is active.',
+              de: 'Zusätzliche Links, die nach den Plattform-Footer-Links angezeigt werden, wenn diese Marke aktiv ist.',
+            },
+          },
+          fields: [
+            {
+              name: 'label',
+              type: 'text',
+              required: true,
+              label: { en: 'Label', de: 'Bezeichnung' },
+            },
+            {
+              name: 'url',
+              type: 'text',
+              required: true,
+              label: 'URL',
+            },
+          ],
+        },
+      ],
+    },
+    // Quota settings (admin-only)
+    {
       name: 'maxTemplates',
       type: 'number',
       label: { en: 'Max Templates', de: 'Max. Vorlagen' },

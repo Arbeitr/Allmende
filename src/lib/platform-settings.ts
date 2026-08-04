@@ -50,10 +50,16 @@ export function resolveSettings(settings: PlatformSetting): {
   featuredBrandId: string | number | null
   platformName: string | null
   platformLogoUrl: string | null
+  footerSettings: {
+    copyrightText: string | null
+    imprintContent: NonNullable<PlatformSetting['footerSettings']>['imprintContent'] | null
+    privacyPolicyUrl: string | null
+    footerLinks: { label: string; url: string; id?: string | null }[]
+  }
 } {
   const featuredBrand = settings.featuredBrand
   const featuredBrandSlug =
-    featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.slug : null
+    featuredBrand && typeof featuredBrand === 'object' ? (featuredBrand.slug ?? null) : null
   const featuredBrandId =
     featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.id : null
 
@@ -70,7 +76,17 @@ export function resolveSettings(settings: PlatformSetting): {
     featuredBrandSlug,
     featuredBrandId,
     platformName: settings.platformName ?? null,
-    platformLogoUrl,
+    platformLogoUrl: platformLogoUrl ?? null,
+    footerSettings: {
+      copyrightText: settings.footerSettings?.copyrightText ?? null,
+      imprintContent: settings.footerSettings?.imprintContent ?? null,
+      privacyPolicyUrl: settings.footerSettings?.privacyPolicyUrl ?? null,
+      footerLinks: (settings.footerSettings?.footerLinks ?? []) as {
+        label: string
+        url: string
+        id?: string | null
+      }[],
+    },
   }
 }
 

@@ -7,6 +7,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import './globals.css'
 import { Header } from '@/components/layout/Header'
+import { Footer } from '@/components/layout/Footer'
 import { CommandPalette } from '@/components/search/CommandPalette'
 import { BrandProvider } from '@/components/brand/BrandProvider'
 import { PlatformSettingsProvider } from '@/components/PlatformSettingsProvider'
@@ -90,6 +91,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
               <BrandProvider>
                 <Header />
                 <main className="flex-1">{children}</main>
+                <Footer />
                 <CommandPalette />
                 <PWASync />
                 <CookieConsent />

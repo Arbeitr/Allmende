@@ -1229,5 +1229,11 @@
   "cookieNotice": {
     "message": "Diese Seite verwendet nur technisch notwendige Cookies für Authentifizierung und Sitzungsverwaltung. Es werden keine Tracking-Cookies eingesetzt.",
     "ok": "OK"
+  },
+  "footer": {
+    "imprint": "Impressum",
+    "privacyPolicy": "Datenschutz",
+    "copyright": "Alle Rechte vorbehalten.",
+    "ariaLabel": "Footer-Navigation"
   }
 }

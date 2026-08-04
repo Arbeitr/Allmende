@@ -843,6 +843,47 @@ export interface Brand {
    */
   featuredMoodboard?: (number | null) | Moodboard;
   /**
+   * Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.
+   */
+  footerSettings?: {
+    /**
+     * Overrides the platform copyright line for this brand.
+     */
+    copyrightText?: string | null;
+    /**
+     * Brand-specific imprint shown on /imprint when this brand is active.
+     */
+    imprintContent?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Overrides the platform privacy policy URL for this brand.
+     */
+    privacyPolicyUrl?: string | null;
+    /**
+     * Extra links appended after the platform footer links when this brand is active.
+     */
+    footerLinks?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
    * 0 or empty = unlimited
    */
   maxTemplates?: number | null;
@@ -3208,6 +3249,20 @@ export interface BrandsSelect<T extends boolean = true> {
         itemCount?: T;
       };
   featuredMoodboard?: T;
+  footerSettings?:
+    | T
+    | {
+        copyrightText?: T;
+        imprintContent?: T;
+        privacyPolicyUrl?: T;
+        footerLinks?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
   maxTemplates?: T;
   maxStorageMB?: T;
   updatedAt?: T;
@@ -4032,6 +4087,47 @@ export interface PlatformSetting {
    * Logo displayed in the header. Leave empty to show the default icon. Recommended: SVG or PNG with transparent background, min 48×48px.
    */
   platformLogo?: (number | null) | Media;
+  /**
+   * Platform-wide footer content shown on all pages. Brands can override individual fields.
+   */
+  footerSettings?: {
+    /**
+     * e.g. "© 2025 ACME GmbH". Leave empty to hide the copyright line.
+     */
+    copyrightText?: string | null;
+    /**
+     * Full imprint text shown on the /imprint page. Leave empty to hide the Imprint link.
+     */
+    imprintContent?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * URL to the privacy policy page (internal or external). Leave empty to hide the link.
+     */
+    privacyPolicyUrl?: string | null;
+    /**
+     * Additional links shown in the footer. Brands can append their own links on top of these.
+     */
+    footerLinks?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4046,6 +4142,20 @@ export interface PlatformSettingsSelect<T extends boolean = true> {
   featuredBrand?: T;
   platformName?: T;
   platformLogo?: T;
+  footerSettings?:
+    | T
+    | {
+        copyrightText?: T;
+        imprintContent?: T;
+        privacyPolicyUrl?: T;
+        footerLinks?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
