@@ -85,7 +85,7 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
             <button
               onClick={openLightbox}
               aria-label="Open image in lightbox"
-              className="absolute right-3 top-3 z-10 rounded-full bg-background/80 p-1.5 shadow-md backdrop-blur-sm transition-colors hover:bg-background"
+              className="absolute right-3 top-3 z-10 cursor-pointer rounded-full bg-background/80 p-1.5 shadow-md backdrop-blur-sm transition-colors hover:bg-background"
             >
               <IconArrowsMaximize className="h-4 w-4" />
             </button>
