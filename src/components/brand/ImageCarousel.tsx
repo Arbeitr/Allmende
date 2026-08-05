@@ -164,7 +164,7 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
 
             {/* Image area with swipe support */}
             <div
-              className="relative min-h-0 flex-1"
+              className="relative min-h-0 flex-1 p-4"
               onTouchStart={(e) => {
                 touchStartX.current = e.touches[0].clientX
               }}
@@ -177,13 +177,15 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
               }}
             >
               {lightboxUrl && (
-                <Image
-                  src={lightboxUrl}
-                  alt={lightboxImageData?.alt || lightboxItem?.title || ''}
-                  fill
-                  className="object-contain"
-                  sizes="90vw"
-                />
+                <div className="relative h-full w-full">
+                  <Image
+                    src={lightboxUrl}
+                    alt={lightboxImageData?.alt || lightboxItem?.title || ''}
+                    fill
+                    className="object-contain"
+                    sizes="90vw"
+                  />
+                </div>
               )}
 
               {/* Lightbox Prev / Next */}
