@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
+import { auth } from '@/lib/auth'
 import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
@@ -47,7 +48,25 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const requestHeaders = await getHeaders()
     const payload = await getPayload({ config })
-    const { user } = await payload.auth({ headers: requestHeaders })
+    const { user: payloadUser } = await payload.auth({ headers: requestHeaders })
+
+    // Fallback: brand portal users authenticate via better-auth, which issues its own
+    // session cookie. payload.auth() only reads Payload's JWT cookie — not better-auth
+    // sessions — so without this fallback those users would be treated as anonymous.
+    let user = payloadUser
+    if (!user) {
+      const betterAuthSession = await auth.api.getSession({ headers: requestHeaders })
+      if (betterAuthSession?.user?.email) {
+        const found = await payload.find({
+          collection: 'users',
+          where: { email: { equals: betterAuthSession.user.email } },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        })
+        user = (found.docs[0] ?? null) as typeof payloadUser
+      }
+    }
 
     // The filename is always the last segment (same for originals and size variants)
     const filename = segments[segments.length - 1]
