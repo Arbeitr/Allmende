@@ -65,15 +65,17 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
     <>
       <div className="relative w-full overflow-hidden rounded-xl border bg-muted/30">
         {/* Image area */}
-        <div className="relative flex h-96 items-center justify-center bg-muted/20">
+        <div className="relative flex h-96 items-center justify-center bg-muted/20 p-4">
           {imageData?.url ? (
-            <Image
-              src={imageData.url}
-              alt={imageData.alt || current.title || ''}
-              fill
-              className="object-contain"
-              sizes="(max-width: 768px) 100vw, 896px"
-            />
+            <div className="relative h-full w-full">
+              <Image
+                src={imageData.url}
+                alt={imageData.alt || current.title || ''}
+                fill
+                className="object-contain"
+                sizes="(max-width: 768px) 100vw, 896px"
+              />
+            </div>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
               No image
