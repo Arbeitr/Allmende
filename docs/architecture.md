@@ -350,6 +350,43 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
 15. **YunoHost OIDC Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
+16. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
+17. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
+
+---
+
+## Media File Serving
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant R as /api/media/file/[...filename]
+  participant FS as Filesystem
+  participant P as Payload Local API
+  participant DB as PostgreSQL
+
+  C->>R: GET /api/media/file/{filename}
+  R->>FS: existsSync(media/{filename})
+  alt file not on disk
+    R-->>C: 404 Not Found
+  end
+  R->>P: payload.auth({ headers })
+  P-->>R: user | null
+  R->>P: find where filename OR sizes.*.filename = {filename}<br/>(overrideAccess: true — locate doc regardless of visibility)
+  P->>DB: SELECT media WHERE ...
+  DB-->>P: mediaDoc | empty
+  alt doc not found
+    R-->>C: 404 Not Found
+  end
+  R->>P: findByID(id, overrideAccess: false, user)<br/>→ runs mediaRead access function
+  Note over P,DB: mediaRead: admin → all<br/>authenticated → brand-scoped<br/>anonymous → public/unlisted brands only<br/>unbranded files → require auth
+  alt access denied (null or Forbidden)
+    R-->>C: 403 Forbidden
+  end
+  R->>FS: readFile(media/{filename})
+  FS-->>R: Buffer
+  R-->>C: 200 + Content-Type + Cache-Control: private
+```
 
 ---
 
