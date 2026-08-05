@@ -188,25 +188,6 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
                 </div>
               )}
 
-              {/* Lightbox Prev / Next */}
-              {items.length > 1 && (
-                <>
-                  <button
-                    onClick={lightboxPrev}
-                    aria-label="Previous image"
-                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                  >
-                    <IconChevronLeft className="h-6 w-6" />
-                  </button>
-                  <button
-                    onClick={lightboxNext}
-                    aria-label="Next image"
-                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                  >
-                    <IconChevronRight className="h-6 w-6" />
-                  </button>
-                </>
-              )}
             </div>
 
             {/* Footer */}
@@ -231,6 +212,26 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
               <IconX className="h-4 w-4" />
               <span className="sr-only">Close</span>
             </DialogClose>
+
+            {/* Prev / Next — anchored to dialog, not image area, to avoid jumping */}
+            {items.length > 1 && (
+              <>
+                <button
+                  onClick={lightboxPrev}
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <IconChevronLeft className="h-6 w-6" />
+                </button>
+                <button
+                  onClick={lightboxNext}
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <IconChevronRight className="h-6 w-6" />
+                </button>
+              </>
+            )}
           </DialogPrimitive.Content>
         </DialogPortal>
       </Dialog>
