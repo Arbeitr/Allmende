@@ -144,11 +144,20 @@ export default function RegisterPage() {
 
       if (data) {
         // Accept the invitation: set role, verify email, assign brand
-        await fetch('/api/invitations/accept', {
+        const acceptResponse = await fetch('/api/invitations/accept', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token, email }),
         })
+
+        if (!acceptResponse.ok) {
+          const body = await acceptResponse.json().catch(() => ({}))
+          setError(
+            body.error ||
+              'Einladung konnte nicht angenommen werden. Bitte versuchen Sie es erneut.',
+          )
+          return
+        }
 
         router.push('/login?registered=1')
         router.refresh()

@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { brandScopedRead } from '@/lib/access/brand-access'
+import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const TypographySpecs: CollectionConfig = {
   slug: 'typography-specs',
@@ -10,7 +10,7 @@ export const TypographySpecs: CollectionConfig = {
     group: 'Assets',
   },
   access: {
-    read: brandScopedRead,
+    read: assetScopedRead,
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -182,6 +182,18 @@ export const TypographySpecs: CollectionConfig = {
       type: 'relationship',
       relationTo: 'brands',
       label: 'Brand',
+    },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      label: 'Private (hide from external/anonymous users)',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+      },
     },
   ],
 }

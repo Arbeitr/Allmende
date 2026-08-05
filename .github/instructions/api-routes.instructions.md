@@ -44,6 +44,10 @@ src/app/
 │   │       │   └── route.ts      # Resend invitation email + refresh expiry
 │   │       └── revoke/
 │   │           └── route.ts      # Revoke invitation (sets status: revoked)
+│   ├── media/
+│   │   └── file/
+│   │       └── [...filename]/
+│   │           └── route.ts      # Access-controlled media file serving (intercepts Payload default)
 │   ├── offline-bundle/
 │   │   └── route.ts              # PWA offline brand data bundle
 │   ├── user-creations/
@@ -91,6 +95,7 @@ src/app/
 | `/api/invitations/accept` | POST | None | Accept invitation after registration |
 | `/api/invitations/[id]/resend` | POST | Admin | Resend invitation + refresh 7-day expiry |
 | `/api/invitations/[id]/revoke` | POST | Admin | Revoke invitation |
+| `/api/media/file/[...filename]` | GET | Brand-scoped | Access-controlled file serving; enforces `mediaRead` before streaming bytes from disk |
 | `/api/offline-bundle` | GET | None | PWA offline brand data bundle |
 | `/api/user-creations` | GET, POST | Session | User creations CRUD |
 | `/api/v1/templates` | POST | admin/creator | RESTful template creation |

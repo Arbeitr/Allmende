@@ -4,6 +4,7 @@ import config from '@payload-config'
 import { z } from 'zod'
 import { Pool } from 'pg'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
+import { findOrCreatePayloadUser } from '@/lib/payload-auth-strategy'
 
 const AcceptInvitationSchema = z.object({
   token: z.string().length(64, 'Invalid token'),
@@ -104,19 +105,24 @@ export async function POST(request: Request) {
       email,
     ])
 
-    // 2. Find Payload user and apply invitation
-    const payloadUsers = await payload.find({
-      collection: 'users',
-      where: { email: { equals: email } },
-      limit: 1,
-      depth: 0,
-    })
-
-    if (payloadUsers.docs.length === 0) {
+    // 2. Fetch the better-auth user record (now updated) and find-or-create the Payload user.
+    //    Using findOrCreatePayloadUser avoids the race condition where the Payload user
+    //    hasn't been synced yet immediately after better-auth registration.
+    const baRows = await pool.query<{ id: string; email: string; name: string | null }>(
+      'SELECT id, email, name FROM "user" WHERE "email" = $1 LIMIT 1',
+      [email],
+    )
+    if (baRows.rows.length === 0) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
+    const baUser = { ...baRows.rows[0], role }
 
-    const payloadUserId = String(payloadUsers.docs[0].id)
+    const payloadUser = await findOrCreatePayloadUser(payload, baUser)
+    if (!payloadUser) {
+      return NextResponse.json({ error: 'Failed to provision user' }, { status: 500 })
+    }
+
+    const payloadUserId = String(payloadUser.id)
 
     // Apply invitation (role assignment, brand membership, mark accepted, activity log)
     const applyResult = await applyInvitationToUser(payload, invitation, payloadUserId)

@@ -14,12 +14,44 @@ interface IconographyDisplayProps {
 
 export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
   const t = useTranslations('iconography')
-  
+
   // Combine all guidelines into one view (usually there's only one per brand)
   const guideline = guidelines[0]
+
+  // Group examples by category for tabs
+  const examplesByCategory = useMemo(() => {
+    if (!guideline?.examples) return {}
+    return guideline.examples.reduce(
+      (acc, example) => {
+        const category = example.category || 'other'
+        if (!acc[category]) acc[category] = []
+        acc[category].push(example)
+        return acc
+      },
+      {} as Record<string, typeof guideline.examples>,
+    )
+  }, [guideline?.examples])
+
+  const exampleCategories = Object.keys(examplesByCategory)
+
+  // Group affiliation symbols by purpose for tabs
+  const symbolsByPurpose = useMemo(() => {
+    if (!guideline?.affiliationSymbols?.symbols) return {}
+    return guideline.affiliationSymbols.symbols.reduce(
+      (acc, symbol) => {
+        const purpose = symbol.purpose || 'other'
+        if (!acc[purpose]) acc[purpose] = []
+        acc[purpose].push(symbol)
+        return acc
+      },
+      {} as Record<string, typeof guideline.affiliationSymbols.symbols>,
+    )
+  }, [guideline?.affiliationSymbols?.symbols])
+
   if (!guideline) return null
 
-  const hasSpecs = guideline.specifications?.strokeWidth || 
+  const hasSpecs =
+    guideline.specifications?.strokeWidth ||
     guideline.specifications?.cornerRadius ||
     guideline.specifications?.gridSize ||
     guideline.specifications?.padding ||
@@ -31,7 +63,8 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
 
   const hasExamples = guideline.examples && guideline.examples.length > 0
 
-  const hasAffiliationSymbols = guideline.affiliationSymbols?.guidelines ||
+  const hasAffiliationSymbols =
+    guideline.affiliationSymbols?.guidelines ||
     (guideline.affiliationSymbols?.symbols && guideline.affiliationSymbols.symbols.length > 0) ||
     guideline.affiliationSymbols?.placementRules
 
@@ -39,30 +72,6 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
   const hasDonts = guideline.donts && guideline.donts.length > 0
 
   const hasLibrary = guideline.iconLibrary?.name || guideline.iconLibrary?.url
-
-  // Group examples by category for tabs
-  const examplesByCategory = useMemo(() => {
-    if (!guideline.examples) return {}
-    return guideline.examples.reduce((acc, example) => {
-      const category = example.category || 'other'
-      if (!acc[category]) acc[category] = []
-      acc[category].push(example)
-      return acc
-    }, {} as Record<string, typeof guideline.examples>)
-  }, [guideline.examples])
-
-  const exampleCategories = Object.keys(examplesByCategory)
-
-  // Group affiliation symbols by purpose for tabs
-  const symbolsByPurpose = useMemo(() => {
-    if (!guideline.affiliationSymbols?.symbols) return {}
-    return guideline.affiliationSymbols.symbols.reduce((acc, symbol) => {
-      const purpose = symbol.purpose || 'other'
-      if (!acc[purpose]) acc[purpose] = []
-      acc[purpose].push(symbol)
-      return acc
-    }, {} as Record<string, typeof guideline.affiliationSymbols.symbols>)
-  }, [guideline.affiliationSymbols?.symbols])
 
   const symbolPurposes = Object.keys(symbolsByPurpose)
 
@@ -115,10 +124,16 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
               <SpecCard label={t('gridSize')} value={`${guideline.specifications.gridSize}px`} />
             )}
             {guideline.specifications?.strokeWidth && (
-              <SpecCard label={t('strokeWidth')} value={`${guideline.specifications.strokeWidth}px`} />
+              <SpecCard
+                label={t('strokeWidth')}
+                value={`${guideline.specifications.strokeWidth}px`}
+              />
             )}
             {guideline.specifications?.cornerRadius && (
-              <SpecCard label={t('cornerRadius')} value={`${guideline.specifications.cornerRadius}px`} />
+              <SpecCard
+                label={t('cornerRadius')}
+                value={`${guideline.specifications.cornerRadius}px`}
+              />
             )}
             {guideline.specifications?.padding && (
               <SpecCard label={t('padding')} value={`${guideline.specifications.padding}px`} />
@@ -226,7 +241,9 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
       {/* Dos and Don'ts */}
       {(hasDos || hasDonts) && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('dos')} & {t('donts')}</h2>
+          <h2 className="text-xl font-semibold mb-6">
+            {t('dos')} & {t('donts')}
+          </h2>
           <div className="grid gap-8 lg:grid-cols-2">
             {hasDos && (
               <div>
@@ -238,7 +255,10 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
                   {guideline.dos?.map((item, idx) => {
                     const media = item.example as Media | undefined
                     return (
-                      <li key={idx} className="rounded-lg border border-green-200 dark:border-green-800 p-4 bg-green-50 dark:bg-green-950/30">
+                      <li
+                        key={idx}
+                        className="rounded-lg border border-green-200 dark:border-green-800 p-4 bg-green-50 dark:bg-green-950/30"
+                      >
                         <p className="font-medium">{item.rule}</p>
                         {media?.url && (
                           <div className="relative mt-3 aspect-video bg-white dark:bg-muted rounded overflow-hidden">
@@ -266,7 +286,10 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
                   {guideline.donts?.map((item, idx) => {
                     const media = item.example as Media | undefined
                     return (
-                      <li key={idx} className="rounded-lg border border-red-200 dark:border-red-800 p-4 bg-red-50 dark:bg-red-950/30">
+                      <li
+                        key={idx}
+                        className="rounded-lg border border-red-200 dark:border-red-800 p-4 bg-red-50 dark:bg-red-950/30"
+                      >
                         <p className="font-medium">{item.rule}</p>
                         {media?.url && (
                           <div className="relative mt-3 aspect-video bg-white dark:bg-muted rounded overflow-hidden">
@@ -297,10 +320,14 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
               <div>
                 <h3 className="text-lg font-medium">{guideline.iconLibrary?.name}</h3>
                 {guideline.iconLibrary?.version && (
-                  <p className="text-sm text-muted-foreground">Version {guideline.iconLibrary.version}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Version {guideline.iconLibrary.version}
+                  </p>
                 )}
                 {guideline.iconLibrary?.license && (
-                  <p className="text-sm text-muted-foreground">License: {guideline.iconLibrary.license}</p>
+                  <p className="text-sm text-muted-foreground">
+                    License: {guideline.iconLibrary.license}
+                  </p>
                 )}
               </div>
               {guideline.iconLibrary?.url && (
@@ -373,12 +400,7 @@ function IconGrid({ examples }: { examples: NonNullable<IconographyGuideline['ex
           >
             {media?.url && (
               <div className="relative w-8 h-8">
-                <Image
-                  src={media.url}
-                  alt={example.name}
-                  fill
-                  className="object-contain"
-                />
+                <Image src={media.url} alt={example.name} fill className="object-contain" />
               </div>
             )}
             <span className="text-xs text-center text-muted-foreground truncate w-full">
@@ -397,7 +419,10 @@ function AffiliationSymbolTabs({
   purposeLabels,
 }: {
   purposes: string[]
-  symbolsByPurpose: Record<string, NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']>
+  symbolsByPurpose: Record<
+    string,
+    NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']
+  >
   purposeLabels: Record<string, string>
 }) {
   const [activeTab, setActiveTab] = useState(purposes[0])
@@ -420,7 +445,11 @@ function AffiliationSymbolTabs({
   )
 }
 
-function SymbolGrid({ symbols }: { symbols: NonNullable<NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']> }) {
+function SymbolGrid({
+  symbols,
+}: {
+  symbols: NonNullable<NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']>
+}) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {symbols.map((symbol, idx) => {
@@ -429,19 +458,12 @@ function SymbolGrid({ symbols }: { symbols: NonNullable<NonNullable<IconographyG
           <div key={idx} className="rounded-lg border overflow-hidden">
             {media?.url && (
               <div className="relative aspect-square bg-muted p-4">
-                <Image
-                  src={media.url}
-                  alt={symbol.name}
-                  fill
-                  className="object-contain p-4"
-                />
+                <Image src={media.url} alt={symbol.name} fill className="object-contain p-4" />
               </div>
             )}
             <div className="p-4">
               <h4 className="font-medium">{symbol.name}</h4>
-              {symbol.usage && (
-                <p className="mt-1 text-sm text-muted-foreground">{symbol.usage}</p>
-              )}
+              {symbol.usage && <p className="mt-1 text-sm text-muted-foreground">{symbol.usage}</p>}
             </div>
           </div>
         )

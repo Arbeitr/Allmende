@@ -126,7 +126,7 @@ src/
 ├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard, settings)
 ├── app/(payload)/      # Payload Admin panel (/admin)
 ├── app/api/            # 15 custom API routes (auth, health, offline-bundle, WordPress SSO, templates, brands)
-├── collections/        # 15 Payload collection configs
+├── collections/        # 18 Payload collection configs
 ├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/, search/)
 ├── i18n/               # next-intl config (de/en)
 └── lib/                # auth, canvas, offline, WordPress sync, access control, utilities
@@ -151,6 +151,8 @@ pnpm build              # Production build
 pnpm generate:types     # Regenerate payload-types.ts after schema changes
 pnpm generate:importmap # Regenerate importMap after admin component changes
 pnpm generate:pwa-icons # Generate PWA icons from source SVG
+pnpm migrate:check      # Check schema sync; creates migration if out of sync (requires local postgres)
+pnpm migrate:create     # Manually create a new Payload migration
 pnpm seed               # Populate database with sample data
 pnpm seed:qupils        # Seed QuPiLs test brand data
 pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
@@ -175,6 +177,28 @@ Topic-specific guidance in `.github/instructions/`:
 | `testing.instructions.md` | Vitest + Playwright setup |
 
 ## Payload CMS Patterns
+
+### Schema Changes (MANDATORY after field changes)
+
+After modifying `src/collections/` or `src/globals/` in a way that affects the **database schema**, always run:
+
+```bash
+pnpm migrate:check   # creates + validates migration if needed, cleans up if not
+```
+
+Then commit `src/migrations/` before deploying. Without this, the Payload admin breaks silently (blank list views, "Something went wrong" on create).
+
+**Triggers a migration** (DB-affecting changes):
+- Adding/removing/renaming data fields (any type except `virtual`/`ui`)
+- Adding new `options` values to a `select` field (PostgreSQL stores these as ENUMs)
+- Changing a field's `type`
+- Adding `index: true` or `unique: true` to a field
+- Adding/removing sub-fields in `array` or `blocks`
+
+**Does NOT trigger a migration** (metadata only):
+- `label`, `admin.*`, `access`, `hooks`, `validate`, `defaultValue`
+- `virtual` and `ui` field types
+- Changing `required` (Postgres doesn't enforce `NOT NULL` via Payload)
 
 **Reference `AGENTS.md`** for comprehensive Payload patterns including:
 - Security-critical: Local API access control, transaction safety, hook loops

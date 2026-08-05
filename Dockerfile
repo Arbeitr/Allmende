@@ -24,10 +24,10 @@ WORKDIR /app
 
 # Install dependencies based on the preferred package manager
 COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
   if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
   elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && pnpm i --frozen-lockfile; \
   else echo "Lockfile not found." && exit 1; \
   fi
 
@@ -38,17 +38,27 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the build.
-# ENV NEXT_TELEMETRY_DISABLED 1
+# NEXT_PUBLIC_APP_URL must be a build arg (not runtime env) because the
+# auth client uses it at compile time for client-side bundles.
+# Passed via docker-compose build.args so it never needs to be in .env
+# at build time (avoiding .env being copied into image layers).
+ARG NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
-RUN \
+# Next.js collects completely anonymous telemetry data about general usage.
+# Disable it to reduce overhead and avoid network calls during build.
+ENV NEXT_TELEMETRY_DISABLED 1
+
+# Cap Node heap at 1536 MB inside the container to avoid OOM on 4 GB servers.
+# The default in package.json (2048 MB) leaves too little headroom for the OS
+# and Docker daemon on small VMs.
+RUN --mount=type=cache,target=/app/.next/cache \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=1536" pnpm run build; \
   else echo "Lockfile not found." && exit 1; \
   fi
+
 
 # Migrator image — has full node_modules + payload CLI for running migrations
 FROM base AS migrator
@@ -68,6 +78,9 @@ ENV NODE_ENV production
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
+
+# Create media directory with correct ownership for uploads
+RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
 
 # Remove this line if you do not have this folder
 COPY --from=builder /app/public ./public

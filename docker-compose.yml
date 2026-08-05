@@ -5,9 +5,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_APP_URL
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      # Bind to loopback only — Caddy proxies via Docker network.
+      # Docker bypasses UFW iptables rules, so binding to 0.0.0.0 would
+      # expose port 3000 publicly even with UFW deny rules.
+      - '127.0.0.1:3000:3000'
     env_file:
       - .env
     environment:

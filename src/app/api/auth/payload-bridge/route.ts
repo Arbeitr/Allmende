@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
     const payload = await getPayload({ config })
 
     // Find or create user in Payload Users collection
-    let payloadUser = await payload.find({
+    const payloadUser = await payload.find({
       collection: 'users',
       where: {
         email: { equals: session.user.email },

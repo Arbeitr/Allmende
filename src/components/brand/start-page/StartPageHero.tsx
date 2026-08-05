@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 import { startPageIconMap } from './icon-map'
 import { getContrastColor } from './color-utils'
@@ -11,8 +10,7 @@ interface StartPageHeroProps {
   brandColor?: string
 }
 
-export async function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
-  const t = await getTranslations('startPage')
+export function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
   const hero = brand.startPageHero
   if (!hero?.enabled) return null
 
@@ -49,7 +47,7 @@ export async function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
         />
       )}
 
-      <h1 className="text-3xl font-bold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
+      <h1 className="font-display text-3xl font-bold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
         {title}
       </h1>
 
@@ -83,10 +81,6 @@ export async function StartPageHero({ brand, brandColor }: StartPageHeroProps) {
             )
           })}
         </div>
-      )}
-
-      {(!hero.ctaButtons || hero.ctaButtons.length === 0) && (
-        <p className="text-sm text-muted-foreground">{t('heroNoCta')}</p>
       )}
     </section>
   )

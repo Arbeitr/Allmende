@@ -97,6 +97,9 @@ export const Brands: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     description: 'Core brand identity configuration',
+    components: {
+      beforeList: ['/components/admin/BrandImportLink#BrandImportLink'],
+    },
   },
   access: {
     read: readAccess,
@@ -273,6 +276,53 @@ export const Brands: CollectionConfig = {
       access: {
         update: ({ req }) => req.user?.role === 'admin',
       },
+    },
+    {
+      name: 'pageVisibility',
+      type: 'group',
+      label: 'Page Visibility',
+      admin: {
+        position: 'sidebar',
+        description: 'Hide specific brand pages from anonymous (non-logged-in) visitors',
+      },
+      fields: [
+        {
+          name: 'identityPrivate',
+          type: 'checkbox',
+          label: 'Hide Identity page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'voicePrivate',
+          type: 'checkbox',
+          label: 'Hide Voice & Tone page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'accessibilityPrivate',
+          type: 'checkbox',
+          label: 'Hide Accessibility page',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+        {
+          name: 'governancePrivate',
+          type: 'checkbox',
+          label: 'Hide Governance section',
+          defaultValue: false,
+          access: {
+            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+          },
+        },
+      ],
     },
     {
       name: 'members',
@@ -979,10 +1029,101 @@ export const Brands: CollectionConfig = {
                 },
               ],
             },
+            // ---- Featured Moodboard ----
+            {
+              name: 'featuredMoodboard',
+              type: 'relationship',
+              relationTo: 'moodboards',
+              label: { en: 'Featured Moodboard', de: 'Ausgewähltes Moodboard' },
+              admin: {
+                description: {
+                  en: 'Pin a published moodboard to the brand hub page.',
+                  de: 'Veröffentlichtes Moodboard auf der Markenhub-Seite hervorheben.',
+                },
+              },
+              filterOptions: ({ id }) => {
+                if (!id) return false
+                return {
+                  and: [{ brand: { equals: id } }, { status: { equals: 'published' } }],
+                } as import('payload').Where
+              },
+            },
           ],
         },
       ],
     }, // Quota settings (admin-only)
+    {
+      name: 'footerSettings',
+      type: 'group',
+      label: { en: 'Brand Footer Override', de: 'Marken-Footer-Überschreibung' },
+      admin: {
+        description: {
+          en: 'Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.',
+          de: 'Plattform-Footer-Inhalte für diese Marke überschreiben. Textfelder ersetzen den Plattformwert; eigene Links werden nach den Plattform-Links angehängt.',
+        },
+      },
+      fields: [
+        {
+          name: 'copyrightText',
+          type: 'text',
+          label: { en: 'Copyright Text', de: 'Copyright-Text' },
+          admin: {
+            description: {
+              en: 'Overrides the platform copyright line for this brand.',
+              de: 'Überschreibt die Plattform-Urheberrechtszeile für diese Marke.',
+            },
+          },
+        },
+        {
+          name: 'imprintContent',
+          type: 'richText',
+          label: { en: 'Imprint / Impressum', de: 'Impressum' },
+          admin: {
+            description: {
+              en: 'Brand-specific imprint shown on /imprint when this brand is active.',
+              de: 'Markenspezifisches Impressum, das auf /imprint angezeigt wird, wenn diese Marke aktiv ist.',
+            },
+          },
+        },
+        {
+          name: 'privacyPolicyUrl',
+          type: 'text',
+          label: { en: 'Privacy Policy URL', de: 'Datenschutz-URL' },
+          admin: {
+            description: {
+              en: 'Overrides the platform privacy policy URL for this brand.',
+              de: 'Überschreibt die Plattform-Datenschutz-URL für diese Marke.',
+            },
+          },
+        },
+        {
+          name: 'footerLinks',
+          type: 'array',
+          label: { en: 'Additional Footer Links', de: 'Zusätzliche Footer-Links' },
+          admin: {
+            description: {
+              en: 'Extra links appended after the platform footer links when this brand is active.',
+              de: 'Zusätzliche Links, die nach den Plattform-Footer-Links angezeigt werden, wenn diese Marke aktiv ist.',
+            },
+          },
+          fields: [
+            {
+              name: 'label',
+              type: 'text',
+              required: true,
+              label: { en: 'Label', de: 'Bezeichnung' },
+            },
+            {
+              name: 'url',
+              type: 'text',
+              required: true,
+              label: 'URL',
+            },
+          ],
+        },
+      ],
+    },
+    // Quota settings (admin-only)
     {
       name: 'maxTemplates',
       type: 'number',
@@ -1007,6 +1148,15 @@ export const Brands: CollectionConfig = {
       },
       access: {
         update: ({ req }) => req.user?.role === 'admin',
+      },
+    },
+    {
+      name: 'brandExport',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/components/admin/BrandExportButton#BrandExportButton',
+        },
       },
     },
   ],

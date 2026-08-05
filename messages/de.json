@@ -18,6 +18,7 @@
     "emergencyAccess": "Notfallzugang",
     "connectedAccounts": "Verbundene Konten",
     "loading": "Wird geladen...",
+    "backToTop": "Nach oben",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "delete": "Löschen",
@@ -38,7 +39,6 @@
     "password": "Passwort",
     "submit": "Anmelden",
     "submitWordpress": "Anmelden & zu WordPress weiter",
-    "noAccount": "Noch kein Konto?",
     "checkingAuth": "Authentifizierung wird geprüft...",
     "redirectingToWordpress": "Sie werden zu WordPress weitergeleitet...",
     "pleaseWait": "Bitte warten Sie, während wir Sie sicher anmelden.",
@@ -146,7 +146,8 @@
       "voice": "Stimme & Tonalität",
       "guidelines": "Richtlinien",
       "accessibility": "Barrierefreiheit",
-      "governance": "Governance"
+      "governance": "Governance",
+      "moodboards": "Moodboards"
     },
     "identity": {
       "vision": "Vision",
@@ -154,7 +155,18 @@
       "personality": "Persönlichkeit",
       "targetAudience": "Zielgruppe",
       "brandStory": "Markengeschichte",
-      "positioning": "Positionierung"
+      "positioning": "Positionierung",
+      "selfUnderstanding": "Selbstverständnis",
+      "goals": "Markenziele",
+      "brandPromise": "Markenversprechen",
+      "uniqueValueProposition": "Alleinstellungsmerkmal",
+      "brandEssence": "Markenessenz",
+      "taglines": "Taglines & Slogans",
+      "taglinesContext": {
+        "primary": "Primär",
+        "secondary": "Sekundär",
+        "campaign": "Kampagne"
+      }
     },
     "visual": {
       "colors": "Farbpaletten",
@@ -162,12 +174,20 @@
       "logos": "Logo-System",
       "imagery": "Bildsprache",
       "iconography": "Ikonografie",
-      "layouts": "Layoutsystem"
+      "layouts": "Layoutsystem",
+      "secondaryLogo": "Sekundärlogo",
+      "logoIcon": "Icon / Favicon",
+      "logomark": "Logomarke"
     },
     "voice": {
       "tonality": "Tonalitätsmatrix",
       "attributes": "Stimmenattribute",
-      "languageGuidelines": "Sprachrichtlinien"
+      "languageGuidelines": "Sprachrichtlinien",
+      "internalCommunication": "Interne Kommunikation",
+      "externalCommunication": "Externe Kommunikation",
+      "terminologyGlossary": "Begriffsglossar",
+      "nameUsage": "Namensverwendung",
+      "boilerplateCopy": "Standardtexte"
     },
     "accessibility": {
       "vision": "Barrierefreiheits-Vision",
@@ -217,14 +237,53 @@
       "viewAll": "Alle anzeigen",
       "colors": "Farben",
       "fonts": "Schriften",
-      "sets": "Sets"
+      "sets": "Sets",
+      "moodboardsDescription": "Visuelle Stimmungs- und Inspirationsboards",
+      "featuredMoodboard": "Ausgewähltes Moodboard"
     },
-    "backToOverview": "Zurück zur Übersicht"
+    "moodboards": {
+      "title": "Moodboards",
+      "empty": "Noch keine Moodboards",
+      "emptyDescription": "Veröffentlichte Moodboards erscheinen hier.",
+      "backToList": "Zurück zu Moodboards",
+      "viewFullBoard": "Board vollständig ansehen",
+      "itemCount": "{count} Elemente",
+      "itemTypes": {
+        "image": "Bild",
+        "colorPalette": "Farbe",
+        "logo": "Logo",
+        "text": "Text"
+      }
+    },
+    "backToOverview": "Zurück zur Übersicht",
+    "toc": {
+      "contents": "Inhalt",
+      "hide": "verbergen",
+      "show": "anzeigen"
+    },
+    "colorSwatch": {
+      "more": "Mehr",
+      "less": "Weniger",
+      "copied": "Kopiert!",
+      "showMore": "Weitere Farbwerte anzeigen",
+      "showLess": "Weniger Farbwerte anzeigen",
+      "labels": {
+        "rgb": "RGB",
+        "shade": "Ton",
+        "cmyk": "CMYK",
+        "pantone": "Pantone",
+        "contrastColor": "Kontrast",
+        "colorRatio": "Verwendungsanteil"
+      }
+    }
   },
   "assets": {
     "title": "Marken-Assets",
     "description": "Laden Sie offizielle Marken-Assets für Ihre Projekte herunter.",
     "filteringBy": "Assets anzeigen für",
+    "filterByBrand": "Nach Marke filtern",
+    "noAssetsForBrand": "Noch keine Assets für {brand} verfügbar.",
+    "noAssetsAvailable": "Noch keine Assets verfügbar.",
     "logos": "Logos",
     "noLogos": "Noch keine Logos verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
     "colorPalettes": "Farbpaletten",
@@ -232,7 +291,7 @@
     "typography": "Typografie",
     "noTypography": "Noch keine Typografie-Spezifikationen verfügbar. Fügen Sie sie im Admin-Panel hinzu.",
     "googleFontsUrl": "Google Fonts URL:",
-    "sampleText": "The quick brown fox",
+    "sampleText": "Üben von Xylophon und Querflöte ist ja zweckmäßig.",
     "needMoreDetails": "Mehr Details benötigt?",
     "logoGuidelines": "Logo-Nutzungsrichtlinien",
     "colorGuidelines": "Farbrichtlinien",
@@ -254,6 +313,55 @@
     "usageGuidelines": "Nutzungshinweise",
     "relatedAssets": "Verwandte Assets",
     "closeModal": "Schließen"
+  },
+  "logoDetail": {
+    "noPreview": "Keine Vorschau",
+    "previewOn": "Vorschau auf:",
+    "reset": "Zurücksetzen",
+    "downloads": "Downloads",
+    "technicalSpecs": "Technische Spezifikationen",
+    "minimumWidth": "Minimale Breite",
+    "minimumHeight": "Minimale Höhe",
+    "aspectRatio": "Seitenverhältnis",
+    "clearSpaceRatio": "Freiräume-Verhältnis",
+    "clearSpaceRatioSuffix": "× Logo-Höhe",
+    "clearSpace": "Freiräume",
+    "construction": "Logo-Konstruktion",
+    "constructionGridCaption": "Konstruktionsraster",
+    "clearSpaceDiagramCaption": "Freiräume-Diagramm",
+    "responsiveVersions": "Responsive Varianten",
+    "download": "Herunterladen",
+    "usageGuidelines": "Verwendungsrichtlinien",
+    "whenToUse": "Wann verwenden",
+    "dos": "Do's",
+    "donts": "Don'ts",
+    "cobrandingGuidelines": "Co-Branding-Richtlinien",
+    "subdivisionVariants": "Unternehmens-Varianten",
+    "variant": {
+      "primary": "Primär",
+      "secondary": "Sekundär",
+      "icon": "Icon/Markenzeichen",
+      "wordmark": "Wortmarke",
+      "horizontal": "Horizontal",
+      "vertical": "Vertikal/Gestapelt",
+      "monochrome": "Monochrom",
+      "reversed": "Invertiert"
+    },
+    "format": {
+      "full-color": "Vollfarbe",
+      "black": "Schwarz",
+      "white": "Weiß",
+      "single-color": "Einfarbig"
+    },
+    "context": {
+      "web-desktop": "Web – Desktop",
+      "web-mobile": "Web – Mobil",
+      "app-icon": "App-Icon",
+      "social": "Social Media",
+      "print-small": "Druck – Klein",
+      "print-large": "Druck – Groß",
+      "signage": "Beschilderung"
+    }
   },
   "downloadableAssets": {
     "title": "Herunterladbare Vorlagen",
@@ -1126,5 +1234,11 @@
   "cookieNotice": {
     "message": "Diese Seite verwendet nur technisch notwendige Cookies für Authentifizierung und Sitzungsverwaltung. Es werden keine Tracking-Cookies eingesetzt.",
     "ok": "OK"
+  },
+  "footer": {
+    "imprint": "Impressum",
+    "privacyPolicy": "Datenschutz",
+    "copyright": "Alle Rechte vorbehalten.",
+    "ariaLabel": "Footer-Navigation"
   }
 }

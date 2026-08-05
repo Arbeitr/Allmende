@@ -1,83 +1,177 @@
 import type { TypographySpec } from '@/payload-types'
 
-interface TypographyDisplayProps {
-  specs: TypographySpec[]
+const WEIGHT_NAMES: Record<string, string> = {
+  '100': 'Thin',
+  '200': 'Extra Light',
+  '300': 'Light',
+  '400': 'Regular',
+  '500': 'Medium',
+  '600': 'Semi Bold',
+  '700': 'Bold',
+  '800': 'Extra Bold',
+  '900': 'Black',
 }
 
-export function TypographyDisplay({ specs }: TypographyDisplayProps) {
+const SPECIMEN_ROWS = [
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  'abcdefghijklmnopqrstuvwxyz',
+  "1234567890'¡?¿^*",
+]
+
+function SpecimenGrid({ fontFamily, fontWeight }: { fontFamily: string; fontWeight?: string }) {
   return (
-    <div className="space-y-8">
-      {specs.map((spec) => (
-        <div key={spec.id} className="rounded-lg border p-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            {/* Preview */}
-            <div className="flex-1">
-              <p
-                className="mb-2"
-                style={{
-                  fontFamily: spec.fontFamily,
-                  fontSize: spec.styles?.fontSize || '1rem',
-                  lineHeight: spec.styles?.lineHeight || '1.5',
-                  letterSpacing: spec.styles?.letterSpacing || 'normal',
-                  textTransform: spec.styles?.textTransform as any || 'none',
-                }}
+    <div className="space-y-0.5">
+      {SPECIMEN_ROWS.map((row, ri) => (
+        <div key={ri} className="flex flex-wrap">
+          {row.split('').map((char, ci) =>
+            char === ' ' ? (
+              <span key={ci} className="w-5" />
+            ) : (
+              <span
+                key={ci}
+                className="flex h-8 w-8 items-center justify-center text-sm"
+                style={{ fontFamily, fontWeight }}
               >
-                {spec.name}
-              </p>
-              <p
-                className="text-muted-foreground"
-                style={{
-                  fontFamily: spec.fontFamily,
-                  fontSize: spec.styles?.fontSize || '1rem',
-                  lineHeight: spec.styles?.lineHeight || '1.5',
-                }}
-              >
-                The quick brown fox jumps over the lazy dog.
-              </p>
-            </div>
-
-            {/* Specs */}
-            <div className="w-full space-y-2 text-sm md:w-64">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Font Family</span>
-                <span className="font-medium">{spec.fontFamily}</span>
-              </div>
-              {spec.styles?.fontSize && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Size</span>
-                  <span className="font-medium">{spec.styles.fontSize}</span>
-                </div>
-              )}
-              {spec.styles?.lineHeight && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Line Height</span>
-                  <span className="font-medium">{spec.styles.lineHeight}</span>
-                </div>
-              )}
-              {spec.styles?.letterSpacing && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Letter Spacing</span>
-                  <span className="font-medium">{spec.styles.letterSpacing}</span>
-                </div>
-              )}
-              {spec.weights && spec.weights.length > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Weights</span>
-                  <span className="font-medium">
-                    {spec.weights.map((w) => w.weight).join(', ')}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {spec.googleFontUrl && (
-            <div className="mt-4 rounded bg-muted p-3">
-              <p className="text-xs text-muted-foreground">Google Fonts</p>
-              <code className="text-xs">{spec.googleFontUrl}</code>
-            </div>
+                {char}
+              </span>
+            ),
           )}
         </div>
+      ))}
+    </div>
+  )
+}
+
+interface TypographyDisplayProps {
+  specs: TypographySpec[]
+  specimenText: string
+}
+
+export function TypographyDisplay({ specs, specimenText }: TypographyDisplayProps) {
+  return (
+    <div>
+      {specs.map((spec) => (
+        <section key={spec.id} className="border-t pt-12 pb-16">
+          {/* Font loading — precedence hoists the <link> into <head> (React 19), fixing Firefox Android */}
+          {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+          {spec.googleFontUrl && (
+            <link rel="stylesheet" href={spec.googleFontUrl} precedence="default" />
+          )}
+
+          {/* Header: font name + category | Google Fonts source */}
+          <div className="mb-2 flex items-start justify-between gap-6">
+            <div>
+              <h2
+                className="text-5xl font-semibold leading-tight"
+                style={{ fontFamily: spec.fontFamily }}
+              >
+                {spec.fontFamily}
+              </h2>
+              <span className="mt-2 inline-block text-xs capitalize text-muted-foreground">
+                {spec.category}
+              </span>
+            </div>
+            {spec.googleFontUrl && (
+              <div className="shrink-0 text-right text-sm">
+                <p className="text-muted-foreground">Google Fonts</p>
+              </div>
+            )}
+          </div>
+
+          {/* Preview sentence */}
+          <p
+            className="mb-6"
+            style={{
+              fontFamily: spec.fontFamily,
+              fontSize: spec.styles?.fontSize || '1rem',
+              lineHeight: spec.styles?.lineHeight || '1.5',
+              letterSpacing: spec.styles?.letterSpacing || 'normal',
+              textTransform:
+                (spec.styles?.textTransform as React.CSSProperties['textTransform']) ?? 'none',
+            }}
+          >
+            {specimenText}
+          </p>
+
+          {/* Spec metadata row — label · value pairs separated by spaces */}
+          <div className="mb-0 border-b pb-8 text-sm text-muted-foreground">
+            <span>
+              Font Family <span className="font-semibold text-foreground">{spec.fontFamily}</span>
+            </span>
+            {spec.styles?.fontSize && (
+              <>
+                <span className="mx-3 opacity-30">·</span>
+                <span>
+                  Size <span className="font-semibold text-foreground">{spec.styles.fontSize}</span>
+                </span>
+              </>
+            )}
+            {spec.styles?.lineHeight && (
+              <>
+                <span className="mx-3 opacity-30">·</span>
+                <span>
+                  Line Height{' '}
+                  <span className="font-semibold text-foreground">{spec.styles.lineHeight}</span>
+                </span>
+              </>
+            )}
+            {spec.styles?.letterSpacing && (
+              <>
+                <span className="mx-3 opacity-30">·</span>
+                <span>
+                  Letter Spacing{' '}
+                  <span className="font-semibold text-foreground">{spec.styles.letterSpacing}</span>
+                </span>
+              </>
+            )}
+            {spec.weights && spec.weights.length > 0 && (
+              <>
+                <span className="mx-3 opacity-30">·</span>
+                <span>
+                  Weights{' '}
+                  <span className="font-semibold text-foreground">
+                    {spec.weights.map((w) => w.weight).join(', ')}
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Per-weight specimen rows */}
+          {spec.weights && spec.weights.length > 0 ? (
+            spec.weights.map((w, i) => (
+              <div key={i} className="border-b py-8">
+                {/* Weight label row */}
+                <p className="mb-4 text-sm text-muted-foreground">
+                  {WEIGHT_NAMES[w.weight] ?? w.weight}{' '}
+                  <span className="opacity-60">({w.weight})</span>
+                </p>
+                {/* Specimen + Aa */}
+                <div className="flex items-end justify-between gap-8">
+                  <SpecimenGrid fontFamily={spec.fontFamily} fontWeight={w.weight} />
+                  <p
+                    className="shrink-0 text-[9rem] leading-none"
+                    style={{ fontFamily: spec.fontFamily, fontWeight: w.weight }}
+                  >
+                    Aa
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="border-b py-8">
+              <div className="flex items-end justify-between gap-8">
+                <SpecimenGrid fontFamily={spec.fontFamily} />
+                <p
+                  className="shrink-0 text-[9rem] leading-none"
+                  style={{ fontFamily: spec.fontFamily }}
+                >
+                  Aa
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
       ))}
     </div>
   )

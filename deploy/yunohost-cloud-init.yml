@@ -34,7 +34,7 @@
 #        Open https://auth.yourdomain.com/admin
 #        → OIDC Clients → Create client
 #             Name:          Brand Platform
-#             Callback URL:  https://your-brand-platform.com/api/auth/callback/yunohost
+#             Callback URL:  https://your-brand-platform.com/api/auth/oauth2/callback/yunohost
 #        Copy the generated Client ID and Client Secret.
 #
 #   D) In Brand Platform .env set:

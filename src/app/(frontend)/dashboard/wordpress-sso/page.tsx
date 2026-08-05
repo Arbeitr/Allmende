@@ -56,20 +56,6 @@ export default function WordPressSsoPage() {
   const t = useTranslations('dashboard.wordpressSsoPage')
   const { wordpressSsoEnabled } = usePlatformSettings()
 
-  if (!wordpressSsoEnabled) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center p-4">
-        <div className="mx-auto max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-            <IconAlertCircle className="h-7 w-7 text-muted-foreground" />
-          </div>
-          <h2 className="mb-2 text-xl font-semibold">{t('featureDisabledTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('featureDisabledDescription')}</p>
-        </div>
-      </div>
-    )
-  }
-
   async function fetchStatus() {
     try {
       setLoading(true)
@@ -88,8 +74,24 @@ export default function WordPressSsoPage() {
   }
 
   useEffect(() => {
+    if (!wordpressSsoEnabled) return
     fetchStatus()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wordpressSsoEnabled])
+
+  if (!wordpressSsoEnabled) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center p-4">
+        <div className="mx-auto max-w-md text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+            <IconAlertCircle className="h-7 w-7 text-muted-foreground" />
+          </div>
+          <h2 className="mb-2 text-xl font-semibold">{t('featureDisabledTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('featureDisabledDescription')}</p>
+        </div>
+      </div>
+    )
+  }
 
   if (loading) {
     return (

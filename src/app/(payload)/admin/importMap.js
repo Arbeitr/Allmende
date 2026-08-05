@@ -21,8 +21,11 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { BrandExportButton as BrandExportButton_639c91b1b55ce2a8119ee73ea004ba4a } from '../../../components/admin/BrandExportButton'
+import { BrandImportLink as BrandImportLink_84dd8a1d50148507d7db065a05293ee1 } from '../../../components/admin/BrandImportLink'
 import { RegeneratePreviewButton as RegeneratePreviewButton_03cbbcfa237bdc26f45b9c2fbe1283ab } from '../../../components/admin/RegeneratePreviewButton'
 import { TemplateBuilder as TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57 } from '../../../components/admin/TemplateBuilder'
+import { MoodboardColorPicker as MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2 } from '../../../components/admin/MoodboardColorPicker'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 
@@ -50,8 +53,11 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/BrandExportButton#BrandExportButton": BrandExportButton_639c91b1b55ce2a8119ee73ea004ba4a,
+  "/components/admin/BrandImportLink#BrandImportLink": BrandImportLink_84dd8a1d50148507d7db065a05293ee1,
   "/components/admin/RegeneratePreviewButton#RegeneratePreviewButton": RegeneratePreviewButton_03cbbcfa237bdc26f45b9c2fbe1283ab,
   "/components/admin/TemplateBuilder#TemplateBuilder": TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57,
+  "/components/admin/MoodboardColorPicker#MoodboardColorPicker": MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634
 }

@@ -112,11 +112,7 @@ export default async function TemplatesPage({
 
         {/* Brand filter indicator */}
         {brandName && (
-          <ClearBrandFilter
-            brandName={brandName}
-            clearUrl={clearBrandUrl}
-            filteringByLabel={t('filteringBy')}
-          />
+          <ClearBrandFilter brandName={brandName} filteringByLabel={t('filteringBy')} />
         )}
       </div>
 

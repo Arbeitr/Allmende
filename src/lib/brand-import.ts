@@ -1,0 +1,102 @@
+export type IdMap = Map<string, string>
+
+/** All entity ID maps used during import */
+export interface AllIdMaps {
+  media: IdMap
+  brands: IdMap
+  'color-palettes': IdMap
+  'typography-specs': IdMap
+  'logo-sets': IdMap
+  'iconography-guidelines': IdMap
+  'imagery-guidelines': IdMap
+  'layout-systems': IdMap
+  guidelines: IdMap
+  moodboards: IdMap
+  'downloadable-assets': IdMap
+}
+
+/** Keys that should never be included when creating a new document */
+const STRIP_KEYS = new Set(['id', 'createdAt', 'updatedAt', '_status', 'globalType'])
+
+/**
+ * Determines if an object is a populated Payload media document
+ * (has id + filename + mimeType — works for both numeric and string ids).
+ */
+function isMediaObject(obj: Record<string, unknown>): boolean {
+  return (
+    (typeof obj.id === 'string' || typeof obj.id === 'number') &&
+    typeof obj.filename === 'string' &&
+    typeof obj.mimeType === 'string'
+  )
+}
+
+/**
+ * Recursively remaps a value from an exported brand document so it is safe
+ * to use in a `payload.create()` call on the target instance:
+ *
+ * - Strips `id`, `createdAt`, `updatedAt` from objects
+ * - Replaces populated media objects with just the new media ID string
+ * - Replaces other populated relationship objects with the new ID string
+ *   ONLY when the old ID is found in one of the allMaps entries
+ * - Objects whose id is NOT found in any map are treated as sub-documents
+ *   (array row items, nested groups) and are recursed into normally
+ * - Recurses into arrays and nested objects
+ */
+export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
+  if (value === null || value === undefined) return value
+  if (typeof value !== 'object') return value
+
+  if (Array.isArray(value)) {
+    return value.map((item) => remapValue(item, allMaps))
+  }
+
+  const obj = value as Record<string, unknown>
+
+  // Handle populated media objects — return just the new ID.
+  // If the media file wasn't uploaded (e.g. missing from ZIP), return null
+  // so the field is left empty rather than pointing to a stale foreign-key ID.
+  if (isMediaObject(obj)) {
+    const oldId = String(obj.id)
+    return allMaps.media.get(oldId) ?? null
+  }
+
+  // If this object has an id, check whether it corresponds to a known entity.
+  // Payload PostgreSQL child-table rows (array items, blocks) also carry string
+  // uuid ids, but those will never appear in any allMaps entry.
+  // Only collapse to an ID string when the lookup actually succeeds.
+  if (typeof obj.id === 'string' || typeof obj.id === 'number') {
+    const oldId = String(obj.id)
+    for (const map of Object.values(allMaps)) {
+      const newId = (map as IdMap).get(oldId)
+      if (newId) return newId
+    }
+    // id not found in any map → sub-document (array item / nested group),
+    // fall through to plain-object processing below
+  }
+
+  // Plain object — recurse, stripping reserved keys
+  const result: Record<string, unknown> = {}
+  for (const [key, val] of Object.entries(obj)) {
+    if (STRIP_KEYS.has(key)) continue
+    result[key] = remapValue(val, allMaps)
+  }
+  return result
+}
+
+/**
+ * Like remapValue but always treats the top-level value as a document —
+ * strips reserved keys and recurses into fields without collapsing to an ID.
+ * Use this for the Brand document itself (which carries an `id` that must not
+ * be resolved against the ID maps).
+ */
+export function remapDoc(
+  doc: Record<string, unknown>,
+  allMaps: AllIdMaps,
+): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  for (const [key, val] of Object.entries(doc)) {
+    if (STRIP_KEYS.has(key)) continue
+    result[key] = remapValue(val, allMaps)
+  }
+  return result
+}

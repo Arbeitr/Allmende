@@ -18,6 +18,7 @@
     "emergencyAccess": "Emergency Access",
     "connectedAccounts": "Connected Accounts",
     "loading": "Loading...",
+    "backToTop": "Back to top",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -38,7 +39,6 @@
     "password": "Password",
     "submit": "Sign in",
     "submitWordpress": "Sign in & continue to WordPress",
-    "noAccount": "Don't have an account?",
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
@@ -146,7 +146,8 @@
       "voice": "Voice & Tone",
       "guidelines": "Guidelines",
       "accessibility": "Accessibility",
-      "governance": "Governance"
+      "governance": "Governance",
+      "moodboards": "Moodboards"
     },
     "identity": {
       "vision": "Vision",
@@ -154,7 +155,18 @@
       "personality": "Personality",
       "targetAudience": "Target Audience",
       "brandStory": "Brand Story",
-      "positioning": "Positioning"
+      "positioning": "Positioning",
+      "selfUnderstanding": "Self-Understanding",
+      "goals": "Brand Goals",
+      "brandPromise": "Brand Promise",
+      "uniqueValueProposition": "Unique Value Proposition",
+      "brandEssence": "Brand Essence",
+      "taglines": "Taglines & Slogans",
+      "taglinesContext": {
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "campaign": "Campaign"
+      }
     },
     "visual": {
       "colors": "Color Palettes",
@@ -162,12 +174,20 @@
       "logos": "Logo System",
       "imagery": "Imagery",
       "iconography": "Iconography",
-      "layouts": "Layout System"
+      "layouts": "Layout System",
+      "secondaryLogo": "Secondary Logo",
+      "logoIcon": "Icon / Favicon",
+      "logomark": "Logomark"
     },
     "voice": {
       "tonality": "Tonality Matrix",
       "attributes": "Voice Attributes",
-      "languageGuidelines": "Language Guidelines"
+      "languageGuidelines": "Language Guidelines",
+      "internalCommunication": "Internal Communication",
+      "externalCommunication": "External Communication",
+      "terminologyGlossary": "Terminology Glossary",
+      "nameUsage": "Name Usage",
+      "boilerplateCopy": "Boilerplate Copy"
     },
     "accessibility": {
       "vision": "Accessibility Vision",
@@ -217,14 +237,53 @@
       "viewAll": "View all",
       "colors": "colors",
       "fonts": "fonts",
-      "sets": "sets"
+      "sets": "sets",
+      "moodboardsDescription": "Visual mood and inspiration boards",
+      "featuredMoodboard": "Featured Moodboard"
     },
-    "backToOverview": "Back to overview"
+    "moodboards": {
+      "title": "Moodboards",
+      "empty": "No moodboards yet",
+      "emptyDescription": "Published moodboards will appear here.",
+      "backToList": "Back to Moodboards",
+      "viewFullBoard": "View full board",
+      "itemCount": "{count} items",
+      "itemTypes": {
+        "image": "Image",
+        "colorPalette": "Color",
+        "logo": "Logo",
+        "text": "Text"
+      }
+    },
+    "backToOverview": "Back to overview",
+    "toc": {
+      "contents": "Contents",
+      "hide": "hide",
+      "show": "show"
+    },
+    "colorSwatch": {
+      "more": "More",
+      "less": "Less",
+      "copied": "Copied!",
+      "showMore": "Show more color values",
+      "showLess": "Show less color values",
+      "labels": {
+        "rgb": "RGB",
+        "shade": "Shade",
+        "cmyk": "CMYK",
+        "pantone": "Pantone",
+        "contrastColor": "Contrast",
+        "colorRatio": "Usage ratio"
+      }
+    }
   },
   "assets": {
     "title": "Brand Assets",
     "description": "Download official brand assets for your projects.",
     "filteringBy": "Showing assets for",
+    "filterByBrand": "Filter by brand",
+    "noAssetsForBrand": "No assets available for {brand} yet.",
+    "noAssetsAvailable": "No assets available yet.",
     "logos": "Logos",
     "noLogos": "No logos available yet. Add them in the admin panel.",
     "colorPalettes": "Color Palettes",
@@ -232,7 +291,7 @@
     "typography": "Typography",
     "noTypography": "No typography specs available yet. Add them in the admin panel.",
     "googleFontsUrl": "Google Fonts URL:",
-    "sampleText": "The quick brown fox",
+    "sampleText": "The quick brown fox jumps over the lazy dog.",
     "needMoreDetails": "Need more details?",
     "logoGuidelines": "Logo Usage Guidelines",
     "colorGuidelines": "Color Guidelines",
@@ -254,6 +313,55 @@
     "usageGuidelines": "Usage Guidelines",
     "relatedAssets": "Related Assets",
     "closeModal": "Close"
+  },
+  "logoDetail": {
+    "noPreview": "No preview",
+    "previewOn": "Preview on:",
+    "reset": "Reset",
+    "downloads": "Downloads",
+    "technicalSpecs": "Technical Specifications",
+    "minimumWidth": "Minimum Width",
+    "minimumHeight": "Minimum Height",
+    "aspectRatio": "Aspect Ratio",
+    "clearSpaceRatio": "Clear Space Ratio",
+    "clearSpaceRatioSuffix": "× logo height",
+    "clearSpace": "Clear Space",
+    "construction": "Logo Construction",
+    "constructionGridCaption": "Construction Grid",
+    "clearSpaceDiagramCaption": "Clear Space Diagram",
+    "responsiveVersions": "Responsive Versions",
+    "download": "Download",
+    "usageGuidelines": "Usage Guidelines",
+    "whenToUse": "When to Use",
+    "dos": "Dos",
+    "donts": "Don'ts",
+    "cobrandingGuidelines": "Co-Branding Guidelines",
+    "subdivisionVariants": "Subdivision Variants",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "icon": "Icon/Mark",
+      "wordmark": "Wordmark",
+      "horizontal": "Horizontal",
+      "vertical": "Vertical/Stacked",
+      "monochrome": "Monochrome",
+      "reversed": "Reversed"
+    },
+    "format": {
+      "full-color": "Full Color",
+      "black": "Black",
+      "white": "White",
+      "single-color": "Single Color"
+    },
+    "context": {
+      "web-desktop": "Web Desktop",
+      "web-mobile": "Web Mobile",
+      "app-icon": "App Icon",
+      "social": "Social Media",
+      "print-small": "Print Small",
+      "print-large": "Print Large",
+      "signage": "Signage"
+    }
   },
   "downloadableAssets": {
     "title": "Downloadable Templates",
@@ -1126,5 +1234,11 @@
   "cookieNotice": {
     "message": "This site uses essential cookies for authentication and session management. No tracking cookies are used.",
     "ok": "OK"
+  },
+  "footer": {
+    "imprint": "Imprint",
+    "privacyPolicy": "Privacy Policy",
+    "copyright": "All rights reserved.",
+    "ariaLabel": "Footer navigation"
   }
 }

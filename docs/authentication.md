@@ -371,6 +371,64 @@ See [WordPress SSO](wordpress-sso.md) for full details.
 
 YunoHost users authenticate through [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. A **mandatory TOTP verification step** is enforced after OIDC — holding a YunoHost account alone never creates a session.
 
+### Pocket-ID OIDC Client Setup
+
+Create an OIDC client in Pocket-ID (**OIDC Clients → Create**) with these values:
+
+| Field | Value |
+|---|---|
+| **Name** | `Brand Platform` |
+| **Client-Start-URL** | `https://your-brand-platform.com` |
+| **Callback-URLs** | `https://your-brand-platform.com/api/auth/oauth2/callback/yunohost` |
+| **Abmelde-Callback-URLs** | `https://your-brand-platform.com/login` |
+| **Öffentlicher Client** | ❌ OFF |
+| **PKCE** | ✅ ON |
+| **Erfordert erneute Authentifizierung** | ❌ OFF |
+
+> ⚠️ The callback path is `/api/auth/oauth2/callback/yunohost` (not `/api/auth/callback/yunohost`) — `genericOAuth` plugin uses the `/oauth2/` prefix.
+
+After saving, Pocket-ID generates a **Client ID** and **Client Secret**. Add them to `.env`:
+
+```env
+YUNOHOST_OIDC_CLIENT_ID=<generated Client ID>
+YUNOHOST_OIDC_CLIENT_SECRET=<generated Client Secret>
+YUNOHOST_OIDC_DISCOVERY_URL=https://your-pocket-id.com/.well-known/openid-configuration
+POCKET_ID_URL=https://your-pocket-id.com
+POCKET_ID_API_KEY=<from Pocket-ID Settings → API Keys>
+```
+
+To allow users to log in, add them (or their group) under **OIDC Clients → Brand Platform → Allowed Users/Groups** in Pocket-ID.
+
+### Auto-Login via `?auto_yunohost=1`
+
+Appending `?auto_yunohost=1` to the login URL immediately triggers the YunoHost OIDC flow without showing the login form. This is used in two cases:
+
+**YunoHost app portal** — when a user clicks the Brand Platform tile in their YunoHost dashboard, it opens:
+```
+https://brand.paws-ev.de/login?auto_yunohost=1
+```
+The login page detects the parameter and redirects directly to Pocket-ID SSO.
+
+**Invitation emails** — invitation links for YunoHost users are sent as:
+```
+https://brand.paws-ev.de/login?auto_yunohost=1&invitation=<token>
+```
+The OIDC flow completes, then the invitation token is consumed automatically.
+
+**Behaviour:**
+- If the user already has an active session → skips SSO and goes directly to the destination
+- If YunoHost SSO is disabled in Platform Settings or an SSO error is present in the URL → falls through to the normal login form
+- Trailing slash variant (`?auto_yunohost=1/`) is also handled (YunoHost portal appends a trailing slash)
+
+### `YUNOHOST_OIDC_DISCOVERY_URL` vs `POCKET_ID_URL`
+
+| Variable | Purpose |
+|---|---|
+| `YUNOHOST_OIDC_DISCOVERY_URL` | Standard OIDC discovery endpoint — used by better-auth for the login flow (fetches token/auth endpoints, JWKS) |
+| `POCKET_ID_URL` | Pocket-ID admin REST API base URL — used by `pocketid-api.ts` to provision users automatically when sending invitations |
+
+Both typically point to the same host with different paths.
+
 ### Flow Summary
 
 ```mermaid
@@ -409,7 +467,7 @@ Used by `src/lib/pocketid-api.ts` to pre-create YunoHost user accounts before in
 
 ```typescript
 // Authentication: X-API-KEY header (not Bearer)
-// Base URL: process.env.POCKET_ID_API_URL
+// Base URL: process.env.POCKET_ID_URL
 
 // Create user
 POST /api/users
@@ -488,7 +546,7 @@ YUNOHOST_OIDC_CLIENT_ID=brand-platform
 YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
 
 # Pocket-ID REST API (required for YunoHost invitations)
-POCKET_ID_API_URL=https://pocket-id.yourdomain.com
+POCKET_ID_URL=https://pocket-id.yourdomain.com
 POCKET_ID_API_KEY=your-pocket-id-api-key  # Admin API key from Pocket-ID /settings/admin/api-keys
 ```
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
-import { Canvas, FabricObject } from 'fabric'
+import { Canvas, FabricObject, ActiveSelection } from 'fabric'
 import { useBuilder } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
 import { SnapManager } from '@/lib/canvas/snapping'
@@ -451,7 +451,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           canvas.discardActiveObject()
           const objects = canvas.getObjects()
           if (objects.length > 0) {
-            const selection = new (require('fabric').ActiveSelection)(objects, { canvas })
+            const selection = new ActiveSelection(objects, { canvas })
             canvas.setActiveObject(selection)
             canvas.renderAll()
           }

@@ -64,16 +64,18 @@ const roleBadgeColors = {
 ## Page Structure
 
 ```
-src/app/(frontend)/admin/
+src/app/(frontend)/dashboard/
 ├── layout.tsx              # Admin role guard, sidebar
-├── page.tsx                # Redirects to /admin/users
-└── users/
-    ├── page.tsx            # Server component, auth check
-    ├── UsersTable.tsx      # Client component, data table
-    ├── UserActions.tsx     # Dropdown actions per row
-    ├── CreateUserDialog.tsx
-    ├── EditUserDialog.tsx
-    └── BanUserDialog.tsx
+├── page.tsx                # Dashboard overview
+├── users/
+│   ├── page.tsx            # Server component, auth check
+│   └── UsersTable.tsx      # Client component, data table
+├── invitations/
+│   └── page.tsx            # Invitation management (admin)
+├── wordpress-sso/
+│   └── page.tsx            # WordPress SSO status & monitoring
+└── yunohost-sso/
+    └── page.tsx            # YunoHost SSO status & monitoring (admin)
 ```
 
 ## API Usage
@@ -230,6 +232,16 @@ Displays aggregated SSO status from `/api/wordpress-sso/status`:
 - Active emergency tokens and remaining backup codes
 - Recent audit log events
 - Configuration summary
+
+## YunoHost SSO Dashboard
+
+**Location**: `/dashboard/yunohost-sso` (admin only)
+
+Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSettings`. Shows the current state of the YunoHost OIDC integration:
+- OIDC provider reachability (Pocket-ID discovery URL)
+- Number of active `yunohost_pending_sessions`
+- Recent `SsoAuditLog` entries filtered by `ssoProvider: 'yunohost'`
+- JIT-provisioned user count and any pending invitations with `isYunohostUser: true`
 
 ## Two-Factor Authentication Settings
 

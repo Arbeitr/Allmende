@@ -84,6 +84,7 @@ export interface Config {
     'component-libraries': ComponentLibrary;
     invitations: Invitation;
     'activity-log': ActivityLog;
+    moodboards: Moodboard;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -109,6 +110,7 @@ export interface Config {
     'component-libraries': ComponentLibrariesSelect<false> | ComponentLibrariesSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     'activity-log': ActivityLogSelect<false> | ActivityLogSelect<true>;
+    moodboards: MoodboardsSelect<false> | MoodboardsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -203,7 +205,6 @@ export interface Media {
         id?: string | null;
       }[]
     | null;
-  visibility?: ('public' | 'authenticated' | 'admin') | null;
   description?: string | null;
   /**
    * Associate this media with a brand (for storage quota tracking)
@@ -264,6 +265,15 @@ export interface Brand {
    * Controls who can see this brand in listings and via direct URL
    */
   accessLevel: 'public' | 'unlisted' | 'private';
+  /**
+   * Hide specific brand pages from anonymous (non-logged-in) visitors
+   */
+  pageVisibility?: {
+    identityPrivate?: boolean | null;
+    voicePrivate?: boolean | null;
+    accessibilityPrivate?: boolean | null;
+    governancePrivate?: boolean | null;
+  };
   /**
    * Users with access to this brand (relevant for private/unlisted brands)
    */
@@ -829,6 +839,51 @@ export interface Brand {
     itemCount?: number | null;
   };
   /**
+   * Pin a published moodboard to the brand hub page.
+   */
+  featuredMoodboard?: (number | null) | Moodboard;
+  /**
+   * Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.
+   */
+  footerSettings?: {
+    /**
+     * Overrides the platform copyright line for this brand.
+     */
+    copyrightText?: string | null;
+    /**
+     * Brand-specific imprint shown on /imprint when this brand is active.
+     */
+    imprintContent?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Overrides the platform privacy policy URL for this brand.
+     */
+    privacyPolicyUrl?: string | null;
+    /**
+     * Extra links appended after the platform footer links when this brand is active.
+     */
+    footerLinks?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
    * 0 or empty = unlimited
    */
   maxTemplates?: number | null;
@@ -836,6 +891,56 @@ export interface Brand {
    * 0 or empty = unlimited
    */
   maxStorageMB?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand moodboards — curated visual reference boards
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moodboards".
+ */
+export interface Moodboard {
+  id: number;
+  /**
+   * e.g. "Summer Campaign 2026"
+   */
+  name: string;
+  /**
+   * Describe the mood, theme, or purpose of this board.
+   */
+  description?: string | null;
+  /**
+   * The brand this moodboard belongs to.
+   */
+  brand: number | Brand;
+  status: 'draft' | 'published';
+  /**
+   * Add images, colors, logos, or text to the moodboard.
+   */
+  items?:
+    | {
+        itemType: 'image' | 'colorPalette' | 'logo' | 'text';
+        /**
+         * Select an image from the media library.
+         */
+        media?: (number | null) | Media;
+        colorPalette?: (number | null) | ColorPalette;
+        colorId?: string | null;
+        logo?: (number | null) | LogoSet;
+        /**
+         * The text to display on the board.
+         */
+        textContent?: string | null;
+        textStyle?: ('heading' | 'quote' | 'body') | null;
+        /**
+         * Optional label shown on hover (image, logo) or below (color).
+         */
+        caption?: string | null;
+        size?: ('small' | 'medium' | 'large') | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -957,123 +1062,7 @@ export interface ColorPalette {
       }[]
     | null;
   brand?: (number | null) | Brand;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Brand typography definitions
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "typography-specs".
- */
-export interface TypographySpec {
-  id: number;
-  /**
-   * e.g., "Heading 1", "Body Text", "Caption"
-   */
-  name: string;
-  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
-  /**
-   * e.g., "Inter", "Playfair Display"
-   */
-  fontFamily: string;
-  /**
-   * System fonts to use if primary font is unavailable
-   */
-  fallbackFonts?:
-    | {
-        /**
-         * e.g., "Arial", "Helvetica", "sans-serif"
-         */
-        fontName: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Upload the font file (WOFF2, WOFF, TTF, OTF)
-   */
-  fontFile?: (number | null) | Media;
-  /**
-   * Alternative: Link to Google Fonts embed URL
-   */
-  googleFontUrl?: string | null;
-  weights?:
-    | {
-        weight: '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
-        fontFile?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  styles?: {
-    /**
-     * e.g., "16px", "1.5rem", "clamp(1rem, 2vw, 2rem)"
-     */
-    fontSize?: string | null;
-    /**
-     * e.g., "1.5", "24px"
-     */
-    lineHeight?: string | null;
-    /**
-     * e.g., "0.02em", "1px"
-     */
-    letterSpacing?: string | null;
-    textTransform?: ('none' | 'uppercase' | 'lowercase' | 'capitalize') | null;
-  };
-  /**
-   * Guidelines for combining this font with others
-   */
-  pairingRules?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Minimum sizes, readability considerations, and WCAG guidance
-   */
-  accessibilityNotes?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * When and how to use this typography style
-   */
-  usage?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1228,7 +1217,152 @@ export interface LogoSet {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Logo variants for different countries, regions, or divisions — same base logo with different subtext or localization
+   */
+  subdivisionVariants?:
+    | {
+        /**
+         * e.g., "Germany", "Asia Pacific", "Pro Division"
+         */
+        name: string;
+        /**
+         * When and where to use this variant
+         */
+        description?: string | null;
+        files?: {
+          /**
+           * Preferred format for web and scaling
+           */
+          svg?: (number | null) | Media;
+          png?: (number | null) | Media;
+          jpg?: (number | null) | Media;
+          eps?: (number | null) | Media;
+          pdf?: (number | null) | Media;
+        };
+        id?: string | null;
+      }[]
+    | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Brand typography definitions
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "typography-specs".
+ */
+export interface TypographySpec {
+  id: number;
+  /**
+   * e.g., "Heading 1", "Body Text", "Caption"
+   */
+  name: string;
+  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
+  /**
+   * e.g., "Inter", "Playfair Display"
+   */
+  fontFamily: string;
+  /**
+   * System fonts to use if primary font is unavailable
+   */
+  fallbackFonts?:
+    | {
+        /**
+         * e.g., "Arial", "Helvetica", "sans-serif"
+         */
+        fontName: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Upload the font file (WOFF2, WOFF, TTF, OTF)
+   */
+  fontFile?: (number | null) | Media;
+  /**
+   * Alternative: Link to Google Fonts embed URL
+   */
+  googleFontUrl?: string | null;
+  weights?:
+    | {
+        weight: '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
+        fontFile?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  styles?: {
+    /**
+     * e.g., "16px", "1.5rem", "clamp(1rem, 2vw, 2rem)"
+     */
+    fontSize?: string | null;
+    /**
+     * e.g., "1.5", "24px"
+     */
+    lineHeight?: string | null;
+    /**
+     * e.g., "0.02em", "1px"
+     */
+    letterSpacing?: string | null;
+    textTransform?: ('none' | 'uppercase' | 'lowercase' | 'capitalize') | null;
+  };
+  /**
+   * Guidelines for combining this font with others
+   */
+  pairingRules?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Minimum sizes, readability considerations, and WCAG guidance
+   */
+  accessibilityNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * When and how to use this typography style
+   */
+  usage?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1435,6 +1569,7 @@ export interface IconographyGuideline {
     license?: string | null;
   };
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1591,6 +1726,7 @@ export interface LayoutSystem {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1957,6 +2093,7 @@ export interface ImageryGuideline {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2008,6 +2145,7 @@ export interface DownloadableAsset {
    */
   previewImage?: (number | null) | Media;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   /**
    * Intended output/usage context
    */
@@ -2403,6 +2541,7 @@ export interface Guideline {
               | 'logo-gallery'
               | 'downloads'
               | 'do-dont'
+              | 'image-carousel'
               | 'personality-traits'
               | 'tonality-matrix'
               | 'imagery-reference'
@@ -2428,6 +2567,14 @@ export interface Guideline {
               name: string;
               file: number | Media;
               description?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        carouselItems?:
+          | {
+              image: number | Media;
+              title?: string | null;
+              caption?: string | null;
               id?: string | null;
             }[]
           | null;
@@ -2808,6 +2955,10 @@ export interface PayloadLockedDocument {
         value: number | ActivityLog;
       } | null)
     | ({
+        relationTo: 'moodboards';
+        value: number | Moodboard;
+      } | null)
+    | ({
         relationTo: 'search';
         value: number | Search;
       } | null);
@@ -2892,7 +3043,6 @@ export interface MediaSelect<T extends boolean = true> {
         tag?: T;
         id?: T;
       };
-  visibility?: T;
   description?: T;
   brand?: T;
   updatedAt?: T;
@@ -2949,6 +3099,14 @@ export interface BrandsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   accessLevel?: T;
+  pageVisibility?:
+    | T
+    | {
+        identityPrivate?: T;
+        voicePrivate?: T;
+        accessibilityPrivate?: T;
+        governancePrivate?: T;
+      };
   members?: T;
   tagline?: T;
   description?: T;
@@ -3093,6 +3251,21 @@ export interface BrandsSelect<T extends boolean = true> {
         enabled?: T;
         itemCount?: T;
       };
+  featuredMoodboard?: T;
+  footerSettings?:
+    | T
+    | {
+        copyrightText?: T;
+        imprintContent?: T;
+        privacyPolicyUrl?: T;
+        footerLinks?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
   maxTemplates?: T;
   maxStorageMB?: T;
   updatedAt?: T;
@@ -3133,6 +3306,7 @@ export interface ColorPalettesSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3171,6 +3345,7 @@ export interface TypographySpecsSelect<T extends boolean = true> {
   accessibilityNotes?: T;
   usage?: T;
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3248,7 +3423,24 @@ export interface LogoSetsSelect<T extends boolean = true> {
             };
       };
   cobrandingGuidelines?: T;
+  subdivisionVariants?:
+    | T
+    | {
+        name?: T;
+        description?: T;
+        files?:
+          | T
+          | {
+              svg?: T;
+              png?: T;
+              jpg?: T;
+              eps?: T;
+              pdf?: T;
+            };
+        id?: T;
+      };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3325,6 +3517,7 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         license?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3376,6 +3569,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3481,6 +3675,7 @@ export interface ImageryGuidelinesSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3494,6 +3689,7 @@ export interface DownloadableAssetsSelect<T extends boolean = true> {
   description?: T;
   previewImage?: T;
   brand?: T;
+  isPrivate?: T;
   outputType?: T;
   templateFiles?:
     | T
@@ -3663,6 +3859,14 @@ export interface GuidelinesSelect<T extends boolean = true> {
               description?: T;
               id?: T;
             };
+        carouselItems?:
+          | T
+          | {
+              image?: T;
+              title?: T;
+              caption?: T;
+              id?: T;
+            };
         doDontItems?:
           | T
           | {
@@ -3778,6 +3982,32 @@ export interface ActivityLogSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moodboards_select".
+ */
+export interface MoodboardsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  brand?: T;
+  status?: T;
+  items?:
+    | T
+    | {
+        itemType?: T;
+        media?: T;
+        colorPalette?: T;
+        colorId?: T;
+        logo?: T;
+        textContent?: T;
+        textStyle?: T;
+        caption?: T;
+        size?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "search_select".
  */
 export interface SearchSelect<T extends boolean = true> {
@@ -3832,7 +4062,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Runtime feature toggles for the platform.
+ * Runtime feature toggles and whitelabel configuration for the platform.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "platform-settings".
@@ -3851,6 +4081,59 @@ export interface PlatformSetting {
    * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
    */
   yunohostSsoEnabled?: boolean | null;
+  /**
+   * When set, this brand's configured start page replaces the generic fallback homepage for users without a brand selected.
+   */
+  featuredBrand?: (number | null) | Brand;
+  /**
+   * Display name shown in the header next to the logo (e.g. "QuPiLs"). Leave empty to show "Brand Platform".
+   */
+  platformName?: string | null;
+  /**
+   * Logo displayed in the header. Leave empty to show the default icon. Recommended: SVG or PNG with transparent background, min 48×48px.
+   */
+  platformLogo?: (number | null) | Media;
+  /**
+   * Platform-wide footer content shown on all pages. Brands can override individual fields.
+   */
+  footerSettings?: {
+    /**
+     * e.g. "© 2025 ACME GmbH". Leave empty to hide the copyright line.
+     */
+    copyrightText?: string | null;
+    /**
+     * Full imprint text shown on the /imprint page. Leave empty to hide the Imprint link.
+     */
+    imprintContent?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * URL to the privacy policy page (internal or external). Leave empty to hide the link.
+     */
+    privacyPolicyUrl?: string | null;
+    /**
+     * Additional links shown in the footer. Brands can append their own links on top of these.
+     */
+    footerLinks?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3862,6 +4145,23 @@ export interface PlatformSettingsSelect<T extends boolean = true> {
   wordpressSsoEnabled?: T;
   templateBuilderEnabled?: T;
   yunohostSsoEnabled?: T;
+  featuredBrand?: T;
+  platformName?: T;
+  platformLogo?: T;
+  footerSettings?:
+    | T
+    | {
+        copyrightText?: T;
+        imprintContent?: T;
+        privacyPolicyUrl?: T;
+        footerLinks?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

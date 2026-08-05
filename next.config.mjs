@@ -13,6 +13,19 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // ESLint and TypeScript checks are run in CI, not during Docker build.
+  // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
+  // Limit worker threads to 1 to prevent OOM on low-memory build servers
+  experimental: {
+    cpus: 1,
+    // Payload Admin uses Server Actions for form submissions; raise the limit to
+    // accommodate large media uploads (images, PDFs, ZIPs).
+    serverActions: {
+      bodySizeLimit: '50mb',
+    },
+  },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

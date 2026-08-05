@@ -350,6 +350,43 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
 15. **YunoHost OIDC Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
+16. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
+17. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
+
+---
+
+## Media File Serving
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant R as /api/media/file/[...filename]
+  participant FS as Filesystem
+  participant P as Payload Local API
+  participant DB as PostgreSQL
+
+  C->>R: GET /api/media/file/{filename}
+  R->>FS: existsSync(media/{filename})
+  alt file not on disk
+    R-->>C: 404 Not Found
+  end
+  R->>P: payload.auth({ headers })
+  P-->>R: user | null
+  R->>P: find where filename OR sizes.*.filename = {filename}<br/>(overrideAccess: true — locate doc regardless of visibility)
+  P->>DB: SELECT media WHERE ...
+  DB-->>P: mediaDoc | empty
+  alt doc not found
+    R-->>C: 404 Not Found
+  end
+  R->>P: findByID(id, overrideAccess: false, user)<br/>→ runs mediaRead access function
+  Note over P,DB: mediaRead: admin → all<br/>authenticated → brand-scoped<br/>anonymous → public/unlisted brands only<br/>unbranded files → require auth
+  alt access denied (null or Forbidden)
+    R-->>C: 403 Forbidden
+  end
+  R->>FS: readFile(media/{filename})
+  FS-->>R: Buffer
+  R-->>C: 200 + Content-Type + Cache-Control: private
+```
 
 ---
 
@@ -499,3 +536,98 @@ flowchart TD
 ```
 
 Entries are written for: `create`, `update`, `delete`, `login`, `logout`, `password_reset`, `invitation_sent`.
+
+---
+
+## Feature Flags (PlatformSettings)
+
+A singleton `PlatformSettings` global (`src/globals/PlatformSettings.ts`) stores runtime feature toggles. Only admins can read or update it via the Payload admin panel under the **System** group.
+
+| Flag | Default | Effect when disabled |
+|------|---------|----------------------|
+| `wordpressSsoEnabled` | `true` | All WordPress SSO API endpoints return 403; WP SSO dashboard card hidden |
+| `templateBuilderEnabled` | `true` | Template Builder and My Creations routes redirect to home page |
+| `yunohostSsoEnabled` | `false` | YunoHost OIDC login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
+
+```typescript
+// Read in a server component or API route
+import { getPayload } from 'payload'
+import config from '@payload-config'
+
+const payload = await getPayload({ config })
+const settings = await payload.findGlobal({
+  slug: 'platform-settings',
+  overrideAccess: false, // respects admin-only access
+})
+
+if (!settings.templateBuilderEnabled) {
+  redirect('/')
+}
+```
+
+The `PlatformSettingsProvider` component (`src/components/PlatformSettingsProvider.tsx`) wraps the root layout, making settings available to server components without per-request round-trips.
+
+---
+
+## Content Visibility & Access Control
+
+Content visibility is enforced in three independent layers. All three must pass for content to be visible.
+
+### Layer 1 — Brand `accessLevel`
+
+Controls whether the brand itself is accessible at all.
+
+| Value | Who can access |
+|---|---|
+| `public` | Everyone, including anonymous |
+| `unlisted` | Everyone via direct URL (not listed in brand directory) |
+| `private` | Only `members` array + admins; anonymous → 404 |
+
+### Layer 2 — Item `isPrivate` flag
+
+Four asset collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets) have an `isPrivate: boolean` checkbox. When set, the item is hidden from non-internal users even on public brands.
+
+Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `creator` or `admin`.
+
+### Layer 3 — Brand `pageVisibility` flags
+
+Four checkboxes on the brand doc gate specific portal sections from anonymous visitors. Authenticated users (any role) are always allowed through.
+
+| Flag | Effect when `true` |
+|---|---|
+| `identityPrivate` | `/brand/[slug]/identity` → redirect to `/login?redirect=...` |
+| `voicePrivate` | `/brand/[slug]/voice` → redirect to `/login?redirect=...` |
+| `accessibilityPrivate` | `/brand/[slug]/accessibility` → redirect to `/login?redirect=...` |
+| `governancePrivate` | Governance section + nav card hidden on hub page |
+
+### Anonymous User Decision Tree
+
+```mermaid
+flowchart TD
+    REQ["Request (anonymous)"]
+    BRAND_AC{Brand accessLevel?}
+    PRIVATE_BRAND["404 Not Found"]
+    ITEM_PRIV{"isPrivate or\npageVisibility flag?"}
+    REDIRECT["Redirect → /login?redirect=..."]
+    VISIBLE["Content visible ✅"]
+
+    REQ --> BRAND_AC
+    BRAND_AC -->|private| PRIVATE_BRAND
+    BRAND_AC -->|public / unlisted| ITEM_PRIV
+    ITEM_PRIV -->|flag set| REDIRECT
+    ITEM_PRIV -->|not set| VISIBLE
+```
+
+### Role/Visibility Matrix
+
+| Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
+|---|---|---|
+| `admin` | ✅ | ✅ |
+| `creator` | ✅ | ✅ |
+| `viewer` | ❌ | ✅ (authenticated) |
+| anonymous | ❌ | ❌ (→ `/login`) |
+
+### Defense-in-Depth
+
+All brand portal Server Components pass `user` + `overrideAccess: false` to every `payload.find()` call, **plus** an explicit `isPrivate: { not_equals: true }` WHERE clause when the user is not internal. This means collection-level access control and page-level filtering both independently enforce the same policy — a misconfiguration in one layer does not expose data.
+

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
 import { IconArrowRight } from '@tabler/icons-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { startPageIconMap } from './icon-map'
@@ -14,12 +13,11 @@ interface StartPageQuickLinksProps {
   brandColor?: string
 }
 
-export async function StartPageQuickLinks({
+export function StartPageQuickLinks({
   brand,
   isAuthenticated,
   brandColor,
 }: StartPageQuickLinksProps) {
-  const t = await getTranslations('startPage')
   const config = brand.startPageQuickLinks
   if (!config?.enabled) return null
 
@@ -32,13 +30,7 @@ export async function StartPageQuickLinks({
     )
   }
 
-  if (links.length === 0) {
-    return (
-      <section className="container py-12">
-        <p className="text-center text-sm text-muted-foreground">{t('noQuickLinks')}</p>
-      </section>
-    )
-  }
+  if (links.length === 0) return null
 
   return (
     <section className="container py-12">

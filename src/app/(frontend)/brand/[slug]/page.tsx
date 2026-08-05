@@ -1,4 +1,5 @@
 import { getPayload } from 'payload'
+import type { Where } from 'payload'
 import { notFound, redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import Link from 'next/link'
@@ -6,7 +7,6 @@ import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import {
-  IconArrowLeft,
   IconPalette,
   IconTypography,
   IconPhoto,
@@ -19,12 +19,20 @@ import {
   IconCamera,
   IconIcons,
   IconLayout,
+  IconUser,
+  IconMail,
+  IconBuilding,
+  IconLayoutGrid,
 } from '@tabler/icons-react'
 import { BrandHero } from '@/components/brand/BrandHero'
 import { BrandSectionCard } from '@/components/brand/BrandSectionCard'
 import { ColorSwatchThumbnail } from '@/components/brand/ColorSwatchThumbnail'
+import { TypographyThumbnail } from '@/components/brand/TypographyThumbnail'
+import { IconographyThumbnail } from '@/components/brand/IconographyThumbnail'
 import { SidebarNav, type NavSection } from '@/components/brand/SidebarNav'
-import type { Media, Guideline } from '@/payload-types'
+import { PageToc } from '@/components/brand/PageToc'
+import { RichText } from '@/components/RichText'
+import type { Media, Guideline, Moodboard } from '@/payload-types'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -47,6 +55,11 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   const t = await getTranslations('brand')
 
   const headers = await getHeaders()
+  const { user } = await payload.auth({ headers })
+  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const noPrivateFilter: Where = {
+    or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
+  }
 
   // Fetch brand by slug with access control
   const brand = await getBrandBySlug({ slug, payload, headers, depth: 2 })
@@ -75,42 +88,67 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     iconographyGuidelines,
     layoutSystems,
     guidelines,
+    moodboards,
   ] = await Promise.all([
     payload.find({
       collection: 'color-palettes',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 50,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'typography-specs',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 50,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'logo-sets',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 10,
       depth: 2,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'imagery-guidelines',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'iconography-guidelines',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
-      depth: 0,
+      depth: 2,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'layout-systems',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'guidelines',
@@ -121,16 +159,22 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       limit: 100,
       depth: 1,
     }),
+    payload.find({
+      collection: 'moodboards',
+      where: {
+        and: [{ brand: { equals: brand.id } }, { status: { equals: 'published' } }],
+      },
+      depth: 2,
+      limit: 1,
+    }),
   ])
 
-  // Extract first few colors for thumbnail preview
-  const previewColors: Array<{ hex: string; name?: string }> = []
+  // Extract colors for thumbnail preview (all colors, thumbnail handles the cap)
+  const previewColors: Array<{ hex: string; name?: string; colorRatio?: number | null }> = []
   for (const palette of colorPalettes.docs) {
     if (palette.colors) {
       for (const color of palette.colors) {
-        if (previewColors.length < 10) {
-          previewColors.push({ hex: color.hex, name: color.name })
-        }
+        previewColors.push({ hex: color.hex, name: color.name, colorRatio: color.colorRatio })
       }
     }
   }
@@ -143,12 +187,29 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   // Check what content exists
   const hasIdentityContent =
-    brand.vision || brand.values?.length || brand.personality?.length || brand.targetAudience
+    brand.vision ||
+    brand.values?.length ||
+    brand.personality?.length ||
+    brand.targetAudience ||
+    brand.selfUnderstanding ||
+    brand.goals?.length ||
+    brand.brandPromise ||
+    brand.uniqueValueProposition ||
+    brand.brandEssence ||
+    brand.taglines?.length
   const hasVoiceContent =
-    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
+    brand.tonalityMatrix?.length ||
+    brand.voiceAttributes?.length ||
+    brand.languageGuidelines ||
+    brand.internalCommunication ||
+    brand.externalCommunication ||
+    brand.terminologyGlossary?.length ||
+    brand.nameUsage ||
+    brand.boilerplateCopy
   const hasAccessibilityContent =
     brand.colorContrastNotes || brand.fontAccessibility || brand.altTextGuidelines
-  const hasGovernanceContent = brand.brandContact || brand.usageRights
+  const hasGovernanceContent = brand.brandContact || brand.usageRights || brand.lastReviewed
+  const hasMoodboards = moodboards.docs.length > 0
   const hasImageryContent = imageryGuidelines.docs.length > 0
   const hasIconographyContent = iconographyGuidelines.docs.length > 0
   const hasLayoutsContent = layoutSystems.docs.length > 0
@@ -161,7 +222,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       icon: <IconTarget className="h-4 w-4" />,
       href: `/brand/${slug}`,
     },
-    ...(hasIdentityContent
+    ...(hasIdentityContent && !(brand.pageVisibility?.identityPrivate && !user)
       ? [
           {
             id: 'identity',
@@ -231,7 +292,17 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasVoiceContent
+    ...(hasMoodboards
+      ? [
+          {
+            id: 'moodboards',
+            label: t('sections.moodboards'),
+            icon: <IconLayoutGrid className="h-4 w-4" />,
+            href: `/brand/${slug}/moodboards`,
+          },
+        ]
+      : []),
+    ...(hasVoiceContent && !(brand.pageVisibility?.voicePrivate && !user)
       ? [
           {
             id: 'voice',
@@ -251,7 +322,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasAccessibilityContent
+    ...(hasAccessibilityContent && !(brand.pageVisibility?.accessibilityPrivate && !user)
       ? [
           {
             id: 'accessibility',
@@ -261,13 +332,13 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           },
         ]
       : []),
-    ...(hasGovernanceContent
+    ...(hasGovernanceContent && !(brand.pageVisibility?.governancePrivate && !user)
       ? [
           {
             id: 'governance',
             label: t('sections.governance'),
             icon: <IconShield className="h-4 w-4" />,
-            href: `/brand/${slug}/governance`,
+            href: `/brand/${slug}#governance`,
           },
         ]
       : []),
@@ -287,17 +358,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="container py-8">
-      {/* Breadcrumb */}
-      <nav className="mb-6">
-        <Link
-          href="/brand"
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <IconArrowLeft className="mr-1 h-4 w-4" />
-          {t('backToPortal')}
-        </Link>
-      </nav>
-
       <div className="flex gap-8">
         {/* Sidebar Navigation */}
         <SidebarNav sections={navSections} brandName={brand.name} />
@@ -309,15 +369,24 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             <BrandHero brand={brand} />
           </section>
 
+          {/* In-page table of contents (mobile only) */}
+          <PageToc sections={navSections} />
+
           {/* Visual System Cards */}
           {(colorPalettes.docs.length > 0 ||
             typographySpecs.docs.length > 0 ||
             logoSets.docs.length > 0 ||
             hasImageryContent ||
             hasIconographyContent ||
-            hasLayoutsContent) && (
+            hasLayoutsContent ||
+            hasMoodboards) && (
             <section className="mt-12">
-              <h2 className="mb-6 text-2xl font-semibold">{t('sections.visual')}</h2>
+              <h2
+                className="mb-6 pl-3 text-2xl font-semibold"
+                style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+              >
+                {t('sections.visual')}
+              </h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Colors Card */}
                 {colorPalettes.docs.length > 0 && (
@@ -337,7 +406,15 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     title={t('visual.typography')}
                     description={t('hub.typographyDescription')}
                     badge={`${typographySpecs.docs.length} ${t('hub.fonts')}`}
-                    icon={<IconTypography className="h-12 w-12" />}
+                    thumbnail={
+                      <TypographyThumbnail
+                        specs={typographySpecs.docs.map((s) => ({
+                          fontFamily: s.fontFamily,
+                          category: s.category,
+                          googleFontUrl: s.googleFontUrl,
+                        }))}
+                      />
+                    }
                   />
                 )}
 
@@ -367,7 +444,20 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     href={`/brand/${slug}/imagery`}
                     title={t('visual.imagery')}
                     description={t('hub.imageryDescription')}
-                    icon={<IconCamera className="h-12 w-12" />}
+                    thumbnail={
+                      <div
+                        className="flex h-full w-full items-center justify-center"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklch, var(--brand-primary, var(--primary)) 15%, transparent)',
+                        }}
+                      >
+                        <IconCamera
+                          className="h-10 w-10 opacity-40"
+                          style={{ color: 'var(--brand-primary, var(--primary))' }}
+                        />
+                      </div>
+                    }
                   />
                 )}
 
@@ -377,7 +467,15 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     href={`/brand/${slug}/iconography`}
                     title={t('visual.iconography')}
                     description={t('hub.iconographyDescription')}
-                    icon={<IconIcons className="h-12 w-12" />}
+                    thumbnail={
+                      <IconographyThumbnail
+                        examples={
+                          (iconographyGuidelines.docs[0]?.examples ?? []) as Array<{
+                            file?: { url?: string | null; alt?: string | null } | null
+                          }>
+                        }
+                      />
+                    }
                   />
                 )}
 
@@ -387,7 +485,43 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     href={`/brand/${slug}/layouts`}
                     title={t('visual.layouts')}
                     description={t('hub.layoutsDescription')}
-                    icon={<IconLayout className="h-12 w-12" />}
+                    thumbnail={
+                      <div
+                        className="flex h-full w-full items-center justify-center"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklch, var(--brand-primary, var(--primary)) 15%, transparent)',
+                        }}
+                      >
+                        <IconLayout
+                          className="h-10 w-10 opacity-40"
+                          style={{ color: 'var(--brand-primary, var(--primary))' }}
+                        />
+                      </div>
+                    }
+                  />
+                )}
+
+                {/* Moodboards Card */}
+                {hasMoodboards && (
+                  <BrandSectionCard
+                    href={`/brand/${slug}/moodboards`}
+                    title={t('sections.moodboards')}
+                    description={t('hub.moodboardsDescription')}
+                    thumbnail={
+                      <div
+                        className="flex h-full w-full items-center justify-center"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklch, var(--brand-primary, var(--primary)) 15%, transparent)',
+                        }}
+                      >
+                        <IconLayoutGrid
+                          className="h-10 w-10 opacity-40"
+                          style={{ color: 'var(--brand-primary, var(--primary))' }}
+                        />
+                      </div>
+                    }
                   />
                 )}
               </div>
@@ -397,7 +531,12 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           {/* Brand Content Cards */}
           {(hasIdentityContent || hasVoiceContent) && (
             <section className="mt-12">
-              <h2 className="mb-6 text-2xl font-semibold">{t('hub.brandContent')}</h2>
+              <h2
+                className="mb-6 pl-3 text-2xl font-semibold"
+                style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+              >
+                {t('hub.brandContent')}
+              </h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Identity Card */}
                 {hasIdentityContent && (
@@ -428,16 +567,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
                     icon={<IconAccessible className="h-12 w-12" />}
                   />
                 )}
-
-                {/* Governance Card */}
-                {hasGovernanceContent && (
-                  <BrandSectionCard
-                    href={`/brand/${slug}/governance`}
-                    title={t('sections.governance')}
-                    description={t('hub.governanceDescription')}
-                    icon={<IconShield className="h-12 w-12" />}
-                  />
-                )}
               </div>
             </section>
           )}
@@ -446,10 +575,16 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           {guidelines.docs.length > 0 && (
             <section className="mt-12">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-semibold">{t('sections.guidelines')}</h2>
+                <h2
+                  className="pl-3 text-2xl font-semibold"
+                  style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+                >
+                  {t('sections.guidelines')}
+                </h2>
                 <Link
                   href={`/brand/${slug}/guidelines`}
-                  className="text-sm text-primary hover:underline"
+                  className="text-sm hover:underline"
+                  style={{ color: 'var(--brand-primary, var(--primary))' }}
                 >
                   {t('hub.viewAll')} →
                 </Link>
@@ -480,9 +615,104 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
             </section>
           )}
 
+          {/* Governance Section */}
+          {hasGovernanceContent && !(brand.pageVisibility?.governancePrivate && !user) && (
+            <section id="governance" className="mt-12">
+              <h2
+                className="mb-6 pl-3 text-2xl font-semibold"
+                style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+              >
+                {t('sections.governance')}
+              </h2>
+              <div className="space-y-8">
+                {/* Brand Contact */}
+                {(brand.brandContact?.name ||
+                  brand.brandContact?.email ||
+                  brand.brandContact?.department) && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.brandContact')}</h3>
+                    <div className="rounded-lg border bg-card p-6">
+                      <div className="space-y-4">
+                        {brand.brandContact?.name && (
+                          <div className="flex items-center gap-3">
+                            <IconUser className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.name')}
+                              </div>
+                              <div className="font-medium">{brand.brandContact.name}</div>
+                            </div>
+                          </div>
+                        )}
+                        {brand.brandContact?.email && (
+                          <div className="flex items-center gap-3">
+                            <IconMail className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.email')}
+                              </div>
+                              <a
+                                href={`mailto:${brand.brandContact.email}`}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {brand.brandContact.email}
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                        {brand.brandContact?.department && (
+                          <div className="flex items-center gap-3">
+                            <IconBuilding className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm text-muted-foreground">
+                                {t('governance.department')}
+                              </div>
+                              <div className="font-medium">{brand.brandContact.department}</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Usage Rights */}
+                {brand.usageRights && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.usageRights')}</h3>
+                    <div className="prose prose-neutral dark:prose-invert max-w-none">
+                      <RichText content={brand.usageRights} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Last Reviewed */}
+                {brand.lastReviewed && (
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">{t('governance.lastReviewed')}</h3>
+                    <div className="rounded-lg border bg-card p-6">
+                      <time className="text-lg font-medium">
+                        {new Date(brand.lastReviewed).toLocaleDateString('de-DE', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
+                      </time>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* Assets Link */}
           <section className="mt-12">
-            <h2 className="mb-6 text-2xl font-semibold">{t('hub.resources')}</h2>
+            <h2
+              className="mb-6 pl-3 text-2xl font-semibold"
+              style={{ borderLeft: '3px solid var(--brand-primary, var(--primary))' }}
+            >
+              {t('hub.resources')}
+            </h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               <BrandSectionCard
                 href={`/assets?brand=${slug}`}

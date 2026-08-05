@@ -2,6 +2,28 @@
 
 Related: `authentication.instructions.md`, `template-system.instructions.md`, `AGENTS.md#collections`
 
+## After Schema Changes
+
+Whenever you add, remove, or modify fields that affect the **database schema**, run:
+
+```bash
+pnpm migrate:check   # creates + validates a migration if needed, cleans up if not
+```
+
+Then commit `src/migrations/` (the new `.ts` file + updated `index.ts`) before deploying. The Payload admin will show blank list views and "Something went wrong" on create if the DB schema is out of sync.
+
+**Requires a migration:**
+- Adding/removing/renaming data fields (`text`, `number`, `relationship`, `array`, `blocks`, `upload`, `select`, `checkbox`, `date`, `json`, `richText`, `point`, `group`, `tabs`, `collapsible`)
+- Adding a new option to a `select` field (PostgreSQL represents select fields as ENUMs — new option = `ALTER TYPE`)
+- Changing a field's `type`
+- Adding `index: true` or `unique: true`
+- Adding/removing sub-fields inside `array` or `blocks`
+
+**Does NOT require a migration:**
+- `label`, `admin.*`, `access`, `hooks`, `validate`, `defaultValue`
+- `virtual` and `ui` field types
+- Changing `required` — Postgres doesn't enforce `NOT NULL` via Payload
+
 ## Collection Relationships
 
 ```
@@ -14,6 +36,7 @@ Brands (core identity)
 ├── LayoutSystems (brand → brands)
 ├── Templates (brand → brands)
 ├── DownloadableAssets (brand → brands)
+├── Moodboards (brand → brands)
 └── Guidelines (brand → brands)
 
 Templates
@@ -41,6 +64,12 @@ Guidelines
 ComponentLibraries
 ├── brand → Brands
 └── thumbnail → Media
+
+Moodboards
+├── brand → Brands
+├── items[].media → Media (optional, itemType=image)
+├── items[].colorPalette → ColorPalettes (optional, itemType=colorPalette)
+└── items[].logo → LogoSets (optional, itemType=logo)
 
 SsoAuditLog (standalone - no relationships)
 Invitations
@@ -72,6 +101,7 @@ ActivityLog
 | SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
 | Invitations | `invitations` | Brand/platform member invitations | Admin write, admin/own-invites read |
 | ActivityLog | `activity-log` | Platform-wide audit trail | Admin read-only, system write |
+| Moodboards | `moodboards` | Curated visual reference boards | Brand-scoped read, creator+ write |
 
 ## Users
 

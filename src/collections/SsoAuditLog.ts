@@ -10,6 +10,10 @@ import type { CollectionConfig } from 'payload'
  */
 export const SsoAuditLog: CollectionConfig = {
   slug: 'sso-audit-log',
+  labels: {
+    singular: 'SSO Audit Log',
+    plural: 'SSO Audit Logs',
+  },
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'method', 'success', 'createdAt'],

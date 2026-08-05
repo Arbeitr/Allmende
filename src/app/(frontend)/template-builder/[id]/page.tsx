@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
@@ -57,6 +57,11 @@ export default async function TemplateBuilderPage({ params }: Props) {
   // Fetch all brands for settings dialog
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
+
+  if (!user) {
+    redirect('/login')
+  }
+
   const brandsResult = await payload.find({
     collection: 'brands',
     depth: 1,
