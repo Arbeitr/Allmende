@@ -30,6 +30,7 @@ import { ColorSwatchThumbnail } from '@/components/brand/ColorSwatchThumbnail'
 import { TypographyThumbnail } from '@/components/brand/TypographyThumbnail'
 import { IconographyThumbnail } from '@/components/brand/IconographyThumbnail'
 import { SidebarNav, type NavSection } from '@/components/brand/SidebarNav'
+import { PageToc } from '@/components/brand/PageToc'
 import { RichText } from '@/components/RichText'
 import type { Media, Guideline, Moodboard } from '@/payload-types'
 
@@ -367,6 +368,9 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
           <section id="overview">
             <BrandHero brand={brand} />
           </section>
+
+          {/* In-page table of contents (mobile only) */}
+          <PageToc sections={navSections} />
 
           {/* Visual System Cards */}
           {(colorPalettes.docs.length > 0 ||

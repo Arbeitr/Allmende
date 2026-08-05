@@ -3,6 +3,7 @@
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { BrandLink } from '@/components/brand/BrandLink'
 import { SectionNav, type SectionNavItem } from '@/components/brand/SectionNav'
+import { PageToc } from '@/components/brand/PageToc'
 
 interface BrandDetailLayoutProps {
   brandSlug: string
@@ -54,11 +55,18 @@ export function BrandDetailLayout({
         {pageTitle}
       </h1>
 
+      {/* In-page table of contents (mobile only) */}
+      {navSections && navSections.length > 1 && <PageToc sections={navSections} />}
+
       {/* Main content */}
       <main>{children}</main>
 
-      {/* Right-side section navigator */}
-      {navSections && navSections.length > 1 && <SectionNav sections={navSections} />}
+      {/* Right-side section navigator (desktop only) */}
+      {navSections && navSections.length > 1 && (
+        <div className="hidden lg:block">
+          <SectionNav sections={navSections} />
+        </div>
+      )}
 
       {/* Prev/Next navigation */}
       {(prevPage || nextPage) && (

@@ -256,6 +256,11 @@
       }
     },
     "backToOverview": "Back to overview",
+    "toc": {
+      "contents": "Contents",
+      "hide": "hide",
+      "show": "show"
+    },
     "colorSwatch": {
       "more": "More",
       "less": "Less",
