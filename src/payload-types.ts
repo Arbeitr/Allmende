@@ -1569,6 +1569,7 @@ export interface IconographyGuideline {
     license?: string | null;
   };
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1725,6 +1726,7 @@ export interface LayoutSystem {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2091,6 +2093,7 @@ export interface ImageryGuideline {
       }[]
     | null;
   brand?: (number | null) | Brand;
+  isPrivate?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3514,6 +3517,7 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         license?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3565,6 +3569,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3670,6 +3675,7 @@ export interface ImageryGuidelinesSelect<T extends boolean = true> {
         id?: T;
       };
   brand?: T;
+  isPrivate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
