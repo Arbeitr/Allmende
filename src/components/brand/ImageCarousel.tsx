@@ -198,7 +198,7 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
             )}
 
             {/* Close button */}
-            <DialogClose className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/20">
+            <DialogClose className="absolute right-4 top-4 z-10 cursor-pointer rounded-full bg-white/10 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/20">
               <IconX className="h-4 w-4" />
               <span className="sr-only">Close</span>
             </DialogClose>
