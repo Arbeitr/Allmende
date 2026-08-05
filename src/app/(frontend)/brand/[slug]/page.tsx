@@ -121,21 +121,33 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     }),
     payload.find({
       collection: 'imagery-guidelines',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'iconography-guidelines',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
       depth: 2,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'layout-systems',
-      where: { brand: { equals: brand.id } },
+      where: isInternalUser
+        ? { brand: { equals: brand.id } }
+        : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
       limit: 1,
       depth: 0,
+      user: user ?? undefined,
+      overrideAccess: false,
     }),
     payload.find({
       collection: 'guidelines',

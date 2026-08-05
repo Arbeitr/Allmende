@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { brandScopedRead } from '@/lib/access/brand-access'
+import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const ImageryGuidelines: CollectionConfig = {
   slug: 'imagery-guidelines',
@@ -9,7 +9,7 @@ export const ImageryGuidelines: CollectionConfig = {
     description: 'Brand photography and illustration guidelines',
   },
   access: {
-    read: brandScopedRead,
+    read: assetScopedRead,
     create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
@@ -405,6 +405,18 @@ export const ImageryGuidelines: CollectionConfig = {
       type: 'relationship',
       relationTo: 'brands',
       label: 'Brand',
+    },
+    {
+      name: 'isPrivate',
+      type: 'checkbox',
+      label: 'Private (hide from external/anonymous users)',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+      },
     },
   ],
 }

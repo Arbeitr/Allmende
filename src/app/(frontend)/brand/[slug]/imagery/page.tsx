@@ -1,4 +1,5 @@
 import { getPayload } from 'payload'
+import type { Where } from 'payload'
 import { notFound } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
@@ -31,10 +32,18 @@ export default async function ImageryPage({ params }: { params: Promise<{ slug: 
   const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) notFound()
 
+  const { user } = await payload.auth({ headers })
+  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const noPrivateFilter: Where = {
+    or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
+  }
+
   // Fetch imagery guidelines for this brand
   const imageryGuidelines = await payload.find({
     collection: 'imagery-guidelines',
-    where: { brand: { equals: brand.id } },
+    where: isInternalUser
+      ? { brand: { equals: brand.id } }
+      : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
     limit: 10,
     depth: 2,
   })
