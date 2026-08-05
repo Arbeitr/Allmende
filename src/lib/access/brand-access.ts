@@ -119,7 +119,7 @@ export const assetScopedRead: Access = async ({ req }) => {
  * - Admin → all
  * - yunohost_setup → none (TOTP not yet complete)
  * - Authenticated → brandScopedReadWithUnbranded (inherits brand visibility)
- * - Anonymous → only media from public/unlisted brands, plus unbranded media
+ * - Anonymous → only media explicitly from public/unlisted brands; unbranded files are NOT public
  */
 export const mediaRead: Access = async ({ req }) => {
   if (req.user?.role === 'admin') return true
@@ -131,7 +131,8 @@ export const mediaRead: Access = async ({ req }) => {
     >[0])
   }
 
-  // Anonymous: find all public/unlisted brand IDs (admin-level query, no user context)
+  // Anonymous: only files explicitly associated with a public/unlisted brand.
+  // Unbranded files are not world-readable — they require authentication.
   const result = await req.payload.find({
     collection: 'brands',
     where: { accessLevel: { in: ['public', 'unlisted'] } },
@@ -143,13 +144,9 @@ export const mediaRead: Access = async ({ req }) => {
 
   const ids = result.docs.map((doc) => doc.id)
 
-  if (ids.length === 0) {
-    return {
-      brand: { exists: false },
-    } as Where
-  }
+  if (ids.length === 0) return false
 
   return {
-    or: [{ brand: { exists: false } }, { brand: { in: ids } }],
+    brand: { in: ids },
   } as Where
 }

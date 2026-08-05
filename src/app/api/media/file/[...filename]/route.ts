@@ -1,0 +1,119 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { headers as getHeaders } from 'next/headers'
+import { readFile } from 'fs/promises'
+import { existsSync } from 'fs'
+import path from 'path'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+interface RouteParams {
+  params: Promise<{ filename: string[] }>
+}
+
+function getMimeType(filename: string): string {
+  const ext = path.extname(filename).toLowerCase()
+  const types: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
+    '.avif': 'image/avif',
+    '.ico': 'image/x-icon',
+    '.pdf': 'application/pdf',
+    '.zip': 'application/zip',
+  }
+  return types[ext] ?? 'application/octet-stream'
+}
+
+export async function GET(_request: NextRequest, { params }: RouteParams) {
+  try {
+    const { filename: segments } = await params
+
+    // Build and validate filesystem path to prevent path traversal
+    const mediaBase = path.join(process.cwd(), 'media')
+    const filePath = path.join(mediaBase, ...segments)
+    if (!filePath.startsWith(mediaBase + path.sep) && filePath !== mediaBase) {
+      return NextResponse.json({ error: 'Bad Request' }, { status: 400 })
+    }
+
+    if (!existsSync(filePath)) {
+      return NextResponse.json({ error: 'Not Found' }, { status: 404 })
+    }
+
+    const requestHeaders = await getHeaders()
+    const payload = await getPayload({ config })
+    const { user } = await payload.auth({ headers: requestHeaders })
+
+    // The filename is always the last segment (same for originals and size variants)
+    const filename = segments[segments.length - 1]
+
+    // Locate the media document — check the original filename and all size variant
+    // filenames (e.g. uuid-300x300.jpg is stored in sizes.thumbnail.filename, not filename)
+    const result = await payload.find({
+      collection: 'media',
+      where: {
+        or: [
+          { filename: { equals: filename } },
+          { 'sizes.thumbnail.filename': { equals: filename } },
+          { 'sizes.card.filename': { equals: filename } },
+          { 'sizes.hero.filename': { equals: filename } },
+        ],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+
+    if (result.docs.length === 0) {
+      return NextResponse.json({ error: 'Not Found' }, { status: 404 })
+    }
+
+    const mediaDoc = result.docs[0]
+
+    // Re-check with the caller's identity — payload runs mediaRead which enforces
+    // brand visibility (admin / authenticated brand member / public-unlisted anon)
+    let accessible
+    try {
+      accessible = await payload.findByID({
+        collection: 'media',
+        id: mediaDoc.id,
+        depth: 0,
+        overrideAccess: false,
+        user: user ?? undefined,
+      })
+    } catch {
+      // mediaRead returned false (e.g. yunohost_setup role)
+      return NextResponse.json(
+        { error: 'Forbidden', message: 'You do not have access to this file' },
+        { status: 403 },
+      )
+    }
+
+    if (!accessible) {
+      return NextResponse.json(
+        { error: 'Forbidden', message: 'You do not have access to this file' },
+        { status: 403 },
+      )
+    }
+
+    const fileBuffer = await readFile(filePath)
+    const mimeType = getMimeType(filename)
+
+    return new Response(fileBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Length': String(fileBuffer.length),
+        'Cache-Control': 'private, max-age=3600',
+      },
+    })
+  } catch (error) {
+    console.error('[Media File] Serving error:', error)
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+  }
+}

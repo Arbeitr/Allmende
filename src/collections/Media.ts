@@ -1,4 +1,6 @@
 import type { CollectionConfig } from 'payload'
+import { randomUUID } from 'crypto'
+import path from 'path'
 import { checkStorageQuota } from '@/lib/quotas'
 import { mediaRead } from '@/lib/access/brand-access'
 
@@ -32,6 +34,15 @@ export const Media: CollectionConfig = {
     delete: ({ req: { user } }) => user?.role === 'admin',
   },
   hooks: {
+    beforeOperation: [
+      async ({ args, operation }) => {
+        if ((operation === 'create' || operation === 'update') && args.req?.file) {
+          const ext = path.extname(args.req.file.name)
+          args.req.file.name = `${randomUUID()}${ext}`
+        }
+        return args
+      },
+    ],
     beforeChange: [
       async ({ req, data, operation }) => {
         if (operation === 'create') {
