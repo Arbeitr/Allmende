@@ -65,16 +65,7 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
     <>
       <div className="relative w-full overflow-hidden rounded-xl border bg-muted/30">
         {/* Image area */}
-        <div
-          className="relative flex h-96 cursor-pointer items-center justify-center bg-muted/20"
-          onClick={openLightbox}
-          role="button"
-          tabIndex={0}
-          aria-label="Open image in lightbox"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') openLightbox()
-          }}
-        >
+        <div className="relative flex h-96 items-center justify-center bg-muted/20">
           {imageData?.url ? (
             <Image
               src={imageData.url}
@@ -89,31 +80,29 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
             </div>
           )}
 
-          {/* Expand hint — always visible */}
+          {/* Expand button */}
           {imageData?.url && (
-            <div className="absolute right-3 top-3 z-10 rounded-full bg-background/80 p-1.5 shadow-md backdrop-blur-sm">
+            <button
+              onClick={openLightbox}
+              aria-label="Open image in lightbox"
+              className="absolute right-3 top-3 z-10 rounded-full bg-background/80 p-1.5 shadow-md backdrop-blur-sm transition-colors hover:bg-background"
+            >
               <IconArrowsMaximize className="h-4 w-4" />
-            </div>
+            </button>
           )}
 
           {/* Prev / Next buttons */}
           {items.length > 1 && (
             <>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  prev()
-                }}
+                onClick={prev}
                 aria-label="Previous slide"
                 className="absolute left-3 z-10 rounded-full bg-background/80 p-2 shadow-md backdrop-blur-sm transition-colors hover:bg-background"
               >
                 <IconChevronLeft className="h-5 w-5" />
               </button>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  next()
-                }}
+                onClick={next}
                 aria-label="Next slide"
                 className="absolute right-3 z-10 rounded-full bg-background/80 p-2 shadow-md backdrop-blur-sm transition-colors hover:bg-background"
               >
