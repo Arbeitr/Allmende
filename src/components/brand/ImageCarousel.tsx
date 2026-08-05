@@ -59,7 +59,7 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
 
   const lightboxItem = items[lightboxIndex]
   const lightboxImageData = typeof lightboxItem?.image === 'object' ? lightboxItem.image : null
-  const lightboxUrl = lightboxImageData?.sizes?.hero?.url ?? lightboxImageData?.url
+  const lightboxUrl = lightboxImageData?.url
 
   return (
     <>
