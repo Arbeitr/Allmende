@@ -187,7 +187,6 @@ export function ImageCarousel({ items }: ImageCarouselProps) {
                   />
                 </div>
               )}
-
             </div>
 
             {/* Footer */}
