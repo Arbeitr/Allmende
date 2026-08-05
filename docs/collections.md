@@ -105,15 +105,17 @@ Authentication-enabled collection with role-based access control.
 
 ### Media
 
-File upload collection. There is **no per-item visibility field** — visibility is derived from the brand the media belongs to. Anonymous users can only access media from `public` or `unlisted` brands. Unbranded media (platform assets) is accessible to all.
+File upload collection. There is **no per-item visibility field** — visibility is derived from the associated brand's `accessLevel`. Filenames are UUID-based (generated at upload time) to prevent enumeration.
+
+File downloads go through `/api/media/file/[...filename]` (custom route that intercepts Payload's default endpoint), which enforces `mediaRead` before streaming the file from disk. Payload's native file endpoint has no access control by default — the custom route is required.
 
 Access is enforced by `mediaRead` in `src/lib/access/brand-access.ts`:
 
 | User | Can read |
 |---|---|
 | Admin | All media |
-| Authenticated | All media whose brand is accessible to them |
-| Anonymous | Media from public/unlisted brands + unbranded media |
+| Authenticated | Media from accessible brands + unbranded media |
+| Anonymous | Only media explicitly from `public` or `unlisted` brands — unbranded files require auth |
 
 ```typescript
 {
