@@ -103,7 +103,7 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     staticDir: 'media',
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
+    mimeTypes: ['image/*', 'application/pdf', 'application/zip', 'application/postscript'],
     imageSizes: [
       {
         name: 'thumbnail',

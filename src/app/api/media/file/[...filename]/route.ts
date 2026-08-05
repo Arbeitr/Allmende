@@ -27,6 +27,7 @@ function getMimeType(filename: string): string {
     '.ico': 'image/x-icon',
     '.pdf': 'application/pdf',
     '.zip': 'application/zip',
+    '.eps': 'application/postscript',
   }
   return types[ext] ?? 'application/octet-stream'
 }
