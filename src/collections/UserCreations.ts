@@ -11,8 +11,8 @@ export const UserCreations: CollectionConfig = {
   access: {
     read: ({ req }) => {
       if (!req.user) return false
-      // Users can only see their own creations, admins can see all
-      if (req.user.role === 'admin') return true
+      // Admins and sub-admins see all for moderation
+      if (req.user.role === 'admin' || req.user.role === 'sub-admin') return true
       return { createdBy: { equals: req.user.id } }
     },
     create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',

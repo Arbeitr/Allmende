@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    if (!user.role || !['admin', 'sub-admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!template.canvasData || Object.keys(template.canvasData as object).length === 0) {
       return NextResponse.json(
         { error: 'Cannot publish template without canvas data' },
-        { status: 400 }
+        { status: 400 },
       )
     }
 

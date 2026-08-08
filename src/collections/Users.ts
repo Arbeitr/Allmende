@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { syncDeleteToWordPress, syncEmailChangeToWordPress } from '../lib/wordpress-sync'
 
 /**
@@ -159,6 +160,10 @@ export const Users: CollectionConfig = {
       },
     ],
   },
+  access: {
+    // Only super-admin and sub-admin can access Payload /admin panel
+    admin: ({ req }) => isSubAdminOrAbove(req.user),
+  },
   fields: [
     {
       name: 'name',
@@ -171,7 +176,8 @@ export const Users: CollectionConfig = {
       required: true,
       defaultValue: 'viewer',
       options: [
-        { label: 'Admin', value: 'admin' },
+        { label: 'Super-Admin', value: 'admin' },
+        { label: 'Sub-Admin', value: 'sub-admin' },
         { label: 'Creator', value: 'creator' },
         { label: 'Viewer', value: 'viewer' },
         { label: 'YunoHost Setup (pending TOTP)', value: 'yunohost_setup' },

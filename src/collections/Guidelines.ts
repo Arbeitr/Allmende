@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
 export const Guidelines: CollectionConfig = {
   slug: 'guidelines',
@@ -11,7 +12,7 @@ export const Guidelines: CollectionConfig = {
   access: {
     read: async ({ req }) => {
       // Admins see everything
-      if (req.user?.role === 'admin') return true
+      if (isSubAdminOrAbove(req.user)) return true
 
       // Get accessible brand IDs for brand scoping
       const brandIds = await getAccessibleBrandIds(req)
@@ -34,8 +35,8 @@ export const Guidelines: CollectionConfig = {
         and: [{ visibility: { equals: 'public' } }, brandConstraint],
       }
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

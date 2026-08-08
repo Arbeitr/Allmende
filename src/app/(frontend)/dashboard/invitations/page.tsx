@@ -52,7 +52,7 @@ export default function InvitationsPage() {
 
   // Form state
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<'creator' | 'viewer'>('viewer')
+  const [role, setRole] = useState<'sub-admin' | 'creator' | 'viewer'>('viewer')
   const [brandId, setBrandId] = useState<number | undefined>(undefined)
   const [isYunohostUser, setIsYunohostUser] = useState(false)
   const [firstName, setFirstName] = useState('')
@@ -242,13 +242,17 @@ export default function InvitationsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="role">{t('role')}</Label>
-                <Select value={role} onValueChange={(v) => setRole(v as 'creator' | 'viewer')}>
+                <Select
+                  value={role}
+                  onValueChange={(v) => setRole(v as 'sub-admin' | 'creator' | 'viewer')}
+                >
                   <SelectTrigger id="role" disabled={creating}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="viewer">{t('roles.viewer')}</SelectItem>
                     <SelectItem value="creator">{t('roles.creator')}</SelectItem>
+                    <SelectItem value="sub-admin">{t('roles.subAdmin')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

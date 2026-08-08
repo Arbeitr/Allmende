@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import path from 'path'
 import { checkStorageQuota } from '@/lib/quotas'
 import { mediaRead } from '@/lib/access/brand-access'
+import { isCreatorOrAbove, isSubAdminOrAbove } from '@/lib/access/roles'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -12,24 +13,8 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: mediaRead,
-    // Allow authenticated users to upload media
-    create: ({ req: { user } }) => {
-      // Admin and creator can upload
-      if (user?.role && ['admin', 'creator'].includes(user.role)) {
-        return true
-      }
-      return false
-    },
-    // Allow users to update their own uploads (admin can update all)
-    update: ({ req: { user } }) => {
-      if (user?.role === 'admin') return true
-      // For non-admins, we'd ideally check ownership, but Media doesn't track that
-      // For now, allow creators to update media
-      if (user?.role === 'creator') {
-        return true
-      }
-      return false
-    },
+    create: ({ req: { user } }) => isCreatorOrAbove(user),
+    update: ({ req: { user } }) => isSubAdminOrAbove(user) || user?.role === 'creator',
     // Only admin can delete
     delete: ({ req: { user } }) => user?.role === 'admin',
   },

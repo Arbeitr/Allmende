@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 import { logActivity } from '@/lib/activity-log'
 import { checkTemplateQuota } from '@/lib/quotas'
@@ -27,8 +28,8 @@ export const Templates: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      // Admin can see all
-      if (req.user?.role === 'admin') return true
+      // Admin and sub-admin can see all
+      if (isSubAdminOrAbove(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = {
@@ -48,8 +49,8 @@ export const Templates: CollectionConfig = {
         ],
       } as Where
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

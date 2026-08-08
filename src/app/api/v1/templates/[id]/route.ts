@@ -66,8 +66,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Check role - allow admin and creator roles
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    // Check role - allow admin, sub-admin, and creator roles
+    if (!user.role || !['admin', 'sub-admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -83,7 +83,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Template not found' }, { status: 404 })
     }
 
-    if (user.role !== 'admin' && existingTemplate.createdBy !== user.id) {
+    if (
+      user.role !== 'admin' &&
+      user.role !== 'sub-admin' &&
+      existingTemplate.createdBy !== user.id
+    ) {
       return NextResponse.json(
         { error: 'Forbidden - You can only edit your own templates' },
         { status: 403 },

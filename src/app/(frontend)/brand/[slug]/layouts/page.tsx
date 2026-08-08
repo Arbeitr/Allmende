@@ -35,7 +35,8 @@ export default async function LayoutsPage({ params }: { params: Promise<{ slug: 
   if (!brand) notFound()
 
   const { user } = await payload.auth({ headers })
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser =
+    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

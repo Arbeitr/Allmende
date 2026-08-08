@@ -66,7 +66,8 @@ export function UserMenu() {
   const userName = user.name || user.email?.split('@')[0] || 'User'
   const avatarUrl = getAvatarUrl(userName)
   // Check if user is admin (role might be on user object from Payload)
-  const isAdmin = (user as { role?: string }).role === 'admin'
+  const isAdmin =
+    (user as { role?: string }).role === 'admin' || (user as { role?: string }).role === 'sub-admin'
 
   return (
     <DropdownMenu>

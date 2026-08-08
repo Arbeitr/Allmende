@@ -11,8 +11,8 @@ export const ColorPalettes: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [
@@ -235,7 +235,7 @@ export const ColorPalettes: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
       },
     },
   ],

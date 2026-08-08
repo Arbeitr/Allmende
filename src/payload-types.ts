@@ -161,7 +161,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'creator' | 'viewer' | 'yunohost_setup';
+  role: 'admin' | 'sub-admin' | 'creator' | 'viewer' | 'yunohost_setup';
   avatar?: (number | null) | Media;
   /**
    * ID from better-auth (auto-synced)
@@ -2748,7 +2748,7 @@ export interface Invitation {
   /**
    * Role the user will receive upon registration
    */
-  role: 'creator' | 'viewer';
+  role: 'sub-admin' | 'creator' | 'viewer';
   /**
    * Optional: auto-add user as member of this brand
    */

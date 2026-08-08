@@ -74,7 +74,8 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
   // Build filter for brand-scoped queries.
   // For non-internal users (anonymous or viewer), apply the isPrivate filter so private
   // items are hidden. Creators and admins see everything.
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser =
+    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
   const brandFilter: Where = brandId
     ? !isInternalUser
       ? { and: [{ brand: { equals: brandId } }, noPrivateFilter] }

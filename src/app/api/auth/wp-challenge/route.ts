@@ -164,7 +164,7 @@ export async function POST(request: Request) {
 
     // Check 2FA requirement for admin/editor roles
     const role = (session.user as { role?: string }).role
-    if (role === 'admin' || role === 'editor') {
+    if (role === 'admin' || role === 'sub-admin' || role === 'editor') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         // 2FA required but not enabled - redirect to 2FA setup

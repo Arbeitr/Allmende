@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
 export const ComponentLibraries: CollectionConfig = {
   slug: 'component-libraries',
@@ -10,7 +11,7 @@ export const ComponentLibraries: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      if (req.user?.role === 'admin') return true
+      if (isSubAdminOrAbove(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = { brand: { in: brandIds } }
@@ -21,8 +22,8 @@ export const ComponentLibraries: CollectionConfig = {
         and: [{ _status: { equals: 'published' } }, brandConstraint],
       } as Where
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   fields: [

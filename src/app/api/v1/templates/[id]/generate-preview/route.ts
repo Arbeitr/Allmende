@@ -9,11 +9,11 @@ interface RouteParams {
 
 /**
  * POST /api/v1/templates/[id]/generate-preview
- * 
+ *
  * Server-side preview generation is currently not available due to native module
  * dependencies. Use the template builder to save and auto-generate previews
  * client-side instead.
- * 
+ *
  * This endpoint is reserved for future implementation with a pure-JS canvas library.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    if (!user.role || !['admin', 'sub-admin', 'creator'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -52,18 +52,23 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Server-side canvas rendering with fabric/node requires native modules
     // that have compatibility issues. For now, return an informative message.
     return NextResponse.json(
-      { 
+      {
         error: 'Server-side preview generation is not available',
-        message: 'Please use the Template Builder to save templates - previews are generated automatically on save.',
-        hint: 'Open the template in the Template Builder at /template-builder/' + id + ' and save it.'
+        message:
+          'Please use the Template Builder to save templates - previews are generated automatically on save.',
+        hint:
+          'Open the template in the Template Builder at /template-builder/' + id + ' and save it.',
       },
-      { status: 501 } // Not Implemented
+      { status: 501 }, // Not Implemented
     )
   } catch (error) {
     console.error('Error in generate-preview:', error)
     return NextResponse.json(
-      { error: 'Failed to process request', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: 'Failed to process request',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 },
     )
   }
 }

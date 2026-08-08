@@ -60,8 +60,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL('/login?redirect=/admin', request.url))
     }
 
-    // Check if user has admin role
-    if (session.user.role !== 'admin') {
+    // Check if user has admin or sub-admin role
+    if (session.user.role !== 'admin' && session.user.role !== 'sub-admin') {
       return NextResponse.redirect(new URL('/?error=unauthorized', request.url))
     }
 

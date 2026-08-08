@@ -701,7 +701,8 @@
       "unbanError": "Failed to unban user",
       "deleteError": "Failed to delete user",
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Creator",
         "viewer": "Viewer"
       },
@@ -774,7 +775,8 @@
         "failed": "Failed"
       },
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Creator",
         "viewer": "Viewer"
       }

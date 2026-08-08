@@ -49,7 +49,7 @@ export default function TemplateBuilderLayout({ children }: { children: React.Re
 
   // Check role - must be admin or creator
   const userRole = session?.user?.role
-  const hasAccess = userRole === 'admin' || userRole === 'creator'
+  const hasAccess = userRole === 'admin' || userRole === 'creator' || userRole === 'sub-admin'
 
   if (!hasAccess) {
     return (

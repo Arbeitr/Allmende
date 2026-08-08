@@ -701,7 +701,8 @@
       "unbanError": "Sperrung konnte nicht aufgehoben werden",
       "deleteError": "Benutzer konnte nicht gelöscht werden",
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Ersteller",
         "viewer": "Betrachter"
       },
@@ -774,7 +775,8 @@
         "failed": "Fehlgeschlagen"
       },
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Ersteller",
         "viewer": "Betrachter"
       }

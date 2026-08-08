@@ -56,7 +56,8 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser =
+    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

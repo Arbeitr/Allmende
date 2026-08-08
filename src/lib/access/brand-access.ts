@@ -1,4 +1,5 @@
 import type { Access, PayloadRequest, Where } from 'payload'
+import { isSubAdminOrAbove } from './roles'
 
 /**
  * Get the IDs of brands the current user has access to.
@@ -44,7 +45,7 @@ export async function getAccessibleBrandIds(req: PayloadRequest): Promise<number
  * - Others → only items whose brand is in their accessible brand list
  */
 export const brandScopedRead: Access = async ({ req }) => {
-  if (req.user?.role === 'admin') return true
+  if (isSubAdminOrAbove(req.user)) return true
 
   const brandIds = await getAccessibleBrandIds(req)
 
@@ -63,7 +64,7 @@ export const brandScopedRead: Access = async ({ req }) => {
  * - Others → items with no brand OR items whose brand is accessible
  */
 export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
-  if (req.user?.role === 'admin') return true
+  if (isSubAdminOrAbove(req.user)) return true
 
   const brandIds = await getAccessibleBrandIds(req)
 
@@ -89,7 +90,7 @@ export const brandScopedReadWithUnbranded: Access = async ({ req }) => {
  * - Viewer / Anonymous → brand-accessible items where isPrivate is not true
  */
 export const assetScopedRead: Access = async ({ req }) => {
-  if (req.user?.role === 'admin') return true
+  if (isSubAdminOrAbove(req.user)) return true
 
   const brandIds = await getAccessibleBrandIds(req)
 
@@ -122,7 +123,7 @@ export const assetScopedRead: Access = async ({ req }) => {
  * - Anonymous → only media explicitly from public/unlisted brands; unbranded files are NOT public
  */
 export const mediaRead: Access = async ({ req }) => {
-  if (req.user?.role === 'admin') return true
+  if (isSubAdminOrAbove(req.user)) return true
   if (req.user?.role === 'yunohost_setup') return false
 
   if (req.user) {

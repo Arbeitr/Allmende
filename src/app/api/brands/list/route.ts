@@ -12,7 +12,7 @@ export async function GET() {
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || (user.role !== 'admin' && user.role !== 'sub-admin')) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

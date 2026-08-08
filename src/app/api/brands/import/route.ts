@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 
     const { user } = await payload.auth({ headers: requestHeaders })
 
-    if (!user || user.role !== 'admin') {
+    if (!user || (user.role !== 'admin' && user.role !== 'sub-admin')) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 

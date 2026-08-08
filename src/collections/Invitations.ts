@@ -118,6 +118,7 @@ export const Invitations: CollectionConfig = {
       required: true,
       defaultValue: 'viewer',
       options: [
+        { label: 'Sub-Admin', value: 'sub-admin' },
         { label: 'Creator', value: 'creator' },
         { label: 'Viewer', value: 'viewer' },
       ],

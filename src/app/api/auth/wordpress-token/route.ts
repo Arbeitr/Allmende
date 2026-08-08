@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     // Check 2FA requirement for admin/creator roles
     const role = (session.user as { role?: string }).role || 'viewer'
-    if (role === 'admin' || role === 'creator') {
+    if (role === 'admin' || role === 'sub-admin' || role === 'creator') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         return NextResponse.json(

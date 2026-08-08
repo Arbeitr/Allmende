@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { logActivity } from '@/lib/activity-log'
+import { isCreatorOrAbove, isSubAdminOrAbove } from '@/lib/access/roles'
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -40,7 +41,7 @@ const startPageIconOptions = [
 const readAccess: Access = async ({ req }) => {
   const { user } = req
   // Admin sees everything
-  if (user?.role === 'admin') return true
+  if (isSubAdminOrAbove(user)) return true
 
   // yunohost_setup role has no access until TOTP setup is complete
   if (user?.role === 'yunohost_setup') return false
@@ -103,8 +104,8 @@ export const Brands: CollectionConfig = {
   },
   access: {
     read: readAccess,
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req }) => req.user?.role === 'admin',
+    create: ({ req }) => isSubAdminOrAbove(req.user),
+    update: ({ req }) => isSubAdminOrAbove(req.user),
     delete: ({ req }) => req.user?.role === 'admin',
   },
   hooks: {
@@ -292,7 +293,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Identity page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -301,7 +302,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Voice & Tone page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -310,7 +311,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Accessibility page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -319,7 +320,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Governance section',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
       ],
@@ -797,7 +798,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Hero Section', de: 'Hero-Bereich' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -909,7 +910,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Announcements', de: 'Ankündigungen' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -961,7 +962,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Quick Links', de: 'Schnellzugriff' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -1010,7 +1011,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Recent Activity', de: 'Letzte Aktivität' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
