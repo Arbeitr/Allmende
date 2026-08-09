@@ -10,7 +10,7 @@ import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-a
 const CreateInvitationSchema = z
   .object({
     email: z.string().email('Valid email required'),
-    role: z.enum(['creator', 'viewer']).optional().default('viewer'),
+    role: z.enum(['sub-admin', 'creator', 'viewer']).optional().default('viewer'),
     brand: z.number().optional(),
     isYunohostUser: z.boolean().optional().default(false),
     firstName: z.string().optional(),
