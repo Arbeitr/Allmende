@@ -106,11 +106,18 @@ export const Brands: CollectionConfig = {
     read: readAccess,
     create: ({ req }) => isSubAdminOrAbove(req.user),
     update: ({ req }) => isSubAdminOrAbove(req.user),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      if (['sub-admin', 'creator'].includes(req.user.role || ''))
+        return { createdBy: { equals: req.user.id } }
+      return false
+    },
   },
   hooks: {
     beforeChange: [
-      ({ data, operation }) => {
+      ({ data, operation, req }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
         // Auto-generate slug from name if not provided
         if (
           data &&
@@ -1159,6 +1166,13 @@ export const Brands: CollectionConfig = {
           Field: '/components/admin/BrandExportButton#BrandExportButton',
         },
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

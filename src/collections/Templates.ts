@@ -54,7 +54,8 @@ export const Templates: CollectionConfig = {
     delete: ({ req }) => {
       if (!req.user) return false
       if (req.user.role === 'admin') return true
-      if (req.user.role === 'sub-admin') return { createdBy: { equals: req.user.id } }
+      if (['sub-admin', 'creator'].includes(req.user.role || ''))
+        return { createdBy: { equals: req.user.id } }
       return false
     },
   },

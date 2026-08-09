@@ -15,8 +15,14 @@ export const Media: CollectionConfig = {
     read: mediaRead,
     create: ({ req: { user } }) => isCreatorOrAbove(user),
     update: ({ req: { user } }) => isSubAdminOrAbove(user) || user?.role === 'creator',
-    // Only admin can delete
-    delete: ({ req: { user } }) => user?.role === 'admin',
+    // Only admin can delete; sub-admins and creators can delete their own uploads
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      if (['sub-admin', 'creator'].includes(user.role || ''))
+        return { createdBy: { equals: user.id } }
+      return false
+    },
   },
   hooks: {
     beforeOperation: [
@@ -30,6 +36,7 @@ export const Media: CollectionConfig = {
     ],
     beforeChange: [
       async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
         if (operation === 'create') {
           const brandId = data?.brand as number | undefined
           const filesize = (req.file?.size ?? data?.filesize ?? 0) as number
@@ -84,6 +91,13 @@ export const Media: CollectionConfig = {
         position: 'sidebar',
         description: 'Associate this media with a brand (for storage quota tracking)',
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
   upload: {

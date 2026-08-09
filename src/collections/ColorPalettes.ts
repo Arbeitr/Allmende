@@ -13,7 +13,21 @@ export const ColorPalettes: CollectionConfig = {
     read: assetScopedRead,
     create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      if (['sub-admin', 'creator'].includes(req.user.role || ''))
+        return { createdBy: { equals: req.user.id } }
+      return false
+    },
+  },
+  hooks: {
+    beforeChange: [
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
@@ -237,6 +251,13 @@ export const ColorPalettes: CollectionConfig = {
       access: {
         update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

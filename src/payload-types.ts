@@ -210,6 +210,7 @@ export interface Media {
    * Associate this media with a brand (for storage quota tracking)
    */
   brand?: (number | null) | Brand;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -891,6 +892,7 @@ export interface Brand {
    * 0 or empty = unlimited
    */
   maxStorageMB?: number | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -941,6 +943,7 @@ export interface Moodboard {
         id?: string | null;
       }[]
     | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1063,6 +1066,7 @@ export interface ColorPalette {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1245,6 +1249,7 @@ export interface LogoSet {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1363,6 +1368,7 @@ export interface TypographySpec {
   } | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1570,6 +1576,7 @@ export interface IconographyGuideline {
   };
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1727,6 +1734,7 @@ export interface LayoutSystem {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2094,6 +2102,7 @@ export interface ImageryGuideline {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2314,6 +2323,7 @@ export interface DownloadableAsset {
      */
     legalNotes?: string | null;
   };
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2599,6 +2609,7 @@ export interface Guideline {
   order?: number | null;
   showInNav?: boolean | null;
   brand?: (number | null) | Brand;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2713,6 +2724,7 @@ export interface ComponentLibrary {
    * Preview image for the component library panel
    */
   thumbnail?: (number | null) | Media;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -3045,6 +3057,7 @@ export interface MediaSelect<T extends boolean = true> {
       };
   description?: T;
   brand?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -3268,6 +3281,7 @@ export interface BrandsSelect<T extends boolean = true> {
       };
   maxTemplates?: T;
   maxStorageMB?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3307,6 +3321,7 @@ export interface ColorPalettesSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3346,6 +3361,7 @@ export interface TypographySpecsSelect<T extends boolean = true> {
   usage?: T;
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3441,6 +3457,7 @@ export interface LogoSetsSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3518,6 +3535,7 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3570,6 +3588,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3676,6 +3695,7 @@ export interface ImageryGuidelinesSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3754,6 +3774,7 @@ export interface DownloadableAssetsSelect<T extends boolean = true> {
         restrictions?: T;
         legalNotes?: T;
       };
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3881,6 +3902,7 @@ export interface GuidelinesSelect<T extends boolean = true> {
   order?: T;
   showInNav?: T;
   brand?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3942,6 +3964,7 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
         id?: T;
       };
   thumbnail?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4003,6 +4026,7 @@ export interface MoodboardsSelect<T extends boolean = true> {
         size?: T;
         id?: T;
       };
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
