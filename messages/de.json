@@ -1109,6 +1109,7 @@
     "description": "Schützen Sie Ihr Konto mit einer zusätzlichen Sicherheitsebene",
     "copy": "Kopieren",
     "copied": "Kopiert",
+    "download": "Herunterladen",
     "status": {
       "enabled": "2FA aktiviert",
       "enabledDesc": "Ihr Konto ist mit Zwei-Faktor-Authentifizierung geschützt",

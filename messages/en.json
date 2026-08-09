@@ -1109,6 +1109,7 @@
     "description": "Add an extra layer of security to your account",
     "copy": "Copy",
     "copied": "Copied",
+    "download": "Download",
     "status": {
       "enabled": "2FA Enabled",
       "enabledDesc": "Your account is protected with two-factor authentication",
