@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import crypto from 'crypto'
+import { isSuperAdmin } from '@/lib/access/roles'
 import { checkInvitationRateLimit } from '@/lib/quotas'
 
 /**
@@ -21,29 +22,17 @@ export const Invitations: CollectionConfig = {
     defaultColumns: ['email', 'role', 'status', 'invitedBy', 'createdAt'],
     group: 'System',
     description: 'User invitations to the platform',
+    hidden: ({ user }) => user?.role !== 'admin',
   },
   access: {
-    // Only admins can read all invitations; creators can see their own
     read: ({ req: { user } }) => {
       if (!user) return false
       if (user.role === 'admin') return true
       return { invitedBy: { equals: user.id } }
     },
-    // Only admins can invite
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    // Only admins can update (e.g. revoke)
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    // Only admins can delete
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    create: ({ req: { user } }) => isSuperAdmin(user),
+    update: ({ req: { user } }) => isSuperAdmin(user),
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   fields: [
     {

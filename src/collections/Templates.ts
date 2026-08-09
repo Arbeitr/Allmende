@@ -51,7 +51,12 @@ export const Templates: CollectionConfig = {
     },
     create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
     update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    delete: ({ req }) => {
+      if (!req.user) return false
+      if (req.user.role === 'admin') return true
+      if (req.user.role === 'sub-admin') return { createdBy: { equals: req.user.id } }
+      return false
+    },
   },
   fields: [
     {

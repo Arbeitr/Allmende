@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isSubAdminOrAbove } from '@/lib/access/roles'
+import { isSuperAdmin, isSubAdminOrAbove } from '@/lib/access/roles'
 import { syncDeleteToWordPress, syncEmailChangeToWordPress } from '../lib/wordpress-sync'
 
 /**
@@ -28,6 +28,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'createdAt'],
+    hidden: ({ user }) => user?.role !== 'admin',
   },
   auth: {
     // Keep local strategy for admin panel fallback
@@ -161,8 +162,13 @@ export const Users: CollectionConfig = {
     ],
   },
   access: {
-    // Only super-admin and sub-admin can access Payload /admin panel
+    // Controls admin panel login; sub-admins still need panel access for other collections
     admin: ({ req }) => isSubAdminOrAbove(req.user),
+    // Only super-admins can read, create, update or delete user records
+    read: ({ req: { user } }) => isSuperAdmin(user),
+    create: ({ req: { user } }) => isSuperAdmin(user),
+    update: ({ req: { user } }) => isSuperAdmin(user),
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   fields: [
     {
