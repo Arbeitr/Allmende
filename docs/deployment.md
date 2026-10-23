@@ -111,6 +111,22 @@ Both do the same thing: pull latest code, rebuild images with `--no-cache`, take
 
 > **Note**: Root SSH is disabled after first setup. Updates always use the `deploy` user.
 
+### PHP security updates (WordPress / YunoHost hosts)
+
+```bash
+bash deploy/deploy-remote.sh deploy@<php-host-ip> --php
+```
+
+No `.env` needed. On the target host this:
+
+- adds `ppa:ondrej/php` on Ubuntu (Debian/YunoHost keeps its Sury repo) and upgrades all installed PHP packages
+- on the WordPress host (`/etc/nginx/sites-available/wordpress`), migrates to PHP 8.4: installs matching `php8.4-*` extensions, switches the nginx socket (backup: `wordpress.bak-php<old>`), stops and disables the old `php*-fpm` (packages kept for rollback)
+- fails if an active PHP-FPM is end-of-life (< 8.2) or below the fixed release for CVE-2026-109618/109619 (8.2.35, 8.3.36, 8.4.27, 8.5.12) — rerun once the repository ships the fix
+
+The command is idempotent. YunoHost PHP is patched on its current branch only.
+
+**Rollback (WordPress):** `cp /etc/nginx/sites-available/wordpress.bak-php8.3 /etc/nginx/sites-available/wordpress && systemctl enable --now php8.3-fpm && systemctl reload nginx`
+
 ## Verifying the Stack
 
 ```bash

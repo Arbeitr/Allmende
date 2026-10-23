@@ -7,6 +7,9 @@
 # Usage (update — run as deploy user, script already on server):
 #   sudo bash /srv/brand-platform/deploy/setup.sh --update
 #
+# Usage (PHP security update on WordPress / YunoHost hosts):
+#   sudo bash ~/setup.sh --php
+#
 # See deploy/deploy-remote.sh to run this from your local machine in one command.
 
 set -euo pipefail
@@ -33,6 +36,8 @@ die()     { echo -e "${RED}[setup] ✗ $*${RESET}" >&2; exit 1; }
 MODE="setup"
 if [[ "${1:-}" == "--update" ]]; then
   MODE="update"
+elif [[ "${1:-}" == "--php" ]]; then
+  MODE="php"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -151,6 +156,148 @@ configure_git_pat() {
     "url.https://x-access-token:${pat}@github.com/.insteadOf" \
     "https://github.com/"
   success "Git PAT configured (not stored in .git/config)"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared: PHP security upgrades (WordPress / YunoHost hosts)
+# ─────────────────────────────────────────────────────────────────────────────
+
+PHP_TARGET_BRANCH="8.4"
+# Minimum patched releases for CVE-2026-109618 / CVE-2026-109619
+declare -A PHP_FIXED_VERSIONS=(
+  [8.2]="8.2.35"
+  [8.3]="8.3.36"
+  [8.4]="8.4.27"
+  [8.5]="8.5.12"
+)
+WP_NGINX_SITE="/etc/nginx/sites-available/wordpress"
+
+installed_packages() {
+  dpkg-query -W -f='${Package} ${Status}\n' "$1" 2>/dev/null \
+    | awk '$NF == "installed" { print $1 }' || true
+}
+
+installed_fpm_branches() {
+  installed_packages 'php*-fpm' | sed -nE 's/^php([0-9]+\.[0-9]+)-fpm$/\1/p' | sort -V
+}
+
+ensure_php_repository() {
+  local os_id
+  os_id=$(. /etc/os-release && echo "$ID")
+
+  if [[ "$os_id" == "ubuntu" ]]; then
+    if ! grep -rqs 'ondrej/php' /etc/apt/sources.list.d/; then
+      info "Adding ppa:ondrej/php..."
+      apt-get install -y -q software-properties-common
+      add-apt-repository -y ppa:ondrej/php
+      success "ppa:ondrej/php added"
+    fi
+    cat > /etc/apt/apt.conf.d/52unattended-upgrades-ondrej-php <<'EOF'
+Unattended-Upgrade::Allowed-Origins {
+  "LP-PPA-ondrej-php:${distro_codename}";
+};
+EOF
+  elif ! grep -rqs 'packages.sury.org' /etc/apt/sources.list.d/; then
+    warn "No Sury PHP repository configured — upgrading from distro repositories only"
+  fi
+}
+
+migrate_wordpress_php_branch() {
+  [[ -f "$WP_NGINX_SITE" ]] || return 0
+
+  local current
+  current=$(grep -oP 'unix:/run/php/php\K[0-9]+\.[0-9]+(?=-fpm\.sock)' "$WP_NGINX_SITE" | head -1 || true)
+  [[ -n "$current" && "$current" != "$PHP_TARGET_BRANCH" ]] || return 0
+
+  info "Migrating WordPress from PHP $current to PHP $PHP_TARGET_BRANCH..."
+
+  local -a new_pkgs=()
+  local pkg
+  while read -r pkg; do
+    [[ -n "$pkg" ]] && new_pkgs+=("php${PHP_TARGET_BRANCH}-${pkg#php"${current}"-}")
+  done < <(installed_packages "php${current}-*")
+  apt-get install -y -q "${new_pkgs[@]}"
+
+  local custom_files
+  custom_files=$(find "/etc/php/$current/fpm/conf.d" "/etc/php/$current/fpm/pool.d" \
+    -maxdepth 1 -type f ! -name www.conf 2>/dev/null || true)
+  if [[ -n "$custom_files" ]]; then
+    warn "Custom PHP $current config found — port it to /etc/php/$PHP_TARGET_BRANCH manually:"
+    echo "$custom_files"
+  fi
+
+  local backup="${WP_NGINX_SITE}.bak-php${current}"
+  cp -a "$WP_NGINX_SITE" "$backup"
+  sed -i "s#/run/php/php${current}-fpm\.sock#/run/php/php${PHP_TARGET_BRANCH}-fpm.sock#g" "$WP_NGINX_SITE"
+
+  systemctl enable --now "php${PHP_TARGET_BRANCH}-fpm"
+  if ! nginx -t; then
+    cp -a "$backup" "$WP_NGINX_SITE"
+    die "nginx config test failed — restored PHP $current socket from $backup"
+  fi
+  systemctl reload nginx
+
+  # Packages are kept so the switch can be reverted by restoring $backup
+  systemctl disable --now "php${current}-fpm"
+  success "WordPress now runs on PHP $PHP_TARGET_BRANCH (php${current}-fpm disabled)"
+}
+
+verify_php_versions() {
+  local failed=0 branch pkg_version upstream fixed
+
+  for branch in $(installed_fpm_branches); do
+    systemctl is-active --quiet "php${branch}-fpm" || continue
+
+    pkg_version=$(dpkg-query -W -f='${Version}' "php${branch}-fpm")
+    upstream=$(grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' <<<"$pkg_version" || true)
+    fixed="${PHP_FIXED_VERSIONS[$branch]:-}"
+
+    if [[ -z "$fixed" ]]; then
+      if dpkg --compare-versions "$branch" lt 8.2; then
+        echo -e "${RED}[setup] ✗ PHP $pkg_version is end-of-life and will not receive a fix${RESET}" >&2
+        failed=1
+      else
+        warn "PHP $pkg_version: no known fixed release for branch $branch — verify manually"
+      fi
+    elif [[ "$pkg_version" != *sury* ]]; then
+      # Distro builds backport fixes without bumping the upstream version
+      warn "PHP $pkg_version is a distro build — verify CVE-2026-109618/109619 in the distro security tracker"
+    elif dpkg --compare-versions "$upstream" ge "$fixed"; then
+      success "PHP $upstream is patched (>= $fixed)"
+    else
+      echo -e "${RED}[setup] ✗ PHP $upstream is vulnerable — fixed build $fixed not yet in the repository, retry later${RESET}" >&2
+      failed=1
+    fi
+  done
+
+  return "$failed"
+}
+
+upgrade_php() {
+  local -a branches
+  mapfile -t branches < <(installed_fpm_branches)
+  if [[ ${#branches[@]} -eq 0 ]]; then
+    success "No PHP-FPM installed — nothing to do"
+    return 0
+  fi
+
+  export DEBIAN_FRONTEND=noninteractive
+  ensure_php_repository
+  apt-get update -qq
+
+  info "Upgrading installed PHP packages..."
+  local -a pkgs
+  mapfile -t pkgs < <(installed_packages 'php*')
+  apt-get install -y -q --only-upgrade -o Dpkg::Options::=--force-confold "${pkgs[@]}"
+
+  migrate_wordpress_php_branch
+
+  local branch
+  for branch in $(installed_fpm_branches); do
+    if systemctl is-active --quiet "php${branch}-fpm"; then
+      systemctl restart "php${branch}-fpm"
+    fi
+  done
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -442,10 +589,27 @@ run_update() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# PHP MODE (WordPress / YunoHost hosts — no Brand Platform install required)
+# ─────────────────────────────────────────────────────────────────────────────
+
+run_php_update() {
+  [[ $EUID -eq 0 ]] || die "php mode must run as root (use sudo)"
+
+  info "Starting PHP security update..."
+  upgrade_php
+  if verify_php_versions; then
+    success "PHP security update complete"
+  else
+    die "PHP is still vulnerable or end-of-life — see messages above"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Entry point
 # ─────────────────────────────────────────────────────────────────────────────
 
 case "$MODE" in
   setup)  run_setup  ;;
   update) run_update ;;
+  php)    run_php_update ;;
 esac
