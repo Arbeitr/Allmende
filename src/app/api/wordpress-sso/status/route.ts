@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import * as crypto from 'crypto'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { assessPhpVersion, type PhpSecurityStatus } from '@/lib/utils/php-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,6 +79,8 @@ async function checkWordPressHealth(
   latencyMs: number | null
   pluginVersion: string | null
   wpVersion: string | null
+  phpVersion: string | null
+  phpSecurity: PhpSecurityStatus
   ssoUsersCount: number | null
   remainingBackupCodes: number | null
   emergencyAccessEnabled: boolean | null
@@ -92,6 +95,8 @@ async function checkWordPressHealth(
       latencyMs: null,
       pluginVersion: null,
       wpVersion: null,
+      phpVersion: null,
+      phpSecurity: 'unknown',
       ssoUsersCount: null,
       remainingBackupCodes: null,
       emergencyAccessEnabled: null,
@@ -115,6 +120,8 @@ async function checkWordPressHealth(
       latencyMs: null,
       pluginVersion: null,
       wpVersion: null,
+      phpVersion: null,
+      phpSecurity: 'unknown',
       ssoUsersCount: null,
       remainingBackupCodes: null,
       emergencyAccessEnabled: null,
@@ -156,6 +163,8 @@ async function checkWordPressHealth(
         latencyMs,
         pluginVersion: null,
         wpVersion: null,
+        phpVersion: null,
+        phpSecurity: 'unknown',
         ssoUsersCount: null,
         remainingBackupCodes: null,
         emergencyAccessEnabled: null,
@@ -173,6 +182,8 @@ async function checkWordPressHealth(
       latencyMs,
       pluginVersion: data.plugin_version || null,
       wpVersion: data.wp_version || null,
+      phpVersion: data.php_version || null,
+      phpSecurity: assessPhpVersion(data.php_version),
       ssoUsersCount: data.sso_users_count ?? null,
       remainingBackupCodes: data.remaining_backup_codes ?? null,
       emergencyAccessEnabled: data.emergency_access_enabled ?? null,
@@ -188,6 +199,8 @@ async function checkWordPressHealth(
       latencyMs,
       pluginVersion: null,
       wpVersion: null,
+      phpVersion: null,
+      phpSecurity: 'unknown',
       ssoUsersCount: null,
       remainingBackupCodes: null,
       emergencyAccessEnabled: null,

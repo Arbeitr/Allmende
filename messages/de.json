@@ -597,6 +597,15 @@
         "latency": "Latenz",
         "pluginVersion": "Plugin-Version",
         "wpVersion": "WordPress-Version",
+        "phpVersion": "PHP-Version",
+        "phpSecurity": {
+          "patched": "Gepatcht",
+          "vulnerable": "Verwundbar",
+          "eol": "End of Life",
+          "unverified": "Distro-Build – prüfen",
+          "unknown": "Unbekannt"
+        },
+        "phpSecurityNotice": "Diese PHP-Version ist von CVE-2026-109618 / CVE-2026-109619 (Remote Code Execution) betroffen. Aktualisieren Sie auf PHP 8.2.35, 8.3.36, 8.4.27 oder 8.5.12 bzw. neuer. Eigene Server: Befehl unten ausführen. Managed Hosting: Hoster kontaktieren.",
         "errorLabel": "Fehler"
       },
       "config": {
