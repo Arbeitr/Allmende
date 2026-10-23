@@ -3,7 +3,8 @@ Contributors: brandplatform
 Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 2.5.6
+Requires PHP: 8.2
+Stable tag: 2.5.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +128,9 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.5.7 =
+* Mindestanforderung PHP 8.2 (PHP 7.x/8.1 sind EOL und von CVE-2026-109618/109619 betroffen)
 
 = 2.5.6 =
 * Fix: HMAC-Signatur wird als Query-Parameter (?sig=&ts=) übermittelt statt als X-SSO-Header (LiteSpeed/FastCGI auf Hostinger entfernt benutzerdefinierte Header vor PHP)

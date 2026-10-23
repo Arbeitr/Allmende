@@ -3,8 +3,8 @@ Contributors: brandplatform
 Tags: login, logout, user menu, avatar, navigation
 Requires at least: 6.0
 Tested up to: 6.8
-Requires PHP: 7.4
-Stable tag: 1.5.0
+Requires PHP: 8.2
+Stable tag: 1.5.1
 License: GPLv2 or later
 
 Adds a Brand Platform-styled login/logout button with avatar dropdown to WordPress navigation menus.
@@ -73,6 +73,9 @@ No. It works standalone. If the SSO plugin is active, the Brand Platform URL is 
 Yes. It supports both `prefers-color-scheme: dark` and Blocksy's `[data-theme="dark"]` attribute.
 
 == Changelog ==
+
+= 1.5.1 =
+* Requires PHP 8.2+ (PHP 7.x/8.1 are EOL and affected by CVE-2026-109618/109619)
 
 = 1.5.0 =
 * Added "Change Password" link to user dropdown menu

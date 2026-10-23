@@ -3,9 +3,10 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.6
+ * Version: 2.5.7
  * Author: Brand Platform Team
  * License: GPL v2 or later
+ * Requires PHP: 8.2
  * 
  * Installation:
  * 1. Copy this folder to wp-content/plugins/brand-platform-sso/
@@ -16,6 +17,9 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.5.7:
+ * - Requires PHP 8.2+ (PHP 7.x/8.1 are EOL and affected by CVE-2026-109618/109619)
+ *
  * New in v2.5.4:
  * - Fix: Health check endpoint changed from GET to POST so Varnish/LiteSpeed Cache
  *   never serves a cached response and custom headers (X-SSO-Signature, X-SSO-Timestamp)
@@ -100,7 +104,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.6');
+define('BRAND_PLATFORM_SSO_VERSION', '2.5.7');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
