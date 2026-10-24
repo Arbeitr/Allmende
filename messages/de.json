@@ -275,6 +275,14 @@
         "contrastColor": "Kontrast",
         "colorRatio": "Verwendungsanteil"
       }
+    },
+    "brandColorChip": {
+      "unknown": "Unbekannte Farbe",
+      "copyHex": "{hex} kopieren",
+      "copied": "Kopiert!",
+      "copiedToast": "{hex} kopiert",
+      "palette": "Palette",
+      "viewGuideline": "In den Farbrichtlinien ansehen"
     }
   },
   "assets": {

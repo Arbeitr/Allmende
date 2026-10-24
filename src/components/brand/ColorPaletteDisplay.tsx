@@ -75,7 +75,10 @@ function ColorSwatch({ color }: { color: NonNullable<ColorPalette['colors']>[num
     })
 
   return (
-    <div className="group overflow-hidden rounded-lg border">
+    <div
+      id={color.id ? `color-${color.id}` : undefined}
+      className="group scroll-mt-20 overflow-hidden rounded-lg border target:ring-2 target:ring-ring"
+    >
       <div className="h-24 w-full" style={{ backgroundColor: color.hex }} />
       <div className="p-3">
         <p className="font-medium">{color.name}</p>

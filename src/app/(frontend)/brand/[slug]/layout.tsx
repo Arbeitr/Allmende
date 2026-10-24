@@ -1,8 +1,12 @@
 import React from 'react'
 import { getPayload } from 'payload'
+import { headers as getHeaders } from 'next/headers'
 import config from '@/payload.config'
 import { BrandCacheProvider } from '@/components/brand/BrandCacheProvider'
+import { BrandColorsProvider } from '@/components/brand/BrandColorsProvider'
+import { buildBrandColorMap } from '@/lib/lexical/brandColor/shared'
 import { getBrandFontVars } from '@/lib/utils/brand-font-vars'
+import { getVisibleBrandPalettes } from '@/lib/utils/get-visible-brand-palettes'
 
 /**
  * Pick the most usable accent color from a list of hex strings.
@@ -61,14 +65,11 @@ export default async function BrandLayout({
   let cssVars: React.CSSProperties | undefined
 
   if (brand) {
+    const { user } = await payload.auth({ headers: await getHeaders() })
+
     // Fetch colors and typography specs in parallel
-    const [allPalettes, typoResult] = await Promise.all([
-      payload.find({
-        collection: 'color-palettes',
-        where: { brand: { equals: brand.id } },
-        limit: 20,
-        depth: 0,
-      }),
+    const [visiblePalettes, typoResult] = await Promise.all([
+      getVisibleBrandPalettes({ payload, brandId: brand.id, user }),
       payload.find({
         collection: 'typography-specs',
         where: { brand: { equals: brand.id } },
@@ -78,7 +79,7 @@ export default async function BrandLayout({
     ])
 
     // Sort: primary palettes first, then others
-    const sorted = [...allPalettes.docs].sort((a) => (a.type === 'primary' ? -1 : 1))
+    const sorted = [...visiblePalettes].sort((a) => (a.type === 'primary' ? -1 : 1))
 
     // Collect hex colors — primary palettes first (for precedence), then all palettes as fallback
     const primaryHex = sorted
@@ -113,7 +114,9 @@ export default async function BrandLayout({
           // eslint-disable-next-line @next/next/no-page-custom-font
           <link key={url} rel="stylesheet" href={url} precedence="default" />
         ))}
-        <BrandCacheProvider slug={slug}>{children}</BrandCacheProvider>
+        <BrandColorsProvider colors={buildBrandColorMap(visiblePalettes)} brandSlug={slug}>
+          <BrandCacheProvider slug={slug}>{children}</BrandCacheProvider>
+        </BrandColorsProvider>
       </div>
     )
   }

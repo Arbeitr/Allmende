@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { revalidateTag } from 'next/cache'
 
 /**
@@ -105,6 +106,8 @@ export const PlatformSettings: GlobalConfig = {
         {
           name: 'imprintContent',
           type: 'richText',
+          // Brand colors need a brand context, which this global doesn't have
+          editor: lexicalEditor(),
           label: 'Imprint / Impressum',
           admin: {
             description:

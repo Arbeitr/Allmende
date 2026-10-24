@@ -4183,6 +4183,17 @@ export interface PlatformSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BrandColorInlineBlock".
+ */
+export interface BrandColorInlineBlock {
+  palette: number | ColorPalette;
+  colorId: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'brandColor';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {

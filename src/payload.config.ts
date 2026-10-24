@@ -1,5 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -27,6 +27,7 @@ import { ActivityLog } from './collections/ActivityLog'
 import { Moodboards } from './collections/Moodboards'
 import { PlatformSettings } from './globals/PlatformSettings'
 import { extractPlainText } from './lib/utils/extract-plain-text'
+import { BrandColorBlock } from './lib/lexical/brandColor/block'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -61,7 +62,12 @@ export default buildConfig({
     ActivityLog,
     Moodboards,
   ],
-  editor: lexicalEditor(),
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      BlocksFeature({ inlineBlocks: [BrandColorBlock] }),
+    ],
+  }),
   globals: [PlatformSettings],
   secret: env.PAYLOAD_SECRET,
   typescript: {
