@@ -1,13 +1,24 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 import { assetScopedRead } from '@/lib/access/brand-access'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { parseColumnRatio } from '@/lib/layout/grid-geometry'
+import { MEDIA_WITH_BLEED, type GridMedium } from '@/lib/layout/grid-presets'
+
+const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
+
+const sideFields = (): Field[] => [
+  { name: 'top', type: 'number', min: 0, label: 'Top' },
+  { name: 'right', type: 'number', min: 0, label: 'Right' },
+  { name: 'bottom', type: 'number', min: 0, label: 'Bottom' },
+  { name: 'left', type: 'number', min: 0, label: 'Left' },
+]
 
 export const LayoutSystems: CollectionConfig = {
   slug: 'layout-systems',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'gridColumns', 'createdAt'],
-    description: 'Brand grid systems and layout principles',
+    defaultColumns: ['name', 'createdAt'],
+    description: 'Brand grid systems and layout principles for screen, print, social and more',
   },
   access: {
     read: assetScopedRead,
@@ -37,7 +48,7 @@ export const LayoutSystems: CollectionConfig = {
       label: 'Layout System Name',
       hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       admin: {
-        description: 'z.B. "Web Grid", "Print Grid", "Mobile Layout"',
+        description: 'z.B. "Raster-System", "Print & Plakat", "Social Media"',
       },
     },
     {
@@ -49,94 +60,352 @@ export const LayoutSystems: CollectionConfig = {
       },
     },
     {
-      name: 'gridSpecifications',
-      type: 'group',
-      label: 'Grid Specifications',
-      fields: [
-        {
-          name: 'columns',
-          type: 'number',
-          label: 'Number of Columns',
-          admin: {
-            description: 'Anzahl der Spalten (z.B. 12 für Web)',
-          },
-        },
-        {
-          name: 'gutterSize',
-          type: 'text',
-          label: 'Gutter Size',
-          admin: {
-            description: 'Abstand zwischen Spalten (z.B. "24px", "1.5rem")',
-          },
-        },
-        {
-          name: 'marginSize',
-          type: 'text',
-          label: 'Page Margin',
-          admin: {
-            description: 'Seitenrand (z.B. "48px", "5%")',
-          },
-        },
-        {
-          name: 'maxWidth',
-          type: 'text',
-          label: 'Max Content Width',
-          admin: {
-            description: 'Maximale Inhaltsbreite (z.B. "1440px")',
-          },
-        },
-        {
-          name: 'gridImage',
-          type: 'upload',
-          relationTo: 'media',
-          label: 'Grid Visualization',
-          admin: {
-            description: 'Bild zur Visualisierung des Grids',
-          },
-        },
-      ],
-    },
-    {
-      name: 'breakpoints',
+      name: 'grids',
       type: 'array',
-      label: 'Breakpoints',
+      label: 'Grids',
+      labels: { singular: 'Grid', plural: 'Grids' },
       admin: {
-        description: 'Responsive Breakpoints für verschiedene Bildschirmgrößen',
+        description:
+          'Ein oder mehrere Raster für verschiedene Medien (Bildschirm, Print, Social Media, ...). Alle Maße in der gewählten Einheit.',
+        initCollapsed: false,
       },
       fields: [
         {
-          name: 'name',
-          type: 'text',
-          required: true,
-          label: 'Breakpoint Name',
+          type: 'row',
+          fields: [
+            {
+              name: 'name',
+              type: 'text',
+              required: true,
+              label: 'Grid Name',
+              admin: {
+                description: 'z.B. "Desktop 12-Spalten", "A4 Hochformat", "Instagram Post"',
+                width: '50%',
+              },
+            },
+            {
+              name: 'medium',
+              type: 'select',
+              required: true,
+              defaultValue: 'screen',
+              label: 'Medium',
+              options: [
+                { label: 'Screen / Web', value: 'screen' },
+                { label: 'Print', value: 'print' },
+                { label: 'Social Media', value: 'social' },
+                { label: 'Presentation', value: 'presentation' },
+                { label: 'Signage / Large Format', value: 'signage' },
+                { label: 'Packaging', value: 'packaging' },
+                { label: 'Other', value: 'other' },
+              ],
+              admin: { width: '50%' },
+            },
+          ],
+        },
+        {
+          name: 'formatPresetPicker',
+          type: 'ui',
           admin: {
-            description: 'z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"',
+            components: {
+              Field: '/components/admin/GridFormatPresetField#GridFormatPresetField',
+            },
           },
         },
         {
-          name: 'minWidth',
-          type: 'number',
-          label: 'Min Width (px)',
+          type: 'row',
+          fields: [
+            {
+              name: 'width',
+              type: 'number',
+              required: true,
+              min: 1,
+              label: 'Width (trim size)',
+              admin: { width: '33%' },
+            },
+            {
+              name: 'height',
+              type: 'number',
+              required: true,
+              min: 1,
+              label: 'Height (trim size)',
+              admin: { width: '33%' },
+            },
+            {
+              name: 'unit',
+              type: 'select',
+              required: true,
+              defaultValue: 'px',
+              label: 'Unit',
+              options: [
+                { label: 'Pixel (px)', value: 'px' },
+                { label: 'Millimeter (mm)', value: 'mm' },
+                { label: 'Point (pt)', value: 'pt' },
+                { label: 'Inch (in)', value: 'in' },
+              ],
+              admin: { width: '33%' },
+            },
+          ],
         },
         {
-          name: 'maxWidth',
-          type: 'number',
-          label: 'Max Width (px)',
+          name: 'preview',
+          type: 'ui',
+          admin: {
+            components: {
+              Field: '/components/admin/GridPreviewField#GridPreviewField',
+            },
+          },
         },
         {
           name: 'columns',
+          type: 'group',
+          label: 'Columns',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'count',
+                  type: 'number',
+                  min: 0,
+                  label: 'Number of Columns',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'gutter',
+                  type: 'number',
+                  min: 0,
+                  label: 'Gutter',
+                  admin: { description: 'Abstand zwischen Spalten', width: '33%' },
+                },
+                {
+                  name: 'ratio',
+                  type: 'text',
+                  label: 'Column Ratio (optional)',
+                  admin: {
+                    description:
+                      'Asymmetrische Spalten, z.B. "2 1 1" bei 3 Spalten. Leer = gleich breit.',
+                    width: '33%',
+                  },
+                  validate: (
+                    value: string | null | undefined,
+                    { siblingData }: { siblingData: Record<string, unknown> },
+                  ) => {
+                    if (!value?.trim()) return true
+                    const count = Number(siblingData?.count)
+                    if (!Number.isFinite(count) || count < 1) {
+                      return 'Set the number of columns first.'
+                    }
+                    return (
+                      parseColumnRatio(value, count) !== null ||
+                      `Enter exactly ${count} positive numbers, e.g. "${Array.from({ length: count }, (_, i) => (i === 0 ? 2 : 1)).join(' ')}".`
+                    )
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'rows',
+          type: 'group',
+          label: 'Rows',
+          admin: { description: 'Optional – für modulare Raster (z.B. Plakate, Social Posts)' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'count',
+                  type: 'number',
+                  min: 0,
+                  label: 'Number of Rows',
+                  admin: { width: '50%' },
+                },
+                {
+                  name: 'gutter',
+                  type: 'number',
+                  min: 0,
+                  label: 'Row Gutter',
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'margins',
+          type: 'group',
+          label: 'Margins',
+          admin: { description: 'Abstand zwischen Format-Rand (Beschnitt-Endformat) und Raster' },
+          fields: [{ type: 'row', fields: sideFields() }],
+        },
+        {
+          name: 'bleed',
+          type: 'group',
+          label: 'Bleed',
+          admin: {
+            description: 'Beschnittzugabe pro Seite (außerhalb des Endformats)',
+            condition: (_, siblingData) =>
+              MEDIA_WITH_BLEED.includes(siblingData?.medium as GridMedium),
+          },
+          fields: [{ type: 'row', fields: sideFields() }],
+        },
+        {
+          name: 'safeZone',
+          type: 'group',
+          label: 'Safe Zone',
+          admin: {
+            description:
+              'Sicherheitsabstand pro Seite, innerhalb dessen wichtige Inhalte bleiben (z.B. UI-Überlagerungen bei Stories)',
+          },
+          fields: [{ type: 'row', fields: sideFields() }],
+        },
+        {
+          name: 'baseline',
+          type: 'group',
+          label: 'Baseline Grid',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'increment',
+                  type: 'number',
+                  min: 0,
+                  label: 'Line Increment',
+                  admin: { width: '50%' },
+                },
+                {
+                  name: 'offset',
+                  type: 'number',
+                  min: 0,
+                  label: 'Offset from Top Margin',
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'maxContentWidth',
           type: 'number',
-          label: 'Columns at Breakpoint',
+          min: 0,
+          label: 'Max Content Width',
+          admin: {
+            description:
+              'Maximale Inhaltsbreite; bei breiteren Bildschirmen wird der Inhalt zentriert',
+            condition: (_, siblingData) => siblingData?.medium === 'screen',
+          },
         },
         {
-          name: 'gutterSize',
-          type: 'text',
-          label: 'Gutter at Breakpoint',
+          name: 'breakpoints',
+          type: 'array',
+          label: 'Breakpoints',
+          admin: {
+            description: 'Responsive Breakpoints (alle Werte in px)',
+            condition: (_, siblingData) => siblingData?.medium === 'screen',
+          },
+          fields: [
+            {
+              name: 'name',
+              type: 'text',
+              required: true,
+              label: 'Breakpoint Name',
+              admin: {
+                description: 'z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"',
+              },
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'minWidth', type: 'number', min: 0, label: 'Min Width (px)' },
+                { name: 'maxWidth', type: 'number', min: 0, label: 'Max Width (px)' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'columns', type: 'number', min: 0, label: 'Columns' },
+                { name: 'gutter', type: 'number', min: 0, label: 'Gutter (px)' },
+                { name: 'margin', type: 'number', min: 0, label: 'Margin (px)' },
+              ],
+            },
+          ],
         },
         {
-          name: 'marginSize',
-          type: 'text',
-          label: 'Margin at Breakpoint',
+          name: 'zones',
+          type: 'array',
+          label: 'Zones',
+          labels: { singular: 'Zone', plural: 'Zones' },
+          admin: {
+            description:
+              'Benannte Bereiche auf dem Raster, z.B. "Logo-Zone" oder "Headline" (Position in Spalten/Zeilen)',
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'name',
+                  type: 'text',
+                  required: true,
+                  label: 'Zone Name',
+                  admin: { width: '50%' },
+                },
+                {
+                  name: 'color',
+                  type: 'text',
+                  label: 'Color (hex)',
+                  admin: { description: 'z.B. #e11d48', width: '50%' },
+                  validate: (value: string | null | undefined) =>
+                    !value || HEX_COLOR.test(value) || 'Use a hex color like #e11d48.',
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'colStart',
+                  type: 'number',
+                  min: 1,
+                  defaultValue: 1,
+                  label: 'Start Column',
+                },
+                {
+                  name: 'colSpan',
+                  type: 'number',
+                  min: 1,
+                  defaultValue: 1,
+                  label: 'Column Span',
+                },
+                {
+                  name: 'rowStart',
+                  type: 'number',
+                  min: 1,
+                  label: 'Start Row',
+                  admin: { description: 'Leer = volle Höhe' },
+                },
+                {
+                  name: 'rowSpan',
+                  type: 'number',
+                  min: 1,
+                  label: 'Row Span',
+                },
+              ],
+            },
+            {
+              name: 'note',
+              type: 'textarea',
+              label: 'Usage Note',
+            },
+          ],
+        },
+        {
+          name: 'notes',
+          type: 'textarea',
+          label: 'Notes',
+          admin: { description: 'Hinweise zu diesem Raster, z.B. Druckdaten-Anforderungen' },
         },
       ],
     },
@@ -145,7 +414,7 @@ export const LayoutSystems: CollectionConfig = {
       type: 'array',
       label: 'Spacing Scale',
       admin: {
-        description: 'Konsistente Abstände für das Design',
+        description: 'Konsistente Abstände für das Design (Bildschirm, Print, Verpackung, ...)',
       },
       fields: [
         {
@@ -158,13 +427,30 @@ export const LayoutSystems: CollectionConfig = {
           },
         },
         {
-          name: 'value',
-          type: 'text',
-          required: true,
-          label: 'Value',
-          admin: {
-            description: 'z.B. "4px", "0.5rem"',
-          },
+          type: 'row',
+          fields: [
+            {
+              name: 'value',
+              type: 'number',
+              required: true,
+              label: 'Value',
+              admin: { width: '50%' },
+            },
+            {
+              name: 'unit',
+              type: 'select',
+              required: true,
+              defaultValue: 'px',
+              label: 'Unit',
+              options: [
+                { label: 'px', value: 'px' },
+                { label: 'mm', value: 'mm' },
+                { label: 'pt', value: 'pt' },
+                { label: 'rem', value: 'rem' },
+              ],
+              admin: { width: '50%' },
+            },
+          ],
         },
         {
           name: 'useCase',
@@ -235,6 +521,9 @@ export const LayoutSystems: CollectionConfig = {
             { label: 'Presentation', value: 'presentation' },
             { label: 'Social Media', value: 'social' },
             { label: 'Email', value: 'email' },
+            { label: 'Print - Other', value: 'print-other' },
+            { label: 'Signage / Large Format', value: 'signage' },
+            { label: 'Packaging', value: 'packaging' },
           ],
         },
       ],

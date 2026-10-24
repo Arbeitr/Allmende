@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { RichText } from '@/components/RichText'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { headingTag } from '@/components/ui/heading'
+import { GridViewer } from '@/components/brand/GridViewer'
 import type { LayoutSystem, Media } from '@/payload-types'
 
 interface LayoutSystemDisplayProps {
@@ -69,14 +70,7 @@ function LayoutSystemSet({
 
   const exampleContexts = Object.keys(examplesByContext)
 
-  const hasGridSpecs =
-    system.gridSpecifications?.columns ||
-    system.gridSpecifications?.gutterSize ||
-    system.gridSpecifications?.marginSize ||
-    system.gridSpecifications?.maxWidth ||
-    system.gridSpecifications?.gridImage
-
-  const hasBreakpoints = system.breakpoints && system.breakpoints.length > 0
+  const hasGrids = system.grids && system.grids.length > 0
 
   const hasSpacingScale = system.spacingScale && system.spacingScale.length > 0
 
@@ -93,6 +87,9 @@ function LayoutSystemSet({
     presentation: t('contexts.presentation'),
     social: t('contexts.social'),
     email: t('contexts.email'),
+    'print-other': t('contexts.printOther'),
+    signage: t('contexts.signage'),
+    packaging: t('contexts.packaging'),
     other: t('contexts.other'),
   }
 
@@ -108,86 +105,11 @@ function LayoutSystemSet({
         </section>
       )}
 
-      {/* Grid Specifications */}
-      {hasGridSpecs && (
+      {/* Grids */}
+      {hasGrids && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('gridSpecs')}</H2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-            {system.gridSpecifications?.columns && (
-              <SpecCard label={t('columns')} value={`${system.gridSpecifications.columns}`} />
-            )}
-            {system.gridSpecifications?.gutterSize && (
-              <SpecCard label={t('gutter')} value={system.gridSpecifications.gutterSize} />
-            )}
-            {system.gridSpecifications?.marginSize && (
-              <SpecCard label={t('margin')} value={system.gridSpecifications.marginSize} />
-            )}
-            {system.gridSpecifications?.maxWidth && (
-              <SpecCard label={t('maxWidth')} value={system.gridSpecifications.maxWidth} />
-            )}
-          </div>
-          {system.gridSpecifications?.gridImage && (
-            <GridVisualization image={system.gridSpecifications.gridImage as Media} />
-          )}
-        </section>
-      )}
-
-      {/* Breakpoints */}
-      {hasBreakpoints && (
-        <section>
-          <H2 className="text-xl font-semibold mb-6">{t('breakpoints')}</H2>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-3 px-4 font-medium">Name</th>
-                  <th className="text-left py-3 px-4 font-medium">Min Width</th>
-                  <th className="text-left py-3 px-4 font-medium">Max Width</th>
-                  <th className="text-left py-3 px-4 font-medium">{t('columns')}</th>
-                  <th className="text-left py-3 px-4 font-medium">{t('gutter')}</th>
-                  <th className="text-left py-3 px-4 font-medium">{t('margin')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {system.breakpoints?.map((bp, idx) => (
-                  <tr key={idx} className="border-b">
-                    <td className="py-3 px-4 font-medium">{bp.name}</td>
-                    <td className="py-3 px-4 font-mono text-sm">
-                      {bp.minWidth ? `${bp.minWidth}px` : '—'}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-sm">
-                      {bp.maxWidth ? `${bp.maxWidth}px` : '—'}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-sm">{bp.columns || '—'}</td>
-                    <td className="py-3 px-4 font-mono text-sm">{bp.gutterSize || '—'}</td>
-                    <td className="py-3 px-4 font-mono text-sm">{bp.marginSize || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {/* Visual breakpoint representation */}
-          <div className="mt-6 space-y-2">
-            {system.breakpoints?.map((bp, idx) => {
-              const maxW = bp.maxWidth || 1920
-              const minW = bp.minWidth || 0
-              const widthPercent = Math.min((maxW / 1920) * 100, 100)
-              return (
-                <div key={idx} className="flex items-center gap-3">
-                  <span className="w-24 text-sm text-muted-foreground">{bp.name}</span>
-                  <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary/30 rounded-full"
-                      style={{ width: `${widthPercent}%`, marginLeft: `${(minW / 1920) * 100}%` }}
-                    />
-                  </div>
-                  <span className="w-32 text-xs text-muted-foreground text-right">
-                    {minW}px – {bp.maxWidth ? `${bp.maxWidth}px` : '∞'}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
+          <H2 className="text-xl font-semibold mb-6">{t('grids')}</H2>
+          <GridViewer grids={system.grids ?? []} headingLevel={headingLevel + 1} />
         </section>
       )}
 
@@ -200,10 +122,13 @@ function LayoutSystemSet({
               <div key={idx} className="flex items-center gap-4">
                 <span className="w-12 font-mono text-sm">{space.name}</span>
                 <div
-                  className="h-6 bg-primary/20 border border-primary/40 rounded"
-                  style={{ width: space.value }}
+                  className="h-6 max-w-full bg-primary/20 border border-primary/40 rounded"
+                  style={{ width: `${space.value}${space.unit}` }}
                 />
-                <span className="font-mono text-sm text-muted-foreground">{space.value}</span>
+                <span className="font-mono text-sm text-muted-foreground">
+                  {space.value}
+                  {space.unit}
+                </span>
                 {space.useCase && (
                   <span className="text-sm text-muted-foreground">— {space.useCase}</span>
                 )}
@@ -262,27 +187,6 @@ function LayoutSystemSet({
           )}
         </section>
       )}
-    </div>
-  )
-}
-
-function SpecCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 font-mono text-2xl font-semibold">{value}</div>
-    </div>
-  )
-}
-
-function GridVisualization({ image }: { image: Media }) {
-  if (!image?.url) return null
-
-  return (
-    <div className="rounded-lg border overflow-hidden">
-      <div className="relative aspect-video bg-muted">
-        <Image src={image.url} alt="Grid visualization" fill className="object-contain" />
-      </div>
     </div>
   )
 }

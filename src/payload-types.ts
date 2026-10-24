@@ -1580,7 +1580,7 @@ export interface IconographyGuideline {
   createdAt: string;
 }
 /**
- * Brand grid systems and layout principles
+ * Brand grid systems and layout principles for screen, print, social and more
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "layout-systems".
@@ -1588,7 +1588,7 @@ export interface IconographyGuideline {
 export interface LayoutSystem {
   id: number;
   /**
-   * z.B. "Web Grid", "Print Grid", "Mobile Layout"
+   * z.B. "Raster-System", "Print & Plakat", "Social Media"
    */
   name: string;
   /**
@@ -1609,47 +1609,119 @@ export interface LayoutSystem {
     };
     [k: string]: unknown;
   } | null;
-  gridSpecifications?: {
-    /**
-     * Anzahl der Spalten (z.B. 12 für Web)
-     */
-    columns?: number | null;
-    /**
-     * Abstand zwischen Spalten (z.B. "24px", "1.5rem")
-     */
-    gutterSize?: string | null;
-    /**
-     * Seitenrand (z.B. "48px", "5%")
-     */
-    marginSize?: string | null;
-    /**
-     * Maximale Inhaltsbreite (z.B. "1440px")
-     */
-    maxWidth?: string | null;
-    /**
-     * Bild zur Visualisierung des Grids
-     */
-    gridImage?: (number | null) | Media;
-  };
   /**
-   * Responsive Breakpoints für verschiedene Bildschirmgrößen
+   * Ein oder mehrere Raster für verschiedene Medien (Bildschirm, Print, Social Media, ...). Alle Maße in der gewählten Einheit.
    */
-  breakpoints?:
+  grids?:
     | {
         /**
-         * z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"
+         * z.B. "Desktop 12-Spalten", "A4 Hochformat", "Instagram Post"
          */
         name: string;
-        minWidth?: number | null;
-        maxWidth?: number | null;
-        columns?: number | null;
-        gutterSize?: string | null;
-        marginSize?: string | null;
+        medium: 'screen' | 'print' | 'social' | 'presentation' | 'signage' | 'packaging' | 'other';
+        width: number;
+        height: number;
+        unit: 'px' | 'mm' | 'pt' | 'in';
+        columns?: {
+          count?: number | null;
+          /**
+           * Abstand zwischen Spalten
+           */
+          gutter?: number | null;
+          /**
+           * Asymmetrische Spalten, z.B. "2 1 1" bei 3 Spalten. Leer = gleich breit.
+           */
+          ratio?: string | null;
+        };
+        /**
+         * Optional – für modulare Raster (z.B. Plakate, Social Posts)
+         */
+        rows?: {
+          count?: number | null;
+          gutter?: number | null;
+        };
+        /**
+         * Abstand zwischen Format-Rand (Beschnitt-Endformat) und Raster
+         */
+        margins?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        /**
+         * Beschnittzugabe pro Seite (außerhalb des Endformats)
+         */
+        bleed?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        /**
+         * Sicherheitsabstand pro Seite, innerhalb dessen wichtige Inhalte bleiben (z.B. UI-Überlagerungen bei Stories)
+         */
+        safeZone?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        baseline?: {
+          increment?: number | null;
+          offset?: number | null;
+        };
+        /**
+         * Maximale Inhaltsbreite; bei breiteren Bildschirmen wird der Inhalt zentriert
+         */
+        maxContentWidth?: number | null;
+        /**
+         * Responsive Breakpoints (alle Werte in px)
+         */
+        breakpoints?:
+          | {
+              /**
+               * z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"
+               */
+              name: string;
+              minWidth?: number | null;
+              maxWidth?: number | null;
+              columns?: number | null;
+              gutter?: number | null;
+              margin?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Benannte Bereiche auf dem Raster, z.B. "Logo-Zone" oder "Headline" (Position in Spalten/Zeilen)
+         */
+        zones?:
+          | {
+              name: string;
+              /**
+               * z.B. #e11d48
+               */
+              color?: string | null;
+              colStart?: number | null;
+              colSpan?: number | null;
+              /**
+               * Leer = volle Höhe
+               */
+              rowStart?: number | null;
+              rowSpan?: number | null;
+              note?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Hinweise zu diesem Raster, z.B. Druckdaten-Anforderungen
+         */
+        notes?: string | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * Konsistente Abstände für das Design
+   * Konsistente Abstände für das Design (Bildschirm, Print, Verpackung, ...)
    */
   spacingScale?:
     | {
@@ -1657,10 +1729,8 @@ export interface LayoutSystem {
          * z.B. "xs", "sm", "md", "lg", "xl", "2xl"
          */
         name: string;
-        /**
-         * z.B. "4px", "0.5rem"
-         */
-        value: string;
+        value: number;
+        unit: 'px' | 'mm' | 'pt' | 'rem';
         useCase?: string | null;
         id?: string | null;
       }[]
@@ -1727,7 +1797,20 @@ export interface LayoutSystem {
         name: string;
         image: number | Media;
         description?: string | null;
-        context?: ('website' | 'mobile' | 'print-a4' | 'print-a5' | 'presentation' | 'social' | 'email') | null;
+        context?:
+          | (
+              | 'website'
+              | 'mobile'
+              | 'print-a4'
+              | 'print-a5'
+              | 'presentation'
+              | 'social'
+              | 'email'
+              | 'print-other'
+              | 'signage'
+              | 'packaging'
+            )
+          | null;
         id?: string | null;
       }[]
     | null;
@@ -3537,24 +3620,82 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
 export interface LayoutSystemsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
-  gridSpecifications?:
-    | T
-    | {
-        columns?: T;
-        gutterSize?: T;
-        marginSize?: T;
-        maxWidth?: T;
-        gridImage?: T;
-      };
-  breakpoints?:
+  grids?:
     | T
     | {
         name?: T;
-        minWidth?: T;
-        maxWidth?: T;
-        columns?: T;
-        gutterSize?: T;
-        marginSize?: T;
+        medium?: T;
+        width?: T;
+        height?: T;
+        unit?: T;
+        columns?:
+          | T
+          | {
+              count?: T;
+              gutter?: T;
+              ratio?: T;
+            };
+        rows?:
+          | T
+          | {
+              count?: T;
+              gutter?: T;
+            };
+        margins?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        bleed?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        safeZone?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        baseline?:
+          | T
+          | {
+              increment?: T;
+              offset?: T;
+            };
+        maxContentWidth?: T;
+        breakpoints?:
+          | T
+          | {
+              name?: T;
+              minWidth?: T;
+              maxWidth?: T;
+              columns?: T;
+              gutter?: T;
+              margin?: T;
+              id?: T;
+            };
+        zones?:
+          | T
+          | {
+              name?: T;
+              color?: T;
+              colStart?: T;
+              colSpan?: T;
+              rowStart?: T;
+              rowSpan?: T;
+              note?: T;
+              id?: T;
+            };
+        notes?: T;
         id?: T;
       };
   spacingScale?:
@@ -3562,6 +3703,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
     | {
         name?: T;
         value?: T;
+        unit?: T;
         useCase?: T;
         id?: T;
       };
