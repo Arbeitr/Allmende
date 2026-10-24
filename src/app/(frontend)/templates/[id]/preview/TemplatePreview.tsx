@@ -47,7 +47,7 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
 
         {/* Template Info */}
         <div className="flex w-full flex-col p-6 md:w-80">
-          <h2 className="text-xl font-bold">{template.name}</h2>
+          <h1 className="text-xl font-bold">{template.name}</h1>
 
           <div className="mt-2 flex flex-wrap gap-2">
             <span className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary">

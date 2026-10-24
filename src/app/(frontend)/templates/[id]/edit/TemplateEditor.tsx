@@ -846,6 +846,7 @@ export function TemplateEditor({
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
       {/* Header */}
       <header className="flex items-center justify-between border-b px-4 py-2">
+        <h1 className="sr-only">{creationName}</h1>
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <IconArrowLeft className="h-5 w-5" />

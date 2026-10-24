@@ -241,7 +241,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <IconLogin className="h-8 w-8 text-primary" />
             </div>
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
-            <h2 className="mb-2 text-xl font-semibold">{t('yunohostConnecting')}</h2>
+            <h1 className="mb-2 text-xl font-semibold">{t('yunohostConnecting')}</h1>
             <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
           </CardContent>
         </Card>
@@ -259,11 +259,11 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <IconBrandWordpress className="h-8 w-8 text-primary" />
             </div>
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
-            <h2 className="mb-2 text-xl font-semibold">
+            <h1 className="mb-2 text-xl font-semibold">
               {wordpressRedirectState === 'checking'
                 ? t('checkingAuth')
                 : t('redirectingToWordpress')}
-            </h2>
+            </h1>
             <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
           </CardContent>
         </Card>
@@ -280,7 +280,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
               <IconBrandWordpress className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="mb-2 text-xl font-semibold">{t('redirectFailed')}</h2>
+            <h1 className="mb-2 text-xl font-semibold">{t('redirectFailed')}</h1>
             <p className="mb-6 text-center text-sm text-muted-foreground">
               {error ? t(`errors.${error}`) : t('redirectError')}
             </p>
@@ -321,12 +321,16 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                 <IconShieldLock className="h-6 w-6 text-primary" />
               </div>
-              <CardTitle className="text-2xl">{t('twoFactor.title')}</CardTitle>
+              <CardTitle as="h1" className="text-2xl">
+                {t('twoFactor.title')}
+              </CardTitle>
               <CardDescription>{t('twoFactor.description')}</CardDescription>
             </>
           ) : (
             <>
-              <CardTitle className="text-2xl">{t('title')}</CardTitle>
+              <CardTitle as="h1" className="text-2xl">
+                {t('title')}
+              </CardTitle>
               <CardDescription>
                 {isWordPressRedirect ? t('descriptionWordpress') : t('description')}
               </CardDescription>

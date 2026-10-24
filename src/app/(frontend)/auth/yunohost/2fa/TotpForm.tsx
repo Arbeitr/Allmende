@@ -76,7 +76,7 @@ export default function TotpForm() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="flex items-center gap-2 text-2xl">
+          <CardTitle as="h1" className="flex items-center gap-2 text-2xl">
             <IconShieldLock className="h-6 w-6" />
             {t('title')}
           </CardTitle>

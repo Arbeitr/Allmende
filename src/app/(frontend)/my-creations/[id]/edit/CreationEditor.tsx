@@ -89,7 +89,7 @@ export function CreationEditor({
   useEffect(() => {
     const loadFonts = async () => {
       const fontPromises: Promise<void>[] = []
-      
+
       typographySpecs.forEach((spec) => {
         if (spec.googleFontUrl) {
           const linkId = `font-${spec.id}`
@@ -100,13 +100,11 @@ export function CreationEditor({
             link.href = spec.googleFontUrl
             document.head.appendChild(link)
           }
-          
-          fontPromises.push(
-            document.fonts.load(`16px "${spec.fontFamily}"`).then(() => {})
-          )
+
+          fontPromises.push(document.fonts.load(`16px "${spec.fontFamily}"`).then(() => {}))
         }
       })
-      
+
       await Promise.allSettled(fontPromises)
       if (fabricRef.current) {
         fabricRef.current.getObjects().forEach((obj) => {
@@ -117,7 +115,7 @@ export function CreationEditor({
         fabricRef.current.renderAll()
       }
     }
-    
+
     loadFonts()
   }, [typographySpecs])
 
@@ -140,7 +138,7 @@ export function CreationEditor({
       canvas.loadFromJSON(creation.canvasData as object).then(() => {
         canvas.getObjects().forEach((obj) => {
           const objName = obj.name || ''
-          
+
           if (lockedSet.has(objName)) {
             obj.set({
               selectable: false,
@@ -224,13 +222,13 @@ export function CreationEditor({
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
-      
+
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
         width: canvasWidth * finalScale,
         height: canvasHeight * finalScale,
       })
-      
+
       canvas.renderAll()
     }
 
@@ -295,7 +293,7 @@ export function CreationEditor({
   // Handle text change
   const handleTextChange = (value: string) => {
     if (!selectedObject || !(selectedObject instanceof Textbox)) return
-    
+
     const config = getEditableInfo()
     if (config?.constraints.maxCharacters && value.length > config.constraints.maxCharacters) {
       return
@@ -312,13 +310,13 @@ export function CreationEditor({
     if (!fontFamily) return
 
     setSelectedFont(fontFamily)
-    
+
     try {
       await document.fonts.load(`16px "${fontFamily}"`)
     } catch {
       // Font might not be available, continue anyway
     }
-    
+
     selectedObject.set('fontFamily', fontFamily)
     selectedObject.initDimensions()
     fabricRef.current?.renderAll()
@@ -327,7 +325,7 @@ export function CreationEditor({
   // Handle color change
   const handleColorChange = (color: string) => {
     if (!selectedObject) return
-    
+
     const config = getEditableInfo()
     if (!config?.permissions.canChangeColor) return
 
@@ -350,7 +348,7 @@ export function CreationEditor({
     reader.onload = async (e) => {
       const dataUrl = e.target?.result as string
       const img = await FabricImage.fromURL(dataUrl)
-      
+
       img.set({
         left: selectedObject.left,
         top: selectedObject.top,
@@ -383,7 +381,7 @@ export function CreationEditor({
     try {
       // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
       const canvasData = fabricRef.current.toObject(['name'])
-      
+
       const response = await fetch(`/api/user-creations/${creation.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -412,7 +410,7 @@ export function CreationEditor({
   // Get allowed colors for selected object
   const getAllowedColors = () => {
     if (!editableInfo?.constraints.allowedColors) return colorPalettes
-    
+
     const allowedIds = editableInfo.constraints.allowedColors
     if (typeof allowedIds[0] === 'string') {
       return colorPalettes.filter((p) => (allowedIds as string[]).includes(String(p.id)))
@@ -424,6 +422,7 @@ export function CreationEditor({
     <div className="flex h-screen flex-col">
       {/* Header */}
       <header className="flex items-center justify-between border-b px-4 py-2">
+        <h1 className="sr-only">{creationName}</h1>
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.push('/my-creations')}>
             <IconArrowLeft className="h-5 w-5" />
@@ -513,7 +512,7 @@ export function CreationEditor({
                           onClick={() => handleColorChange(color.hex)}
                           title={color.name}
                         />
-                      ))
+                      )),
                     )}
                   </div>
                 </div>
@@ -568,9 +567,7 @@ export function CreationEditor({
           ) : (
             <div className="text-center text-muted-foreground">
               <p className="text-sm">Select an element to edit</p>
-              <p className="mt-2 text-xs">
-                Only highlighted elements can be customized.
-              </p>
+              <p className="mt-2 text-xs">Only highlighted elements can be customized.</p>
             </div>
           )}
 
@@ -580,7 +577,9 @@ export function CreationEditor({
             <dl className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Size</dt>
-                <dd>{template.format?.width} × {template.format?.height} px</dd>
+                <dd>
+                  {template.format?.width} × {template.format?.height} px
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Source Template</dt>
