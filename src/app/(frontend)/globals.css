@@ -136,11 +136,25 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-heading, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
   letter-spacing: -0.02em;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern' 1, 'liga' 1;
   line-height: 1.2;
+}
+
+h1 {
+  font-family: var(--font-heading, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
+}
+
+h2,
+h3 {
+  font-family: var(--font-subheading, var(--font-body, ui-sans-serif)), system-ui, sans-serif;
+}
+
+h4,
+h5,
+h6 {
+  font-family: system-ui, sans-serif;
 }
 
 button,

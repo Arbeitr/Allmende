@@ -2,6 +2,7 @@ import React from 'react'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { BrandCacheProvider } from '@/components/brand/BrandCacheProvider'
+import { getBrandFontVars } from '@/lib/utils/brand-font-vars'
 
 /**
  * Pick the most usable accent color from a list of hex strings.
@@ -98,37 +99,13 @@ export default async function BrandLayout({
     }
 
     // Build font CSS variables from typography specs
-    const fontVars: Record<string, string> = {}
-    const googleFontUrls = new Set<string>()
-
-    for (const spec of typoResult.docs) {
-      if (spec.googleFontUrl) googleFontUrls.add(spec.googleFontUrl)
-
-      const value = `'${spec.fontFamily}'`
-      if (spec.category === 'heading' && !fontVars['--font-heading']) {
-        fontVars['--font-heading'] = value
-        fontVars['--font-brand'] = value // backwards compat
-      }
-      if (spec.category === 'body' && !fontVars['--font-body']) {
-        fontVars['--font-body'] = value
-      }
-      if (spec.category === 'ui' && !fontVars['--font-ui']) {
-        fontVars['--font-ui'] = value
-      }
-      if (spec.category === 'caption' && !fontVars['--font-caption']) {
-        fontVars['--font-caption'] = value
-      }
-      if (spec.category === 'display' && !fontVars['--font-display']) {
-        fontVars['--font-display'] = value
-      }
-    }
+    const { vars: fontVars, fontUrls: fontLinks } = getBrandFontVars(typoResult.docs)
 
     if (Object.keys(fontVars).length > 0) {
       cssVars = { ...cssVars, ...fontVars } as React.CSSProperties
     }
 
     // Return font link tags alongside the layout div
-    const fontLinks = Array.from(googleFontUrls)
 
     return (
       <div style={cssVars}>
