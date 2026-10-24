@@ -17,11 +17,28 @@ interface ImageryDisplayProps {
 }
 
 export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
-  const t = useTranslations('imagery')
+  if (guidelines.length === 0) return null
 
-  // Combine all guidelines into one view (usually there's only one per brand)
-  const guideline = guidelines[0]
-  if (!guideline) return null
+  // A brand can have several sets (e.g. a duplicated guideline); show all of them
+  const nested = guidelines.length > 1
+
+  return (
+    <div className="space-y-16">
+      {guidelines.map((guideline) => (
+        <div
+          key={guideline.id}
+          className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
+        >
+          {nested && <h2 className="text-2xl font-semibold mb-8">{guideline.name}</h2>}
+          <ImagerySet guideline={guideline} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ImagerySet({ guideline }: { guideline: ImageryGuideline }) {
+  const t = useTranslations('imagery')
 
   const hasPhotography = !!(
     guideline.photographyDirection?.style ||

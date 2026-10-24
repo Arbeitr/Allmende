@@ -47,6 +47,7 @@ export default async function IconographyPage({ params }: { params: Promise<{ sl
     where: isInternalUser
       ? { brand: { equals: brand.id } }
       : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
+    sort: 'createdAt',
     limit: 10,
     depth: 2,
   })

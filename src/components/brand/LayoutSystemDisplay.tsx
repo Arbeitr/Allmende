@@ -12,28 +12,45 @@ interface LayoutSystemDisplayProps {
 }
 
 export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
-  const t = useTranslations('layouts')
+  if (systems.length === 0) return null
 
-  // Combine all systems into one view (usually there's only one per brand)
-  const system = systems[0]
+  // A brand can have several systems (e.g. a duplicated one); show all of them
+  const nested = systems.length > 1
+
+  return (
+    <div className="space-y-16">
+      {systems.map((system) => (
+        <div
+          key={system.id}
+          className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
+        >
+          {nested && <h2 className="text-2xl font-semibold mb-8">{system.name}</h2>}
+          <LayoutSystemSet system={system} showName={!nested} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName: boolean }) {
+  const t = useTranslations('layouts')
 
   // Group examples by context for tabs
   const examplesByContext = useMemo(() => {
-    if (!system?.examples) return {}
-    return system.examples.reduce(
+    const examples = system.examples
+    if (!examples) return {}
+    return examples.reduce(
       (acc, example) => {
         const context = example.context || 'other'
         if (!acc[context]) acc[context] = []
         acc[context].push(example)
         return acc
       },
-      {} as Record<string, typeof system.examples>,
+      {} as Record<string, typeof examples>,
     )
-  }, [system?.examples])
+  }, [system.examples])
 
   const exampleContexts = Object.keys(examplesByContext)
-
-  if (!system) return null
 
   const hasGridSpecs =
     system.gridSpecifications?.columns ||
@@ -67,7 +84,7 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
       {/* Description */}
       {system.description && (
         <section>
-          <h2 className="text-xl font-semibold mb-4">{system.name}</h2>
+          {showName && <h2 className="text-xl font-semibold mb-4">{system.name}</h2>}
           <div className="prose prose-neutral dark:prose-invert max-w-none">
             <RichText content={system.description} />
           </div>

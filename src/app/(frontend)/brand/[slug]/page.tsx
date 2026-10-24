@@ -136,6 +136,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       where: isInternalUser
         ? { brand: { equals: brand.id } }
         : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
+      sort: 'createdAt',
       limit: 1,
       depth: 2,
       user: user ?? undefined,
