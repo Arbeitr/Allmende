@@ -4,7 +4,7 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { unzipSync, strFromU8 } from 'fflate'
 import { EXPORT_SCHEMA, EXPORT_VERSION, type BrandExportManifest } from '@/lib/brand-export'
-import { remapDoc, type AllIdMaps } from '@/lib/brand-import'
+import { normalizeLegacyIconography, remapDoc, type AllIdMaps } from '@/lib/brand-import'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -183,7 +183,9 @@ export async function POST(request: NextRequest) {
     await importCollection('logo-sets', manifest.collections.logoSets, 'logoSets')
     await importCollection(
       'iconography-guidelines',
-      manifest.collections.iconographyGuidelines,
+      manifest.collections.iconographyGuidelines.map((doc) =>
+        normalizeLegacyIconography(doc as unknown as Record<string, unknown>),
+      ),
       'iconographyGuidelines',
     )
     await importCollection(

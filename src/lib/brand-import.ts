@@ -84,6 +84,27 @@ export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
 }
 
 /**
+ * Moves pre-#65 `affiliationSymbols.symbols` from older exports into `examples`.
+ */
+export function normalizeLegacyIconography(doc: Record<string, unknown>): Record<string, unknown> {
+  const group = doc.affiliationSymbols as Record<string, unknown> | null | undefined
+  const symbols = group?.symbols
+  if (!group || !Array.isArray(symbols)) return doc
+
+  const restGroup = { ...group }
+  delete restGroup.symbols
+  const examples = Array.isArray(doc.examples) ? doc.examples : []
+  const migrated = (symbols as Record<string, unknown>[]).map((s) => ({
+    name: s.name,
+    file: s.symbol,
+    category: s.purpose ?? null,
+    usage: s.usage ?? null,
+  }))
+
+  return { ...doc, examples: [...examples, ...migrated], affiliationSymbols: restGroup }
+}
+
+/**
  * Like remapValue but always treats the top-level value as a document —
  * strips reserved keys and recurses into fields without collapsing to an ID.
  * Use this for the Brand document itself (which carries an `id` that must not
