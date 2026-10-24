@@ -42,6 +42,22 @@ export async function POST(request: Request) {
 
     const body = parsed.data
 
+    // Reject templates the user cannot read (e.g. private brands)
+    try {
+      await payload.findByID({
+        collection: 'templates',
+        id: body.template,
+        user,
+        overrideAccess: false,
+        depth: 0,
+      })
+    } catch (error) {
+      if ((error as { status?: number })?.status === 404) {
+        return NextResponse.json({ error: 'Template not found' }, { status: 404 })
+      }
+      throw error
+    }
+
     // Create user creation
     const creation = await payload.create({
       collection: 'user-creations',
@@ -52,6 +68,9 @@ export async function POST(request: Request) {
         status: body.status || 'draft',
         createdBy: user.id,
       },
+      user,
+      overrideAccess: false,
+      depth: 0,
     })
 
     return NextResponse.json({ doc: creation })
@@ -90,6 +109,8 @@ export async function GET(request: Request) {
       },
       sort: '-createdAt',
       depth: 1,
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(creations)
