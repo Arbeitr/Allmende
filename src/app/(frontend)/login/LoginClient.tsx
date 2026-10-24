@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { signIn, useSession, twoFactor, authClient } from '@/lib/auth-client'
 import { setInvitationCookie } from '@/lib/actions/set-invitation-cookie'
+import { getSafeRedirect } from '@/lib/utils/safe-redirect'
 
 type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
@@ -28,7 +29,7 @@ interface LoginClientProps {
 export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/'
+  const redirect = getSafeRedirect(searchParams.get('redirect'))
   const isWordPressRedirect = redirect === 'wordpress'
 
   const { data: session, isPending: isSessionLoading } = useSession()
