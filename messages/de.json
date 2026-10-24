@@ -472,16 +472,14 @@
     "padding": "Innenabstand",
     "sizingScale": "Größenstufen",
     "colorGuidelines": "Farbrichtlinien",
-    "examples": "Anwendungsbeispiele",
-    "affiliationSymbols": "Zugehörigkeitssymbole",
-    "affiliationDescription": "Symbole zur Kennzeichnung von lokalen Gruppen, Events und Initiativen",
-    "symbol": "Symbol",
-    "purpose": "Zweck",
+    "iconsAndSymbols": "Icons & Zugehörigkeitssymbole",
+    "all": "Alle",
+    "download": "Herunterladen",
     "usage": "Verwendung",
+    "usageRules": "Verwendungsrichtlinien",
     "placementRules": "Platzierungsregeln",
     "dos": "Dos",
     "donts": "Don'ts",
-    "library": "Icon-Bibliothek",
     "viewLibrary": "Alle Icons anzeigen",
     "categories": {
       "navigation": "Navigation",
@@ -489,17 +487,11 @@
       "status": "Status",
       "social": "Social Media",
       "communication": "Kommunikation",
-      "file": "Dateien",
-      "media": "Medien",
-      "other": "Sonstiges"
-    },
-    "purposes": {
+      "other": "Sonstiges",
       "localGroup": "Lokale Gruppe",
       "event": "Veranstaltung",
-      "initiative": "Initiative",
-      "partner": "Partner",
-      "chapter": "Ortsgruppe",
-      "other": "Sonstiges"
+      "campaign": "Kampagne",
+      "partner": "Partner"
     },
     "empty": "Noch keine Ikonografie-Richtlinien definiert."
   },

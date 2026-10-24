@@ -472,16 +472,14 @@
     "padding": "Padding",
     "sizingScale": "Sizing Scale",
     "colorGuidelines": "Color Guidelines",
-    "examples": "Usage Examples",
-    "affiliationSymbols": "Affiliation Symbols",
-    "affiliationDescription": "Symbols to identify local groups, events, and initiatives",
-    "symbol": "Symbol",
-    "purpose": "Purpose",
+    "iconsAndSymbols": "Icons & Affiliation Symbols",
+    "all": "All",
+    "download": "Download",
     "usage": "Usage",
+    "usageRules": "Usage Guidelines",
     "placementRules": "Placement Rules",
     "dos": "Dos",
     "donts": "Don'ts",
-    "library": "Icon Library",
     "viewLibrary": "View All Icons",
     "categories": {
       "navigation": "Navigation",
@@ -489,17 +487,11 @@
       "status": "Status",
       "social": "Social Media",
       "communication": "Communication",
-      "file": "Files",
-      "media": "Media",
-      "other": "Other"
-    },
-    "purposes": {
+      "other": "Other",
       "localGroup": "Local Group",
       "event": "Event",
-      "initiative": "Initiative",
-      "partner": "Partner",
-      "chapter": "Chapter",
-      "other": "Other"
+      "campaign": "Campaign",
+      "partner": "Partner"
     },
     "empty": "No iconography guidelines defined yet."
   },
