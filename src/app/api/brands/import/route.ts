@@ -4,7 +4,12 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { unzipSync, strFromU8 } from 'fflate'
 import { EXPORT_SCHEMA, EXPORT_VERSION, type BrandExportManifest } from '@/lib/brand-export'
-import { normalizeLegacyIconography, remapDoc, type AllIdMaps } from '@/lib/brand-import'
+import {
+  normalizeLegacyIconography,
+  normalizeLegacyLayoutSystem,
+  remapDoc,
+  type AllIdMaps,
+} from '@/lib/brand-import'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -193,7 +198,13 @@ export async function POST(request: NextRequest) {
       manifest.collections.imageryGuidelines,
       'imageryGuidelines',
     )
-    await importCollection('layout-systems', manifest.collections.layoutSystems, 'layoutSystems')
+    await importCollection(
+      'layout-systems',
+      manifest.collections.layoutSystems.map((doc) =>
+        normalizeLegacyLayoutSystem(doc as unknown as Record<string, unknown>),
+      ),
+      'layoutSystems',
+    )
     await importCollection('guidelines', manifest.collections.guidelines, 'guidelines')
     await importCollection('moodboards', manifest.collections.moodboards, 'moodboards')
 

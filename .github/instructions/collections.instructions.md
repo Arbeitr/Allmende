@@ -431,26 +431,28 @@ ActivityLog
     { name: 'name', type: 'text', required: true },
     { name: 'description', type: 'richText' },
     {
-      name: 'gridSpecifications',
-      type: 'group',
-      fields: [
-        { name: 'columns', type: 'number' },
-        { name: 'gutterSize', type: 'number' },
-        { name: 'marginSize', type: 'number' },
-        { name: 'maxWidth', type: 'number' },
-        { name: 'gridImage', type: 'upload', relationTo: 'media' },
-      ],
-    },
-    {
-      name: 'breakpoints',
+      name: 'grids', // one or more medium-neutral grids (screen, print, social, ...)
       type: 'array',
       fields: [
-        { name: 'name', type: 'text' },
-        { name: 'minWidth', type: 'number' },
-        { name: 'maxWidth', type: 'number' },
-        { name: 'columnCount', type: 'number' },
+        { name: 'name', type: 'text', required: true },
+        { name: 'medium', type: 'select' }, // screen | print | social | presentation | signage | packaging | other
+        { name: 'width', type: 'number', required: true },
+        { name: 'height', type: 'number', required: true },
+        { name: 'unit', type: 'select' }, // px | mm | pt | in (one unit per grid)
+        { name: 'columns', type: 'group' }, // count, gutter, ratio ("2 1 1")
+        { name: 'rows', type: 'group' }, // count, gutter
+        { name: 'margins', type: 'group' }, // top/right/bottom/left
+        { name: 'bleed', type: 'group' }, // per side, print-like media only
+        { name: 'safeZone', type: 'group' }, // per side
+        { name: 'baseline', type: 'group' }, // increment, offset
+        { name: 'maxContentWidth', type: 'number' }, // screen only
+        { name: 'breakpoints', type: 'array' }, // screen only, values in px
+        { name: 'zones', type: 'array' }, // named areas by column/row span
+        { name: 'formatPresetPicker', type: 'ui' }, // fills width/height/unit/medium
+        { name: 'preview', type: 'ui' }, // live SVG preview (GridPreviewField)
       ],
     },
+    { name: 'spacingScale', type: 'array' }, // name, value (number), unit (px | mm | pt | rem)
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
   ],
 }
