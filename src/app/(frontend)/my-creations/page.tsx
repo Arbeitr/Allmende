@@ -38,6 +38,8 @@ export default async function MyCreationsPage() {
     depth: 2,
     limit: 50,
     sort: '-updatedAt',
+    user,
+    overrideAccess: false,
   })
 
   return (

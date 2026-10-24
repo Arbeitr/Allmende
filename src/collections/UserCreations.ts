@@ -106,6 +106,9 @@ export const UserCreations: CollectionConfig = {
       relationTo: 'users',
       required: true,
       label: 'Created By',
+      access: {
+        update: () => false,
+      },
       admin: {
         readOnly: true,
       },

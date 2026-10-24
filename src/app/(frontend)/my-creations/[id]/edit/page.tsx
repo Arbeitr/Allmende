@@ -27,39 +27,64 @@ export default async function CreationEditPage({ params }: { params: Promise<{ i
     redirect('/login?redirect=/my-creations/' + id + '/edit')
   }
 
-  // Fetch creation with full depth
-  const creation = await payload.findByID({
-    collection: 'user-creations',
-    id,
-    depth: 3,
-  })
+  // Fetch creation; access control limits this to the owner and admins
+  const creation = await payload
+    .findByID({
+      collection: 'user-creations',
+      id,
+      depth: 3,
+      user,
+      overrideAccess: false,
+    })
+    .catch((error) => {
+      if ((error as { status?: number })?.status === 404) return null
+      throw error
+    })
 
   if (!creation) {
     notFound()
   }
 
-  // Verify ownership
-  const createdById =
-    typeof creation.createdBy === 'object' ? creation.createdBy.id : creation.createdBy
-
-  if (createdById !== user.id && user.role !== 'admin') {
-    redirect('/my-creations')
-  }
-
-  // Get the source template
+  // Populated template is null/ID when the owner can no longer read it
   const template =
     typeof creation.template === 'object'
       ? creation.template
-      : await payload.findByID({
-          collection: 'templates',
-          id: creation.template,
-          depth: 3,
-        })
+      : await payload
+          .findByID({
+            collection: 'templates',
+            id: creation.template,
+            depth: 3,
+            user,
+            overrideAccess: false,
+          })
+          .catch((error) => {
+            if ((error as { status?: number })?.status === 404) return null
+            throw error
+          })
 
-  // Fetch available color palettes and typography for constraints
+  if (!template) {
+    notFound()
+  }
+
+  const brandId = typeof template.brand === 'object' ? template.brand?.id : template.brand
+
+  // Fetch available color palettes and typography for constraints, scoped to the template's brand
+  const brandFilter = brandId ? { where: { brand: { equals: brandId } } } : {}
   const [colorPalettes, typographySpecs] = await Promise.all([
-    payload.find({ collection: 'color-palettes', limit: 100 }),
-    payload.find({ collection: 'typography-specs', limit: 100 }),
+    payload.find({
+      collection: 'color-palettes',
+      ...brandFilter,
+      limit: 100,
+      user,
+      overrideAccess: false,
+    }),
+    payload.find({
+      collection: 'typography-specs',
+      ...brandFilter,
+      limit: 100,
+      user,
+      overrideAccess: false,
+    }),
   ])
 
   return (
