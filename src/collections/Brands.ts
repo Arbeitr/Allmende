@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, Where } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { logActivity } from '@/lib/activity-log'
 import { isCreatorOrAbove, isSubAdminOrAbove } from '@/lib/access/roles'
 
@@ -253,6 +254,7 @@ export const Brands: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Brand Name',
     },
     {

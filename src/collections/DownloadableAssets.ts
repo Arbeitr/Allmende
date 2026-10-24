@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const DownloadableAssets: CollectionConfig = {
@@ -35,6 +36,7 @@ export const DownloadableAssets: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Template Name',
       admin: {
         description: 'z.B. "Visitenkarte", "Briefbogen", "PowerPoint Vorlage"',

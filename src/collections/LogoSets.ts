@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const LogoSets: CollectionConfig = {
@@ -34,6 +35,7 @@ export const LogoSets: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: { en: 'Logo Name', de: 'Logo-Name' },
       admin: {
         description: {

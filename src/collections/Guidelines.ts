@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 
@@ -58,6 +59,7 @@ export const Guidelines: CollectionConfig = {
       name: 'title',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Page Title',
     },
     {

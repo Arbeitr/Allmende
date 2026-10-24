@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 
 export const LayoutSystems: CollectionConfig = {
   slug: 'layout-systems',
@@ -34,6 +35,7 @@ export const LayoutSystems: CollectionConfig = {
       type: 'text',
       required: true,
       label: 'Layout System Name',
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       admin: {
         description: 'z.B. "Web Grid", "Print Grid", "Mobile Layout"',
       },

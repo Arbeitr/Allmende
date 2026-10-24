@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
 export const UserCreations: CollectionConfig = {
@@ -32,6 +33,7 @@ export const UserCreations: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Creation Name',
       admin: {
         description: 'Name for this creation',

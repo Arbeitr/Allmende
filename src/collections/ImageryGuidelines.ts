@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 
 export const ImageryGuidelines: CollectionConfig = {
   slug: 'imagery-guidelines',
@@ -34,6 +35,7 @@ export const ImageryGuidelines: CollectionConfig = {
       type: 'text',
       required: true,
       label: 'Guidelines Name',
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       admin: {
         description: 'z.B. "Bildsprache", "Photography Guidelines"',
       },

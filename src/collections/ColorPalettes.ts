@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const ColorPalettes: CollectionConfig = {
@@ -34,6 +35,7 @@ export const ColorPalettes: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Palette Name',
       admin: {
         description: 'e.g., "Primary Colors", "Secondary Colors", "Neutral Tones"',

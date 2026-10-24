@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { brandScopedRead } from '@/lib/access/brand-access'
 
 export const Moodboards: CollectionConfig = {
@@ -34,6 +35,7 @@ export const Moodboards: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: { en: 'Name', de: 'Name' },
       admin: {
         description: { en: 'e.g. "Summer Campaign 2026"', de: 'z.B. "Sommerkampagne 2026"' },

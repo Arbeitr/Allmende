@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 
 export const IconographyGuidelines: CollectionConfig = {
   slug: 'iconography-guidelines',
@@ -41,6 +42,7 @@ export const IconographyGuidelines: CollectionConfig = {
               type: 'text',
               required: true,
               label: 'Icon Set Name',
+              hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
               admin: {
                 description: 'z.B. "Primäre Icons", "UI Icons", "Social Icons"',
               },

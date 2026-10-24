@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { assetScopedRead } from '@/lib/access/brand-access'
 
 export const TypographySpecs: CollectionConfig = {
@@ -34,6 +35,7 @@ export const TypographySpecs: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Typography Style Name',
       admin: {
         description: 'e.g., "Heading 1", "Body Text", "Caption"',

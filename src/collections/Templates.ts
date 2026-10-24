@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
@@ -64,6 +65,7 @@ export const Templates: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Template Name',
     },
     {
