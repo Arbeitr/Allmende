@@ -60,6 +60,7 @@ export default async function GuidelinePage({
   const [{ slug }, { brand: brandSlug }] = await Promise.all([params, searchParams])
   const payload = await getPayload({ config: await config })
   const t = await getTranslations('brand')
+  const tAssets = await getTranslations('assets')
 
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
@@ -164,6 +165,7 @@ export default async function GuidelinePage({
                 {section.sectionType === 'typography' && section.typographyRef && (
                   <TypographyDisplay
                     specs={section.typographyRef as any[]}
+                    specimenText={tAssets('sampleText')}
                     headingLevel={3}
                   />
                 )}
