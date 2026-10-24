@@ -1403,6 +1403,18 @@ export interface IconographyGuideline {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Falls ein externes Icon-Set verwendet wird
+   */
+  iconLibrary?: {
+    /**
+     * z.B. "Tabler Icons", "Heroicons", "Lucide"
+     */
+    name?: string | null;
+    url?: string | null;
+    version?: string | null;
+    license?: string | null;
+  };
   specifications?: {
     /**
      * Standard-Strichstärke für Outline-Icons
@@ -1479,39 +1491,30 @@ export interface IconographyGuideline {
     [k: string]: unknown;
   } | null;
   /**
-   * Beispiel-Icons zur Veranschaulichung des Stils
+   * Beispiel-Icons und Zugehörigkeitssymbole (lokale Gruppen, Events, Kampagnen, Partner)
    */
   examples?:
     | {
         name: string;
         file: number | Media;
-        category?: ('navigation' | 'action' | 'communication' | 'status' | 'social' | 'other') | null;
+        category?:
+          | (
+              | 'navigation'
+              | 'action'
+              | 'communication'
+              | 'status'
+              | 'social'
+              | 'other'
+              | 'local-group'
+              | 'event'
+              | 'campaign'
+              | 'partner'
+            )
+          | null;
+        usage?: string | null;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Richtige Verwendung von Icons
-   */
-  dos?:
-    | {
-        rule: string;
-        example?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Was bei Icons zu vermeiden ist
-   */
-  donts?:
-    | {
-        rule: string;
-        example?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Symbole zur Kennzeichnung lokaler Gruppen und Events
-   */
   affiliationSymbols?: {
     /**
      * Allgemeine Regeln für den Einsatz von Zugehörigkeitssymbolen
@@ -1532,18 +1535,6 @@ export interface IconographyGuideline {
       [k: string]: unknown;
     } | null;
     /**
-     * Verfügbare Zugehörigkeitssymbole
-     */
-    symbols?:
-      | {
-          name: string;
-          symbol: number | Media;
-          purpose?: ('local-group' | 'event' | 'campaign' | 'partner') | null;
-          usage?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    /**
      * Regeln für die Platzierung relativ zum Hauptlogo
      */
     placementRules?: {
@@ -1563,17 +1554,25 @@ export interface IconographyGuideline {
     } | null;
   };
   /**
-   * Falls ein externes Icon-Set verwendet wird
+   * Richtige Verwendung von Icons
    */
-  iconLibrary?: {
-    /**
-     * z.B. "Tabler Icons", "Heroicons", "Lucide"
-     */
-    name?: string | null;
-    url?: string | null;
-    version?: string | null;
-    license?: string | null;
-  };
+  dos?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Was bei Icons zu vermeiden ist
+   */
+  donts?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
   createdBy?: (number | null) | User;
@@ -3469,6 +3468,14 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
   name?: T;
   style?: T;
   description?: T;
+  iconLibrary?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        version?: T;
+        license?: T;
+      };
   specifications?:
     | T
     | {
@@ -3494,7 +3501,14 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         name?: T;
         file?: T;
         category?: T;
+        usage?: T;
         id?: T;
+      };
+  affiliationSymbols?:
+    | T
+    | {
+        guidelines?: T;
+        placementRules?: T;
       };
   dos?:
     | T
@@ -3509,29 +3523,6 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         rule?: T;
         example?: T;
         id?: T;
-      };
-  affiliationSymbols?:
-    | T
-    | {
-        guidelines?: T;
-        symbols?:
-          | T
-          | {
-              name?: T;
-              symbol?: T;
-              purpose?: T;
-              usage?: T;
-              id?: T;
-            };
-        placementRules?: T;
-      };
-  iconLibrary?:
-    | T
-    | {
-        name?: T;
-        url?: T;
-        version?: T;
-        license?: T;
       };
   brand?: T;
   isPrivate?: T;
