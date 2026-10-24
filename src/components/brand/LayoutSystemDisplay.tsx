@@ -5,17 +5,20 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { RichText } from '@/components/RichText'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { headingTag } from '@/components/ui/heading'
 import type { LayoutSystem, Media } from '@/payload-types'
 
 interface LayoutSystemDisplayProps {
   systems: LayoutSystem[]
+  headingLevel?: number
 }
 
-export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
+export function LayoutSystemDisplay({ systems, headingLevel = 2 }: LayoutSystemDisplayProps) {
   if (systems.length === 0) return null
 
   // A brand can have several systems (e.g. a duplicated one); show all of them
   const nested = systems.length > 1
+  const SetHeading = headingTag(headingLevel)
 
   return (
     <div className="space-y-16">
@@ -24,16 +27,30 @@ export function LayoutSystemDisplay({ systems }: LayoutSystemDisplayProps) {
           key={system.id}
           className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
         >
-          {nested && <h2 className="text-2xl font-semibold mb-8">{system.name}</h2>}
-          <LayoutSystemSet system={system} showName={!nested} />
+          {nested && <SetHeading className="text-2xl font-semibold mb-8">{system.name}</SetHeading>}
+          <LayoutSystemSet
+            system={system}
+            showName={!nested}
+            headingLevel={nested ? headingLevel + 1 : headingLevel}
+          />
         </div>
       ))}
     </div>
   )
 }
 
-function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName: boolean }) {
+function LayoutSystemSet({
+  system,
+  showName,
+  headingLevel,
+}: {
+  system: LayoutSystem
+  showName: boolean
+  headingLevel: number
+}) {
   const t = useTranslations('layouts')
+  const H2 = headingTag(headingLevel)
+  const H3 = headingTag(headingLevel + 1)
 
   // Group examples by context for tabs
   const examplesByContext = useMemo(() => {
@@ -84,7 +101,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Description */}
       {system.description && (
         <section>
-          {showName && <h2 className="text-xl font-semibold mb-4">{system.name}</h2>}
+          {showName && <H2 className="text-xl font-semibold mb-4">{system.name}</H2>}
           <div className="prose prose-neutral dark:prose-invert max-w-none">
             <RichText content={system.description} />
           </div>
@@ -94,7 +111,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Grid Specifications */}
       {hasGridSpecs && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('gridSpecs')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('gridSpecs')}</H2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
             {system.gridSpecifications?.columns && (
               <SpecCard label={t('columns')} value={`${system.gridSpecifications.columns}`} />
@@ -118,7 +135,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Breakpoints */}
       {hasBreakpoints && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('breakpoints')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('breakpoints')}</H2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -177,7 +194,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Spacing Scale */}
       {hasSpacingScale && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('spacingScale')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('spacingScale')}</H2>
           <div className="space-y-3">
             {system.spacingScale?.map((space, idx) => (
               <div key={idx} className="flex items-center gap-4">
@@ -199,11 +216,11 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Composition Rules */}
       {hasComposition && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('composition')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('composition')}</H2>
           <div className="space-y-8">
             {system.compositionRules && (
               <div>
-                <h3 className="text-lg font-medium mb-3">{t('compositionRules')}</h3>
+                <H3 className="text-lg font-medium mb-3">{t('compositionRules')}</H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={system.compositionRules} />
                 </div>
@@ -211,7 +228,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
             )}
             {system.whiteSpaceGuidelines && (
               <div>
-                <h3 className="text-lg font-medium mb-3">{t('whiteSpace')}</h3>
+                <H3 className="text-lg font-medium mb-3">{t('whiteSpace')}</H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={system.whiteSpaceGuidelines} />
                 </div>
@@ -219,7 +236,7 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
             )}
             {system.alignmentRules && (
               <div>
-                <h3 className="text-lg font-medium mb-3">{t('alignment')}</h3>
+                <H3 className="text-lg font-medium mb-3">{t('alignment')}</H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={system.alignmentRules} />
                 </div>
@@ -232,15 +249,16 @@ function LayoutSystemSet({ system, showName }: { system: LayoutSystem; showName:
       {/* Examples with Tabs by Context */}
       {hasExamples && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('examples')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('examples')}</H2>
           {exampleContexts.length > 1 ? (
             <ExampleTabs
               contexts={exampleContexts}
               examplesByContext={examplesByContext}
               contextLabels={contextLabels}
+              headingLevel={headingLevel + 1}
             />
           ) : (
-            <ExampleGrid examples={system.examples || []} />
+            <ExampleGrid examples={system.examples || []} headingLevel={headingLevel + 1} />
           )}
         </section>
       )}
@@ -273,10 +291,12 @@ function ExampleTabs({
   contexts,
   examplesByContext,
   contextLabels,
+  headingLevel,
 }: {
   contexts: string[]
   examplesByContext: Record<string, LayoutSystem['examples']>
   contextLabels: Record<string, string>
+  headingLevel: number
 }) {
   const [activeTab, setActiveTab] = useState(contexts[0])
 
@@ -291,14 +311,21 @@ function ExampleTabs({
       </TabsList>
       {contexts.map((context) => (
         <TabsContent key={context} value={context}>
-          <ExampleGrid examples={examplesByContext[context] || []} />
+          <ExampleGrid examples={examplesByContext[context] || []} headingLevel={headingLevel} />
         </TabsContent>
       ))}
     </Tabs>
   )
 }
 
-function ExampleGrid({ examples }: { examples: NonNullable<LayoutSystem['examples']> }) {
+function ExampleGrid({
+  examples,
+  headingLevel,
+}: {
+  examples: NonNullable<LayoutSystem['examples']>
+  headingLevel: number
+}) {
+  const ExampleHeading = headingTag(headingLevel)
   return (
     <div className="grid gap-6 sm:grid-cols-2">
       {examples.map((example, idx) => {
@@ -311,7 +338,7 @@ function ExampleGrid({ examples }: { examples: NonNullable<LayoutSystem['example
               </div>
             )}
             <figcaption className="p-4">
-              <h4 className="font-medium">{example.name}</h4>
+              <ExampleHeading className="font-medium">{example.name}</ExampleHeading>
               {example.description && (
                 <p className="mt-1 text-sm text-muted-foreground">{example.description}</p>
               )}

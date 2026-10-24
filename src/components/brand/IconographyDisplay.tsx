@@ -7,6 +7,7 @@ import { RichText } from '@/components/RichText'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { headingTag, type HeadingTag } from '@/components/ui/heading'
 import {
   Dialog,
   DialogContent,
@@ -39,9 +40,10 @@ const CATEGORY_ORDER: IconCategory[] = [
 
 interface IconographyDisplayProps {
   guidelines: IconographyGuideline[]
+  headingLevel?: number
 }
 
-export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
+export function IconographyDisplay({ guidelines, headingLevel = 2 }: IconographyDisplayProps) {
   if (guidelines.length === 0) return null
 
   // A brand can have several sets (e.g. a duplicated guideline); show all of them
@@ -54,7 +56,7 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
           key={guideline.id}
           className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
         >
-          <IconographySet guideline={guideline} nested={nested} />
+          <IconographySet guideline={guideline} nested={nested} headingLevel={headingLevel} />
         </div>
       ))}
     </div>
@@ -64,15 +66,19 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
 function IconographySet({
   guideline,
   nested,
+  headingLevel,
 }: {
   guideline: IconographyGuideline
   nested: boolean
+  headingLevel: number
 }) {
   const t = useTranslations('iconography')
 
-  // With several sets the set name is the h2, so inner headings drop one level
-  const SectionHeading = nested ? 'h3' : 'h2'
-  const SubHeading = nested ? 'h4' : 'h3'
+  // With several sets the set name is the top heading, so inner headings drop one level
+  const SetHeading = headingTag(headingLevel)
+  const sectionLevel = nested ? headingLevel + 1 : headingLevel
+  const SectionHeading = headingTag(sectionLevel)
+  const SubHeading = headingTag(sectionLevel + 1)
   const sectionClass = nested ? 'text-lg font-semibold' : 'text-xl font-semibold'
 
   const specs = guideline.specifications
@@ -121,9 +127,9 @@ function IconographySet({
       {/* Intro: set name, style and description */}
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className={nested ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>
+          <SetHeading className={nested ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>
             {guideline.name}
-          </h2>
+          </SetHeading>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
             {styleLabels[guideline.style] || guideline.style}
           </span>
@@ -301,7 +307,7 @@ function ProseBlock({
   title,
   content,
 }: {
-  heading: 'h3' | 'h4'
+  heading: HeadingTag
   title: string
   content: unknown
 }) {
@@ -321,7 +327,7 @@ function RuleList({
   label,
   items,
 }: {
-  heading: 'h3' | 'h4'
+  heading: HeadingTag
   variant: 'do' | 'dont'
   label: string
   items: NonNullable<IconographyGuideline['dos']>

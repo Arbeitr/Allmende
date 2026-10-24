@@ -154,17 +154,23 @@ export default async function GuidelinePage({
 
                 {/* Color Palette Section */}
                 {section.sectionType === 'color-palette' && section.colorPaletteRef && (
-                  <ColorPaletteDisplay palettes={section.colorPaletteRef as any[]} />
+                  <ColorPaletteDisplay
+                    palettes={section.colorPaletteRef as any[]}
+                    headingLevel={3}
+                  />
                 )}
 
                 {/* Typography Section */}
                 {section.sectionType === 'typography' && section.typographyRef && (
-                  <TypographyDisplay specs={section.typographyRef as any[]} />
+                  <TypographyDisplay
+                    specs={section.typographyRef as any[]}
+                    headingLevel={3}
+                  />
                 )}
 
                 {/* Logo Gallery Section */}
                 {section.sectionType === 'logo-gallery' && section.logoRef && (
-                  <LogoGallery logos={section.logoRef as any[]} />
+                  <LogoGallery logos={section.logoRef as any[]} headingLevel={3} />
                 )}
 
                 {/* Downloads Section */}
@@ -235,7 +241,10 @@ export default async function GuidelinePage({
                   section.brandRef !== null &&
                   'personality' in section.brandRef &&
                   Array.isArray((section.brandRef as Brand).personality) && (
-                    <PersonalityTraits traits={(section.brandRef as Brand).personality!} />
+                    <PersonalityTraits
+                      traits={(section.brandRef as Brand).personality!}
+                      headingLevel={3}
+                    />
                   )}
 
                 {/* Tonality Matrix Section */}
@@ -252,7 +261,10 @@ export default async function GuidelinePage({
                   section.imageryRef &&
                   typeof section.imageryRef === 'object' &&
                   'id' in (section.imageryRef as object) && (
-                    <ImageryDisplay guidelines={[section.imageryRef as ImageryGuideline]} />
+                    <ImageryDisplay
+                      guidelines={[section.imageryRef as ImageryGuideline]}
+                      headingLevel={3}
+                    />
                   )}
 
                 {/* Iconography Reference Section */}
@@ -262,6 +274,7 @@ export default async function GuidelinePage({
                   'id' in (section.iconographyRef as object) && (
                     <IconographyDisplay
                       guidelines={[section.iconographyRef as IconographyGuideline]}
+                      headingLevel={3}
                     />
                   )}
 
@@ -270,7 +283,10 @@ export default async function GuidelinePage({
                   section.layoutRef &&
                   typeof section.layoutRef === 'object' &&
                   'id' in (section.layoutRef as object) && (
-                    <LayoutSystemDisplay systems={[section.layoutRef as LayoutSystem]} />
+                    <LayoutSystemDisplay
+                      systems={[section.layoutRef as LayoutSystem]}
+                      headingLevel={3}
+                    />
                   )}
 
                 {/* Template Gallery Section */}
@@ -295,7 +311,7 @@ export default async function GuidelinePage({
                                 />
                               )}
                             <div className="p-4">
-                              <h4 className="font-medium mb-2">{asset.name}</h4>
+                              <h3 className="font-medium mb-2">{asset.name}</h3>
                               {Array.isArray(asset.templateFiles) &&
                                 asset.templateFiles.map(
                                   (file, i) =>
@@ -353,7 +369,7 @@ export default async function GuidelinePage({
         {/* Related Guidelines */}
         {relatedGuidelines.length > 0 && (
           <aside className="mt-12 border-t pt-8">
-            <h3 className="mb-4 font-semibold">Related Guidelines</h3>
+            <h2 className="mb-4 font-semibold">Related Guidelines</h2>
             <div className="grid gap-2 sm:grid-cols-2">
               {relatedGuidelines.map((related) => (
                 <Link

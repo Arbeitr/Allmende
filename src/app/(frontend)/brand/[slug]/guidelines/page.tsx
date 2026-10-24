@@ -116,6 +116,7 @@ export default async function GuidelinesIndexPage({
                   : undefined
               }
               icon={categoryIcons[guide.category] || <IconBook className="h-12 w-12" />}
+              headingLevel={2}
             />
           )
         })}

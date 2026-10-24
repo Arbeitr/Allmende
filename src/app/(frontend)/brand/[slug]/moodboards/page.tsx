@@ -37,10 +37,7 @@ export default async function MoodboardsPage({ params }: { params: Promise<{ slu
   const moodboards = await payload.find({
     collection: 'moodboards',
     where: {
-      and: [
-        { brand: { equals: brand.id } },
-        { status: { equals: 'published' } },
-      ],
+      and: [{ brand: { equals: brand.id } }, { status: { equals: 'published' } }],
     },
     depth: 1,
     limit: 50,
@@ -95,10 +92,7 @@ function MoodboardListCard({
           imageItems.map((item, i) => {
             const media = item.media as Media
             return (
-              <div
-                key={i}
-                className="relative flex-1 overflow-hidden"
-              >
+              <div key={i} className="relative flex-1 overflow-hidden">
                 <Image
                   src={media.url ?? ''}
                   alt={media.alt ?? ''}
@@ -119,7 +113,7 @@ function MoodboardListCard({
       {/* Card body */}
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold text-base leading-tight">{moodboard.name}</h3>
+          <h2 className="font-semibold text-base leading-tight">{moodboard.name}</h2>
           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
             {itemCountLabel}
           </span>

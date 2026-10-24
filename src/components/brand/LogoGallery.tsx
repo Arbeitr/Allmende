@@ -6,10 +6,12 @@ import { useTranslations } from 'next-intl'
 import { IconDownload, IconInfoCircle } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { LogoDetailDialog } from '@/components/brand/LogoDetailDialog'
+import { Heading } from '@/components/ui/heading'
 import type { LogoSet, Media } from '@/payload-types'
 
 interface LogoGalleryProps {
   logos: LogoSet[]
+  headingLevel?: number
 }
 
 function DownloadButton({ file, label }: { file: Media; label: string }) {
@@ -24,7 +26,7 @@ function DownloadButton({ file, label }: { file: Media; label: string }) {
   )
 }
 
-export function LogoGallery({ logos }: LogoGalleryProps) {
+export function LogoGallery({ logos, headingLevel = 2 }: LogoGalleryProps) {
   const [selectedLogo, setSelectedLogo] = useState<LogoSet | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const t = useTranslations('logoDetail')
@@ -74,7 +76,9 @@ export function LogoGallery({ logos }: LogoGalleryProps) {
               {/* Logo Info */}
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-medium">{logo.name}</h4>
+                  <Heading level={headingLevel} className="font-medium">
+                    {logo.name}
+                  </Heading>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground shrink-0 mt-0.5">
                     <IconInfoCircle className="h-3.5 w-3.5" />
                     Details
