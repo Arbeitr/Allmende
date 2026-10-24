@@ -47,6 +47,7 @@ export const TypographySpecs: CollectionConfig = {
       required: true,
       options: [
         { label: 'Heading', value: 'heading' },
+        { label: 'Sub-heading', value: 'subheading' },
         { label: 'Body', value: 'body' },
         { label: 'Display', value: 'display' },
         { label: 'UI', value: 'ui' },

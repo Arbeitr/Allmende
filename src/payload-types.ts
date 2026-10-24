@@ -1265,7 +1265,7 @@ export interface TypographySpec {
    * e.g., "Heading 1", "Body Text", "Caption"
    */
   name: string;
-  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
+  category: 'heading' | 'subheading' | 'body' | 'display' | 'ui' | 'caption';
   /**
    * e.g., "Inter", "Playfair Display"
    */

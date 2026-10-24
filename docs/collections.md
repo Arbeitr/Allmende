@@ -263,6 +263,13 @@ Font configurations and usage rules. Uses `assetScopedRead`; supports `isPrivate
     },
     { name: 'name', type: 'text', required: true },
     {
+      name: 'category',
+      type: 'select',
+      required: true,
+      // h1 -> heading; h2-h3 -> subheading (falls back to body); h4-h6 use the system font
+      options: ['heading', 'subheading', 'body', 'display', 'ui', 'caption'],
+    },
+    {
       name: 'isPrivate',
       type: 'checkbox',
       defaultValue: false,
