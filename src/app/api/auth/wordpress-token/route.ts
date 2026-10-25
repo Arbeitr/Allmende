@@ -33,8 +33,29 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
  *
  * Environment Variables Required:
  * - WORDPRESS_SSO_SECRET: Shared secret with WordPress plugin
- * - WORDPRESS_URL: WordPress site URL (e.g., http://qupils.local)
+ * - WORDPRESS_URL: WordPress site URL (e.g., https://wp.example.com); no fallback
  */
+
+let loggedMissingWordPressUrl = false
+
+function getWordPressUrl(): string | null {
+  const raw = process.env.WORDPRESS_URL
+  try {
+    if (raw) {
+      const url = new URL(raw)
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        return raw.replace(/\/+$/, '')
+      }
+    }
+  } catch {
+    // invalid URL, handled below
+  }
+  if (!loggedMissingWordPressUrl) {
+    loggedMissingWordPressUrl = true
+    console.error('WORDPRESS_URL is not set or not a valid http(s) URL; WordPress SSO disabled')
+  }
+  return null
+}
 
 export async function POST(request: NextRequest) {
   // Feature flag guard
@@ -68,6 +89,11 @@ export async function POST(request: NextRequest) {
     if (!secret) {
       console.error('WORDPRESS_SSO_SECRET not configured')
       return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
+    }
+
+    const wordpressUrl = getWordPressUrl()
+    if (!wordpressUrl) {
+      return NextResponse.json({ error: 'WordPress SSO not configured' }, { status: 500 })
     }
 
     // Check 2FA requirement for admin/creator roles
@@ -113,8 +139,6 @@ export async function POST(request: NextRequest) {
       .sign(secretKey)
 
     // Return the token and WordPress URL
-    const wordpressUrl = process.env.WORDPRESS_URL || 'http://qupils.local'
-
     return NextResponse.json({
       token,
       redirectUrl: `${wordpressUrl}/wp-login.php?sso_token=${token}`,
@@ -220,8 +244,8 @@ export async function GET(request: NextRequest) {
   }
 
   // Check if WordPress SSO is configured
-  const configured = Boolean(process.env.WORDPRESS_SSO_SECRET)
-  const wordpressUrl = process.env.WORDPRESS_URL || 'http://qupils.local'
+  const wordpressUrl = process.env.WORDPRESS_URL || null
+  const configured = Boolean(process.env.WORDPRESS_SSO_SECRET && wordpressUrl)
 
   return NextResponse.json({
     status: 'WordPress SSO Endpoint',
