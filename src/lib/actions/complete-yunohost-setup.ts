@@ -8,9 +8,9 @@ import { getPendingSession, deletePendingSession } from '@/lib/yunohost-pending-
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
 
 /**
- * Server Action: Complete YunoHost JIT-provisioned user setup
+ * Server Action: Complete OIDC SSO JIT-provisioned user setup
  *
- * Called after a newly-provisioned YunoHost user has successfully enrolled TOTP.
+ * Called after a newly-provisioned SSO user has successfully enrolled TOTP.
  * Upgrades the user's role from 'yunohost_setup' to 'viewer' (or invitation role if applicable),
  * applies invitation if present, then destroys the temporary better-auth session so the user
  * re-authenticates via the full OIDC + TOTP flow (Branch A).
@@ -54,10 +54,10 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
         if (invitation) {
           const applyResult = await applyInvitationToUser(payload, invitation, userId)
           if (applyResult.success) {
-            console.log('[YunoHost Setup] Invitation applied successfully')
+            console.log('[OIDC Setup] Invitation applied successfully')
             invitationApplied = true
           } else {
-            console.error('[YunoHost Setup] Failed to apply invitation:', applyResult.error)
+            console.error('[OIDC Setup] Failed to apply invitation:', applyResult.error)
             // Continue with role upgrade even if invitation fails
           }
         }
@@ -66,7 +66,7 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
       // Clean up pending session
       await deletePendingSession(pendingId)
     } catch (error) {
-      console.error('[YunoHost Setup] Invitation handling error:', error)
+      console.error('[OIDC Setup] Invitation handling error:', error)
       // Continue with role upgrade
     }
   }

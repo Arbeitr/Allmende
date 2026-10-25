@@ -80,7 +80,7 @@ export const telemetryRateLimiterByUrl = new RateLimiterMemory({
 })
 
 /**
- * Per-IP rate limiter for the YunoHost OIDC finalize endpoint.
+ * Per-IP rate limiter for the OIDC SSO finalize endpoint.
  *
  * Applied to GET /api/auth/yunohost/finalize to prevent abuse.
  */
@@ -223,7 +223,7 @@ export async function clearAuthFailures(identifier: string): Promise<void> {
 }
 
 /**
- * Check IP rate limit for the YunoHost OIDC finalize endpoint.
+ * Check IP rate limit for the OIDC SSO finalize endpoint.
  *
  * @param ip - Client IP address
  * @returns RateLimitResult with allowed status

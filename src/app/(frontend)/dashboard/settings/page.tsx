@@ -106,7 +106,7 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* YunoHost SSO */}
+        {/* OIDC SSO */}
         <div className="flex items-center justify-between p-6">
           <div className="flex items-center gap-4">
             <div className="rounded-full bg-teal-100 p-2">

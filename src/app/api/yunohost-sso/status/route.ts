@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 /**
  * GET /api/yunohost-sso/status
  *
- * Returns aggregated YunoHost SSO status for the admin dashboard.
+ * Returns aggregated OIDC SSO status for the admin dashboard.
  * Admin-only endpoint.
  */
 export async function GET() {

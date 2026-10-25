@@ -48,7 +48,7 @@ const envSchema = z.object({
   TRUSTED_PROXY_IPS: z.string().optional(),
   AUDIT_LOG_RETENTION_DAYS: z.coerce.number().positive().optional(),
 
-  // YunoHost OIDC SSO (optional — feature flag controlled via PlatformSettings)
+  // OIDC SSO (optional — feature flag controlled via PlatformSettings)
   YUNOHOST_OIDC_DISCOVERY_URL: z
     .string()
     .optional()

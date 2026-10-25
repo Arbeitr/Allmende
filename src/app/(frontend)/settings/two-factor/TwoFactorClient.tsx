@@ -138,7 +138,7 @@ export default function TwoFactorClient({
       setVerificationCode('')
       setSuccess(t('success.enabled'))
 
-      // If this is a YunoHost setup flow, finalize the account and re-authenticate
+      // If this is an OIDC SSO setup flow, finalize the account and re-authenticate
       if (setupRequired) {
         await completeYunohostSetup()
         await authClient.signIn.oauth2({
@@ -421,7 +421,7 @@ export default function TwoFactorClient({
             </div>
           )}
 
-          {/* Disable section — hidden during YunoHost setup flow */}
+          {/* Disable section — hidden during OIDC SSO setup flow */}
           {isEnabled && !setupRequired && (
             <div className="space-y-4 border-t pt-6">
               <h3 className="font-medium text-destructive">{t('disable.title')}</h3>

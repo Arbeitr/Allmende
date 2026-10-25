@@ -13,7 +13,7 @@ import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
 export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
 
-  // ── YunoHost 2FA setup guard ──────────────────────────────────────────────
+  // ── OIDC SSO 2FA setup guard ──────────────────────────────────────────────
   // If the user is in the middle of 2FA setup (Branch B of OIDC flow), restrict
   // them to the setup page and auth API routes only.
   const isSetupPending = request.cookies.has('__Host-yunohost_2fa_setup')

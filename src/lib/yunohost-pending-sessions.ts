@@ -1,5 +1,5 @@
 /**
- * YunoHost Pending Sessions
+ * OIDC SSO Pending Sessions
  *
  * Raw PostgreSQL table (NOT a Payload collection) for the OIDC 2FA flow.
  *

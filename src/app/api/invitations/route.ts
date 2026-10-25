@@ -25,7 +25,7 @@ const CreateInvitationSchema = z
       return true
     },
     {
-      message: 'First name and last name are required for YunoHost users',
+      message: 'First name and last name are required for SSO users',
     },
   )
 
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: (quotaError as Error).message }, { status: 429 })
     }
 
-    // For YunoHost users: create PocketID user + generate one-time token
+    // For SSO users: create PocketID user + generate one-time token
     let pocketIdUserId: string | undefined
     let pocketIdSetupToken: string | undefined
     let invitationStatus: 'pending' | 'failed' = 'pending'
@@ -207,7 +207,7 @@ export async function POST(request: Request) {
 
       try {
         if (isYunohostUser && pocketIdSetupToken) {
-          // YunoHost track: 2-step email with passkey warning
+          // SSO track: 2-step email with passkey warning
           const pocketIdUrl = process.env.POCKET_ID_URL || ''
           await sendYunohostInvitationEmail(
             email,

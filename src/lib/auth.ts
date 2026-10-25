@@ -48,7 +48,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Account linking — allow YunoHost OAuth to attach to an existing credential account
+  // Account linking — allow OIDC SSO to attach to an existing credential account
   // with the same email address. Without this, better-auth returns /?error=unauthorized
   // when the Pocket-ID email matches an already-registered credential user.
   account: {
@@ -165,7 +165,7 @@ export const auth = betterAuth({
       skipVerificationOnEnable: false,
     }),
 
-    // YunoHost SSO via Pocket-ID (OIDC)
+    // OIDC SSO (e.g. Pocket-ID); "yunohost" identifiers are legacy names for this generic provider
     // Only registered when env vars are present
     ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
       ? [
@@ -178,7 +178,7 @@ export const auth = betterAuth({
                 clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
                 pkce: true,
                 scopes: ['openid', 'email', 'profile'],
-                // Allow JIT provisioning for new YunoHost users
+                // Allow JIT provisioning for new SSO users
                 disableImplicitSignUp: false,
                 mapProfileToUser: (profile: Record<string, unknown>) => {
                   if (!profile.email) {
@@ -186,7 +186,7 @@ export const auth = betterAuth({
                       message: 'OIDC profile missing email claim',
                     })
                   }
-                  // Pocket-ID manages users at the YunoHost infrastructure level.
+                  // Users are managed by the OIDC provider.
                   // All authenticated users are trusted — treat email as verified.
                   return { emailVerified: true }
                 },

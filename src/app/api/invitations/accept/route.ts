@@ -70,11 +70,11 @@ export async function POST(request: Request) {
 
     const invitation = result.docs[0]
 
-    // Block YunoHost invitations — they must be accepted via SSO login
+    // Block SSO invitations — they must be accepted via SSO login
     if (invitation.isYunohostUser) {
       return NextResponse.json(
         {
-          error: 'YunoHost invitations must be accepted via SSO login',
+          error: 'SSO invitations must be accepted via SSO login',
           isYunohostUser: true,
         },
         { status: 400 },

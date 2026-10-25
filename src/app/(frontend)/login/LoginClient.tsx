@@ -46,12 +46,12 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
   const [isAutoRedirecting, setIsAutoRedirecting] = useState(false)
   const t = useTranslations('loginPage')
 
-  // Check for YunoHost SSO error in URL query
+  // Check for OIDC SSO error in URL query
   const yunohostError = searchParams.get('yunohost_error')
   // Use .has() so trailing slashes appended by YunoHost redirect app (?auto_yunohost=1/)
   // don't break the strict === '1' check.
   const autoYunohost = searchParams.has('auto_yunohost')
-  // Check for invitation token in URL (for YunoHost invitations)
+  // Check for invitation token in URL (for SSO invitations)
   const invitationToken = searchParams.get('invitation')
 
   // Function to handle WordPress token generation and redirect
@@ -96,8 +96,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     }
   }, [session, isSessionLoading, isWordPressRedirect, handleWordPressRedirect])
 
-  // Auto-trigger YunoHost SSO when ?auto_yunohost=1 (e.g. clicked from YunoHost app portal)
-  // Also handles ?invitation=TOKEN for YunoHost invitations
+  // Auto-trigger OIDC SSO when ?auto_yunohost=1 (e.g. clicked from the YunoHost app portal)
+  // Also handles ?invitation=TOKEN for SSO invitations
   useEffect(() => {
     if (!autoYunohost || isSessionLoading) return
 
@@ -232,7 +232,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     }
   }
 
-  // Show spinner while auto-triggering YunoHost SSO
+  // Show spinner while auto-triggering OIDC SSO
   if (isAutoRedirecting) {
     return (
       <div className="container flex min-h-[80vh] items-center justify-center">

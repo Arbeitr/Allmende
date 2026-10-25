@@ -1,5 +1,5 @@
 /**
- * Server Action: Set invitation cookie for YunoHost SSO flow
+ * Server Action: Set invitation cookie for OIDC SSO flow
  *
  * Called from login page when user clicks invitation link with ?invitation=TOKEN
  * Sets a secure cookie that will be validated during OIDC finalize.
@@ -46,9 +46,9 @@ export async function setInvitationCookie(
       return { success: false, error: 'Invitation has expired' }
     }
 
-    // Check if this is a YunoHost invitation
+    // Check if this is an SSO invitation
     if (!invitation.isYunohostUser) {
-      return { success: false, error: 'Not a YunoHost invitation' }
+      return { success: false, error: 'Not an SSO invitation' }
     }
 
     // Set cookie (2-minute TTL for OIDC round-trip)

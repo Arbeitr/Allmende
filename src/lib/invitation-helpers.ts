@@ -4,8 +4,8 @@
  * Shared logic for applying invitations to users.
  * Reused across 3 flows:
  * 1. Email/password registration (accept route)
- * 2. YunoHost Branch A (existing users with 2FA, complete route)
- * 3. YunoHost Branch B (JIT-provisioned users, complete-yunohost-setup)
+ * 2. OIDC SSO Branch A (existing users with 2FA, complete route)
+ * 3. OIDC SSO Branch B (JIT-provisioned users, complete-yunohost-setup)
  */
 
 import type { Payload } from 'payload'
@@ -114,7 +114,7 @@ export async function applyInvitationToUser(
       }
     }
 
-    // 4. Clear PocketID tokens if this was a YunoHost invitation
+    // 4. Clear PocketID tokens if this was an SSO invitation
     const updateData: {
       status: 'accepted'
       acceptedAt: string

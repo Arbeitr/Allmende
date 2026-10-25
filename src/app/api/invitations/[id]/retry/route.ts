@@ -39,24 +39,15 @@ export async function POST(
 
     // Validate invitation status and type
     if (invitation.status !== 'failed') {
-      return NextResponse.json(
-        { error: 'Invitation is not in failed status' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Invitation is not in failed status' }, { status: 400 })
     }
 
     if (!invitation.isYunohostUser) {
-      return NextResponse.json(
-        { error: 'Not a YunoHost invitation' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Not an SSO invitation' }, { status: 400 })
     }
 
     if (!invitation.firstName || !invitation.lastName) {
-      return NextResponse.json(
-        { error: 'Missing first name or last name' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Missing first name or last name' }, { status: 400 })
     }
 
     // Check expiry
@@ -67,10 +58,7 @@ export async function POST(
         data: { status: 'expired' },
         overrideAccess: true,
       })
-      return NextResponse.json(
-        { error: 'Invitation has expired' },
-        { status: 410 },
-      )
+      return NextResponse.json({ error: 'Invitation has expired' }, { status: 410 })
     }
 
     // Retry PocketID API calls

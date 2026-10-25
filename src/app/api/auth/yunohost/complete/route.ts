@@ -39,7 +39,7 @@ async function signCookieValue(value: string, secret: string): Promise<string> {
 /**
  * POST /api/auth/yunohost/complete
  *
- * Verifies the user's TOTP code after YunoHost OIDC login (Branch A flow).
+ * Verifies the user's TOTP code after OIDC SSO login (Branch A flow).
  *
  * Flow:
  * 1. Read __Host-yunohost_pending cookie
@@ -210,14 +210,14 @@ export async function POST(request: NextRequest) {
       if (invitation) {
         const applyResult = await applyInvitationToUser(payload, invitation, userId)
         if (!applyResult.success) {
-          console.error('[YunoHost Complete] Failed to apply invitation:', applyResult.error)
+          console.error('[OIDC Complete] Failed to apply invitation:', applyResult.error)
           // Don't fail the login — user can still access the platform
         } else {
-          console.log('[YunoHost Complete] Invitation applied successfully')
+          console.log('[OIDC Complete] Invitation applied successfully')
         }
       }
     } catch (error) {
-      console.error('[YunoHost Complete] Invitation application error:', error)
+      console.error('[OIDC Complete] Invitation application error:', error)
       // Don't fail the login
     }
   }

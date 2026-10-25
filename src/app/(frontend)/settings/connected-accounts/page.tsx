@@ -119,7 +119,7 @@ export default function ConnectedAccountsPage() {
             </Alert>
           )}
 
-          {/* YunoHost row */}
+          {/* OIDC SSO row */}
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="flex items-center gap-4">
               <div className="rounded-full bg-teal-100 p-2">

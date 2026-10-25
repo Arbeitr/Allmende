@@ -128,7 +128,7 @@ export default async function AdminPage() {
         </a>
       )}
 
-      {/* YunoHost SSO Card — super-admin only, shown when feature is enabled */}
+      {/* OIDC SSO Card — super-admin only, shown when feature is enabled */}
       {isSuperAdmin && yunohostSsoEnabled && (
         <a
           href="/dashboard/yunohost-sso"

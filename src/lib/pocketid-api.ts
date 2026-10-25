@@ -2,7 +2,7 @@
  * PocketID API Client
  *
  * Wrapper for PocketID REST API with exponential backoff retry logic.
- * Used for automated user provisioning in YunoHost invitation flow.
+ * Used for automated user provisioning in the OIDC SSO invitation flow.
  *
  * API Reference: https://docs.pocketid.app/api
  */

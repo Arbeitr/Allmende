@@ -15,7 +15,7 @@ import crypto from 'crypto'
  * Called by better-auth's generic-oauth callback after successful OIDC validation.
  * This is the `callbackURL` set in the Server Action that initiates OIDC.
  *
- * Security invariant: even with a valid YunoHost account, users must present
+ * Security invariant: even with a valid OIDC provider account, users must present
  * their TOTP device to access Brand Platform.
  *
  * Flow:
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
 
         // Security: verify email matches invitation
         if (invitation.email !== userEmail) {
-          console.error('[YunoHost Finalize] Email mismatch:', {
+          console.error('[OIDC Finalize] Email mismatch:', {
             oidcEmail: userEmail,
             invitationEmail: invitation.email,
           })
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
 
         // Check expiry
         if (new Date(invitation.expiresAt) < new Date()) {
-          console.log('[YunoHost Finalize] Invitation expired, clearing cookie')
+          console.log('[OIDC Finalize] Invitation expired, clearing cookie')
           // Mark as expired and clear cookie
           await payload.update({
             collection: 'invitations',
@@ -156,15 +156,15 @@ export async function GET(request: NextRequest) {
               : (invitation.brand as number)
             : undefined
 
-        console.log('[YunoHost Finalize] Valid invitation found:', {
+        console.log('[OIDC Finalize] Valid invitation found:', {
           invitationId,
           brandId: invitationBrandId,
         })
       } else {
-        console.log('[YunoHost Finalize] Invalid invitation token, clearing cookie')
+        console.log('[OIDC Finalize] Invalid invitation token, clearing cookie')
       }
     } catch (error) {
-      console.error('[YunoHost Finalize] Invitation validation error:', error)
+      console.error('[OIDC Finalize] Invitation validation error:', error)
       // Continue without invitation context
     }
   }
