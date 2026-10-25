@@ -67,6 +67,8 @@ export interface SnapConfig {
   enabled: boolean
   /** Distance (px) where guide preview appears */
   previewDistance: number
+  /** Distance (screen px) within which objects snap; defaults to SNAP_ZONES.MAGNETIC */
+  magneticDistance?: number
   /** Snap to nearby objects */
   snapToObjects: boolean
   /** Snap to canvas center and edges */

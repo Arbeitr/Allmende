@@ -1015,6 +1015,9 @@
         "confirmDelete": "Delete this layer?",
         "visibility": "Toggle visibility",
         "lock": "Toggle lock",
+        "duplicate": "Duplicate",
+        "reorder": "Drag to reorder",
+        "toggleGroup": "Expand or collapse group",
         "dragToDelete": "Drag here to delete",
         "releaseToDelete": "Release to delete"
       },
@@ -1127,7 +1130,12 @@
         "saved": "All changes saved",
         "unsavedChanges": "Unsaved changes",
         "constraints": "Constraints",
-        "constraintsTooltip": "Show element editability and constraint indicators"
+        "constraintsTooltip": "Show element editability and constraint indicators",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomLevel": "Zoom level",
+        "fit": "Fit",
+        "fitTooltip": "Fit canvas to window"
       },
       "shortcuts": {
         "title": "Keyboard Shortcuts",

@@ -64,7 +64,9 @@ function CreationCard({ creation }: { creation: UserCreation }) {
             src={thumbnail.url}
             alt={creation.name}
             fill
-            className="object-cover transition-transform group-hover:scale-105"
+            // Optimizer fetches without the user's session; access-controlled media would 403
+            unoptimized
+            className="object-contain p-3 drop-shadow-sm transition-transform group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">

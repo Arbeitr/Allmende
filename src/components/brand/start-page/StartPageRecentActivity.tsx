@@ -44,7 +44,9 @@ export async function StartPageRecentActivity({ creations }: StartPageRecentActi
                     src={thumbnail.url}
                     alt={creation.name}
                     fill
-                    className="object-cover transition-transform group-hover:scale-105"
+                    // Optimizer fetches without the user's session; access-controlled media would 403
+                    unoptimized
+                    className="object-contain p-3 drop-shadow-sm transition-transform group-hover:scale-105"
                   />
                 </div>
               ) : (

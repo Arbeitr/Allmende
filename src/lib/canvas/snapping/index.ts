@@ -33,13 +33,13 @@ export class SnapManager {
     this.config = {
       enabled: config.enabled ?? true,
       previewDistance: config.previewDistance > 0 ? config.previewDistance : 16,
+      magneticDistance: config.magneticDistance,
       snapToObjects: config.snapToObjects ?? true,
       snapToCanvas: config.snapToCanvas ?? true,
       debug: config.debug,
     }
 
-    const canvasWidth = canvas.getWidth() || 1
-    const canvasHeight = canvas.getHeight() || 1
+    const { width: canvasWidth, height: canvasHeight } = this.getSceneSize(canvas)
 
     this.spatialIndex = new SpatialIndex(canvasWidth, canvasHeight)
     this.guideDetector = new GuideDetector()
@@ -63,16 +63,27 @@ export class SnapManager {
   }
 
   /**
+   * Canvas size in scene (template) units. The canvas element is resized to the
+   * on-screen zoom, so getWidth()/getHeight() alone would be in screen pixels.
+   */
+  private getSceneSize(canvas: FabricCanvas): { width: number; height: number } {
+    const zoom = canvas.getZoom() || 1
+    return {
+      width: Math.max(canvas.getWidth() / zoom, 1),
+      height: Math.max(canvas.getHeight() / zoom, 1),
+    }
+  }
+
+  /**
    * Rebuild the spatial index with current canvas objects
    */
   rebuildIndex(): void {
     if (!this.isValid()) return
     DEBUG.time('rebuildIndex')
-    const objects = this.canvas!.getObjects().filter((obj) => {
-      // Exclude selection boxes, guides, and other non-content objects
-      return obj.selectable !== false && obj.evented !== false
-    })
-    this.spatialIndex.rebuild(objects)
+    // Locked (non-selectable) objects are still valid alignment targets
+    const objects = this.canvas!.getObjects().filter((obj) => obj.visible !== false)
+    const { width, height } = this.getSceneSize(this.canvas!)
+    this.spatialIndex.rebuild(objects, width, height)
     DEBUG.log('spatial', `Rebuilt index with ${objects.length} objects`)
     DEBUG.timeEnd('rebuildIndex')
   }
@@ -102,15 +113,17 @@ export class SnapManager {
     if (!this.isValid()) return []
     DEBUG.time('detectGuides')
     const guides: AlignmentGuide[] = []
+    const { width: sceneWidth, height: sceneHeight } = this.getSceneSize(this.canvas!)
 
     // Detect canvas guides if enabled
     if (this.config.snapToCanvas) {
       const canvasGuides = this.guideDetector.detectCanvasGuides(
         movingObj,
-        this.canvas!.getWidth(),
-        this.canvas!.getHeight(),
+        sceneWidth,
+        sceneHeight,
         this.config.previewDistance,
         zoomLevel,
+        this.config.magneticDistance,
       )
       guides.push(...canvasGuides)
       DEBUG.log('detect', `Canvas guides: ${canvasGuides.length}`, canvasGuides)
@@ -118,13 +131,23 @@ export class SnapManager {
 
     // Detect object guides if enabled
     if (this.config.snapToObjects) {
-      const nearbyObjects = this.spatialIndex.queryNearby(movingObj, 200)
+      // Alignment is axis-based, so any object on the canvas is a candidate; members of a
+      // moving multi-selection move with it and must not act as targets.
+      const movingMembers = new Set<FabricObject>(
+        'getObjects' in movingObj && typeof (movingObj as any).getObjects === 'function'
+          ? (movingObj as any).getObjects()
+          : [],
+      )
+      const nearbyObjects = this.spatialIndex
+        .queryNearby(movingObj, Math.hypot(sceneWidth, sceneHeight))
+        .filter((target) => !movingMembers.has(target))
 
       const edgeGuides = this.guideDetector.detectEdgeAlignment(
         movingObj,
         nearbyObjects,
         this.config.previewDistance,
         zoomLevel,
+        this.config.magneticDistance,
       )
       guides.push(...edgeGuides)
 

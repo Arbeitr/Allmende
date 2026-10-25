@@ -13,24 +13,35 @@ export class SnapCalculator {
    * Calculate snapped position using the guide's snapEdge
    * to determine which part of the object aligns to the guide position
    */
-  calculateSnapPosition(obj: FabricObject, guides: AlignmentGuide[], zoomLevel: number = 1): SnapResult | null {
+  calculateSnapPosition(
+    obj: FabricObject,
+    guides: AlignmentGuide[],
+    zoomLevel: number = 1,
+  ): SnapResult | null {
     if (guides.length === 0) return null
 
     const bounds = obj.getBoundingRect()
     // Guard against NaN/undefined bounds
-    if (!bounds || !isFinite(bounds.left) || !isFinite(bounds.top) || !isFinite(bounds.width) || !isFinite(bounds.height)) {
+    if (
+      !bounds ||
+      !isFinite(bounds.left) ||
+      !isFinite(bounds.top) ||
+      !isFinite(bounds.width) ||
+      !isFinite(bounds.height)
+    ) {
       return null
     }
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
-    const scaledMagnetic = zoomScaled(SNAP_ZONES.MAGNETIC, zoomLevel)
+    const scaledMagnetic = zoomScaled(
+      this.config.magneticDistance ?? SNAP_ZONES.MAGNETIC,
+      zoomLevel,
+    )
 
     // Only snap if within MAGNETIC zone - already sorted by priority
-    const bestVertical = guides.find((g) => 
-      g.type === 'vertical' && g.distance < scaledMagnetic
-    )
-    const bestHorizontal = guides.find((g) => 
-      g.type === 'horizontal' && g.distance < scaledMagnetic
+    const bestVertical = guides.find((g) => g.type === 'vertical' && g.distance < scaledMagnetic)
+    const bestHorizontal = guides.find(
+      (g) => g.type === 'horizontal' && g.distance < scaledMagnetic,
     )
 
     if (!bestVertical && !bestHorizontal) return null
@@ -55,12 +66,15 @@ export class SnapCalculator {
           break
       }
       appliedGuides.push(bestVertical)
-      
+
       if (SIGNIFICANT_SNAP_PRIORITIES.includes(bestVertical.priority)) {
         isSignificant = true
       }
-      
-      DEBUG.log('snap', `⚡ X[${bestVertical.snapEdge}]: ${objCenterX.toFixed(1)} → ${bestVertical.position.toFixed(1)} (${bestVertical.distance.toFixed(1)}px)`)
+
+      DEBUG.log(
+        'snap',
+        `⚡ X[${bestVertical.snapEdge}]: ${objCenterX.toFixed(1)} → ${bestVertical.position.toFixed(1)} (${bestVertical.distance.toFixed(1)}px)`,
+      )
     }
 
     // Horizontal snap (Y axis) — use snapEdge for correct positioning
@@ -78,16 +92,26 @@ export class SnapCalculator {
           break
       }
       appliedGuides.push(bestHorizontal)
-      
+
       if (SIGNIFICANT_SNAP_PRIORITIES.includes(bestHorizontal.priority)) {
         isSignificant = true
       }
-      
-      DEBUG.log('snap', `⚡ Y[${bestHorizontal.snapEdge}]: ${objCenterY.toFixed(1)} → ${bestHorizontal.position.toFixed(1)} (${bestHorizontal.distance.toFixed(1)}px)`)
+
+      DEBUG.log(
+        'snap',
+        `⚡ Y[${bestHorizontal.snapEdge}]: ${objCenterY.toFixed(1)} → ${bestHorizontal.position.toFixed(1)} (${bestHorizontal.distance.toFixed(1)}px)`,
+      )
     }
 
+    // Bounds are the axis-aligned bbox; translate by the bbox delta so rotated or
+    // center-origin objects keep their own left/top semantics
+    const currentLeft = obj.left ?? bounds.left
+    const currentTop = obj.top ?? bounds.top
     return {
-      position: { left: snappedLeft, top: snappedTop },
+      position: {
+        left: currentLeft + (snappedLeft - bounds.left),
+        top: currentTop + (snappedTop - bounds.top),
+      },
       appliedGuides,
       isSignificant,
     }

@@ -37,6 +37,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       depth: 2,
+      populate: { users: { name: true } },
       user,
       overrideAccess: false,
     })
@@ -122,6 +123,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       data: updateData,
+      depth: 0,
     })
 
     return NextResponse.json(template)

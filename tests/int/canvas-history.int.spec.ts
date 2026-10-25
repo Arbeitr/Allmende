@@ -113,8 +113,9 @@ describe('CanvasHistoryManager', () => {
       manager.capture(makeCanvasData('b'), makeConfigs('b'), 'b')
       manager.capture(makeCanvasData('c'), makeConfigs('c'), 'c')
 
-      // Before timer fires, no new state captured
-      expect(manager.canUndo()).toBe(false)
+      // Before timer fires, nothing is committed yet (but a pending edit is undoable)
+      expect(manager.getStats().pastStates).toBe(0)
+      expect(manager.canUndo()).toBe(true)
 
       // Advance past debounce delay
       vi.advanceTimersByTime(600)
@@ -180,14 +181,61 @@ describe('CanvasHistoryManager', () => {
       manager.capture(makeCanvasData('pos1'), makeConfigs('pos1'), 'move')
       manager.capture(makeCanvasData('pos2'), makeConfigs('pos2'), 'move')
 
-      // Not captured yet (debounced)
-      expect(manager.canUndo()).toBe(false)
+      // Not committed yet (debounced)
+      expect(manager.getStats().pastStates).toBe(0)
 
       manager.endDrag()
       vi.advanceTimersByTime(600)
 
       // Now the final position should be captured
+      expect(manager.getStats().pastStates).toBe(1)
       expect(manager.canUndo()).toBe(true)
+    })
+  })
+
+  describe('pending capture vs undo/redo', () => {
+    it('undo commits a pending edit first, then undoes exactly that edit', () => {
+      manager.init(makeCanvasData('init'), makeConfigs('init'))
+      manager.capture(makeCanvasData('a'), makeConfigs('a'), 'a', true)
+      manager.capture(makeCanvasData('b'), makeConfigs('b'), 'b')
+
+      const restored = manager.undo()
+      expect(restored!.operationName).toBe('a')
+      expect(manager.canRedo()).toBe(true)
+    })
+
+    it('a pending capture does not fire after undo and wipe the redo stack', () => {
+      manager.init(makeCanvasData('init'), makeConfigs('init'))
+      manager.capture(makeCanvasData('a'), makeConfigs('a'), 'a')
+
+      manager.undo()
+      vi.advanceTimersByTime(1000)
+
+      expect(manager.canRedo()).toBe(true)
+      expect(manager.redo()!.operationName).toBe('a')
+    })
+
+    it('notifies onChange when a debounced capture commits', () => {
+      const onChange = vi.fn()
+      manager.setOnChange(onChange)
+      manager.init(makeCanvasData('init'), makeConfigs('init'))
+      onChange.mockClear()
+
+      manager.capture(makeCanvasData('a'), makeConfigs('a'), 'a')
+      expect(onChange).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(600)
+      expect(onChange).toHaveBeenCalledTimes(1)
+    })
+
+    it('init discards a pending capture from before the reset', () => {
+      manager.init(makeCanvasData('init'), makeConfigs('init'))
+      manager.capture(makeCanvasData('a'), makeConfigs('a'), 'a')
+
+      manager.init(makeCanvasData('loaded'), makeConfigs('loaded'))
+      vi.advanceTimersByTime(1000)
+
+      expect(manager.canUndo()).toBe(false)
     })
   })
 })

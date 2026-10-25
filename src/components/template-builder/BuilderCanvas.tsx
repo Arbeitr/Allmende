@@ -2,18 +2,34 @@
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
 import { Canvas, FabricObject, ActiveSelection } from 'fabric'
-import { useBuilder } from './BuilderContext'
+import { useBuilder, type ElementConfig } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
 import { SnapManager } from '@/lib/canvas/snapping'
+import { BUILDER_SERIALIZED_PROPS } from '@/lib/canvas/serialization'
 import type { SVGLineData } from '@/lib/canvas/snapping'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { toast } from 'sonner'
-import { Toaster } from 'sonner'
 
 interface BuilderCanvasProps {
   template: Template
   colorPalettes: ColorPalette[]
   typographySpecs: TypographySpec[]
+}
+
+// True if every value present in the draft equals the current state (drafts may predate newer serialized keys)
+function matchesDraft(draft: unknown, current: unknown): boolean {
+  if (draft === null || typeof draft !== 'object') return draft === current
+  if (current === null || typeof current !== 'object') return false
+  if (Array.isArray(draft)) {
+    return (
+      Array.isArray(current) &&
+      draft.length === current.length &&
+      draft.every((item, i) => matchesDraft(item, current[i]))
+    )
+  }
+  return Object.entries(draft).every(([key, value]) =>
+    matchesDraft(value, (current as Record<string, unknown>)[key]),
+  )
 }
 
 export function BuilderCanvas({ template, colorPalettes, typographySpecs }: BuilderCanvasProps) {
@@ -33,6 +49,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     setHasUnsavedChanges,
     zoom,
     setZoom,
+    setDisplayZoom,
     selectedObjectId,
     deleteObject,
     duplicateObject,
@@ -47,12 +64,20 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     canUndo,
     canRedo,
     captureHistory,
+    markCanvasLoaded,
+    setElementConfig,
     snapEnabled,
     snapThreshold,
     showConstraints,
     getElementConfig,
     objects,
   } = useBuilder()
+
+  // Canvas event handlers are bound once per template; read live values via refs
+  const snapEnabledRef = useRef(snapEnabled)
+  snapEnabledRef.current = snapEnabled
+  const refreshObjectsRef = useRef(refreshObjects)
+  refreshObjectsRef.current = refreshObjects
 
   // Batch canvas renders with RAF
   const scheduleRender = useCallback(() => {
@@ -94,8 +119,14 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     // Store canvas in context
     setCanvas(fabricCanvas)
 
+    // New templates are created with canvasData = {}; treat that like no data (white background)
+    const hasCanvasData =
+      !!template.canvasData &&
+      typeof template.canvasData === 'object' &&
+      Object.keys(template.canvasData as object).length > 0
+
     // Load existing canvas data
-    if (template.canvasData && fabricCanvas.getContext()) {
+    if (hasCanvasData && fabricCanvas.getContext()) {
       fabricCanvas
         .loadFromJSON(template.canvasData as object)
         .then(() => {
@@ -107,11 +138,13 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
           // Render the canvas first
           fabricCanvas.renderAll()
+          markCanvasLoaded(fabricCanvas)
+          offerDraftRestore()
 
           // IMPORTANT: Refresh objects AFTER canvas is fully loaded
           // Schedule for next tick to ensure canvas state is fully updated
           requestAnimationFrame(() => {
-            if (!disposed) refreshObjects()
+            if (!disposed) refreshObjectsRef.current(fabricCanvas)
           })
         })
         .catch((err) => {
@@ -120,65 +153,105 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
           toast.error('Failed to load template content. Your canvas may be empty.', {
             duration: 8000,
           })
+          markCanvasLoaded(fabricCanvas)
           // Still try to refresh objects even on error
-          refreshObjects()
+          refreshObjectsRef.current(fabricCanvas)
         })
     } else {
       // No existing data, set default white background
       fabricCanvas.backgroundColor = '#ffffff'
       syncBackgroundColor('#ffffff')
       fabricCanvas.renderAll()
+      markCanvasLoaded(fabricCanvas)
+      offerDraftRestore()
       // Refresh objects for empty canvas
       requestAnimationFrame(() => {
-        refreshObjects()
+        refreshObjectsRef.current(fabricCanvas)
       })
     }
 
-    // Check for local draft
-    const localDraft = localStorage.getItem(`template-builder-${template.id}`)
-    if (localDraft) {
+    // Offer to restore a local auto-save that is newer than the server version
+    function offerDraftRestore() {
+      const draftKey = `template-builder-${template.id}`
+      let draft: {
+        canvasJSON?: object
+        elementConfigs?: Record<string, ElementConfig>
+        savedAt?: number
+      } | null = null
       try {
-        const { canvasJSON, savedAt } = JSON.parse(localDraft)
-        const templateUpdatedAt = new Date(template.updatedAt).getTime()
-
-        if (savedAt > templateUpdatedAt) {
-          // Local draft is newer, prompt user (handled in parent)
-          // For now, just load from template
-        }
+        draft = JSON.parse(localStorage.getItem(draftKey) || 'null')
       } catch {
-        // Invalid JSON, ignore
+        return
       }
+      if (!draft?.canvasJSON || !draft.savedAt) return
+
+      if (
+        draft.savedAt <= new Date(template.updatedAt).getTime() ||
+        matchesDraft(draft.canvasJSON, fabricCanvas.toObject(BUILDER_SERIALIZED_PROPS))
+      ) {
+        localStorage.removeItem(draftKey)
+        return
+      }
+
+      const { canvasJSON, elementConfigs: draftConfigs } = draft
+      toast('Unsaved changes from a previous session were found.', {
+        id: `draft-restore-${template.id}`,
+        duration: Infinity,
+        action: {
+          label: 'Restore',
+          onClick: async () => {
+            if (disposed) return
+            await fabricCanvas.loadFromJSON(canvasJSON)
+            if (disposed) return
+            Object.entries(draftConfigs || {}).forEach(([id, config]) =>
+              setElementConfig(id, config),
+            )
+            const restoredBg = fabricCanvas.backgroundColor
+            syncBackgroundColor(
+              typeof restoredBg === 'string' && restoredBg !== '' ? restoredBg : null,
+            )
+            fabricCanvas.renderAll()
+            markCanvasLoaded(fabricCanvas)
+            refreshObjectsRef.current(fabricCanvas)
+            setHasUnsavedChanges(true)
+          },
+        },
+        cancel: {
+          label: 'Discard',
+          onClick: () => localStorage.removeItem(draftKey),
+        },
+      })
     }
 
     // Selection events
-    fabricCanvas.on('selection:created', (e) => {
-      const selected = e.selected?.[0]
-      if (selected) {
-        setSelectedObjectId((selected as any).name || null)
-      }
-    })
-
-    fabricCanvas.on('selection:updated', (e) => {
-      const selected = e.selected?.[0]
-      if (selected) {
-        setSelectedObjectId((selected as any).name || null)
-      }
-    })
-
-    fabricCanvas.on('selection:cleared', () => {
-      setSelectedObjectId(null)
-    })
-
-    // Sub-target selection: when clicking a child inside an interactive group
-    fabricCanvas.on('mouse:down', (e) => {
-      if (e.subTargets && e.subTargets.length > 0) {
-        const subTarget = e.subTargets[0]
-        const name = (subTarget as any).name
-        if (name) {
-          setSelectedObjectId(name)
+    const disposers: Array<() => void> = []
+    disposers.push(
+      fabricCanvas.on('selection:created', (e) => {
+        const selected = e.selected?.[0]
+        if (selected) {
+          setSelectedObjectId((selected as any).name || null)
         }
-      }
-    })
+      }),
+      fabricCanvas.on('selection:updated', (e) => {
+        const selected = e.selected?.[0]
+        if (selected) {
+          setSelectedObjectId((selected as any).name || null)
+        }
+      }),
+      fabricCanvas.on('selection:cleared', () => {
+        setSelectedObjectId(null)
+      }),
+      // Sub-target selection: when clicking a child inside an interactive group
+      fabricCanvas.on('mouse:down', (e) => {
+        if (e.subTargets && e.subTargets.length > 0) {
+          const subTarget = e.subTargets[0]
+          const name = (subTarget as any).name
+          if (name) {
+            setSelectedObjectId(name)
+          }
+        }
+      }),
+    )
 
     // Constrain objects within canvas bounds during movement
     const templateWidth = template.format?.width || 800
@@ -187,7 +260,8 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     // Initialize SnapManager with simplified binary snapping
     const manager = new SnapManager(fabricCanvas, {
       enabled: snapEnabled,
-      previewDistance: 12, // Figma standard - show guides at 12px
+      previewDistance: Math.round(snapThreshold * 1.5),
+      magneticDistance: snapThreshold,
       snapToObjects: snapEnabled,
       snapToCanvas: snapEnabled,
       debug: process.env.NODE_ENV === 'development',
@@ -196,121 +270,124 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     manager.rebuildIndex()
 
     // Handle mouse down (start drag)
-    fabricCanvas.on('mouse:down', () => {
-      manager.startDrag()
-    })
+    disposers.push(
+      fabricCanvas.on('mouse:down', () => {
+        manager.startDrag()
+      }),
+    )
 
-    fabricCanvas.on('object:moving', (e) => {
-      const obj = e.target
-      if (!obj) return
+    disposers.push(
+      fabricCanvas.on('object:moving', (e) => {
+        const obj = e.target
+        if (!obj) return
 
-      // 1. Update coordinates to get accurate corner positions
-      obj.setCoords()
-
-      // Check for keyboard modifiers
-      const isShiftPressed = e.e?.shiftKey
-
-      // 2. Bounds constraint FIRST — keep object within canvas
-      const coords = obj.getCoords()
-      const xs = coords.map((p) => p.x)
-      const ys = coords.map((p) => p.y)
-      const minX = Math.min(...xs)
-      const maxX = Math.max(...xs)
-      const minY = Math.min(...ys)
-      const maxY = Math.max(...ys)
-
-      let dx = 0
-      let dy = 0
-
-      if (minX < 0) dx = -minX
-      else if (maxX > templateWidth) dx = templateWidth - maxX
-
-      if (minY < 0) dy = -minY
-      else if (maxY > templateHeight) dy = templateHeight - maxY
-
-      if (dx !== 0 || dy !== 0) {
-        obj.set({
-          left: (obj.left || 0) + dx,
-          top: (obj.top || 0) + dy,
-        })
+        // 1. Update coordinates to get accurate corner positions
         obj.setCoords()
-      }
 
-      // 3. Snap detection + apply (on bounded position)
-      const currentZoom = fabricCanvas.getZoom()
+        // Check for keyboard modifiers
+        const isShiftPressed = e.e?.shiftKey
 
-      if (snapEnabled && !isShiftPressed) {
-        // Detect guides at bounded position
-        const guides = manager.detectGuides(obj, currentZoom)
-        const snapResult = manager.applySnap(obj, guides, currentZoom)
+        // 2. Bounds constraint FIRST — keep object within canvas
+        const coords = obj.getCoords()
+        const xs = coords.map((p) => p.x)
+        const ys = coords.map((p) => p.y)
+        const minX = Math.min(...xs)
+        const maxX = Math.max(...xs)
+        const minY = Math.min(...ys)
+        const maxY = Math.max(...ys)
 
-        if (snapResult) {
-          obj.set(snapResult.position)
+        let dx = 0
+        let dy = 0
+
+        if (minX < 0) dx = -minX
+        else if (maxX > templateWidth) dx = templateWidth - maxX
+
+        if (minY < 0) dy = -minY
+        else if (maxY > templateHeight) dy = templateHeight - maxY
+
+        if (dx !== 0 || dy !== 0) {
+          obj.set({
+            left: (obj.left || 0) + dx,
+            top: (obj.top || 0) + dy,
+          })
           obj.setCoords()
         }
 
-        // 4. Re-detect guides at snapped position for accurate rendering
-        const finalGuides = manager.detectGuides(obj, currentZoom)
+        // 3. Snap detection + apply (on bounded position)
+        const currentZoom = fabricCanvas.getZoom()
 
-        // 5. Render guides from post-snap position
-        const svgLines = manager.renderGuides(finalGuides)
-        setGuideLines(svgLines)
-      } else {
-        // Snapping disabled - clear guides
+        if (snapEnabledRef.current && !isShiftPressed) {
+          // Detect guides at bounded position
+          const guides = manager.detectGuides(obj, currentZoom)
+          const snapResult = manager.applySnap(obj, guides, currentZoom)
+
+          if (snapResult) {
+            obj.set(snapResult.position)
+            obj.setCoords()
+          }
+
+          // 4. Re-detect guides at snapped position for accurate rendering
+          const finalGuides = manager.detectGuides(obj, currentZoom)
+
+          // 5. Render guides from post-snap position
+          const svgLines = manager.renderGuides(finalGuides)
+          setGuideLines(svgLines)
+        } else {
+          // Snapping disabled - clear guides
+          setGuideLines([])
+        }
+      }),
+    )
+
+    // History is captured on object:modified (BuilderContext), not on every mouse up
+    disposers.push(
+      fabricCanvas.on('mouse:up', () => {
+        manager.endDrag()
         setGuideLines([])
-      }
-    })
-
-    // Clear guides, end drag, and capture history on mouse up
-    fabricCanvas.on('mouse:up', () => {
-      manager.endDrag()
-      setGuideLines([])
-      captureHistory('Drag completed', true)
-    })
-
-    // Object modification events
-    fabricCanvas.on('object:modified', () => {
-      setHasUnsavedChanges(true)
-      refreshObjects()
-      manager.clearGuides()
-      setGuideLines([])
-    })
+      }),
+      fabricCanvas.on('object:modified', () => {
+        refreshObjectsRef.current(fabricCanvas)
+        manager.clearGuides()
+        setGuideLines([])
+        debouncedRebuild()
+      }),
+    )
 
     // Debounced rebuild for spatial index
     const debouncedRebuild = debounce(100, () => {
       manager.rebuildIndex()
     })
 
-    fabricCanvas.on('object:added', () => {
-      refreshObjects()
-      debouncedRebuild()
-    })
-
-    fabricCanvas.on('object:removed', () => {
-      refreshObjects()
-      debouncedRebuild()
-    })
+    disposers.push(
+      fabricCanvas.on('object:added', () => {
+        refreshObjectsRef.current(fabricCanvas)
+        debouncedRebuild()
+      }),
+      fabricCanvas.on('object:removed', () => {
+        refreshObjectsRef.current(fabricCanvas)
+        debouncedRebuild()
+      }),
+    )
 
     setCanvas(fabricCanvas)
 
     // Cleanup
     return () => {
       disposed = true
-      // Explicitly remove event listeners before dispose
-      fabricCanvas.off('mouse:down')
-      fabricCanvas.off('mouse:up')
-      fabricCanvas.off('object:moving')
-      fabricCanvas.off('object:modified')
-      fabricCanvas.off('object:added')
-      fabricCanvas.off('object:removed')
-      fabricCanvas.off('selection:created')
-      fabricCanvas.off('selection:updated')
-      fabricCanvas.off('selection:cleared')
+      disposers.forEach((dispose) => dispose())
+      toast.dismiss(`draft-restore-${template.id}`)
       manager.dispose()
       fabricCanvas.dispose()
       setCanvas(null)
     }
   }, [template.id]) // Only reinitialize when template changes
+
+  useEffect(() => {
+    snapManager?.updateConfig({
+      magneticDistance: snapThreshold,
+      previewDistance: Math.round(snapThreshold * 1.5),
+    })
+  }, [snapManager, snapThreshold])
 
   // Ensure objects list is refreshed when canvas becomes available
   useEffect(() => {
@@ -344,6 +421,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
+      setDisplayZoom(Math.round(finalScale * 100))
 
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
@@ -382,10 +460,15 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
       const activeObject = canvas.getActiveObject()
       const activeId = (activeObject as any)?.name
 
-      // Delete / Backspace - Delete selected
-      if ((e.key === 'Delete' || e.key === 'Backspace') && activeId) {
+      // Delete / Backspace - Delete selected (including every member of a multi-selection)
+      if ((e.key === 'Delete' || e.key === 'Backspace') && activeObject) {
+        const targets =
+          activeObject instanceof ActiveSelection ? activeObject.getObjects() : [activeObject]
+        const ids = targets.map((o) => (o as any).name).filter(Boolean) as string[]
+        if (ids.length === 0) return
         e.preventDefault()
-        deleteObject(activeId)
+        canvas.discardActiveObject()
+        ids.forEach((id) => deleteObject(id))
         return
       }
 
@@ -549,6 +632,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
         canvas.renderAll()
         setHasUnsavedChanges(true)
+        captureHistory('Nudge')
       }
     }
 
@@ -570,6 +654,9 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
     setHasUnsavedChanges,
     undo,
     redo,
+    canUndo,
+    canRedo,
+    captureHistory,
   ])
 
   // Zoom with scroll
@@ -712,19 +799,14 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
   return (
     <>
-      {/* Toast notifications */}
-      <Toaster position="bottom-left" />
-
       {/* Screen reader announcements */}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
 
-      <div
-        ref={containerRef}
-        className="flex h-full w-full items-center justify-center overflow-auto p-8"
-      >
-        <div className="relative">
+      {/* m-auto (not justify/items-center) keeps an overflowing canvas fully scrollable */}
+      <div ref={containerRef} className="flex h-full w-full overflow-auto p-8">
+        <div className="relative m-auto shrink-0">
           {/* Loading overlay during history restore */}
           {isRestoringHistory && (
             <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/10">
@@ -824,7 +906,7 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
                     ? 'Locked'
                     : overlay.type === 'editable'
                       ? 'Editable'
-                      : 'No config'
+                      : 'Locked (default)'
                 const badgeLabel =
                   overlay.constraintCount > 0
                     ? `${badgeText} · ${overlay.constraintCount}`

@@ -1015,6 +1015,9 @@
         "confirmDelete": "Diese Ebene löschen?",
         "visibility": "Sichtbarkeit umschalten",
         "lock": "Sperren umschalten",
+        "duplicate": "Duplizieren",
+        "reorder": "Zum Neuordnen ziehen",
+        "toggleGroup": "Gruppe auf- oder zuklappen",
         "dragToDelete": "Zum Löschen hierher ziehen",
         "releaseToDelete": "Loslassen zum Löschen"
       },
@@ -1127,7 +1130,12 @@
         "saved": "Alle Änderungen gespeichert",
         "unsavedChanges": "Ungespeicherte Änderungen",
         "constraints": "Einschränkungen",
-        "constraintsTooltip": "Bearbeitbarkeit und Einschränkungen der Elemente anzeigen"
+        "constraintsTooltip": "Bearbeitbarkeit und Einschränkungen der Elemente anzeigen",
+        "zoomIn": "Vergrößern",
+        "zoomOut": "Verkleinern",
+        "zoomLevel": "Zoomstufe",
+        "fit": "Einpassen",
+        "fitTooltip": "Arbeitsfläche ans Fenster anpassen"
       },
       "shortcuts": {
         "title": "Tastenkürzel",

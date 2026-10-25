@@ -36,7 +36,13 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
         <div className="relative flex-1 bg-muted">
           {thumbnail?.url ? (
             <div className="relative h-full min-h-[300px]">
-              <Image src={thumbnail.url} alt={template.name} fill className="object-contain" />
+              <Image
+                src={thumbnail.url}
+                alt={template.name}
+                fill
+                unoptimized
+                className="object-contain"
+              />
             </div>
           ) : (
             <div className="flex h-full min-h-[300px] items-center justify-center text-muted-foreground">

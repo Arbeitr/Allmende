@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Canvas, FabricObject, Textbox, FabricImage } from 'fabric'
 import {
   IconArrowLeft,
@@ -75,6 +76,9 @@ export function CreationEditor({
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
   const [zoom, setZoom] = useState(100)
+  // zoom is relative to fit-to-window; displayZoom is the actual rendered scale
+  const [displayZoom, setDisplayZoom] = useState(100)
+  const tStatus = useTranslations('templateBuilder.builder.statusBar')
 
   // Build editable elements map from template
   const editableMap = new Map<string, EditableElement>()
@@ -222,6 +226,7 @@ export function CreationEditor({
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
+      setDisplayZoom(Math.round(finalScale * 100))
 
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
@@ -447,11 +452,9 @@ export function CreationEditor({
 
       <div className="flex flex-1 overflow-hidden">
         {/* Canvas area */}
-        <div
-          ref={containerRef}
-          className="flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
-        >
-          <div className="shadow-lg">
+        {/* m-auto (not justify/items-center) keeps an overflowing canvas fully scrollable */}
+        <div ref={containerRef} className="flex h-full w-full flex-1 overflow-auto bg-muted/50 p-8">
+          <div className="m-auto shrink-0 shadow-lg">
             <canvas ref={canvasRef} />
           </div>
         </div>
@@ -607,10 +610,22 @@ export function CreationEditor({
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onClick={() => setZoom(100)}
+            disabled={zoom === 100}
+            title={tStatus('fitTooltip')}
+          >
+            {tStatus('fit')}
+          </Button>
+
+          <Button
+            variant="ghost"
             size="icon"
             className="h-6 w-6"
             onClick={() => setZoom((z) => Math.max(10, z - 10))}
             disabled={zoom <= 10}
+            aria-label={tStatus('zoomOut')}
           >
             <IconMinus className="h-3.5 w-3.5" />
           </Button>
@@ -623,6 +638,7 @@ export function CreationEditor({
               max={400}
               step={10}
               className="flex-1"
+              aria-label={tStatus('zoomLevel')}
             />
           </div>
 
@@ -632,11 +648,12 @@ export function CreationEditor({
             className="h-6 w-6"
             onClick={() => setZoom((z) => Math.min(400, z + 10))}
             disabled={zoom >= 400}
+            aria-label={tStatus('zoomIn')}
           >
             <IconPlus className="h-3.5 w-3.5" />
           </Button>
 
-          <span className="w-12 text-right tabular-nums">{zoom}%</span>
+          <span className="w-12 text-right tabular-nums">{displayZoom}%</span>
         </div>
       </div>
 

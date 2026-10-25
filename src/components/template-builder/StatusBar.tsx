@@ -35,6 +35,7 @@ export function StatusBar({ template }: StatusBarProps) {
   const {
     zoom,
     setZoom,
+    displayZoom,
     hasUnsavedChanges,
     isSaving,
     snapEnabled,
@@ -156,12 +157,28 @@ export function StatusBar({ template }: StatusBarProps) {
 
       {/* Right side - Zoom controls */}
       <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs"
+              onClick={() => setZoom(100)}
+              disabled={zoom === 100}
+            >
+              {t('fit')}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('fitTooltip')}</TooltipContent>
+        </Tooltip>
+
         <Button
           variant="ghost"
           size="icon"
           className="h-6 w-6"
           onClick={() => setZoom((z: number) => Math.max(10, z - 10))}
           disabled={zoom <= 10}
+          aria-label={t('zoomOut')}
         >
           <IconMinus className="h-3.5 w-3.5" />
         </Button>
@@ -174,6 +191,7 @@ export function StatusBar({ template }: StatusBarProps) {
             max={400}
             step={10}
             className="flex-1"
+            aria-label={t('zoomLevel')}
           />
         </div>
 
@@ -183,11 +201,12 @@ export function StatusBar({ template }: StatusBarProps) {
           className="h-6 w-6"
           onClick={() => setZoom((z: number) => Math.min(400, z + 10))}
           disabled={zoom >= 400}
+          aria-label={t('zoomIn')}
         >
           <IconPlus className="h-3.5 w-3.5" />
         </Button>
 
-        <span className="w-12 text-right tabular-nums">{zoom}%</span>
+        <span className="w-12 text-right tabular-nums">{displayZoom}%</span>
       </div>
     </div>
   )

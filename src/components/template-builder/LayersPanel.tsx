@@ -89,6 +89,7 @@ function SortableLayerItem({
   onDelete,
   onDuplicate,
 }: SortableLayerItemProps) {
+  const t = useTranslations('templateBuilder.builder.layers')
   const [expanded, setExpanded] = useState(false)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: object.id,
@@ -116,6 +117,7 @@ function SortableLayerItem({
         {/* Drag handle */}
         <button
           className="flex-shrink-0 cursor-grab touch-none text-muted-foreground hover:text-foreground"
+          aria-label={t('reorder')}
           {...attributes}
           {...listeners}
         >
@@ -126,6 +128,8 @@ function SortableLayerItem({
         {hasChildren ? (
           <button
             className="text-muted-foreground hover:text-foreground"
+            aria-label={t('toggleGroup')}
+            aria-expanded={expanded}
             onClick={(e) => {
               e.stopPropagation()
               setExpanded(!expanded)
@@ -148,12 +152,14 @@ function SortableLayerItem({
           <span className="block truncate">{object.name}</span>
         </button>
 
-        {/* Actions - visible on hover */}
-        <div className="hidden flex-shrink-0 items-center gap-0.5 group-hover:flex">
+        {/* Actions - visible on hover or keyboard focus */}
+        <div className="hidden flex-shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex">
           <Button
             variant="ghost"
             size="icon"
             className="h-6 w-6"
+            aria-label={t('visibility')}
+            aria-pressed={!object.visible}
             onClick={(e) => {
               e.stopPropagation()
               onToggleVisibility()
@@ -170,6 +176,8 @@ function SortableLayerItem({
             variant="ghost"
             size="icon"
             className="h-6 w-6"
+            aria-label={t('lock')}
+            aria-pressed={object.locked}
             onClick={(e) => {
               e.stopPropagation()
               onToggleLock()
@@ -186,6 +194,7 @@ function SortableLayerItem({
             variant="ghost"
             size="icon"
             className="h-6 w-6"
+            aria-label={t('duplicate')}
             onClick={(e) => {
               e.stopPropagation()
               onDuplicate()
@@ -200,6 +209,7 @@ function SortableLayerItem({
           variant="ghost"
           size="icon"
           className="h-6 w-6 flex-shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          aria-label={t('delete')}
           onClick={(e) => {
             e.stopPropagation()
             onDelete()
@@ -281,6 +291,7 @@ export function LayersPanel() {
     duplicateObject,
     setHasUnsavedChanges,
     refreshObjects,
+    captureHistory,
   } = useBuilder()
 
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -337,6 +348,7 @@ export function LayersPanel() {
       canvas.renderAll()
       setHasUnsavedChanges(true)
       refreshObjects()
+      captureHistory('Toggle visibility', true)
     }
   }
 
@@ -355,6 +367,7 @@ export function LayersPanel() {
       canvas.renderAll()
       setHasUnsavedChanges(true)
       refreshObjects()
+      captureHistory('Toggle lock', true)
     }
   }
 
@@ -381,20 +394,13 @@ export function LayersPanel() {
 
     if (oldIndex === -1 || newIndex === -1) return
 
-    // Move object in canvas stack
-    const obj = canvasObjects[oldIndex]
-    canvas.remove(obj)
-
-    // Insert at new position
-    if (newIndex > oldIndex) {
-      canvas.insertAt(newIndex, obj as any)
-    } else {
-      canvas.insertAt(newIndex, obj as any)
-    }
+    // moveObjectTo avoids remove+add events, which would record an intermediate history state
+    canvas.moveObjectTo(canvasObjects[oldIndex], newIndex)
 
     canvas.renderAll()
     setHasUnsavedChanges(true)
     refreshObjects()
+    captureHistory('Reorder', true)
   }
 
   // Reverse objects so top layer is first in list
