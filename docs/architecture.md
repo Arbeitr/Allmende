@@ -2,7 +2,7 @@
 
 ## Authentication System Design
 
-Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin, WordPress SSO, and YunoHost SSO via Pocket-ID (OIDC).
+Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin, WordPress SSO, and OIDC single sign-on (e.g. Pocket-ID).
 
 ```mermaid
 graph TD
@@ -11,7 +11,7 @@ graph TD
   BA --> FE["Frontend<br/>localhost:3000<br/>useSession() direct<br/>2FA (TOTP + backup codes)"]
   BA --> PA["Payload Admin<br/>/admin<br/>Bridge API → cookie<br/>Admin only"]
   BA --> WP["WordPress<br/>wordpress.local<br/>JWT Token → WP session<br/>Emergency access"]
-  BA --> YH["YunoHost / Pocket-ID<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
+  BA --> YH["OIDC SSO (e.g. Pocket-ID)<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
 ```
 
 ## Data Flow
@@ -90,9 +90,9 @@ flowchart TD
   SESSION --> TELEMETRY["Sends telemetry to\n/api/wordpress-telemetry\n(when BP comes back online)"]
 ```
 
-### 5. YunoHost SSO via Pocket-ID (OIDC)
+### 5. OIDC SSO (e.g. Pocket-ID)
 
-Pocket-ID is a self-hosted OIDC provider that runs on the YunoHost infrastructure. Brand Platform uses better-auth's `genericOAuth` plugin (PKCE-enabled) to authenticate YunoHost users. A mandatory TOTP gate is applied **after** OIDC validation — possession of a YunoHost account alone is never sufficient.
+Single sign-on uses a generic OIDC provider, typically Pocket-ID (a self-hosted OIDC provider, which may optionally be hosted on YunoHost). Brand Platform uses better-auth's `genericOAuth` plugin (PKCE-enabled) to authenticate SSO users. A mandatory TOTP gate is applied **after** OIDC validation — possession of an SSO account alone is never sufficient.
 
 #### Branch A — Returning user (2FA already configured)
 
@@ -106,10 +106,10 @@ sequenceDiagram
   participant Complete as /api/auth/yunohost/complete
   participant DB as PostgreSQL
 
-  User->>BP: Click "Continue with YunoHost"
+  User->>BP: Click "Sign in with OIDC SSO"
   BP->>PID: OIDC Authorization (PKCE, openid email profile)
-  PID-->>User: YunoHost login UI
-  User->>PID: Authenticate (YunoHost credentials)
+  PID-->>User: OIDC provider login UI
+  User->>PID: Authenticate (SSO account credentials)
   PID->>Finalize: Redirect with auth code
   Finalize->>Finalize: Validate recency (≤60 sec session age)
   Finalize->>Finalize: Rate limit check (20 req/60s per IP)
@@ -135,7 +135,7 @@ sequenceDiagram
   Complete-->>User: Set session cookie + redirect to /dashboard
 ```
 
-#### Branch B — First-time YunoHost user (JIT provisioning, no 2FA yet)
+#### Branch B — First-time SSO user (JIT provisioning, no 2FA yet)
 
 ```mermaid
 sequenceDiagram
@@ -165,10 +165,10 @@ sequenceDiagram
   Action->>DB: Destroy temporary session
   Action->>Action: Clear setup cookies (__Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
   Action->>Action:   __Host-yunohost_pending, __Host-yunohost_invitation — all via .set() maxAge=0)
-  Action-->>User: Redirect to YunoHost OIDC login (Branch A flow)
+  Action-->>User: Redirect to OIDC SSO login (Branch A flow)
 ```
 
-#### YunoHost Invitation Flow (Branch B with Pre-Provisioned PocketID Account)
+#### SSO Invitation Flow (Branch B with Pre-Provisioned PocketID Account)
 
 When a user is invited via the admin dashboard with `isYunohostUser: true`, their PocketID account is pre-created before they first log in:
 
@@ -191,7 +191,7 @@ sequenceDiagram
   API->>API: Send invitation email with /login?invitation=<token>
   Invitee->>Login: Open invitation link
   Login->>Login: setInvitationCookie() — validates token, sets __Host-yunohost_invitation (2-min)
-  Invitee->>Login: Click "Continue with YunoHost"
+  Invitee->>Login: Click "Sign in with OIDC SSO"
   Login->>PID: OIDC Authorization (redirects to Pocket-ID)
   PID-->>Invitee: Pre-filled login via one-time setup token
   PID->>Finalize: Redirect with auth code
@@ -303,7 +303,7 @@ The Payload `users` collection is synced from better-auth for admin panel access
 }
 ```
 
-### YunoHost Pending Sessions Table (Raw PostgreSQL)
+### SSO Pending Sessions Table (Raw PostgreSQL)
 
 Not a Payload collection — managed directly via `pg.Pool` in `src/lib/yunohost-pending-sessions.ts`:
 
@@ -330,7 +330,7 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 | `viewer` | `viewer` | `subscriber` | View published content only |
 | `yunohost_setup` | `yunohost_setup` | _(never reaches WP)_ | Temporary — no data access; only 2FA setup allowed |
 
-`yunohost_setup` is a transient role assigned to JIT-provisioned YunoHost users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
+`yunohost_setup` is a transient role assigned to JIT-provisioned SSO users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
 
 ## Security Considerations
 
@@ -342,14 +342,14 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/creator on SSO operations
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
-9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); YunoHost OIDC logins tracked with `oidcSub` + `stage` fields
+9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); OIDC SSO logins tracked with `oidcSub` + `stage` fields
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
 11. **`__Host-` Cookie Security**: All cookies with `__Host-` prefix require `Secure` on every `Set-Cookie` operation including deletion. `NextResponse.cookies.delete()` and `cookieStore.delete()` omit `Secure`, so browsers silently ignore them. Always use `.set('__Host-name', '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })` to expire these cookies.
 12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
 12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
 13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
-15. **YunoHost OIDC Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
+15. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
 16. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
 17. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
 
@@ -466,7 +466,7 @@ sequenceDiagram
   API->>API: status = revoked
 ```
 
-### YunoHost Invitation (PocketID Pre-Provisioning)
+### SSO Invitation (PocketID Pre-Provisioning)
 
 When `isYunohostUser: true`, the admin must also supply `firstName` and `lastName`. The platform pre-creates the user's PocketID account so they can authenticate via OIDC immediately.
 
@@ -487,10 +487,10 @@ sequenceDiagram
   PID-->>API: 200 {token: setupToken}
   API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation record
   API->>Email: Send invitation email with /login?invitation=<token>
-  Email-->>Invitee: YunoHost setup link
+  Email-->>Invitee: SSO setup link
   Invitee->>Login: Click link → setInvitationCookie() stores token in __Host-yunohost_invitation
-  Invitee->>Login: Click "Continue with YunoHost" → OIDC flow → Branch B
-  Note over Invitee,Login: See YunoHost Invitation Flow diagram in §5 YunoHost SSO
+  Invitee->>Login: Click "Sign in with OIDC SSO" → OIDC flow → Branch B
+  Note over Invitee,Login: See SSO Invitation Flow diagram in §5 OIDC SSO
 ```
 
 If PocketID provisioning fails, the invitation is saved with `status: pending` and `pocketIdUserId: null`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls with exponential backoff.
@@ -505,7 +505,7 @@ graph LR
     IP["IP Limiter\n10 req / 60 sec"]
     USER["User Lockout\n5 failures → 15 min lockout"]
     TEL["Telemetry Limiter\n60 req / 60 sec (per IP + per URL)"]
-    YHF["YunoHost Finalize\n20 req / 60 sec (per IP)"]
+    YHF["OIDC SSO Finalize\n20 req / 60 sec (per IP)"]
   end
 
   subgraph "Quotas (src/lib/quotas.ts)"
@@ -547,7 +547,7 @@ A singleton `PlatformSettings` global (`src/globals/PlatformSettings.ts`) stores
 |------|---------|----------------------|
 | `wordpressSsoEnabled` | `true` | All WordPress SSO API endpoints return 403; WP SSO dashboard card hidden |
 | `templateBuilderEnabled` | `true` | Template Builder and My Creations routes redirect to home page |
-| `yunohostSsoEnabled` | `false` | YunoHost OIDC login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
+| `yunohostSsoEnabled` | `false` | OIDC SSO login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
 
 ```typescript
 // Read in a server component or API route

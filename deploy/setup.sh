@@ -92,7 +92,7 @@ warn_optional_vars() {
     warnings+=("WordPress SSO inactive — WORDPRESS_URL and/or WORDPRESS_SSO_SECRET not set")
   fi
   if [[ -z "${YUNOHOST_OIDC_DISCOVERY_URL:-}" ]]; then
-    warnings+=("YunoHost/Pocket-ID OIDC inactive — YUNOHOST_OIDC_DISCOVERY_URL not set")
+    warnings+=("OIDC SSO inactive — YUNOHOST_OIDC_DISCOVERY_URL not set")
   fi
   if [[ -z "${RESEND_API_KEY:-}" ]]; then
     warnings+=("Email delivery inactive — RESEND_API_KEY not set (emails logged to console)")

@@ -11,11 +11,11 @@ The platform uses **two authentication systems** bridged together, plus two SSO 
 | **better-auth** | Primary auth, sessions, 2FA, admin operations | Frontend, API routes |
 | **Payload CMS Auth** | Admin panel access (bridged from better-auth) | `/admin`, server-side operations |
 | **WordPress SSO** | Emergency access, cross-platform login | WordPress sites |
-| **YunoHost SSO** | OIDC login via Pocket-ID + mandatory TOTP gate | YunoHost infrastructure users |
+| **OIDC SSO** | OIDC login via Pocket-ID (or another OIDC provider) + mandatory TOTP gate | SSO users |
 
 ## Roles
 
-Four roles (three persistent + one transient for YunoHost JIT provisioning):
+Four roles (three persistent + one transient for OIDC SSO JIT provisioning):
 
 ```typescript
 // src/collections/Users.ts
@@ -28,7 +28,7 @@ Four roles (three persistent + one transient for YunoHost JIT provisioning):
     { label: 'Admin', value: 'admin' },                           // Full access
     { label: 'Creator', value: 'creator' },                       // Create/edit content
     { label: 'Viewer', value: 'viewer' },                         // Read-only access
-    { label: 'YunoHost Setup (pending TOTP)', value: 'yunohost_setup' }, // Transient
+    { label: 'SSO Setup (pending TOTP)', value: 'yunohost_setup' }, // Transient
   ],
   access: {
     update: ({ req }) => req.user?.role === 'admin',  // Only admins change roles
@@ -36,7 +36,7 @@ Four roles (three persistent + one transient for YunoHost JIT provisioning):
 }
 ```
 
-**`yunohost_setup`** is a transient role assigned to JIT-provisioned YunoHost users during mandatory first-login 2FA enrollment. All data collections reject it. It is upgraded to `viewer` only by `completeYunohostSetup()`.
+**`yunohost_setup`** is a transient role assigned to JIT-provisioned SSO users during mandatory first-login 2FA enrollment. All data collections reject it. It is upgraded to `viewer` only by `completeYunohostSetup()`.
 
 ```typescript
 // Standard guard pattern for data collections:
@@ -132,7 +132,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Allow YunoHost OIDC to link to existing credential accounts by email
+  // Allow OIDC SSO to link to existing credential accounts by email
   account: {
     accountLinking: {
       enabled: true,
@@ -164,7 +164,7 @@ export const auth = betterAuth({
       backupCodeOptions: { length: 10, characterLength: 10 },
       skipVerificationOnEnable: false,
     }),
-    // YunoHost SSO via Pocket-ID (OIDC) — only registered when env vars are present
+    // OIDC SSO, e.g. Pocket-ID — only registered when env vars are present
     ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
       ? [
           genericOAuth({
@@ -360,7 +360,7 @@ authenticateWithBetterAuth(payload, headers)       // Main auth strategy
 | Auth user lockout | email/identifier | 5 failures | 15 min | Exponential backoff |
 | Telemetry | Source IP | 60 requests | 60 sec | |
 | Telemetry by URL | WordPress URL | 60 requests | 60 sec | |
-| YunoHost finalize | IP address | 20 attempts | 60 sec | Applied to GET /api/auth/yunohost/finalize |
+| OIDC SSO finalize | IP address | 20 attempts | 60 sec | Applied to GET /api/auth/yunohost/finalize |
 
 ```typescript
 // Key exports from src/lib/rate-limiter.ts
@@ -389,9 +389,11 @@ checkInvitationRateLimit(req: PayloadRequest, userId: number): Promise<void>
 
 Quota limits are set per-brand via `brand.maxTemplates` and `brand.maxStorageMB` fields. The invitation daily limit is a platform-wide env var.
 
-## YunoHost SSO & Pocket-ID (OIDC)
+## OIDC SSO (e.g. Pocket-ID)
 
-YunoHost users authenticate via [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. The integration uses better-auth's `genericOAuth` plugin with PKCE. A **mandatory TOTP verification step** is enforced after OIDC — holding a YunoHost account alone never creates a session.
+SSO users authenticate via an OIDC provider, typically [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. The integration uses better-auth's `genericOAuth` plugin with PKCE. A **mandatory TOTP verification step** is enforced after OIDC — holding an SSO account alone never creates a session.
+
+> Identifiers (provider ID, routes, cookies, env vars, roles, functions, files) keep the legacy `yunohost` prefix for compatibility.
 
 ### Flow Overview
 
@@ -502,7 +504,7 @@ if (isSetupPending) {
 
 ### Pocket-ID REST API
 
-`src/lib/pocketid-api.ts` pre-creates YunoHost accounts for invitation workflows.
+`src/lib/pocketid-api.ts` pre-creates Pocket-ID (SSO) accounts for invitation workflows.
 
 **Authentication**: `X-API-KEY: <POCKET_ID_API_KEY>` header — NOT `Authorization: Bearer`.
 
@@ -592,25 +594,25 @@ The platform supports TOTP-based 2FA with backup codes:
 ## Key Files
 
 - `src/collections/Users.ts` - User collection with roles and auth strategy
-- `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin, YunoHost OIDC)
+- `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin, OIDC SSO)
 - `src/lib/auth-client.ts` - better-auth client hooks (2FA, admin)
 - `src/lib/payload-auth-strategy.ts` - Payload ↔ better-auth bridge
 - `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation (9 exports)
 - `src/lib/wordpress-sync.ts` - WordPress user lifecycle sync
 - `src/lib/yunohost-pending-sessions.ts` - Raw PG operations for pending TOTP session table
 - `src/lib/rate-limiter.ts` - Rate limiting (auth, telemetry, lockout, yunohost finalize, IP extraction)
-- `src/lib/actions/complete-yunohost-setup.ts` - Server Action: finalize YunoHost JIT provisioning
+- `src/lib/actions/complete-yunohost-setup.ts` - Server Action: finalize OIDC SSO JIT provisioning
 - `src/lib/access/brand-access.ts` - Brand-scoped access control (getAccessibleBrandIds, brandScopedRead)
 - `src/app/api/auth/[...all]/route.ts` - better-auth API handler
 - `src/app/api/auth/emergency-credentials/route.ts` - Emergency credential generation
-- `src/app/api/auth/yunohost/finalize/route.ts` - YunoHost OIDC callback + branch routing
+- `src/app/api/auth/yunohost/finalize/route.ts` - OIDC SSO callback + branch routing
 - `src/app/api/auth/yunohost/complete/route.ts` - TOTP verification + session creation (Branch A)
 - `src/app/api/wordpress-telemetry/route.ts` - Emergency login telemetry
 - `src/app/api/wordpress-sso/status/route.ts` - WordPress SSO monitoring dashboard
-- `src/app/api/yunohost-sso/status/route.ts` - YunoHost SSO monitoring dashboard
+- `src/app/api/yunohost-sso/status/route.ts` - OIDC SSO monitoring dashboard
 - `src/app/(frontend)/auth/yunohost/2fa/` - TOTP entry UI (page.tsx + TotpForm.tsx)
-- `src/app/(frontend)/settings/connected-accounts/page.tsx` - Link/unlink YunoHost account
-- `src/collections/SsoAuditLog.ts` - Emergency login + YunoHost OIDC audit trail
+- `src/app/(frontend)/settings/connected-accounts/page.tsx` - Link/unlink SSO account ("Single Sign-On (OIDC)")
+- `src/collections/SsoAuditLog.ts` - Emergency login + OIDC SSO audit trail
 - `src/migrations/20260601_000000_yunohost_pending_sessions.ts` - Pending sessions table migration
 
 ## Environment Variables
@@ -631,7 +633,7 @@ WORDPRESS_URL=https://your-wordpress-site.com
 SSO_SHARED_SECRET=shared-secret-for-hmac-signing
 EMERGENCY_TOKEN_SECRET=secret-for-emergency-jwt-tokens
 
-# YunoHost SSO via Pocket-ID (optional — disables OIDC plugin if omitted)
+# OIDC SSO, e.g. Pocket-ID (optional — disables OIDC plugin if omitted)
 YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
 YUNOHOST_OIDC_CLIENT_ID=brand-platform
 YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret

@@ -8,7 +8,7 @@ Brand Platform is a self-hosted brand management system for creating and distrib
 - **Brand Management**: Color palettes, typography specs, logo sets, imagery guidelines, layout systems
 - **Offline Support**: Service worker caching and background sync (PWA)
 - **Dual Authentication**: better-auth (frontend) + Payload (admin panel)
-- **YunoHost SSO**: OIDC login via Pocket-ID (`genericOAuth` plugin, `providerId: 'yunohost'`)
+- **OIDC SSO**: OIDC login via Pocket-ID or another OIDC provider (`genericOAuth` plugin, `providerId: 'yunohost'`)
 - **WordPress SSO**: JWT-based single sign-on with zero-trust audit trail
 - **Role-Based Access**: Admin, Creator, and Viewer roles
 - **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
@@ -33,7 +33,7 @@ graph TB
     App -.->|PWA| SW
   end
 
-  App <-->|"OIDC (genericOAuth)"| OIDC["Pocket-ID\nYunoHost SSO"]
+  App <-->|"OIDC (genericOAuth)"| OIDC["Pocket-ID\nOIDC SSO"]
   App -->|"JWT SSO"| WP["WordPress\nSSO plugin"]
 ```
 
@@ -47,7 +47,7 @@ graph TB
 | **CMS** | Payload CMS 3.x |
 | **Database** | PostgreSQL 16 |
 | **Auth** | better-auth (frontend), Payload auth (admin) |
-| **SSO** | YunoHost / Pocket-ID (OIDC), WordPress (JWT) |
+| **SSO** | OIDC (e.g. Pocket-ID), WordPress (JWT) |
 | **Canvas** | Fabric.js |
 | **UI** | Radix UI, Tailwind CSS v4, CVA |
 | **Icons** | Tabler Icons |

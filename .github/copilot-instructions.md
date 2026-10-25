@@ -8,7 +8,7 @@ Brand management platform for creating on-brand marketing materials.
 - **Fabric.js** for canvas-based template editing
 - **Radix UI** + **Tailwind CSS** + **class-variance-authority** for UI
 - **better-auth** for frontend auth, **Payload auth** for admin/API
-- **YunoHost / Pocket-ID** (OIDC via `genericOAuth` plugin) for infrastructure SSO
+- **OIDC SSO (e.g. Pocket-ID)** (OIDC via `genericOAuth` plugin) for infrastructure SSO
 
 ## MANDATORY: Pre-Action Workflow
 
@@ -140,7 +140,7 @@ src/
 
 **Data flow**: Brands (with accessLevel: public/unlisted/private) → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates + ComponentLibraries → UserCreations
 
-**External integrations**: WordPress SSO (emergency access, telemetry, zero-trust audit), YunoHost/Pocket-ID OIDC SSO (mandatory TOTP gate, JIT provisioning), PWA offline mode (Service Worker + IndexedDB)
+**External integrations**: WordPress SSO (emergency access, telemetry, zero-trust audit), OIDC SSO e.g. Pocket-ID (mandatory TOTP gate, JIT provisioning), PWA offline mode (Service Worker + IndexedDB)
 
 ## Key Commands
 

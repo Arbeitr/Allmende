@@ -628,9 +628,9 @@ pnpm build
 3. Check console for service worker errors
 4. Unregister and re-register: DevTools > Application > Service Workers > Unregister
 
-### YunoHost SSO not redirecting
+### OIDC SSO not redirecting
 
-**Problem**: Clicking "Login with YunoHost" fails or loops
+**Problem**: Clicking "Sign in with OIDC SSO" fails or loops
 
 **Solution**:
 1. Check `YUNOHOST_OIDC_DISCOVERY_URL` is set and reachable

@@ -51,7 +51,7 @@ src/app/(frontend)/
 │   ├── wordpress-sso/
 │   │   └── page.tsx        # SSO status & monitoring
 │   └── yunohost-sso/
-│       └── page.tsx        # YunoHost SSO status & monitoring (admin)
+│       └── page.tsx        # OIDC SSO status & monitoring (admin)
 ├── login/
 │   └── page.tsx            # better-auth sign-in form
 ├── register/
@@ -463,7 +463,7 @@ interface TemplateGridProps {
 - `src/app/(frontend)/dashboard/users/page.tsx` - Admin user management
 - `src/app/(frontend)/dashboard/invitations/page.tsx` - Invitation management (admin)
 - `src/app/(frontend)/dashboard/wordpress-sso/page.tsx` - WordPress SSO monitoring
-- `src/app/(frontend)/dashboard/yunohost-sso/page.tsx` - YunoHost SSO monitoring (admin)
+- `src/app/(frontend)/dashboard/yunohost-sso/page.tsx` - OIDC SSO monitoring (admin)
 - `src/app/(frontend)/settings/password/page.tsx` - Password change
 - `src/app/(frontend)/my-creations/page.tsx` - User's saved designs
 - `src/components/layout/Header.tsx` - Navigation component

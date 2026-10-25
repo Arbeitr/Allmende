@@ -75,7 +75,7 @@ src/app/(frontend)/dashboard/
 ├── wordpress-sso/
 │   └── page.tsx            # WordPress SSO status & monitoring
 └── yunohost-sso/
-    └── page.tsx            # YunoHost SSO status & monitoring (admin)
+    └── page.tsx            # OIDC SSO status & monitoring (admin)
 ```
 
 ## API Usage
@@ -233,11 +233,11 @@ Displays aggregated SSO status from `/api/wordpress-sso/status`:
 - Recent audit log events
 - Configuration summary
 
-## YunoHost SSO Dashboard
+## OIDC SSO Dashboard
 
 **Location**: `/dashboard/yunohost-sso` (admin only)
 
-Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSettings`. Shows the current state of the YunoHost OIDC integration:
+Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSettings`. Shows the current state of the OIDC SSO integration:
 - OIDC provider reachability (Pocket-ID discovery URL)
 - Number of active `yunohost_pending_sessions`
 - Recent `SsoAuditLog` entries filtered by `ssoProvider: 'yunohost'`

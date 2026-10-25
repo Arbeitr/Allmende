@@ -56,7 +56,7 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 
 ### Authentication & Access Control
 - **better-auth** - Email/password authentication with 2FA support
-- **YunoHost / Pocket-ID OIDC** - Mandatory TOTP-gated SSO with JIT user provisioning
+- **OIDC SSO (e.g. Pocket-ID)** - Mandatory TOTP-gated SSO with JIT user provisioning
 - **WordPress SSO** - JWT-based single sign-on with emergency access and zero-trust audit logging
 - **Role-Based Access** - Admin, Editor, and Viewer roles with granular permissions
 - **Brand-Scoped Access** - Users see only brands they have access to
@@ -78,7 +78,7 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 
 ### Authentication
 - **[better-auth](https://www.better-auth.com/)** v1.4.7 - Modern authentication (email/password, 2FA)
-- **YunoHost / Pocket-ID** - OIDC SSO via Payload's `genericOAuth` plugin
+- **OIDC SSO (e.g. Pocket-ID)** - OIDC SSO via Payload's `genericOAuth` plugin
 - **WordPress SSO** - Custom JWT-based integration with audit logging
 
 ### Database & Storage
@@ -210,7 +210,7 @@ src/
 │       ├── v1/              # Public REST API v1
 │       ├── wordpress-sso/   # WordPress SSO handler
 │       ├── wordpress-telemetry/ # WordPress telemetry
-│       └── yunohost-sso/    # YunoHost OIDC handler
+│       └── yunohost-sso/    # OIDC SSO handler
 ├── collections/             # 18 Payload collection configs
 │   ├── Users.ts             # User authentication
 │   ├── Media.ts             # File uploads
@@ -367,7 +367,7 @@ docker run -p 3000:3000 --env-file .env brand-platform
 
 Cloud-init scripts for automated server provisioning are in `deploy/`:
 - `cloud-init.yml` — Application server
-- `yunohost-cloud-init.yml` — YunoHost SSO server
+- `yunohost-cloud-init.yml` — YunoHost server hosting Pocket-ID (OIDC SSO provider)
 - `wordpress-cloud-init.yml` — WordPress integration server
 
 See [deployment docs](./docs/deployment.md) for full instructions.

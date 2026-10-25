@@ -45,7 +45,7 @@
 #
 # ─── ONGOING ─────────────────────────────────────────────────────────────────
 #   Manage users at https://auth.yourdomain.com/yunohost/admin → Users.
-#   Users created there can sign in to Brand Platform via YunoHost SSO.
+#   Users created there can sign in to Brand Platform via OIDC SSO.
 #   New users are JIT-provisioned with the 'viewer' role after completing
 #   TOTP setup in Brand Platform.
 #   PHP security updates (patches installed PHP branches in place, if any):

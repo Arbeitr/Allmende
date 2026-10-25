@@ -114,9 +114,11 @@ These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.s
 | `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
 | `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction (e.g. Cloudflare IP ranges) |
 | `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Number of one-time backup codes to generate (default: `10`) |
-| `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL for Pocket-ID (SSRF-protected; must be public HTTPS host) |
-| `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in Pocket-ID |
-| `YUNOHOST_OIDC_CLIENT_SECRET` | No | OIDC client secret registered in Pocket-ID |
+| `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL of the OIDC SSO provider, e.g. Pocket-ID (SSRF-protected; must be public HTTPS host) |
+| `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in the OIDC SSO provider (e.g. Pocket-ID) |
+| `YUNOHOST_OIDC_CLIENT_SECRET` | No | OIDC client secret registered in the OIDC SSO provider (e.g. Pocket-ID) |
 | `POCKET_ID_URL` | No | Base URL of the Pocket-ID REST API (e.g. `https://pocket-id.yourdomain.com`) |
 | `POCKET_ID_API_KEY` | No | Admin API key from Pocket-ID `/settings/admin/api-keys` |
 | `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
+
+> The OIDC SSO variables keep the legacy `YUNOHOST_` prefix for compatibility; the feature works with any OIDC provider.
