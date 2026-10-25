@@ -42,7 +42,7 @@
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
-    "yunohostConnecting": "Connecting to YunoHost SSO...",
+    "yunohostConnecting": "Connecting to OIDC SSO...",
     "redirectFailed": "Redirect failed",
     "redirectError": "An error occurred while redirecting to WordPress.",
     "retry": "Try again",
@@ -55,15 +55,15 @@
       "twoFactorRequired": "Two-factor authentication must be enabled for WordPress SSO. Please set it up in your security settings first.",
       "connectionFailed": "Failed to connect to authentication service. Please try again.",
       "generic": "An error occurred. Please try again.",
-      "yunohost_disabled": "YunoHost SSO is currently disabled.",
+      "yunohost_disabled": "Single sign-on is currently disabled.",
       "yunohost_session_missing": "Authentication session not found. Please try again.",
       "yunohost_session_expired": "Authentication session expired. Please try again.",
       "yunohost_rate_limited": "Too many requests. Please wait a moment before trying again.",
-      "yunohost_sso_failed": "YunoHost authentication failed. Please try again.",
-      "yunohostGeneric": "An error occurred during YunoHost SSO. Please try again."
+      "yunohost_sso_failed": "SSO authentication failed. Please try again.",
+      "yunohostGeneric": "An error occurred during single sign-on. Please try again."
     },
     "orContinueWith": "or continue with",
-    "yunohostSso": "Sign in with YunoHost",
+    "yunohostSso": "Sign in with OIDC SSO",
     "twoFactor": {
       "title": "Two-Factor Authentication",
       "description": "Enter the code from your authenticator app",
@@ -75,7 +75,7 @@
     }
   },
   "yunohostTwoFactor": {
-    "title": "YunoHost Authentication",
+    "title": "SSO Authentication",
     "description": "Enter the 6-digit code from your authenticator app to complete sign-in.",
     "codeLabel": "Authentication code",
     "codeHint": "Enter the 6-digit code from your authenticator app",
@@ -601,8 +601,8 @@
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Manage WordPress SSO settings",
-    "yunohostSso": "YunoHost SSO",
-    "yunohostSsoDesc": "Manage YunoHost SSO settings",
+    "yunohostSso": "OIDC SSO",
+    "yunohostSsoDesc": "Manage OIDC single sign-on settings",
     "settingsCardTitle": "Settings & Features",
     "settingsCardDesc": "Enable or disable platform features",
     "settings": {
@@ -623,8 +623,8 @@
           "description": "Enable the visual template builder and My Creations section"
         },
         "yunohostSso": {
-          "label": "YunoHost SSO",
-          "description": "Allow users to authenticate via YunoHost single sign-on"
+          "label": "OIDC SSO",
+          "description": "Allow users to authenticate via OIDC single sign-on (e.g. Pocket-ID)"
         }
       }
     },
@@ -690,11 +690,11 @@
     },
     "yunohostSsoPage": {
       "backToDashboard": "Back to Dashboard",
-      "fetchError": "Failed to load YunoHost SSO status",
+      "fetchError": "Failed to load OIDC SSO status",
       "retry": "Retry",
       "config": {
         "title": "OIDC Configuration",
-        "description": "Status of YunoHost OIDC environment variables",
+        "description": "Status of OIDC environment variables",
         "discoveryUrl": "Discovery URL",
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
@@ -708,7 +708,7 @@
       },
       "audit": {
         "title": "Audit Log",
-        "description": "Recent YunoHost SSO authentication events",
+        "description": "Recent OIDC SSO authentication events",
         "empty": "No events recorded yet",
         "email": "Email",
         "stage": "Stage",
@@ -723,8 +723,8 @@
         "totp_verified": "TOTP Verified",
         "unknown": "Unknown"
       },
-      "featureDisabledTitle": "YunoHost SSO Disabled",
-      "featureDisabledDescription": "YunoHost SSO is currently disabled. Enable it in Settings & Features to access this page."
+      "featureDisabledTitle": "OIDC SSO Disabled",
+      "featureDisabledDescription": "OIDC SSO is currently disabled. Enable it in Settings & Features to access this page."
     },
     "usersPage": {
       "backToDashboard": "Back to Dashboard",
@@ -803,20 +803,20 @@
       "emailPlaceholder": "user@example.com",
       "optional": "optional",
       "noBrand": "No brand",
-      "yunohostUser": "YunoHost user",
-      "yunohostUserDescription": "User will authenticate via YunoHost SSO with passkeys. First and last name are required for PocketID account creation.",
+      "yunohostUser": "SSO user",
+      "yunohostUserDescription": "User will authenticate via OIDC single sign-on with passkeys. First and last name are required for Pocket-ID account creation.",
       "firstName": "First Name",
       "firstNamePlaceholder": "John",
       "lastName": "Last Name",
       "lastNamePlaceholder": "Doe",
-      "nameRequired": "First and last name are required for YunoHost users.",
+      "nameRequired": "First and last name are required for SSO users.",
       "emailRequired": "Email is required.",
       "sendInvitation": "Send Invitation",
       "creating": "Sending...",
       "createSuccess": "Invitation sent successfully.",
       "createError": "Failed to send invitation: {error}",
       "types": {
-        "yunohost": "YunoHost",
+        "yunohost": "SSO",
         "email": "Email/Password"
       },
       "statuses": {
@@ -1192,7 +1192,7 @@
     },
     "yunohostSetup": {
       "title": "Set Up Two-Factor Authentication",
-      "banner": "Your YunoHost account requires two-factor authentication. Scan the QR code to continue.",
+      "banner": "Your SSO account requires two-factor authentication. Scan the QR code to continue.",
       "pocketIdReminder": "Before signing in, you must register a passkey in Pocket-ID.",
       "pocketIdButton": "Open Pocket-ID"
     },
@@ -1231,11 +1231,11 @@
     "connect": "Connect",
     "disconnect": "Disconnect",
     "yunohost": {
-      "label": "YunoHost",
-      "description": "Sign in with your YunoHost account"
+      "label": "Single Sign-On (OIDC)",
+      "description": "Sign in with your SSO account"
     },
     "errors": {
-      "connectFailed": "Failed to initiate YunoHost connection. Please try again.",
+      "connectFailed": "Failed to initiate SSO connection. Please try again.",
       "disconnectFailed": "Failed to disconnect account. Please try again."
     }
   },

@@ -11,7 +11,7 @@ import { revalidateTag } from 'next/cache'
  * Features:
  * - wordpressSsoEnabled: WordPress SSO integration
  * - templateBuilderEnabled: Visual template builder + My Creations
- * - yunohostSsoEnabled: YunoHost SSO integration (placeholder, not yet implemented)
+ * - yunohostSsoEnabled: OIDC SSO (e.g. Pocket-ID); field name is a legacy identifier
  * - featuredBrand: Brand whose start page replaces the generic fallback homepage
  * - platformName: Display name shown in the header (replaces "Brand Platform")
  * - platformLogo: Logo shown in the header (replaces the default icon)
@@ -50,11 +50,11 @@ export const PlatformSettings: GlobalConfig = {
     {
       name: 'yunohostSsoEnabled',
       type: 'checkbox',
-      label: 'YunoHost SSO',
+      label: 'OIDC SSO',
       defaultValue: false,
       admin: {
         description:
-          'Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.',
+          'Enable single sign-on via an OIDC provider (e.g. Pocket-ID). Requires YUNOHOST_OIDC_* environment variables to be configured.',
       },
     },
     {

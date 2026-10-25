@@ -45,10 +45,10 @@ export const Invitations: CollectionConfig = {
       name: 'isYunohostUser',
       type: 'checkbox',
       defaultValue: false,
-      label: 'YunoHost User',
+      label: 'SSO User (OIDC)',
       admin: {
         description:
-          'Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.',
+          'Check if user will authenticate via OIDC single sign-on (Pocket-ID) with passkeys. Name fields will be required.',
       },
     },
     {
@@ -57,11 +57,11 @@ export const Invitations: CollectionConfig = {
       label: 'First Name',
       admin: {
         condition: (data) => data.isYunohostUser === true,
-        description: 'Required for YunoHost users (PocketID account creation)',
+        description: 'Required for SSO users (Pocket-ID account creation)',
       },
       validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
-          return 'First name is required for YunoHost users'
+          return 'First name is required for SSO users'
         }
         return true
       },
@@ -72,11 +72,11 @@ export const Invitations: CollectionConfig = {
       label: 'Last Name',
       admin: {
         condition: (data) => data.isYunohostUser === true,
-        description: 'Required for YunoHost users (PocketID account creation)',
+        description: 'Required for SSO users (Pocket-ID account creation)',
       },
       validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
-          return 'Last name is required for YunoHost users'
+          return 'Last name is required for SSO users'
         }
         return true
       },

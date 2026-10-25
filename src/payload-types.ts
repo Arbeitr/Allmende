@@ -2750,7 +2750,7 @@ export interface SsoAuditLog {
    */
   oidcSub?: string | null;
   /**
-   * For YunoHost OIDC: the stage of the login flow
+   * For OIDC SSO: the stage of the login flow
    */
   stage?: ('oidc_validated' | 'totp_verified') | null;
   success: boolean;
@@ -2820,15 +2820,15 @@ export interface Invitation {
   id: number;
   email: string;
   /**
-   * Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.
+   * Check if user will authenticate via OIDC single sign-on (Pocket-ID) with passkeys. Name fields will be required.
    */
   isYunohostUser?: boolean | null;
   /**
-   * Required for YunoHost users (PocketID account creation)
+   * Required for SSO users (Pocket-ID account creation)
    */
   firstName?: string | null;
   /**
-   * Required for YunoHost users (PocketID account creation)
+   * Required for SSO users (Pocket-ID account creation)
    */
   lastName?: string | null;
   /**
@@ -4235,7 +4235,7 @@ export interface PlatformSetting {
    */
   templateBuilderEnabled?: boolean | null;
   /**
-   * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
+   * Enable single sign-on via an OIDC provider (e.g. Pocket-ID). Requires YUNOHOST_OIDC_* environment variables to be configured.
    */
   yunohostSsoEnabled?: boolean | null;
   /**
