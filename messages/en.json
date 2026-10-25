@@ -616,7 +616,7 @@
       "features": {
         "wordpressSso": {
           "label": "WordPress SSO",
-          "description": "Allow users to authenticate via WordPress single sign-on"
+          "description": "Allow users to sign in to WordPress with their Brand Platform account via the Brand Platform SSO plugin (not native WordPress SSO)"
         },
         "templateBuilder": {
           "label": "Template Builder",
