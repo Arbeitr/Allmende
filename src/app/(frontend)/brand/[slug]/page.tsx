@@ -193,7 +193,6 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       ? logoFile(logoSets.docs.find((s) => s.format === 'white' || s.variant === 'reversed'))
       : undefined
   const tileLogo = reversedLogo ?? logoFile(primaryLogoSet)
-  const heroLogo = asMedia(brand.logo?.primary) ?? logoFile(primaryLogoSet)
 
   const specimen =
     typographySpecs.docs.find((s) => s.category === 'heading' || s.category === 'display') ??
@@ -409,11 +408,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   return (
     <div className="container mx-auto max-w-6xl py-10 md:py-16">
       <main>
-        <BrandHubHero
-          brand={brand}
-          eyebrow={brand.hubHero?.eyebrow || t('hub.welcomeTo')}
-          logo={heroLogo}
-        />
+        <BrandHubHero brand={brand} eyebrow={brand.hubHero?.eyebrow || t('hub.welcomeTo')} />
 
         {tiles.length > 0 && (
           <section id="shortcuts" className="mt-16 scroll-mt-20 border-t pt-10 md:mt-24">
