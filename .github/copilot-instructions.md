@@ -4,11 +4,15 @@ Brand management platform for creating on-brand marketing materials.
 
 ## Stack
 
-- **Payload CMS 3.x** + **Next.js 15** (App Router) + **PostgreSQL**
-- **Fabric.js** for canvas-based template editing
-- **Radix UI** + **Tailwind CSS** + **class-variance-authority** for UI
+- **Payload CMS 3.x** (`@payloadcms/db-postgres`, Lexical rich text, `@payloadcms/plugin-search`) + **PostgreSQL**
+- **Next.js 15** (App Router) + **React 19**
+- **Fabric.js 6** for canvas-based template editing
+- **Radix UI** + **Tailwind CSS 4** + **class-variance-authority** for UI
+- **Icons**: `@tabler/icons-react` for all app UI; `lucide-react` appears only in shadcn-generated primitives (`src/components/ui/checkbox.tsx`, `select.tsx`) — use Tabler in new code
+- **next-intl** (de/en), **Serwist** (PWA service worker)
 - **better-auth** for frontend auth, **Payload auth** for admin/API
-- **OIDC SSO (e.g. Pocket-ID)** (OIDC via `genericOAuth` plugin) for infrastructure SSO
+- **OIDC SSO (e.g. Pocket-ID)** (OIDC via better-auth `genericOAuth` plugin) for infrastructure SSO
+- **Vitest** (integration) + **Playwright** (E2E)
 
 ## MANDATORY: Pre-Action Workflow
 
@@ -123,20 +127,39 @@ ask_questions([{
 
 ```
 src/
-├── app/(frontend)/     # Public pages (templates, brand portal, assets, dashboard, settings)
+├── app/(frontend)/     # Public pages (brand portal, templates, assets, dashboard, settings, auth flows)
 ├── app/(payload)/      # Payload Admin panel (/admin)
-├── app/api/            # 15 custom API routes (auth, health, offline-bundle, WordPress SSO, templates, brands)
-├── collections/        # 18 Payload collection configs
+├── app/api/            # Custom API routes (categories below)
+├── collections/        # Payload collection configs
+├── globals/            # Payload globals (PlatformSettings)
 ├── components/         # React components (ui/, layout/, brand/, template-builder/, admin/, assets/, search/)
 ├── i18n/               # next-intl config (de/en)
-└── lib/                # auth, canvas, offline, WordPress sync, access control, utilities
-    ├── access/         # Brand-scoped access control (getAccessibleBrandIds, brandScopedRead)
-    ├── actions/        # Server actions (clearStaleBrandCookie)
-    ├── canvas/         # Snapping system (8 files)
-    ├── hooks/          # React hooks + Payload hooks (useCanvasHistory, useMediaQuery, cleanupThumbnail)
+├── migrations/         # Payload Postgres migrations
+└── lib/
+    ├── access/         # brand-access.ts (getAccessibleBrandIds, brandScopedRead, assetScopedRead, mediaRead), roles.ts
+    ├── actions/        # Server actions (brand cookie, YunoHost SSO setup, invitation cookie, platform settings)
+    ├── canvas/         # serialization.ts + snapping/
+    ├── hooks/          # React hooks (useCanvasHistory, useMediaQuery) + Payload hooks (appendCopyOnDuplicate, cleanupThumbnail)
+    ├── layout/         # Grid geometry + presets for layout systems
+    ├── lexical/        # Custom Lexical blocks (brandColor)
     ├── offline/        # PWA offline support (brand-store, sync-manager, session-cache)
-    └── utils/          # Helpers (extract-plain-text, get-brand-by-slug)
+    ├── utils/          # Helpers (extract-plain-text, get-brand-by-slug, safe-redirect, ...)
+    └── *.ts            # Top-level modules:
+                        #   auth:     auth.ts, auth-client.ts, payload-auth-strategy.ts, emergency-tokens.ts
+                        #   SSO:      wordpress-sync.ts, pocketid-api.ts, yunohost-pending-sessions.ts
+                        #   platform: env.ts, platform-settings.ts, quotas.ts, rate-limiter.ts, activity-log.ts, email.ts
+                        #   brands:   brand-export.ts, brand-import.ts (ZIP)
 ```
+
+**API route categories** (`src/app/api/`):
+- `auth/` — better-auth catch-all, OIDC/YunoHost `yunohost/finalize` + `yunohost/complete`, WordPress `wordpress-token` + `wp-challenge`, `emergency-credentials`, `data-export`, `payload-bridge`
+- `brands/` — `list`, `[id]/assets`, `[id]/export` + `import` (ZIP)
+- `invitations/` — create/list, `validate`, `accept`, `[id]/resend|retry|revoke`
+- `v1/templates/` — CRUD, `[id]/publish`, `[id]/generate-preview`
+- `user-creations/`, `offline-bundle/`, `media/file/`, `platform-logo/`, `health/`
+- `wordpress-sso/status`, `wordpress-telemetry`, `yunohost-sso/status`
+
+**Roles** (`users.role`, see `src/collections/Users.ts`): `admin` (Super-Admin), `sub-admin`, `creator`, `viewer` (default), `yunohost_setup` (transient SSO user pending TOTP setup; no brand/data access).
 
 **Data flow**: Brands (with accessLevel: public/unlisted/private) → ColorPalettes/TypographySpecs/LogoSets/IconographyGuidelines/ImageryGuidelines/LayoutSystems → Templates + ComponentLibraries → UserCreations
 
@@ -148,6 +171,8 @@ src/
 pnpm dev                # Start dev server
 pnpm devsafe            # Clean .next cache and start dev server
 pnpm build              # Production build
+pnpm start              # Start production server
+pnpm payload            # Payload CLI
 pnpm generate:types     # Regenerate payload-types.ts after schema changes
 pnpm generate:importmap # Regenerate importMap after admin component changes
 pnpm generate:pwa-icons # Generate PWA icons from source SVG
@@ -156,10 +181,12 @@ pnpm migrate:create     # Manually create a new Payload migration
 pnpm seed               # Populate database with sample data
 pnpm seed:qupils        # Seed QuPiLs test brand data
 pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
+pnpm test:email         # Send a test email (scripts/test-email.ts)
+pnpm test               # test:int + test:e2e
 pnpm test:int           # Vitest integration tests
 pnpm test:e2e           # Playwright E2E tests (requires running server)
 pnpm lint               # ESLint
-tsc --noEmit            # Type-check without building
+tsc --noEmit            # Type-check without building (manual; no package script)
 ```
 
 ## Detailed Instructions
@@ -170,11 +197,13 @@ Topic-specific guidance in `.github/instructions/`:
 |------|---------|
 | `template-system.instructions.md` | Fabric.js canvas, builder modes, component groups, snapping, history, export |
 | `authentication.instructions.md` | Dual auth (Payload + better-auth), WordPress SSO, 2FA, roles |
-| `collections.instructions.md` | All 15 collections, relationships, access patterns |
+| `collections.instructions.md` | Collections, relationships, access patterns |
 | `frontend-patterns.instructions.md` | Server/Client components, data fetching, i18n, offline |
 | `api-routes.instructions.md` | Custom API endpoints, auth, WordPress telemetry, offline bundle |
 | `ui-components.instructions.md` | Radix UI, CVA variants, Tabler icons |
 | `testing.instructions.md` | Vitest + Playwright setup |
+
+**Further docs** (`docs/`): [architecture](../docs/architecture.md), [collections](../docs/collections.md), [authentication](../docs/authentication.md), [api-reference](../docs/api-reference.md), [template-system](../docs/template-system.md), [ui-components](../docs/ui-components.md), [admin-ui](../docs/admin-ui.md), [offline-mode](../docs/offline-mode.md), [development](../docs/development.md), [deployment](../docs/deployment.md), [environment-variables](../docs/environment-variables.md), [wordpress-sso](../docs/wordpress-sso.md), [wordpress-plugins](../docs/wordpress-plugins.md) (SSO, dashboard widget, user menu plugins), [yunohost-deployment](../docs/yunohost-deployment.md) (YunoHost + Pocket-ID OIDC), [quick-reference](../docs/quick-reference.md).
 
 ## Payload CMS Patterns
 

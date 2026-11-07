@@ -15,7 +15,7 @@ The platform uses **two authentication systems** bridged together, plus two SSO 
 
 ## Roles
 
-Four roles (three persistent + one transient for OIDC SSO JIT provisioning):
+Persistent roles plus one transient role for OIDC SSO JIT provisioning (helpers: `isSuperAdmin`, `isSubAdminOrAbove`, `isCreatorOrAbove` in `src/lib/access/roles.ts`):
 
 ```typescript
 // src/collections/Users.ts
@@ -25,7 +25,8 @@ Four roles (three persistent + one transient for OIDC SSO JIT provisioning):
   required: true,
   defaultValue: 'viewer',
   options: [
-    { label: 'Admin', value: 'admin' },                           // Full access
+    { label: 'Super-Admin', value: 'admin' },                     // Full access
+    { label: 'Sub-Admin', value: 'sub-admin' },                   // Admin panel + all brands, no user mgmt
     { label: 'Creator', value: 'creator' },                       // Create/edit content
     { label: 'Viewer', value: 'viewer' },                         // Read-only access
     { label: 'SSO Setup (pending TOTP)', value: 'yunohost_setup' }, // Transient
@@ -36,18 +37,12 @@ Four roles (three persistent + one transient for OIDC SSO JIT provisioning):
 }
 ```
 
-**`yunohost_setup`** is a transient role assigned to JIT-provisioned SSO users during mandatory first-login 2FA enrollment. All data collections reject it. It is upgraded to `viewer` only by `completeYunohostSetup()`.
+**`yunohost_setup`** is a transient role set by `/api/auth/yunohost/finalize` (Branch B) on JIT-provisioned SSO users during mandatory first-login 2FA enrollment. It is upgraded only by `completeYunohostSetup()` — to `viewer`, or to the invitation's role if an invitation was applied.
 
-```typescript
-// Standard guard pattern for data collections:
-access: {
-  read: ({ req: { user } }) => {
-    if (user?.role === 'yunohost_setup') return false
-    // ...rest of access control
-  },
-  create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
-}
-```
+Data access is blocked centrally rather than per collection:
+- `getAccessibleBrandIds()` returns `[]` → `brandScopedRead` / `assetScopedRead` / Templates / Guidelines see no brand content
+- Brands `read` and `mediaRead` return `false`
+- UserCreations `create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup'`
 
 ## Payload Auth (Server-Side)
 
@@ -161,7 +156,7 @@ export const auth = betterAuth({
     twoFactor({
       issuer: "Brand Platform",
       totpOptions: { digits: 6, period: 30 },
-      backupCodeOptions: { length: 10, characterLength: 10 },
+      backupCodeOptions: { amount: 10, length: 10 },
       skipVerificationOnEnable: false,
     }),
     // OIDC SSO, e.g. Pocket-ID — only registered when env vars are present
@@ -327,8 +322,8 @@ DATABASE_URI=postgresql://user:pass@localhost:5432/brand_platform
 
 # WordPress SSO
 WORDPRESS_URL=https://your-wordpress-site.com
-SSO_SHARED_SECRET=shared-secret-for-hmac-signing
-EMERGENCY_TOKEN_SECRET=secret-for-emergency-jwt-tokens
+WORDPRESS_SSO_SECRET=shared-secret-for-hmac-and-jwt-signing
+WORDPRESS_SSO_BACKUP_CODE_COUNT=10   # optional
 ```
 
 ## Payload ↔ better-auth Bridge
@@ -397,15 +392,24 @@ SSO users authenticate via an OIDC provider, typically [Pocket-ID](https://githu
 
 ### Flow Overview
 
+**Sign-in start**: server action `initiateYunohostSSO()` (`src/lib/actions/initiate-yunohost-sso.ts`) calls `auth.api.signInWithOAuth2({ providerId: 'yunohost', callbackURL: '/api/auth/yunohost/finalize' })` (callback hard-coded server-side) and forwards the state/PKCE cookies.
+
+**JIT provisioning**: `genericOAuth` is configured with `disableImplicitSignUp: false`, so unknown OIDC users get a better-auth user automatically; `mapProfileToUser` requires an `email` claim and sets `emailVerified: true`. `account.accountLinking` (`enabled: true, trustedProviders: ['yunohost']`) links the OIDC account to an existing credential user with the same email.
+
 **Branch A (returning user, 2FA configured):**
 ```
-OIDC → /api/auth/yunohost/finalize → pending session (5-min) → /auth/yunohost/2fa → /api/auth/yunohost/complete → session
+OIDC → /api/auth/yunohost/finalize → pending session (5-min) → /auth/yunohost/2fa → /api/auth/yunohost/complete → session → /dashboard
 ```
 
 **Branch B (new JIT-provisioned user, no 2FA):**
 ```
-OIDC → /api/auth/yunohost/finalize → role=yunohost_setup → /settings/two-factor → completeYunohostSetup() → [Branch A]
+OIDC → /api/auth/yunohost/finalize → role=yunohost_setup → /settings/two-factor?setup_required=1
+  → completeYunohostSetup() (role → viewer or invitation role, session destroyed) → sign in again → [Branch A]
 ```
+
+The TOTP *enrollment* page is `/settings/two-factor`; `src/app/(frontend)/auth/yunohost/2fa/` is only the TOTP *entry* page for Branch A. `/api/auth/yunohost/complete` does not change roles.
+
+Invitations: an `__Host-yunohost_invitation` cookie (set by `set-invitation-cookie.ts`) is validated in finalize (pending + matching email + not expired); its id/brand are stored on the pending session and applied via `applyInvitationToUser()` in `complete` (Branch A) or `completeYunohostSetup()` (Branch B).
 
 ### Finalize Route Security Checks (`/api/auth/yunohost/finalize`)
 
@@ -431,7 +435,7 @@ Raw PostgreSQL table — NOT a Payload collection. Managed via `src/lib/yunohost
 
 ```typescript
 // Key exports
-createPendingSession(userId: string): Promise<string>         // returns UUID
+createPendingSession(userId: string, invitationId?: number, brandId?: number): Promise<string>  // UUID, 5-min expiry
 getPendingSession(id: string): Promise<PendingSession | null> // null if expired
 deletePendingSession(id: string): Promise<void>
 cleanupExpiredPendingSessions(): Promise<void>
@@ -449,10 +453,11 @@ Located in `src/lib/actions/complete-yunohost-setup.ts`:
 // Security: Only callable by users with role === 'yunohost_setup'
 export async function completeYunohostSetup(): Promise<{ success: boolean; error?: string }> {
   // 1. Get session, verify role === 'yunohost_setup'
-  // 2. Upgrade role to 'viewer' via Payload (overrideAccess: true)
-  // 3. Delete temporary credential account
-  // 4. Destroy better-auth session
-  // 5. Clear all setup cookies: __Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
+  // 2. If __Host-yunohost_pending has an invitationId → applyInvitationToUser(); delete pending session
+  // 3. If no invitation applied: upgrade role to 'viewer' via Payload (overrideAccess: true)
+  // 4. Delete temporary credential account
+  // 5. Destroy better-auth session
+  // 6. Clear all setup cookies: __Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
   //    __Host-yunohost_pending, __Host-yunohost_invitation
 }
 ```
@@ -531,39 +536,39 @@ POCKET_ID_API_URL=https://pocket-id.yourdomain.com
 POCKET_ID_API_KEY=your-admin-api-key
 ```
 
+### WordPress → Platform Login
+
+- **Primary path (used by the WP plugin)**: WordPress links to `/login?redirect=wordpress`. `getSafeRedirect()` (`src/lib/utils/safe-redirect.ts`) allows the `wordpress` sentinel; `LoginClient.tsx` then (after login, or immediately if already signed in) calls `POST /api/auth/wordpress-token` and navigates to the returned `redirectUrl`.
+- **`/api/auth/wordpress-token`**: requires better-auth session + `wordpressSsoEnabled`; creator+ roles must have 2FA. Issues an HS256 JWT (`WORDPRESS_SSO_SECRET`, 60-s expiry, `jti`) and regenerates emergency backup codes when ≤2 remain. `GET` is a dev-only status probe (404 in production).
+- **Challenge-response (`/api/auth/wp-challenge`)**: `GET` validates an HMAC-signed challenge (`nonce`, `timestamp`, `callback`, `signature`); if signed in it redirects back with a signed response, otherwise redirects to `/login?redirect=wordpress-sso&...`. `POST` (rate-limited, session required) re-validates the challenge and returns the response token. Note: `getSafeRedirect()` does not accept `wordpress-sso`, so the login page falls back to `/` for that redirect.
+
 ### Emergency Access System
 
-When the Brand Platform is unreachable, WordPress provides emergency fallback login:
+When the Brand Platform is unreachable, WordPress provides emergency fallback login via **backup codes only** (no emergency JWTs):
 
 ```typescript
 // src/lib/emergency-tokens.ts
+// Backup codes: WORDPRESS_SSO_BACKUP_CODE_COUNT (default 10) one-time 8-char codes,
+// PBKDF2-SHA256 (100k iterations) hashed; only hashes + salt are pushed to WordPress.
+// Generated on: better-auth user creation, password change/reset, explicit regeneration,
+// and wordpress-token when codes are nearly depleted.
 
-// Emergency Tokens: 30-day signed JWTs, HMAC hash stored in WordPress
-// Backup Codes: 10 one-time 8-char codes, PBKDF2 hashed
-// Generated on: user creation, password changes
-// Synced to WordPress (push-only, no reverse hashes)
-
-// Key exports:
-generateEmergencyToken(userId, email, name, role)  // 30-day JWT via jose
-computeTokenVerificationHash(token)                 // SHA-256 for WP storage
-verifyEmergencyToken(token)                         // Validate + decode JWT
-generateBackupCodes(count?)                         // 10 random 8-char codes
-hashBackupCode(code, salt)                          // PBKDF2 hashing
-verifyBackupCode(code, hashedCode, salt)             // Compare backup code
-generateEmergencyCredentials(user)                  // Full credential bundle
-formatBackupCodesForDisplay(codes)                  // UI-friendly format
-generateBackupCodesDownload(codes, userName)         // Text file content
+generateBackupCodes(count?)                 // { codes, hashes, salt }
+hashBackupCode(code, salt)                  // PBKDF2 hash
+verifyBackupCode(code, hashes, salt)        // index of matching hash or -1
+generateEmergencyCredentials()              // { backupCodes }
+formatBackupCodesForDisplay(codes)          // UI-friendly format
+generateBackupCodesDownload(codes, email)   // Text file content
 ```
 
 ### Emergency Credentials API
 
-**`POST /api/auth/emergency-credentials`** — Generate emergency access credentials for offline WordPress access.
+**`POST /api/auth/emergency-credentials`** — Regenerate backup codes for offline WordPress access.
 
-- Requires better-auth session
-- Rate limited (per-user)
-- Returns: 30-day JWT token, 10 backup codes, formatted display + download text
-- Credentials shown once, never stored in plain text
-- Syncs hashes to WordPress and invalidates previous credentials
+- Requires better-auth session and `wordpressSsoEnabled`
+- Rate limited (`checkAuthRateLimits`)
+- Returns `{ success, backupCodes, backupCodesFormatted, backupCodesDownload }`
+- Codes shown once; hashes synced to WordPress (invalidates previous codes)
 
 ### WordPress Telemetry
 
@@ -578,7 +583,7 @@ WordPress sends emergency login telemetry back to the Brand Platform:
 ### SSO Audit Log
 
 Emergency logins are tracked in the `sso-audit-log` collection:
-- Admin read-only, auto-purged after 90 days
+- Admin read/delete, system write; purged after `AUDIT_LOG_RETENTION_DAYS` (default 90)
 - See `collections.instructions.md#ssoauditlog`
 
 ## Two-Factor Authentication (2FA)
@@ -586,10 +591,11 @@ Emergency logins are tracked in the `sso-audit-log` collection:
 The platform supports TOTP-based 2FA with backup codes:
 
 - **TOTP**: 6 digits, 30-second period
-- **Backup codes**: 10 codes, 10 chars each
-- **Skip verification**: Trusted devices remembered for 30 days
-- **Frontend setup**: `/settings/two-factor`
+- **Backup codes**: 10 codes, 10 chars each (`backupCodeOptions: { amount: 10, length: 10 }`)
+- **`skipVerificationOnEnable: false`**: a TOTP code must be verified when enabling 2FA
+- **Frontend setup**: `/settings/two-factor` (also the forced OIDC Branch B enrollment page)
 - **Client API**: `authClient.twoFactor` (enable, disable, verify)
+- **Enforcement**: OIDC users always pass a TOTP gate; `wordpress-token` requires 2FA for admin/sub-admin/creator; `wp-challenge` POST for admin/sub-admin (its check lists a non-existent `editor` role instead of `creator`). `twoFactorEnforcedAt` and `lastTwoFactorNag` are declared as better-auth `additionalFields` but no code in `src/` currently reads or enforces them.
 
 ## Key Files
 
@@ -597,7 +603,11 @@ The platform supports TOTP-based 2FA with backup codes:
 - `src/lib/auth.ts` - better-auth server configuration (2FA, admin plugin, OIDC SSO)
 - `src/lib/auth-client.ts` - better-auth client hooks (2FA, admin)
 - `src/lib/payload-auth-strategy.ts` - Payload ↔ better-auth bridge
-- `src/lib/emergency-tokens.ts` - Emergency access token/backup code generation (9 exports)
+- `src/lib/emergency-tokens.ts` - Emergency backup code generation/hashing
+- `src/lib/actions/initiate-yunohost-sso.ts` - Server Action: start OIDC sign-in
+- `src/lib/invitation-helpers.ts` - `applyInvitationToUser()` (role/brand from invitation)
+- `src/lib/utils/safe-redirect.ts` - Login redirect sanitizer (`wordpress` sentinel)
+- `src/app/api/auth/wordpress-token/route.ts` / `wp-challenge/route.ts` - WordPress SSO login
 - `src/lib/wordpress-sync.ts` - WordPress user lifecycle sync
 - `src/lib/yunohost-pending-sessions.ts` - Raw PG operations for pending TOTP session table
 - `src/lib/rate-limiter.ts` - Rate limiting (auth, telemetry, lockout, yunohost finalize, IP extraction)
@@ -630,8 +640,7 @@ DATABASE_URI=postgresql://user:pass@localhost:5432/brand_platform
 
 # WordPress SSO
 WORDPRESS_URL=https://your-wordpress-site.com
-SSO_SHARED_SECRET=shared-secret-for-hmac-signing
-EMERGENCY_TOKEN_SECRET=secret-for-emergency-jwt-tokens
+WORDPRESS_SSO_SECRET=shared-secret-for-hmac-and-jwt-signing
 
 # OIDC SSO, e.g. Pocket-ID (optional — disables OIDC plugin if omitted)
 YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
