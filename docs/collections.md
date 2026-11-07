@@ -1179,7 +1179,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    GANON["Anonymous → /brand/guidelines/slug"]
+    GANON["Anonymous → /brand/brand-slug/guidelines/slug"]
     GQUERY["Query with overrideAccess:false"]
     GFOUND{Guideline returned?}
     GSHOW["Render guideline ✅"]

@@ -6,7 +6,6 @@ const BRAND_SUBPAGES = [
   '',
   'accessibility',
   'colors',
-  'guidelines',
   'iconography',
   'identity',
   'imagery',
@@ -69,7 +68,7 @@ test.describe('Heading structure', () => {
       `/api/guidelines?where[brand][equals]=${brand!.id}&limit=3&depth=0`,
     )
     for (const g of guidelines) {
-      if (g.slug) urls.push(`/brand/guidelines/${g.slug}`)
+      if (g.slug) urls.push(`/brand/${brand!.slug}/guidelines/${g.slug}`)
     }
 
     const failures: string[] = []

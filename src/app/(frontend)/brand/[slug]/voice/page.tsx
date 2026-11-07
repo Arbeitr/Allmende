@@ -50,7 +50,7 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
   if (!hasVoiceContent) notFound()
 
   // Check what other pages exist for prev/next navigation
-  const [logosExist, layoutsExist, guidelines] = await Promise.all([
+  const [logosExist, layoutsExist] = await Promise.all([
     payload.find({
       collection: 'logo-sets',
       where: { brand: { equals: brand.id } },
@@ -59,13 +59,6 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
     payload.find({
       collection: 'layout-systems',
       where: { brand: { equals: brand.id } },
-      limit: 1,
-    }),
-    payload.find({
-      collection: 'guidelines',
-      where: {
-        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
-      },
       limit: 1,
     }),
   ])
@@ -110,13 +103,11 @@ export default async function VoicePage({ params }: { params: Promise<{ slug: st
             : null
       }
       nextPage={
-        guidelines.docs.length > 0
-          ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
-          : hasAccessibility
-            ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
-            : hasGovernance
-              ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
-              : null
+        hasAccessibility
+          ? { href: `/brand/${slug}/accessibility`, label: t('sections.accessibility') }
+          : hasGovernance
+            ? { href: `/brand/${slug}/governance`, label: t('sections.governance') }
+            : null
       }
     >
       <div className="space-y-12">

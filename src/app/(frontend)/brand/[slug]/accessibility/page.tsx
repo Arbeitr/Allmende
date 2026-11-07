@@ -44,19 +44,8 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
     brand.inclusiveImageryNotes
   if (!hasAccessibilityContent) notFound()
 
-  // Check what other pages exist for prev/next navigation
-  const [guidelines, hasVoice] = await Promise.all([
-    payload.find({
-      collection: 'guidelines',
-      where: {
-        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
-      },
-      limit: 1,
-    }),
-    Promise.resolve(
-      brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines,
-    ),
-  ])
+  const hasVoice =
+    brand.tonalityMatrix?.length || brand.voiceAttributes?.length || brand.languageGuidelines
 
   const navSections = [
     brand.colorContrastNotes
@@ -78,13 +67,7 @@ export default async function AccessibilityPage({ params }: { params: Promise<{ 
       pageTitle={t('sections.accessibility')}
       backLabel={t('backToOverview')}
       navSections={navSections}
-      prevPage={
-        guidelines.docs.length > 0
-          ? { href: `/brand/${slug}/guidelines`, label: t('sections.guidelines') }
-          : hasVoice
-            ? { href: `/brand/${slug}/voice`, label: t('sections.voice') }
-            : null
-      }
+      prevPage={hasVoice ? { href: `/brand/${slug}/voice`, label: t('sections.voice') } : null}
       nextPage={null}
     >
       <div className="space-y-12">

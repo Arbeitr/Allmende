@@ -10,6 +10,8 @@
  * - priority: number (sort order)
  */
 
+import { guidelineHref } from '@/lib/utils/guideline-href'
+
 // -- Collection category types used by doc.relationTo --
 
 export const SEARCH_CATEGORIES = [
@@ -154,7 +156,7 @@ export function getSearchResultHref(result: SearchResult, brandSlug?: string | n
     case 'guidelines': {
       const meta = parseMetadata<GuidelineMetadata>(result.metadata)
       const guideSlug = meta?.slug || result.slug
-      return guideSlug ? `/brand/guidelines/${guideSlug}` : '/brand'
+      return guideSlug ? guidelineHref(guideSlug, result.brandSlug || brandSlug) : '/brand'
     }
     case 'downloadable-assets':
       return '/assets'
