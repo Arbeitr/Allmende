@@ -9,7 +9,7 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 - **Brand Identity Management** - Centralized storage for logos, color palettes, typography specs, iconography, imagery guidelines, and layout systems
 - **Template Library** - Pre-configured marketing templates with editable elements and brand constraints
 - **Visual Editor** - Canvas-based editor powered by Fabric.js for customizing templates
-- **Access Control** - Role-based permissions (Admin, Editor, User) with brand-scoped access
+- **Access Control** - Role-based permissions (Super-Admin, Sub-Admin, Creator, Viewer) with brand-scoped access
 - **Multi-Format Support** - Templates for social media, print, presentations, emails, web banners, and more
 - **Internationalization** - Full i18n support (German and English) via next-intl
 
@@ -35,7 +35,7 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 - **Format Presets** - Instagram posts/stories, LinkedIn, A4, business cards, web banners, and more
 - **Undo/Redo** - Full canvas history tracking
 - **PDF Export** - Export creations as PDF via jsPDF
-- **Status Workflow** - Draft and published states with version control
+- **Status Workflow** - Draft, published, and archived states
 
 ### PWA & Offline Support
 - **Service Worker** (via Serwist) - Cache static assets and API responses for offline access
@@ -58,7 +58,7 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 - **better-auth** - Email/password authentication with 2FA support
 - **OIDC SSO (e.g. Pocket-ID)** - Mandatory TOTP-gated SSO with JIT user provisioning
 - **WordPress SSO** - JWT-based single sign-on with emergency access and zero-trust audit logging
-- **Role-Based Access** - Admin, Editor, and Viewer roles with granular permissions
+- **Role-Based Access** - `admin` (Super-Admin), `sub-admin`, `creator`, `viewer`, plus the transient `yunohost_setup` role for SSO users pending TOTP setup
 - **Brand-Scoped Access** - Users see only brands they have access to
 - **Invitations** - Email-based team invitations via Resend
 - **SSO Audit Log** - Tamper-evident audit trail for all SSO authentications
@@ -78,11 +78,11 @@ Brand Platform provides a centralized hub for managing brand identity and creati
 
 ### Authentication
 - **[better-auth](https://www.better-auth.com/)** v1.4.7 - Modern authentication (email/password, 2FA)
-- **OIDC SSO (e.g. Pocket-ID)** - OIDC SSO via Payload's `genericOAuth` plugin
+- **OIDC SSO (e.g. Pocket-ID)** - OIDC SSO via better-auth's `genericOAuth` plugin
 - **WordPress SSO** - Custom JWT-based integration with audit logging
 
 ### Database & Storage
-- **PostgreSQL** - Primary database (via `@payloadcms/db-postgres`)
+- **PostgreSQL** 16 (`postgres:16-alpine` in Docker Compose) - Primary database (via `@payloadcms/db-postgres` 3.68.5)
 - **Sharp** v0.34.2 - High-performance image processing
 
 ### UI Components
@@ -211,7 +211,7 @@ src/
 │       ├── wordpress-sso/   # WordPress SSO handler
 │       ├── wordpress-telemetry/ # WordPress telemetry
 │       └── yunohost-sso/    # OIDC SSO handler
-├── collections/             # 18 Payload collection configs
+├── collections/             # Payload collection configs
 │   ├── Users.ts             # User authentication
 │   ├── Media.ts             # File uploads
 │   ├── Brands.ts            # Brand identity (public/unlisted/private)
@@ -244,7 +244,7 @@ src/
 │   ├── auth.ts              # better-auth server config
 │   ├── auth-client.ts       # better-auth client
 │   ├── access/              # Brand-scoped access control helpers
-│   ├── canvas/              # Snapping system (8 files)
+│   ├── canvas/              # Canvas serialization + snapping system
 │   ├── hooks/               # React hooks (useCanvasHistory, etc.)
 │   ├── offline/             # PWA offline support (IDB, sync, cache)
 │   └── utils/               # Utility helpers
@@ -277,7 +277,7 @@ deploy/                      # Deployment configuration
 
 | Collection | Purpose |
 |---|---|
-| **Users** | Auth-enabled users with roles (admin, editor, user) |
+| **Users** | Auth-enabled users with roles (admin, sub-admin, creator, viewer, yunohost_setup) |
 | **Media** | File uploads with image optimization |
 | **Brands** | Brand identity with access levels (public/unlisted/private) |
 | **ColorPalettes** | Brand color schemes with WCAG info |
@@ -370,7 +370,7 @@ Cloud-init scripts for automated server provisioning are in `deploy/`:
 - `yunohost-cloud-init.yml` — YunoHost server hosting Pocket-ID (OIDC SSO provider)
 - `wordpress-cloud-init.yml` — WordPress integration server
 
-See [deployment docs](./docs/deployment.md) for full instructions.
+See [deployment docs](./docs/deployment.md) for full instructions and [YunoHost deployment](./docs/yunohost-deployment.md) for the YunoHost + Pocket-ID OIDC variant.
 
 ### Required Environment Variables
 
@@ -396,6 +396,8 @@ Full documentation is in [`docs/`](./docs):
 | [ui-components.md](./docs/ui-components.md) | Design system, Radix UI, Tailwind patterns |
 | [api-reference.md](./docs/api-reference.md) | REST endpoints |
 | [wordpress-sso.md](./docs/wordpress-sso.md) | WordPress SSO integration |
+| [wordpress-plugins.md](./docs/wordpress-plugins.md) | WordPress plugins (SSO, dashboard widget, user menu): internals & security |
+| [yunohost-deployment.md](./docs/yunohost-deployment.md) | YunoHost + Pocket-ID OIDC deployment, TOTP gate |
 | [admin-ui.md](./docs/admin-ui.md) | Admin interface guide |
 | [development.md](./docs/development.md) | Workflow, best practices, debugging |
 | [deployment.md](./docs/deployment.md) | Production deployment guide |
