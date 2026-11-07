@@ -844,6 +844,33 @@ export interface Brand {
    */
   featuredMoodboard?: (number | null) | Moodboard;
   /**
+   * Hero of the brand overview page (/brand/[slug]), not the start page at /.
+   */
+  hubHero?: {
+    /**
+     * Small line above the brand name. Falls back to "Welcome to".
+     */
+    eyebrow?: string | null;
+    /**
+     * Intro text next to the title. Falls back to description, then mission.
+     */
+    intro?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
+  /**
    * Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.
    */
   footerSettings?: {
@@ -3347,6 +3374,12 @@ export interface BrandsSelect<T extends boolean = true> {
         itemCount?: T;
       };
   featuredMoodboard?: T;
+  hubHero?:
+    | T
+    | {
+        eyebrow?: T;
+        intro?: T;
+      };
   footerSettings?:
     | T
     | {

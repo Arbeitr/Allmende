@@ -1058,6 +1058,45 @@ export const Brands: CollectionConfig = {
                 } as import('payload').Where
               },
             },
+            // ---- Brand Hub Hero ----
+            {
+              name: 'hubHero',
+              type: 'group',
+              label: { en: 'Brand Hub Hero', de: 'Markenhub-Hero' },
+              admin: {
+                description: {
+                  en: 'Hero of the brand overview page (/brand/[slug]), not the start page at /.',
+                  de: 'Hero der Markenübersicht (/brand/[slug]), nicht der Startseite unter /.',
+                },
+              },
+              access: {
+                update: ({ req }) => isCreatorOrAbove(req.user),
+              },
+              fields: [
+                {
+                  name: 'eyebrow',
+                  type: 'text',
+                  label: { en: 'Eyebrow', de: 'Dachzeile' },
+                  admin: {
+                    description: {
+                      en: 'Small line above the brand name. Falls back to "Welcome to".',
+                      de: 'Kleine Zeile über dem Markennamen. Fällt auf „Willkommen bei" zurück.',
+                    },
+                  },
+                },
+                {
+                  name: 'intro',
+                  type: 'richText',
+                  label: { en: 'Intro', de: 'Einleitung' },
+                  admin: {
+                    description: {
+                      en: 'Intro text next to the title. Falls back to description, then mission.',
+                      de: 'Einleitungstext neben dem Titel. Fällt auf Beschreibung, dann Mission zurück.',
+                    },
+                  },
+                },
+              ],
+            },
           ],
         },
       ],
