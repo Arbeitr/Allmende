@@ -239,7 +239,10 @@
       "fonts": "fonts",
       "sets": "sets",
       "moodboardsDescription": "Visual mood and inspiration boards",
-      "featuredMoodboard": "Featured Moodboard"
+      "featuredMoodboard": "Featured Moodboard",
+      "welcomeTo": "Welcome to",
+      "brandGuidelines": "Brand guidelines",
+      "contact": "Contact"
     },
     "moodboards": {
       "title": "Moodboards",
