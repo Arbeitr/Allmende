@@ -5,7 +5,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import type { NavSection } from '@/components/brand/SidebarNav'
+
+export interface NavSection {
+  id: string
+  label: string
+  icon?: React.ReactNode
+  /** If provided, renders as Link instead of scroll button */
+  href?: string
+}
 
 interface PageTocProps {
   sections: NavSection[]
