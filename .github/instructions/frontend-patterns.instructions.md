@@ -18,7 +18,7 @@ src/app/(frontend)/
 │   ├── layout.tsx, page.tsx        # Brand portal index (brand selector)
 │   ├── guidelines/[slug]/          # Standalone guideline detail
 │   └── [slug]/
-│       ├── layout.tsx, page.tsx    # Detail layout with SidebarNav + brand overview
+│       ├── layout.tsx, page.tsx    # Brand cache/colors providers + brand hub overview; section pages wrap content in BrandDetailLayout (SectionNav + PageToc)
 │       ├── identity/, voice/, accessibility/
 │       ├── colors/, typography/, logos/, imagery/, iconography/, layouts/
 │       ├── guidelines/             # Brand-specific guidelines
@@ -418,7 +418,8 @@ interface TemplateGridProps {
 - `src/app/(frontend)/page.tsx` - Homepage with start-page components
 - `src/app/(frontend)/templates/page.tsx` - Server Component template listing
 - `src/app/(frontend)/brand/[slug]/page.tsx` - Brand overview
-- `src/app/(frontend)/brand/[slug]/layout.tsx` - Brand detail layout with SidebarNav
+- `src/app/(frontend)/brand/[slug]/layout.tsx` - Brand layout (BrandCacheProvider, BrandColorsProvider, brand fonts)
+- `src/components/brand/BrandDetailLayout.tsx` - Section page shell with SectionNav + PageToc
 - `src/app/(frontend)/brand/[slug]/identity/page.tsx` - Brand identity & positioning
 - `src/app/(frontend)/brand/[slug]/voice/page.tsx` - Brand voice & tone
 - `src/app/(frontend)/template-builder/page.tsx` - Template listing for builder

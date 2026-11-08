@@ -58,7 +58,7 @@ src/
   - `brandScopedWriteAccess({ allowUnbranded })` — create/update/delete for creator+; update/delete limited to member brands (delete also own items). Pair with the `enforceBrandMembership` `beforeChange` hook, which rejects assigning a non-member brand.
 - **`createdBy`**: set in `beforeChange` on create: `if (operation === 'create' && req.user) data.createdBy = req.user.id`.
 - **Quotas** (`src/lib/quotas.ts`): `checkTemplateQuota` (Templates), `checkStorageQuota` (Media), `checkInvitationRateLimit` (Invitations), called from collection hooks.
-- **Log retention**: ActivityLog purges entries older than `ACTIVITY_LOG_RETENTION_DAYS` (default 180); SsoAuditLog purges entries older than `AUDIT_LOG_RETENTION_DAYS` (default 90) on each insert.
+- **Log retention**: ActivityLog purges entries older than `ACTIVITY_LOG_RETENTION_DAYS` (default 180); SsoAuditLog purges entries older than `AUDIT_LOG_RETENTION_DAYS` (default 90). Cleanup runs on ~2% of inserts in a separate transaction.
 - **Shared Payload hooks** (`src/lib/hooks/`): `appendCopyOnDuplicate` (field `beforeDuplicate` on name/title fields), `cleanupOrphanedThumbnail` (Templates, UserCreations).
 - **Search**: `@payloadcms/plugin-search` is configured in `src/payload.config.ts` with a list of collections and priorities — add new searchable collections there.
 - **Migrations**: the Postgres adapter runs with `push: false`. After DB-affecting schema changes run `pnpm migrate:check` and commit `src/migrations/`; then `pnpm generate:types`.

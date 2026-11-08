@@ -148,7 +148,9 @@ src/
                         #   auth:     auth.ts, auth-client.ts, payload-auth-strategy.ts, emergency-tokens.ts
                         #   SSO:      wordpress-sync.ts, pocketid-api.ts, yunohost-pending-sessions.ts
                         #   platform: env.ts, platform-settings.ts, quotas.ts, rate-limiter.ts, activity-log.ts, email.ts
-                        #   brands:   brand-export.ts, brand-import.ts (ZIP)
+                        #   brands:   brand-export.ts, brand-import.ts (ZIP), brand-cookie.ts
+                        #   canvas:   canvas-history.ts, canvas-skeleton.ts
+                        #   misc:     invitation-helpers.ts, search-types.ts, utils.ts (cn())
 ```
 
 **API route categories** (`src/app/api/`):
@@ -203,7 +205,7 @@ Topic-specific guidance in `.github/instructions/`:
 | `ui-components.instructions.md` | Radix UI, CVA variants, Tabler icons |
 | `testing.instructions.md` | Vitest + Playwright setup |
 
-**Further docs** (`docs/`): [architecture](../docs/architecture.md), [collections](../docs/collections.md), [authentication](../docs/authentication.md), [api-reference](../docs/api-reference.md), [template-system](../docs/template-system.md), [ui-components](../docs/ui-components.md), [admin-ui](../docs/admin-ui.md), [offline-mode](../docs/offline-mode.md), [development](../docs/development.md), [deployment](../docs/deployment.md), [environment-variables](../docs/environment-variables.md), [wordpress-sso](../docs/wordpress-sso.md), [wordpress-plugins](../docs/wordpress-plugins.md) (SSO, dashboard widget, user menu plugins), [yunohost-deployment](../docs/yunohost-deployment.md) (YunoHost + Pocket-ID OIDC), [quick-reference](../docs/quick-reference.md).
+**Further docs** (`docs/`): [architecture](../docs/architecture.md), [collections](../docs/collections.md), [authentication](../docs/authentication.md) (incl. OIDC SSO / Pocket-ID setup), [api-reference](../docs/api-reference.md), [template-system](../docs/template-system.md), [ui-components](../docs/ui-components.md), [admin-ui](../docs/admin-ui.md), [offline-mode](../docs/offline-mode.md), [development](../docs/development.md), [deployment](../docs/deployment.md), [environment-variables](../docs/environment-variables.md), [wordpress-sso](../docs/wordpress-sso.md), [wordpress-plugins](../docs/wordpress-plugins.md) (SSO, dashboard widget, user menu plugins), [quick-reference](../docs/quick-reference.md).
 
 ## Payload CMS Patterns
 

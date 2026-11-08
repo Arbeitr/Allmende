@@ -14,11 +14,12 @@ Related: `frontend-patterns.instructions.md`
 
 ```
 src/components/
-├── ui/                 # 23 Radix-based primitives
+├── ui/                 # Radix-based primitives (shadcn style)
 │   ├── accordion.tsx
 │   ├── alert.tsx
 │   ├── alert-dialog.tsx
 │   ├── avatar.tsx
+│   ├── back-to-top.tsx
 │   ├── badge.tsx
 │   ├── button.tsx
 │   ├── card.tsx
@@ -26,8 +27,10 @@ src/components/
 │   ├── command.tsx
 │   ├── dialog.tsx
 │   ├── dropdown-menu.tsx
+│   ├── heading.tsx
 │   ├── input.tsx
 │   ├── label.tsx
+│   ├── popover.tsx
 │   ├── scroll-area.tsx
 │   ├── select.tsx
 │   ├── separator.tsx
@@ -38,16 +41,19 @@ src/components/
 │   ├── table.tsx
 │   ├── tabs.tsx
 │   └── tooltip.tsx
-├── layout/             # Layout components (5)
+├── layout/             # Layout components
+│   ├── CookieConsent.tsx
+│   ├── Footer.tsx
 │   ├── Header.tsx
 │   ├── LanguageToggle.tsx
 │   ├── OfflineIndicator.tsx
 │   ├── PWASync.tsx
 │   └── UserMenu.tsx
-├── brand/              # Brand display components (19+)
+├── brand/              # Brand display components
 │   ├── BrandCacheProvider.tsx
+│   ├── BrandColorChip.tsx
+│   ├── BrandColorsProvider.tsx
 │   ├── BrandDetailLayout.tsx
-│   ├── BrandHero.tsx
 │   ├── BrandLink.tsx
 │   ├── BrandProvider.tsx
 │   ├── BrandSectionCard.tsx
@@ -55,15 +61,25 @@ src/components/
 │   ├── ClearBrandFilter.tsx
 │   ├── ColorPaletteDisplay.tsx
 │   ├── ColorSwatchThumbnail.tsx
+│   ├── GridViewer.tsx
+│   ├── GridVisualizer.tsx
+│   ├── GuidelineView.tsx
 │   ├── IconographyDisplay.tsx
+│   ├── IconographyThumbnail.tsx
+│   ├── ImageCarousel.tsx
 │   ├── ImageryDisplay.tsx
 │   ├── LayoutSystemDisplay.tsx
+│   ├── LogoDetailDialog.tsx
 │   ├── LogoGallery.tsx
+│   ├── MoodboardGrid.tsx
+│   ├── PageToc.tsx
 │   ├── PersonalityTraits.tsx
-│   ├── SidebarNav.tsx
+│   ├── SectionNav.tsx
 │   ├── TonalityMatrix.tsx
 │   ├── TypographyDisplay.tsx
+│   ├── TypographyThumbnail.tsx
 │   ├── ValuesGrid.tsx
+│   ├── hub/                # Brand hub page (BrandHubHero, HubGovernanceStrip, HubTiles)
 │   └── start-page/         # Homepage start-page components
 │       ├── StartPageHero.tsx           # Hero section with CTA
 │       ├── StartPageQuickLinks.tsx     # Quick navigation links with icons
@@ -73,10 +89,18 @@ src/components/
 │       └── icon-map.ts                # Tabler icon name mapping
 ├── template-builder/   # Canvas editor (see template-system.instructions.md)
 ├── admin/              # Custom Payload admin components
+│   ├── BrandColorBlockLabel.tsx     # Lexical brandColor block label
+│   ├── BrandColorPicker.tsx
+│   ├── BrandExportButton.tsx        # Brand ZIP export
+│   ├── BrandImportLink.tsx / BrandImportView.tsx  # Brand ZIP import
+│   ├── GridFormatPresetField.tsx / GridPreviewField.tsx  # LayoutSystems fields
+│   ├── MoodboardColorPicker.tsx
 │   ├── RegeneratePreviewButton.tsx  # Template preview regeneration button
 │   └── TemplateBuilder/            # Admin visual builder tab
 ├── assets/             # Asset management
 │   ├── AssetDetailModal.tsx
+│   ├── AssetsBrandSelector.tsx
+│   ├── AssetsSectionsWrapper.tsx
 │   └── DownloadableAssetsSection.tsx
 ├── search/             # Command palette and search system
 │   ├── CommandPalette.tsx    # Global search (Cmd+K / Ctrl+K)
