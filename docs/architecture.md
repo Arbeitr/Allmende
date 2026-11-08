@@ -9,7 +9,7 @@ graph TD
   BA["better-auth<br/>(Single Source of Truth)<br/>user / session / account<br/>verification / twoFactor"]
 
   BA --> FE["Frontend<br/>localhost:3000<br/>useSession() direct<br/>2FA (TOTP + backup codes)"]
-  BA --> PA["Payload Admin<br/>/admin<br/>Bridge API → cookie<br/>Admin only"]
+  BA --> PA["Payload Admin<br/>/admin<br/>Custom better-auth strategy<br/>Admin + Sub-Admin"]
   BA --> WP["WordPress<br/>wordpress.local<br/>JWT Token → WP session<br/>Emergency access"]
   BA --> YH["OIDC SSO (e.g. Pocket-ID)<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
 ```
@@ -44,12 +44,21 @@ sequenceDiagram
   participant Payload as Payload CMS
   participant DB as PostgreSQL
 
-  User->>Admin: Navigate to /admin
-  Admin->>Bridge: Check better-auth session
-  Bridge->>DB: Sync user to Payload users collection
-  Bridge->>Payload: Generate Payload JWT cookie
+  User->>Bridge: GET /api/auth/payload-bridge
+  Bridge->>Bridge: Feature flag (wordpressSsoEnabled) + IP rate limit
+  Bridge->>Bridge: better-auth session check (none → /login?redirect=/admin)
+  Bridge->>Bridge: Role check (admin / sub-admin, else /?error=unauthorized)
+  Bridge->>DB: Create/update user in Payload users collection
+  Bridge-->>User: Redirect to /admin
+  User->>Admin: Request /admin (better-auth session cookie)
+  Admin->>Payload: Custom 'better-auth' strategy (Users.ts → authenticateWithBetterAuth)
+  Payload->>DB: Validate better-auth session, resolve Payload user
   Payload-->>User: Admin panel loads ✅
 ```
+
+No separate Payload JWT cookie is issued: every admin request is authenticated by the custom strategy in `src/collections/Users.ts`, which validates the better-auth session (`src/lib/payload-auth-strategy.ts`). Panel access requires `isSubAdminOrAbove`.
+
+> **Known issues:** the bridge currently returns 403 when `wordpressSsoEnabled` is off, and its `mapRole()` stores `sub-admin` as `viewer` in the Payload users collection ([#159](https://github.com/Arbeitr/Brand-Platform/issues/159)).
 
 ### 3. WordPress SSO
 
@@ -65,7 +74,7 @@ sequenceDiagram
   WP->>BP: Signed challenge (HMAC-SHA256) + redirect
   BP->>BP: Validate signature + timestamp (5-min window)
   BP->>BA: Check user session (redirect to login if needed)
-  BP->>BP: Check 2FA requirement (admin/creator roles)
+  BP->>BP: Check 2FA requirement (admin / sub-admin / editor roles)
   BP->>BP: Generate signed response JWT (60-sec expiry)
   BP->>WPcb: Redirect with JWT
   WPcb->>WPcb: Validate JWT
@@ -132,7 +141,7 @@ sequenceDiagram
   Complete->>Complete: Sign session cookie (HMAC-SHA256)
   Complete->>DB: DELETE pending session
   Complete->>Complete: Write SsoAuditLog (stage: totp_verified)
-  Complete-->>User: Set session cookie + redirect to /dashboard
+  Complete-->>User: Set session cookie + redirect (/dashboard for admin/sub-admin, / otherwise)
 ```
 
 #### Branch B — First-time SSO user (JIT provisioning, no 2FA yet)
@@ -227,7 +236,7 @@ CREATE TABLE "user" (
   email TEXT UNIQUE NOT NULL,
   emailVerified BOOLEAN DEFAULT FALSE,
   image TEXT,
-  role TEXT DEFAULT 'viewer',        -- admin, creator, viewer
+  role TEXT DEFAULT 'viewer',        -- admin, sub-admin, creator, viewer, yunohost_setup
   banned BOOLEAN DEFAULT FALSE,
   banReason TEXT,
   banExpires TIMESTAMP,
@@ -297,7 +306,7 @@ The Payload `users` collection is synced from better-auth for admin panel access
   auth: true,
   fields: [
     { name: 'name', type: 'text' },
-    { name: 'role', type: 'select', options: ['admin', 'creator', 'viewer', 'yunohost_setup'] },
+    { name: 'role', type: 'select', options: ['admin', 'sub-admin', 'creator', 'viewer', 'yunohost_setup'] },
     { name: 'betterAuthId', type: 'text', unique: true }, // Links to better-auth
   ]
 }
@@ -325,10 +334,14 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 
 | better-auth | Payload | WordPress | Capabilities |
 |-------------|---------|-----------|--------------|
-| `admin` | `admin` | `administrator` | Full access, user management, settings |
+| `admin` | `admin` | `administrator` | Super-Admin: full access, user management, platform settings; bypasses brand checks |
+| `sub-admin` | `sub-admin`* | `subscriber`** | Payload admin panel access; brand-scoped management (member brands only) |
 | `creator` | `creator` | `editor` | Create/edit templates, brands, assets |
 | `viewer` | `viewer` | `subscriber` | View published content only |
 | `yunohost_setup` | `yunohost_setup` | _(never reaches WP)_ | Temporary — no data access; only 2FA setup allowed |
+
+\* Currently stored as `viewer` in Payload users by the payload-bridge `mapRole()` (known issue).
+\*\* The WordPress plugin's `map_role()` has no `sub-admin` entry and falls back to `subscriber` (known issue).
 
 `yunohost_setup` is a transient role assigned to JIT-provisioned SSO users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
 
@@ -339,19 +352,19 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 3. **JWT for SSO**: Single-use tokens with 60-second expiry
 4. **Password Hashing**: scrypt algorithm (Node.js native)
 5. **Role Enforcement**: Server-side checks on all protected routes
-6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/creator on SSO operations
+6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/sub-admin on WordPress SSO
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
 9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); OIDC SSO logins tracked with `oidcSub` + `stage` fields
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
 11. **`__Host-` Cookie Security**: All cookies with `__Host-` prefix require `Secure` on every `Set-Cookie` operation including deletion. `NextResponse.cookies.delete()` and `cookieStore.delete()` omit `Secure`, so browsers silently ignore them. Always use `.set('__Host-name', '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })` to expire these cookies.
-12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
-12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
-13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
-14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
-15. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
-16. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
-17. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
+12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections use the helpers in `src/lib/access/brand-access.ts` (see [Brand Data Model](#brand-data-model))
+13. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
+14. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
+15. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup on insert (no cron job required)
+16. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
+17. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
+18. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
 
 ---
 
@@ -366,12 +379,16 @@ sequenceDiagram
   participant DB as PostgreSQL
 
   C->>R: GET /api/media/file/{filename}
+  R->>R: Reject path traversal (../, absolute paths)
   R->>FS: existsSync(media/{filename})
   alt file not on disk
     R-->>C: 404 Not Found
   end
   R->>P: payload.auth({ headers })
   P-->>R: user | null
+  opt no Payload user
+    R->>R: Fallback: better-auth getSession() → resolve Payload user
+  end
   R->>P: find where filename OR sizes.*.filename = {filename}<br/>(overrideAccess: true — locate doc regardless of visibility)
   P->>DB: SELECT media WHERE ...
   DB-->>P: mediaDoc | empty
@@ -385,8 +402,10 @@ sequenceDiagram
   end
   R->>FS: readFile(media/{filename})
   FS-->>R: Buffer
-  R-->>C: 200 + Content-Type + Cache-Control: private
+  R-->>C: 200 + Content-Type + Cache-Control: private, max-age=3600
 ```
+
+Files are stored on local disk (`staticDir: 'media'`); no external storage adapter is configured.
 
 ---
 
@@ -407,7 +426,12 @@ flowchart LR
   AR --> Browser
 ```
 
-**Middleware** (`src/middleware.ts`) rewrites the URL to include `?brand={slug}` if the user has a brand cookie set — without redirecting.
+**Middleware** (`src/middleware.ts`):
+- Rewrites the URL to include `?brand={slug}` if the user has a brand cookie set — without redirecting (skipped on `/brand`, which shows the full listing).
+- `?clearBrand` deletes the brand cookie and redirects.
+- While the `__Host-yunohost_2fa_setup` cookie is present, only `/settings/two-factor`, `/api/auth` and `/api/better-auth` are reachable.
+
+i18n and auth redirects are not handled in middleware (see `src/i18n/request.ts` and the individual pages/routes).
 
 ---
 
@@ -426,12 +450,26 @@ graph TD
   B --> G[Guidelines]
   B --> CL[ComponentLibraries]
   B --> DA[DownloadableAssets]
+  B --> MB[Moodboards]
+  B --> M[Media]
 
   B --> T[Templates]
   T --> UC[UserCreations]
 ```
 
-Brand sub-collections use `brandScopedRead` access control from `src/lib/access/brand-access.ts`, which resolves `getAccessibleBrandIds(user)` for query constraints.
+Read access per collection (helpers in `src/lib/access/brand-access.ts`, all resolving `getAccessibleBrandIds(req)` and caching in `req.context`):
+
+| Read access | Collections |
+|---|---|
+| `assetScopedRead` (also hides `isPrivate` items from viewers/anonymous) | ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets, IconographyGuidelines, ImageryGuidelines, LayoutSystems |
+| `brandScopedRead` | ComponentLibraries, Moodboards |
+| `brandScopedReadWithUnbranded` (also allows brandless items) | Guidelines |
+| `mediaRead` | Media |
+| Custom: published visible to all, unpublished to creator+/members | Templates |
+| Custom: admin all, sub-admin own + member brands' templates, others own only | UserCreations |
+| Admin only | Invitations, ActivityLog, SsoAuditLog |
+
+Writes use `brandScopedWriteAccess` paired with the `enforceBrandMembership` `beforeChange` hook.
 
 ---
 
@@ -450,8 +488,8 @@ sequenceDiagram
   participant Invitee
 
   Admin->>API: POST /api/invitations {email, role, brand, isYunohostUser: false}
-  API->>Quotas: Check daily limit (INVITATION_DAILY_LIMIT)
-  Quotas-->>API: OK / 429
+  API->>Quotas: Invitations beforeChange hook → check daily limit (INVITATION_DAILY_LIMIT)
+  Quotas-->>API: OK / error
   API->>API: Generate 64-char hex token, expiresAt = now+7d
   API->>Email: Send invitation email with /register?token=<hex>
   Email-->>Invitee: Registration link
@@ -461,7 +499,9 @@ sequenceDiagram
   API->>API: status = accepted, acceptedAt = now
   API-->>Invitee: {success: true}
 
-  note over Admin,API: Admin can revoke at any time
+  note over Admin,API: Admin can resend or revoke at any time
+  Admin->>API: POST /api/invitations/:id/resend
+  API->>API: New token + expiry, email re-sent
   Admin->>API: POST /api/invitations/:id/revoke
   API->>API: status = revoked
 ```
@@ -520,7 +560,7 @@ graph LR
   YHRoutes["/api/auth/yunohost/finalize"] --> YHF
   TemplateHook["Templates beforeChange hook"] --> QT
   MediaHook["Media beforeChange hook"] --> QS
-  InviteRoute["POST /api/invitations"] --> QI
+  InviteHook["Invitations beforeChange hook"] --> QI
 ```
 
 ---
@@ -532,10 +572,12 @@ flowchart TD
   HOOKS["Payload afterChange / afterLogin hooks\n(across all collections)"]
   HOOKS --> AL["ActivityLog collection\n(action, collection, documentId, user, ipAddress)"]
   AL --> ADMIN["Admin reads via\n/dashboard or Payload admin panel"]
-  AL --> CLEANUP["Probabilistic cleanup on read\n(expires entries older than ACTIVITY_LOG_RETENTION_DAYS = 180)"]
+  AL --> CLEANUP["Probabilistic cleanup on ~2% of inserts\n(separate transaction; deletes entries older than ACTIVITY_LOG_RETENTION_DAYS = 180)"]
 ```
 
-Entries are written for: `create`, `update`, `delete`, `login`, `logout`, `password_reset`, `invitation_sent`.
+Action values: `create`, `update`, `delete`, `publish`, `login`, `invitation_sent`, `invitation_accepted`, `invitation_failed`, `invitation_retry_failed`, `invitation_retry_success`.
+
+`SsoAuditLog` (emergency logins + OIDC SSO, fields `method`, `oidcSub`, `stage`, `success`) uses the same cleanup pattern with `AUDIT_LOG_RETENTION_DAYS` (default 90).
 
 ---
 
@@ -549,23 +591,27 @@ A singleton `PlatformSettings` global (`src/globals/PlatformSettings.ts`) stores
 | `templateBuilderEnabled` | `true` | Template Builder and My Creations routes redirect to home page |
 | `yunohostSsoEnabled` | `false` | OIDC SSO login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
 
+Non-flag fields (whitelabel/branding):
+
+| Field | Purpose |
+|------|---------|
+| `featuredBrand` | Brand highlighted on the start page |
+| `platformName` | Display name (empty → "Brand Platform") |
+| `platformLogo` | Upload relation to Media |
+| `footerSettings` | Group: `copyrightText`, `imprintContent`, `privacyPolicyUrl`, `footerLinks` |
+
 ```typescript
-// Read in a server component or API route
-import { getPayload } from 'payload'
-import config from '@payload-config'
+// Read in a server component or API route (cached; system-level read, not user-scoped)
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
-const payload = await getPayload({ config })
-const settings = await payload.findGlobal({
-  slug: 'platform-settings',
-  overrideAccess: false, // respects admin-only access
-})
+const { templateBuilderEnabled } = resolveSettings(await getPlatformSettings())
 
-if (!settings.templateBuilderEnabled) {
+if (!templateBuilderEnabled) {
   redirect('/')
 }
 ```
 
-The `PlatformSettingsProvider` component (`src/components/PlatformSettingsProvider.tsx`) wraps the root layout, making settings available to server components without per-request round-trips.
+`getPlatformSettings()` wraps `findGlobal` in `unstable_cache` (tag `platform-settings`, busted via `revalidatePlatformSettings()`); `resolveSettings()` applies safe defaults when the global hasn't been saved yet. The client-side `PlatformSettingsProvider` (`src/components/PlatformSettingsProvider.tsx`) receives the resolved settings from the root layout and exposes them via `usePlatformSettings()`.
 
 ---
 
@@ -580,14 +626,14 @@ Controls whether the brand itself is accessible at all.
 | Value | Who can access |
 |---|---|
 | `public` | Everyone, including anonymous |
-| `unlisted` | Everyone via direct URL (not listed in brand directory) |
+| `unlisted` | Authenticated users via access control; anonymous users and viewers via direct URL only (`getBrandBySlug` fallback in `src/lib/utils/get-brand-by-slug.ts`). Not listed in brand directory or REST API for anonymous users |
 | `private` | Only `members` array + admins; anonymous → 404 |
 
 ### Layer 2 — Item `isPrivate` flag
 
 Four asset collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets) have an `isPrivate: boolean` checkbox. When set, the item is hidden from non-internal users even on public brands.
 
-Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `creator` or `admin`.
+Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `isCreatorOrAbove` (`admin`, `sub-admin`, `creator`).
 
 ### Layer 3 — Brand `pageVisibility` flags
 
@@ -623,6 +669,7 @@ flowchart TD
 | Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
 |---|---|---|
 | `admin` | ✅ | ✅ |
+| `sub-admin` | ✅ | ✅ |
 | `creator` | ✅ | ✅ |
 | `viewer` | ❌ | ✅ (authenticated) |
 | anonymous | ❌ | ❌ (→ `/login`) |
@@ -630,4 +677,16 @@ flowchart TD
 ### Defense-in-Depth
 
 All brand portal Server Components pass `user` + `overrideAccess: false` to every `payload.find()` call, **plus** an explicit `isPrivate: { not_equals: true }` WHERE clause when the user is not internal. This means collection-level access control and page-level filtering both independently enforce the same policy — a misconfiguration in one layer does not expose data.
+
+---
+
+## Other Subsystems
+
+| Subsystem | Key paths | Details |
+|---|---|---|
+| Search | `@payloadcms/plugin-search` in `src/payload.config.ts` (color-palettes, templates, logo-sets, typography-specs, guidelines, downloadable-assets, iconography-guidelines, imagery-guidelines, layout-systems) | [api-reference.md](api-reference.md) |
+| Offline / PWA | Serwist (`src/app/sw.ts`), IndexedDB in `src/lib/offline/`, `/api/offline-bundle` | [offline-mode.md](offline-mode.md) |
+| Template builder | Fabric.js canvas, `/api/v1/templates/[id]/publish`, `/api/v1/templates/[id]/generate-preview` | [template-system.md](template-system.md) |
+| Brand export / import | `src/lib/brand-export.ts`, `src/lib/brand-import.ts`, `/api/brands/[id]/export` + `import` (ZIP) | [api-reference.md](api-reference.md) |
+| User data export | `/api/auth/data-export` | [api-reference.md](api-reference.md) |
 
