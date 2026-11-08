@@ -6,8 +6,8 @@ Guidelines and best practices for developing the Brand Platform.
 
 ### Prerequisites
 
-- Node.js 20+ and pnpm
-- PostgreSQL 14+
+- Node.js 20.9+ (22 recommended, as in the `Dockerfile`) and pnpm 9 or 10
+- PostgreSQL 16 (as in `docker-compose.yml`)
 - Git
 
 ### Initial Setup

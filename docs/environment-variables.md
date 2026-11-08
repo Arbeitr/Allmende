@@ -109,7 +109,8 @@ These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.s
 | `EMAIL_FROM_ADDRESS` | No | From address for platform emails (default: `Brand Platform <noreply@brand-platform.com>`) |
 | `NEXT_PUBLIC_SERVER_URL` | No | Used in email templates for account settings links |
 | `INVITATION_DAILY_LIMIT` | No | Maximum invitations per admin user per day (default: `10`) |
-| `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
+| `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep SsoAuditLog entries before cleanup (default: `90`) |
+| `ACTIVITY_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
 | `RATE_LIMIT_AUTH_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
 | `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
 | `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction (e.g. Cloudflare IP ranges) |
