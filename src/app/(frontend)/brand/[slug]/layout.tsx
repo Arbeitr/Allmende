@@ -7,6 +7,7 @@ import { BrandColorsProvider } from '@/components/brand/BrandColorsProvider'
 import { buildBrandColorMap } from '@/lib/lexical/brandColor/shared'
 import { getBrandFontVars } from '@/lib/utils/brand-font-vars'
 import { getVisibleBrandPalettes } from '@/lib/utils/get-visible-brand-palettes'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { pickBrandAccent } from '@/lib/utils/pick-brand-accent'
 
 export default async function BrandLayout({
@@ -18,20 +19,14 @@ export default async function BrandLayout({
 }) {
   const { slug } = await params
   const payload = await getPayload({ config: await config })
+  const headers = await getHeaders()
 
-  // Resolve brand ID from slug for the palette query
-  const brandResult = await payload.find({
-    collection: 'brands',
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 0,
-  })
-  const brand = brandResult.docs[0]
+  const brand = await getBrandBySlug({ slug, payload, headers, depth: 0 })
 
   let cssVars: React.CSSProperties | undefined
 
   if (brand) {
-    const { user } = await payload.auth({ headers: await getHeaders() })
+    const { user } = await payload.auth({ headers })
 
     // Fetch colors and typography specs in parallel
     const [visiblePalettes, typoResult] = await Promise.all([

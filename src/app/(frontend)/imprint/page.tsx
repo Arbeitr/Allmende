@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
@@ -7,6 +7,7 @@ import type { Metadata } from 'next'
 import { RichText } from '@/components/RichText'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
+import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import type { Brand } from '@/payload-types'
 
 type ImprintContent = NonNullable<Brand['footerSettings']>['imprintContent']
@@ -29,15 +30,13 @@ export default async function ImprintPage() {
   if (brandSlug) {
     try {
       const payload = await getPayload({ config })
-      const result = await payload.find({
-        collection: 'brands',
-        where: { slug: { equals: brandSlug } },
-        limit: 1,
+      const brand = await getBrandBySlug({
+        slug: brandSlug,
+        payload,
+        headers: await headers(),
         depth: 0,
-        select: { footerSettings: true },
-        overrideAccess: true,
       })
-      brandImprint = result.docs[0]?.footerSettings?.imprintContent ?? null
+      brandImprint = brand?.footerSettings?.imprintContent ?? null
     } catch {
       // Non-fatal — fall back to platform imprint
     }

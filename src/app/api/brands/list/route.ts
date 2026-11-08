@@ -21,6 +21,8 @@ export async function GET() {
       limit: 200,
       depth: 0,
       select: { name: true },
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(brands.docs.map((b) => ({ id: b.id, name: b.name })))
