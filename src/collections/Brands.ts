@@ -1,7 +1,8 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { logActivity } from '@/lib/activity-log'
-import { isCreatorOrAbove, isSubAdminOrAbove } from '@/lib/access/roles'
+import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
+import { getMemberBrandIds } from '@/lib/access/brand-access'
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -35,32 +36,18 @@ const startPageIconOptions = [
 /**
  * Brand read access control:
  * - Admin: all brands
- * - Creator: public + unlisted + brands they are a member of
- * - Viewer: public + unlisted
+ * - Authenticated (any other role): public + unlisted + brands they are a member of
  * - Anonymous: public only
  */
 const readAccess: Access = async ({ req }) => {
   const { user } = req
-  // Admin sees everything
-  if (isSubAdminOrAbove(user)) return true
+  if (isSuperAdmin(user)) return true
 
   // yunohost_setup role has no access until TOTP setup is complete
   if (user?.role === 'yunohost_setup') return false
 
-  // Creator sees public + unlisted + private brands they are a member of
-  if (user?.role === 'creator') {
-    // First get private brands where user is a member (separate query to avoid JOIN issues)
-    const memberBrands = await req.payload.find({
-      collection: 'brands',
-      where: {
-        and: [{ accessLevel: { equals: 'private' } }, { members: { equals: user.id } }],
-      },
-      limit: 0,
-      depth: 0,
-      select: { name: true },
-      overrideAccess: true,
-    })
-    const memberBrandIds = memberBrands.docs.map((b) => b.id)
+  if (user) {
+    const memberBrandIds = await getMemberBrandIds(req)
 
     if (memberBrandIds.length > 0) {
       return {
@@ -68,11 +55,6 @@ const readAccess: Access = async ({ req }) => {
       } as Where
     }
 
-    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
-  }
-
-  // Viewer (authenticated) sees public + unlisted
-  if (user) {
     return { accessLevel: { in: ['public', 'unlisted'] } } as Where
   }
 
@@ -106,7 +88,13 @@ export const Brands: CollectionConfig = {
   access: {
     read: readAccess,
     create: ({ req }) => isSubAdminOrAbove(req.user),
-    update: ({ req }) => isSubAdminOrAbove(req.user),
+    update: async ({ req }) => {
+      if (isSuperAdmin(req.user)) return true
+      if (!isSubAdminOrAbove(req.user)) return false
+      const memberBrandIds = await getMemberBrandIds(req)
+      if (memberBrandIds.length === 0) return false
+      return { id: { in: memberBrandIds } } as Where
+    },
     delete: ({ req }) => {
       if (!req.user) return false
       if (req.user.role === 'admin') return true
@@ -118,7 +106,16 @@ export const Brands: CollectionConfig = {
   hooks: {
     beforeChange: [
       ({ data, operation, req }) => {
-        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        if (operation === 'create' && req.user) {
+          data.createdBy = req.user.id
+          // Non-admin creators would otherwise lose access to their own private brand
+          if (!isSuperAdmin(req.user)) {
+            const members = ((data.members ?? []) as (number | { id: number })[]).map((m) =>
+              typeof m === 'object' ? m.id : m,
+            )
+            if (!members.includes(req.user.id)) data.members = [...members, req.user.id]
+          }
+        }
         // Auto-generate slug from name if not provided
         if (
           data &&

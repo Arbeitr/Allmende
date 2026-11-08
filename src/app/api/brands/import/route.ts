@@ -117,10 +117,10 @@ export async function POST(request: NextRequest) {
 
     // ── Phase 2: Create Brand ────────────────────────────────────────────────
     const cleanBrand = remapDoc(manifest.brand as unknown as Record<string, unknown>, allMaps)
-    // Override with admin-provided name/slug and strip members
+    // Override with admin-provided name/slug; only the importing non-admin becomes a member
     cleanBrand.name = brandName
     cleanBrand.slug = brandSlug
-    delete cleanBrand.members
+    cleanBrand.members = user.role === 'admin' ? [] : [user.id]
 
     // featuredMoodboard references a moodboard that doesn't exist yet (created in Phase 3).
     // Save the original ID and create the brand without it; patch after moodboards are imported.

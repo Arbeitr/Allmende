@@ -1,7 +1,11 @@
 import type { CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
-import { isSubAdminOrAbove } from '@/lib/access/roles'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 export const ComponentLibraries: CollectionConfig = {
   slug: 'component-libraries',
@@ -12,7 +16,7 @@ export const ComponentLibraries: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      if (isSubAdminOrAbove(req.user)) return true
+      if (isSuperAdmin(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = { brand: { in: brandIds } }
@@ -23,18 +27,11 @@ export const ComponentLibraries: CollectionConfig = {
         and: [{ _status: { equals: 'published' } }, brandConstraint],
       } as Where
     },
-    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => {
-      if (!req.user) return false
-      if (req.user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(req.user.role || ''))
-        return { createdBy: { equals: req.user.id } }
-      return false
-    },
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   hooks: {
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create' && req.user) data.createdBy = req.user.id
         return data

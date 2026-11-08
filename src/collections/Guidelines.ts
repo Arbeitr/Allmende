@@ -1,7 +1,11 @@
 import type { CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
-import { isSubAdminOrAbove } from '@/lib/access/roles'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove, isSuperAdmin } from '@/lib/access/roles'
 
 export const Guidelines: CollectionConfig = {
   slug: 'guidelines',
@@ -12,8 +16,7 @@ export const Guidelines: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      // Admins see everything
-      if (isSubAdminOrAbove(req.user)) return true
+      if (isSuperAdmin(req.user)) return true
 
       // Get accessible brand IDs for brand scoping
       const brandIds = await getAccessibleBrandIds(req)
@@ -21,8 +24,8 @@ export const Guidelines: CollectionConfig = {
         or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
       }
 
-      // Creators see all visibility levels, but brand-scoped
-      if (req.user?.role === 'creator') return brandConstraint
+      // Sub-admins and creators see all visibility levels, but brand-scoped
+      if (isCreatorOrAbove(req.user)) return brandConstraint
 
       // Authenticated users: public + authenticated visibility, brand-scoped
       if (req.user) {
@@ -36,18 +39,11 @@ export const Guidelines: CollectionConfig = {
         and: [{ visibility: { equals: 'public' } }, brandConstraint],
       }
     },
-    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => {
-      if (!req.user) return false
-      if (req.user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(req.user.role || ''))
-        return { createdBy: { equals: req.user.id } }
-      return false
-    },
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   hooks: {
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create' && req.user) data.createdBy = req.user.id
         return data

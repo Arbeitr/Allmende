@@ -2,8 +2,11 @@ import type { CollectionConfig } from 'payload'
 import { randomUUID } from 'crypto'
 import path from 'path'
 import { checkStorageQuota } from '@/lib/quotas'
-import { mediaRead } from '@/lib/access/brand-access'
-import { isCreatorOrAbove, isSubAdminOrAbove } from '@/lib/access/roles'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  mediaRead,
+} from '@/lib/access/brand-access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -13,16 +16,7 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: mediaRead,
-    create: ({ req: { user } }) => isCreatorOrAbove(user),
-    update: ({ req: { user } }) => isSubAdminOrAbove(user) || user?.role === 'creator',
-    // Only admin can delete; sub-admins and creators can delete their own uploads
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      if (user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(user.role || ''))
-        return { createdBy: { equals: user.id } }
-      return false
-    },
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   hooks: {
     beforeOperation: [
@@ -35,6 +29,7 @@ export const Media: CollectionConfig = {
       },
     ],
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create' && req.user) data.createdBy = req.user.id
         if (operation === 'create') {

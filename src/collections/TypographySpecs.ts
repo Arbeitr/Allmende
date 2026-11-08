@@ -1,6 +1,10 @@
 import type { CollectionConfig } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
-import { assetScopedRead } from '@/lib/access/brand-access'
+import {
+  assetScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
 
 export const TypographySpecs: CollectionConfig = {
   slug: 'typography-specs',
@@ -12,18 +16,11 @@ export const TypographySpecs: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => {
-      if (!req.user) return false
-      if (req.user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(req.user.role || ''))
-        return { createdBy: { equals: req.user.id } }
-      return false
-    },
+    ...brandScopedWriteAccess(),
   },
   hooks: {
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create' && req.user) data.createdBy = req.user.id
         return data

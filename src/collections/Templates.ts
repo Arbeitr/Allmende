@@ -1,7 +1,11 @@
 import type { CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
-import { isSubAdminOrAbove } from '@/lib/access/roles'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 import { logActivity } from '@/lib/activity-log'
 import { checkTemplateQuota } from '@/lib/quotas'
@@ -29,8 +33,7 @@ export const Templates: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      // Admin and sub-admin can see all
-      if (isSubAdminOrAbove(req.user)) return true
+      if (isSuperAdmin(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = {
@@ -39,6 +42,9 @@ export const Templates: CollectionConfig = {
 
       // Unauthenticated users cannot see templates
       if (!req.user) return false
+
+      // Sub-admins moderate all statuses, but only within accessible brands
+      if (isSubAdminOrAbove(req.user)) return brandConstraint
 
       // Authenticated users see published or their own, brand-scoped
       return {
@@ -50,15 +56,7 @@ export const Templates: CollectionConfig = {
         ],
       } as Where
     },
-    create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => {
-      if (!req.user) return false
-      if (req.user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(req.user.role || ''))
-        return { createdBy: { equals: req.user.id } }
-      return false
-    },
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   fields: [
     {
@@ -398,6 +396,7 @@ export const Templates: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create') {
           if (req.user) {

@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
@@ -10,10 +11,16 @@ export const UserCreations: CollectionConfig = {
     description: 'User-generated content from templates',
   },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       if (!req.user) return false
-      // Admins and sub-admins see all for moderation
-      if (req.user.role === 'admin' || req.user.role === 'sub-admin') return true
+      if (req.user.role === 'admin') return true
+      // Sub-admins moderate creations based on templates of accessible brands
+      if (req.user.role === 'sub-admin') {
+        const brandIds = await getAccessibleBrandIds(req)
+        const own: Where = { createdBy: { equals: req.user.id } }
+        if (brandIds.length === 0) return own
+        return { or: [own, { 'template.brand': { in: brandIds } }] } as Where
+      }
       return { createdBy: { equals: req.user.id } }
     },
     create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
