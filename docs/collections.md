@@ -144,12 +144,12 @@ Core brand identity container. Uses `accessLevel` for brand-level visibility, `m
 **Sidebar fields:**
 - `accessLevel` — controls who can access the brand at all (admin-only to change)
 - `pageVisibility` — per-section anonymous visibility toggles (admin/creator to change)
-- `members` — users with access to private/unlisted brands
+- `members` — users with access to private brands and write access to the brand's content (admin-only to change; non-admin brand creators are added automatically)
 
 **`accessLevel` values:**
 - `public` — listed and accessible to everyone including anonymous
 - `unlisted` — not listed, but accessible via direct URL to everyone
-- `private` — only accessible to `members` and admins; anonymous gets 404
+- `private` — only accessible to `members` (any role) and admins; sub-admins who aren't members get 404
 
 **`pageVisibility` group** (all default `false`; only relevant for public/unlisted brands):
 
@@ -1203,20 +1203,25 @@ Brand collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets)
 
 ```typescript
 // Key exports:
-getAccessibleBrandIds(req)              // Returns brand IDs the user can access
-brandScopedRead                         // Access function: filters by accessible brands
+getAccessibleBrandIds(req)              // Returns brand IDs the user can read (getAccessibleBrands adds slugs)
+getMemberBrandIds(req)                  // Returns brand IDs listing the user in `members`
+brandScopedRead                         // Access function: filters by accessible brands (only admin bypasses)
 assetScopedRead                         // Same + blocks isPrivate items for non-internal users
 mediaRead                               // Brand-scoped; inherits brand accessLevel (no per-item field)
 brandScopedReadWithUnbranded           // Same as brandScopedRead + includes docs without a brand
+brandScopedWriteAccess(opts)            // create/update/delete for creator+, limited to member brands
+enforceBrandMembership                  // beforeChange hook: rejects assigning a non-member brand
 
-// isPrivate logic — internal = creator or admin:
+// isPrivate logic — internal = creator, sub-admin or admin:
 // viewer + anonymous → WHERE isPrivate != true
-// creator / admin → no isPrivate filter
+// creator / sub-admin / admin → no isPrivate filter
 
 // Usage in collections:
 access: {
   read: assetScopedRead,  // Filters by brand + respects isPrivate
-}
+  ...brandScopedWriteAccess(),
+},
+hooks: { beforeChange: [enforceBrandMembership] },
 ```
 
 **Role/visibility matrix:**
@@ -1224,6 +1229,7 @@ access: {
 | Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
 |------|---|---|
 | `admin` | ✅ | ✅ |
+| `sub-admin` | ✅ | ✅ |
 | `creator` | ✅ | ✅ |
 | `viewer` | ❌ | ✅ (authenticated) |
 | anonymous | ❌ | ❌ (→ `/login`) |
@@ -1231,4 +1237,6 @@ access: {
 Brands use three access levels:
 - **public**: Visible to everyone
 - **unlisted**: Visible to authenticated users and anonymous via direct link
-- **private**: Visible only to `members` array and admins; anonymous gets 404
+- **private**: Visible only to `members` array (any role) and admins; anonymous and non-member sub-admins get 404
+
+Writes (update/delete of a brand and its content) require membership for every access level; only `admin` bypasses.

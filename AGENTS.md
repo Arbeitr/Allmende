@@ -48,12 +48,14 @@ src/
 ## Project Conventions
 
 - **Roles** (`users.role`, single select in `src/collections/Users.ts`): `admin` (Super-Admin), `sub-admin`, `creator`, `viewer` (default), `yunohost_setup` (transient OIDC/SSO user pending TOTP setup). Role helpers in `src/lib/access/roles.ts`: `isSuperAdmin`, `isSubAdminOrAbove`, `isCreatorOrAbove`.
-- **Brand-scoped access** (`src/lib/access/brand-access.ts`) — reuse these instead of ad-hoc brand filters:
-  - `getAccessibleBrandIds(req)` — derives IDs from the Brands collection's own access (`overrideAccess: false`), cached in `req.context`; returns `[]` for `yunohost_setup`.
-  - `brandScopedRead` — sub-admin and above see all; others only items of accessible brands.
+- **Brand-scoped access** (`src/lib/access/brand-access.ts`) — reuse these instead of ad-hoc brand filters. Only `admin` bypasses brand checks; private brands are visible to admins and `members` (any role, incl. sub-admin/viewer); writes require membership for every brand:
+  - `getAccessibleBrands(req)` / `getAccessibleBrandIds(req)` — derived from the Brands collection's own access (`overrideAccess: false`), cached in `req.context`; returns `[]` for `yunohost_setup`.
+  - `getMemberBrandIds(req)` — brands listing the user in `members`, cached in `req.context`.
+  - `brandScopedRead` — admin sees all; others only items of accessible brands.
   - `brandScopedReadWithUnbranded` — additionally allows brandless items (e.g. Guidelines).
   - `assetScopedRead` — like `brandScopedRead`, but hides `isPrivate` items from viewers/anonymous (LogoSets, ColorPalettes, TypographySpecs, DownloadableAssets).
   - `mediaRead` — Media; `yunohost_setup` gets nothing, anonymous only media of public/unlisted brands.
+  - `brandScopedWriteAccess({ allowUnbranded })` — create/update/delete for creator+; update/delete limited to member brands (delete also own items). Pair with the `enforceBrandMembership` `beforeChange` hook, which rejects assigning a non-member brand.
 - **`createdBy`**: set in `beforeChange` on create: `if (operation === 'create' && req.user) data.createdBy = req.user.id`.
 - **Quotas** (`src/lib/quotas.ts`): `checkTemplateQuota` (Templates), `checkStorageQuota` (Media), `checkInvitationRateLimit` (Invitations), called from collection hooks.
 - **Log retention**: ActivityLog purges entries older than `ACTIVITY_LOG_RETENTION_DAYS` (default 180); SsoAuditLog purges entries older than `AUDIT_LOG_RETENTION_DAYS` (default 90) on each insert.

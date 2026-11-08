@@ -182,20 +182,19 @@ delete: ({ req }) => {
   slug: 'brands',
   admin: { useAsTitle: 'name' },
   hooks: {
-    beforeChange: [/* createdBy + auto-generate slug from name */],
+    beforeChange: [/* createdBy + non-admin creator added to members + auto-generate slug */],
     afterChange: [/* logActivity */],
     afterDelete: [/* logActivity */],
   },
   access: {
     read: async ({ req }) => {
-      // Admin / sub-admin: all brands
+      // Admin: all brands
       // yunohost_setup: none
-      // Creator: public + unlisted + private brands they're a member of
-      // Viewer: public + unlisted only
+      // Authenticated (any other role): public + unlisted + brands they're a member of
       // Anonymous: public only
     },
     create: ({ req }) => isSubAdminOrAbove(req.user),
-    update: ({ req }) => isSubAdminOrAbove(req.user),
+    update: /* admin; sub-admin only brands they're a member of */,
     delete: /* admin; sub-admin/creator own (createdBy) */,
   },
   fields: [
