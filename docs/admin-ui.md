@@ -193,7 +193,7 @@ Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSe
 - Number of active `yunohost_pending_sessions`
 - Last 20 `SsoAuditLog` entries with `method: 'yunohost_oidc'`
 
-See [YunoHost Deployment](./yunohost-deployment.md) for setup.
+See [Authentication → OIDC SSO](./authentication.md#oidc-sso-eg-pocket-id) for setup.
 
 ## Two-Factor Authentication Settings
 

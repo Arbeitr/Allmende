@@ -134,5 +134,4 @@ The script handles Docker install, SSH hardening, UFW, repo clone, image build, 
 10. [Admin UI](./admin-ui.md) — `/admin` (Payload) vs `/dashboard` (frontend management)
 11. [WordPress SSO](./wordpress-sso.md) — Single sign-on integration
 12. [WordPress Plugins](./wordpress-plugins.md) — SSO, dashboard widget, and user menu plugins (internals & security)
-13. [YunoHost Deployment](./yunohost-deployment.md) — YunoHost + Pocket-ID OIDC, TOTP gate
-14. [API Reference](./api-reference.md) — REST endpoints
+13. [API Reference](./api-reference.md) — REST endpoints

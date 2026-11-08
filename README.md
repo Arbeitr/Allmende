@@ -370,7 +370,7 @@ Cloud-init scripts for automated server provisioning are in `deploy/`:
 - `yunohost-cloud-init.yml` — YunoHost server hosting Pocket-ID (OIDC SSO provider)
 - `wordpress-cloud-init.yml` — WordPress integration server
 
-See [deployment docs](./docs/deployment.md) for full instructions and [YunoHost deployment](./docs/yunohost-deployment.md) for the YunoHost + Pocket-ID OIDC variant.
+See [deployment docs](./docs/deployment.md) for full instructions and [OIDC SSO setup](./docs/authentication.md#oidc-sso-eg-pocket-id) for the YunoHost + Pocket-ID OIDC variant.
 
 ### Required Environment Variables
 
@@ -390,14 +390,13 @@ Full documentation is in [`docs/`](./docs):
 |---|---|
 | [architecture.md](./docs/architecture.md) | System design, data flow, authentication |
 | [collections.md](./docs/collections.md) | All collections, relationships, access patterns |
-| [authentication.md](./docs/authentication.md) | Dual auth, WordPress SSO, 2FA, roles |
+| [authentication.md](./docs/authentication.md) | Dual auth, WordPress SSO, OIDC SSO (Pocket-ID) + TOTP gate, 2FA, roles |
 | [template-system.md](./docs/template-system.md) | Canvas editor, constraints, formats |
 | [offline-mode.md](./docs/offline-mode.md) | Service workers, caching, background sync |
 | [ui-components.md](./docs/ui-components.md) | Design system, Radix UI, Tailwind patterns |
 | [api-reference.md](./docs/api-reference.md) | REST endpoints |
 | [wordpress-sso.md](./docs/wordpress-sso.md) | WordPress SSO integration |
 | [wordpress-plugins.md](./docs/wordpress-plugins.md) | WordPress plugins (SSO, dashboard widget, user menu): internals & security |
-| [yunohost-deployment.md](./docs/yunohost-deployment.md) | YunoHost + Pocket-ID OIDC deployment, TOTP gate |
 | [admin-ui.md](./docs/admin-ui.md) | Admin interface guide |
 | [development.md](./docs/development.md) | Workflow, best practices, debugging |
 | [deployment.md](./docs/deployment.md) | Production deployment guide |
