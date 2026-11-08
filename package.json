@@ -2,7 +2,7 @@
   "name": "brand-platform",
   "version": "1.0.0",
   "description": "Brand management platform for creating on-brand marketing materials",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=2048\" next build",
