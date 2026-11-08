@@ -200,7 +200,7 @@ sequenceDiagram
   Finalize->>Finalize: (continues as Branch B — first-time user)
 ```
 
-If PocketID user creation fails (network error, API key invalid), the invitation is still created with status `pending` and `pocketIdUserId: null`. A **Retry** button in the admin dashboard calls `POST /api/invitations/:id/retry`, which re-attempts PocketID provisioning with exponential backoff.
+If PocketID user creation fails (network error, API key invalid) after the built-in retries (3 attempts, exponential backoff in `src/lib/pocketid-api.ts`), the invitation is saved with status `failed`. A **Retry** button in the admin dashboard calls `POST /api/invitations/:id/retry`, which re-attempts PocketID provisioning and moves the invitation back to `pending` on success.
 
 #### Security Invariants
 
@@ -493,7 +493,7 @@ sequenceDiagram
   Note over Invitee,Login: See SSO Invitation Flow diagram in §5 OIDC SSO
 ```
 
-If PocketID provisioning fails, the invitation is saved with `status: pending` and `pocketIdUserId: null`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls with exponential backoff.
+If PocketID provisioning fails, the invitation is saved with `status: failed`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls (with exponential backoff) and resets the status to `pending` on success.
 
 ---
 
