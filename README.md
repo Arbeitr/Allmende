@@ -134,6 +134,4 @@ Contributions are welcome. Open an [issue](https://github.com/Arbeitr/Brand-Plat
 
 ## License
 
-Copyright (C) 2025-2026 Arbeitr
-
 Brand Platform is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License v3.0](./LICENSE) as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. If you run a modified version as a network service, you must make its source code available to its users.
