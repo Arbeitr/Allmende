@@ -1,4 +1,5 @@
 import {
+  deleteBrand,
   getAllCachedBrands,
   getBrandVersion,
   saveBrand,
@@ -6,12 +7,17 @@ import {
 } from './brand-store'
 import type { OfflineBrandBundle } from '@/app/api/offline-bundle/route'
 
+const ACCESS_LOST = 'access-lost' as const
+
 /**
  * Fetch a brand bundle from the API
  */
-async function fetchBrandBundle(slug: string): Promise<OfflineBrandBundle | null> {
+async function fetchBrandBundle(
+  slug: string,
+): Promise<OfflineBrandBundle | typeof ACCESS_LOST | null> {
   try {
-    const response = await fetch(`/api/offline-bundle?brand=${slug}`)
+    const response = await fetch(`/api/offline-bundle?brand=${encodeURIComponent(slug)}`)
+    if ([401, 403, 404].includes(response.status)) return ACCESS_LOST
     if (!response.ok) {
       console.error(`[Sync] Failed to fetch brand ${slug}: ${response.status}`)
       return null
@@ -39,13 +45,17 @@ async function cacheMediaForBundle(bundle: OfflineBrandBundle): Promise<void> {
           const response = await fetch(url)
           if (response.ok) {
             const blob = await response.blob()
-            await saveMedia(url, blob, response.headers.get('content-type') || 'application/octet-stream')
+            await saveMedia(
+              url,
+              blob,
+              response.headers.get('content-type') || 'application/octet-stream',
+            )
           }
         } catch {
           // Silently fail for individual media files
           console.warn(`[Sync] Failed to cache media: ${url}`)
         }
-      })
+      }),
     )
   }
 }
@@ -61,6 +71,11 @@ export async function syncBrandIfStale(slug: string): Promise<boolean> {
 
   try {
     const bundle = await fetchBrandBundle(slug)
+    if (bundle === ACCESS_LOST) {
+      await deleteBrand(slug)
+      console.log(`[Sync] Removed brand ${slug} from offline cache (no longer accessible)`)
+      return false
+    }
     if (!bundle) return false
 
     const localVersion = await getBrandVersion(slug)
@@ -143,6 +158,10 @@ export async function cacheBrandForOffline(slug: string): Promise<boolean> {
 
   try {
     const bundle = await fetchBrandBundle(slug)
+    if (bundle === ACCESS_LOST) {
+      await deleteBrand(slug)
+      return false
+    }
     if (!bundle) return false
 
     await saveBrand(bundle)
@@ -180,7 +199,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data.type === 'BRAND_SYNCED') {
         console.log(
-          `[PWA] Brand sync ${event.data.success ? 'completed' : 'failed'}: ${event.data.slug}`
+          `[PWA] Brand sync ${event.data.success ? 'completed' : 'failed'}: ${event.data.slug}`,
         )
       }
     })
