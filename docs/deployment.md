@@ -64,6 +64,25 @@ This copies `.env` and `deploy/setup.sh` to the server and runs the full setup r
 - Removes sensitive files from root home
 - Prints remaining manual steps
 
+### Alternative: run setup directly on the server
+
+If you can't (or don't want to) run `deploy-remote.sh` from your machine, run `setup.sh` on the server as root. It expects `.env` in the current working directory and clones the repository itself.
+
+```bash
+apt-get update && apt-get install -y git
+git clone https://x-access-token:<GITHUB_PAT>@github.com/Arbeitr/Brand-Platform.git /tmp/bp
+cp /tmp/bp/deploy/setup.sh /tmp/bp/.env.example /root/
+rm -rf /tmp/bp                    # discard the clone that contains the PAT in .git/config
+cd /root
+mv .env.example .env
+nano .env                         # fill in all required values
+bash setup.sh
+```
+
+> ⚠ Setup disables root SSH login and only allows the `deploy` user, whose `authorized_keys` are copied from `/root/.ssh/authorized_keys`. Make sure your public key is in that file first, otherwise only the provider's web console will get you back in.
+
+Afterwards, continue with [After deploy completes](#3-after-deploy-completes). Updates work as described in [Updates](#updates) (`sudo bash /srv/brand-platform/deploy/setup.sh --update`).
+
 ### 3. After deploy completes
 
 **Create Payload CMS admin** (content management):
