@@ -39,6 +39,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       depth: 0,
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!template) {

@@ -30,6 +30,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const template = await payload.findByID({
       collection: 'templates',
       id,
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!template) {
@@ -51,10 +54,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       data: {
         status: 'published',
       },
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(updatedTemplate)
   } catch (error) {
+    if ((error as { status?: number })?.status === 403) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     console.error('Error publishing template:', error)
     return NextResponse.json({ error: 'Failed to publish template' }, { status: 500 })
   }

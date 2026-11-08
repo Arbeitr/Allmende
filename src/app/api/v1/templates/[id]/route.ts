@@ -78,6 +78,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       id,
       depth: 0,
       select: { createdBy: true },
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!existingTemplate) {
@@ -124,10 +127,15 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       id,
       data: updateData,
       depth: 0,
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(template)
   } catch (error) {
+    if ((error as { status?: number })?.status === 403) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     console.error('Error updating template:', error)
     return NextResponse.json({ error: 'Failed to update template' }, { status: 500 })
   }

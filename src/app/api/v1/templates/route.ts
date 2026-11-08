@@ -95,10 +95,15 @@ export async function POST(request: NextRequest) {
         editableElements: [],
         lockedElements: [],
       },
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(template, { status: 201 })
   } catch (error) {
+    if ((error as { status?: number })?.status === 403) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     console.error('Error creating template:', error)
     return NextResponse.json({ error: 'Failed to create template' }, { status: 500 })
   }
