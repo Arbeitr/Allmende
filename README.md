@@ -404,7 +404,7 @@ Full documentation is in [`docs/`](./docs):
 
 ## License
 
-MIT
+Brand Platform is licensed under the [GNU Affero General Public License v3.0](./LICENSE). If you run a modified version as a network service, you must make its source code available to its users.
 
 ## Contributing
 
