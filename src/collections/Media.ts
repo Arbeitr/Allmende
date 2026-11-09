@@ -7,6 +7,7 @@ import {
   enforceBrandMembership,
   mediaRead,
 } from '@/lib/access/brand-access'
+import { deleteVariantsFor } from '@/lib/media-variants'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -40,6 +41,20 @@ export const Media: CollectionConfig = {
           }
         }
         return data
+      },
+    ],
+    afterDelete: [
+      async ({ doc, req }) => {
+        try {
+          await deleteVariantsFor([
+            doc.filename,
+            doc.sizes?.thumbnail?.filename,
+            doc.sizes?.card?.filename,
+            doc.sizes?.hero?.filename,
+          ])
+        } catch (error) {
+          req.payload.logger.warn(`[Media] Failed to remove cached variants: ${error}`)
+        }
       },
     ],
   },
