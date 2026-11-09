@@ -157,6 +157,23 @@ docker compose logs caddy | grep obtained  # TLS cert issued
 curl https://your-domain.com/api/health   # Returns {"status":"ok"}
 ```
 
+## Single-Instance Constraints
+
+The platform is designed to run as **exactly one app container**. Several parts keep state on the local disk or in process memory:
+
+| State | Where | Effect with more than one instance |
+|-------|-------|------------------------------------|
+| Uploaded media | Local disk, `/srv/brand-platform-media` → `/app/media` | Files uploaded on one instance are missing on the others |
+| Resized image variants | Local disk, `/srv/brand-platform-cache` → `/app/.cache/media-variants` | Cache is per instance (no correctness issue, only duplicate work) |
+| Auth rate limits and lockouts | Memory (`RateLimiterMemory`, `src/lib/rate-limiter.ts`) | Limits are per instance, so attackers get N× the attempts |
+| TOTP replay protection | Memory (`src/app/api/auth/yunohost/complete/route.ts`) | A TOTP code can be reused once on each instance |
+
+All in-memory state is also lost on restart: rate limit counters reset after every deploy.
+
+Pending SSO sessions are stored in Postgres (`yunohost_pending_sessions`) and work across instances.
+
+**Before scaling out**, move media to shared object storage (e.g. a Payload S3 storage adapter), use a shared store for rate limits and TOTP replay protection (e.g. `rate-limiter-flexible` with Redis or Postgres), and put the instances behind a load balancer.
+
 ## Maintenance
 
 ### View logs
