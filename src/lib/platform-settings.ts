@@ -50,7 +50,6 @@ export function resolveSettings(settings: PlatformSetting): {
   featuredBrandId: string | number | null
   platformName: string | null
   platformLogoUrl: string | null
-  platformLogoUnoptimized: boolean
   footerSettings: {
     copyrightText: string | null
     imprintContent: NonNullable<PlatformSetting['footerSettings']>['imprintContent'] | null
@@ -66,14 +65,11 @@ export function resolveSettings(settings: PlatformSetting): {
 
   const platformLogo = settings.platformLogo
   let platformLogoUrl: string | null = null
-  let platformLogoUnoptimized = false
   if (platformLogo && typeof platformLogo === 'object') {
     const logo = platformLogo as Media
     // Include updatedAt as a version param so browser cache is busted on logo change
     const v = logo.updatedAt ? new Date(logo.updatedAt).getTime() : ''
     platformLogoUrl = `/api/platform-logo${v ? `?v=${v}` : ''}`
-    // SVGs can't be processed by Next.js Image Optimization
-    platformLogoUnoptimized = logo.mimeType === 'image/svg+xml'
   }
 
   return {
@@ -86,7 +82,6 @@ export function resolveSettings(settings: PlatformSetting): {
     featuredBrandId,
     platformName: settings.platformName ?? null,
     platformLogoUrl: platformLogoUrl ?? null,
-    platformLogoUnoptimized,
     footerSettings: {
       copyrightText: settings.footerSettings?.copyrightText ?? null,
       imprintContent: settings.footerSettings?.imprintContent ?? null,

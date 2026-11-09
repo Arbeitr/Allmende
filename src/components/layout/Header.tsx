@@ -28,8 +28,7 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const t = useTranslations('common')
   const { data: session } = useSession()
-  const { templateBuilderEnabled, platformName, platformLogoUrl, platformLogoUnoptimized } =
-    usePlatformSettings()
+  const { templateBuilderEnabled, platformName, platformLogoUrl } = usePlatformSettings()
 
   // Check if user is admin or creator
   const canAccessBuilder =
@@ -57,7 +56,7 @@ export function Header() {
               width={120}
               height={32}
               className="h-7 w-auto max-w-[120px] object-contain"
-              unoptimized={platformLogoUnoptimized}
+              unoptimized
             />
           ) : (
             <IconPalette className="h-6 w-6 text-primary" />

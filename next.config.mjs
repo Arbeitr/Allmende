@@ -1,6 +1,7 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import createNextIntlPlugin from 'next-intl/plugin'
 import withSerwistInit from '@serwist/next'
+import { IMAGE_WIDTHS } from './src/lib/image-widths.mjs'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -17,6 +18,13 @@ const nextConfig = {
   // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
+  // Custom loader disables /_next/image: its internal fetch has no cookies, so private-brand media 403'd.
+  images: {
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    deviceSizes: IMAGE_WIDTHS.filter((w) => w >= 640),
+    imageSizes: IMAGE_WIDTHS.filter((w) => w < 640),
+  },
   // Limit worker threads to 1 to prevent OOM on low-memory build servers
   experimental: {
     cpus: 1,
