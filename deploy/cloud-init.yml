@@ -109,6 +109,10 @@ runcmd:
   - mkdir -p /srv/brand-platform-media
   - chown -R 1001:1001 /srv/brand-platform-media
 
+  # Resized media variants cache (bind-mounted to /app/.cache, safe to delete)
+  - mkdir -p /srv/brand-platform-cache
+  - chown 1001:1001 /srv/brand-platform-cache
+
   # Firewall
   - ufw allow ssh
   - ufw allow 80/tcp

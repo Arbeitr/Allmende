@@ -159,6 +159,17 @@ configure_git_pat() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Shared: resized-media cache (bind-mounted to /app/.cache, safe to rm -rf)
+# ─────────────────────────────────────────────────────────────────────────────
+
+ensure_cache_dir() {
+  # Without this, Docker creates the bind-mount source root-owned and the app (UID 1001) can't write.
+  mkdir -p /srv/brand-platform-cache
+  chown 1001:1001 /srv/brand-platform-cache
+  success "Cache directory ready"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Shared: PHP security upgrades (WordPress / YunoHost hosts)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -465,6 +476,8 @@ EOF
     success "Media directory already exists"
   fi
 
+  ensure_cache_dir
+
   # Build
   cd /srv/brand-platform
   info "Building app image (this takes ~4 min)..."
@@ -568,6 +581,7 @@ run_update() {
   success "Migrator image rebuilt"
 
   # Now it's safe to swap: bring down old containers and start new ones
+  ensure_cache_dir
   info "Swapping to new image..."
   docker compose down
   docker compose up -d

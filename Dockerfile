@@ -80,8 +80,8 @@ ENV NODE_ENV production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Create media directory with correct ownership for uploads
-RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
+# Create media and resized-variant cache directories with correct ownership
+RUN mkdir -p /app/media /app/.cache && chown nextjs:nodejs /app/media /app/.cache
 
 # Remove this line if you do not have this folder
 COPY --from=builder /app/public ./public

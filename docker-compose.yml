@@ -19,6 +19,7 @@ services:
       - NODE_ENV=production
     volumes:
       - /srv/brand-platform-media:/app/media
+      - /srv/brand-platform-cache:/app/.cache
     depends_on:
       postgres:
         condition: service_healthy
