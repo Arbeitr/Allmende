@@ -48,6 +48,7 @@ export async function getBrandBySlug({
 
   // Attempt 2: Unlisted fallback for anonymous/non-member users
   // Only allow access if the brand is explicitly 'unlisted' (not 'private')
+  // eslint-disable-next-line no-restricted-syntax -- exactly 'viewer'; no helper for the lowest role
   if (!user || user.role === 'viewer') {
     const unlistedResult = await payload.find({
       collection: 'brands',

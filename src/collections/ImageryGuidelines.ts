@@ -4,6 +4,7 @@ import {
   brandScopedWriteAccess,
   enforceBrandMembership,
 } from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 
 export const ImageryGuidelines: CollectionConfig = {
@@ -428,7 +429,7 @@ export const ImageryGuidelines: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
     },
     {

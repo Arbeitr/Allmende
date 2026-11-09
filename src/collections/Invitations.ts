@@ -22,12 +22,12 @@ export const Invitations: CollectionConfig = {
     defaultColumns: ['email', 'role', 'status', 'invitedBy', 'createdAt'],
     group: 'System',
     description: 'User invitations to the platform',
-    hidden: ({ user }) => user?.role !== 'admin',
+    hidden: ({ user }) => !isSuperAdmin(user as { role?: string }),
   },
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isSuperAdmin(user)) return true
       return { invitedBy: { equals: user.id } }
     },
     create: ({ req: { user } }) => isSuperAdmin(user),

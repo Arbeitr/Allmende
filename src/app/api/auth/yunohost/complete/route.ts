@@ -17,6 +17,7 @@ import {
 import { symmetricDecrypt } from 'better-auth/crypto'
 import { createOTP } from '@better-auth/utils/otp'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
 /**
  * Sign a cookie value the same way better-call does:
@@ -278,7 +279,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Admins and sub-admins go to the admin dashboard; all other roles land on the homepage
-  const redirectPath = userRole === 'admin' || userRole === 'sub-admin' ? '/dashboard' : '/'
+  const redirectPath = isSubAdminOrAbove({ role: userRole }) ? '/dashboard' : '/'
 
   // Return the redirect target; client will follow it
   const res = NextResponse.json({ redirect: redirectPath }, { status: 200 })

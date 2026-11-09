@@ -15,6 +15,7 @@ import {
   IconTool,
   IconUser,
 } from '@tabler/icons-react'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { useSession, signOut } from '@/lib/auth-client'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { Button } from '@/components/ui/button'
@@ -64,9 +65,7 @@ export function UserMenu() {
   // Logged in - show avatar dropdown
   const user = session.user
   const userName = user.name || user.email?.split('@')[0] || 'User'
-  // Check if user is admin (role might be on user object from Payload)
-  const isAdmin =
-    (user as { role?: string }).role === 'admin' || (user as { role?: string }).role === 'sub-admin'
+  const isAdmin = isSubAdminOrAbove(user as { role?: string })
 
   return (
     <DropdownMenu>

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 import { readFile } from 'fs/promises'
 import path from 'path'
@@ -28,7 +29,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const { user } = await payload.auth({ headers: requestHeaders })
 
-    if (!user || (user.role !== 'admin' && user.role !== 'sub-admin')) {
+    if (!user || !isSubAdminOrAbove(user)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 

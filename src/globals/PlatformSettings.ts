@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { revalidateTag } from 'next/cache'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * PlatformSettings Global
@@ -23,8 +24,8 @@ export const PlatformSettings: GlobalConfig = {
     description: 'Runtime feature toggles and whitelabel configuration for the platform.',
   },
   access: {
-    read: ({ req: { user } }) => user?.role === 'admin',
-    update: ({ req: { user } }) => user?.role === 'admin',
+    read: ({ req: { user } }) => isSuperAdmin(user),
+    update: ({ req: { user } }) => isSuperAdmin(user),
   },
   fields: [
     {

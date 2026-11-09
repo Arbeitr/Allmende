@@ -4,6 +4,7 @@ import {
   brandScopedWriteAccess,
   enforceBrandMembership,
 } from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { parseColumnRatio } from '@/lib/layout/grid-geometry'
 import { MEDIA_WITH_BLEED, type GridMedium } from '@/lib/layout/grid-presets'
@@ -540,7 +541,7 @@ export const LayoutSystems: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
     },
     {

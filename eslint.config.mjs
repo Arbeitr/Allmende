@@ -31,6 +31,28 @@ const eslintConfig = [
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/access/roles.ts', 'src/payload-types.ts', 'src/migrations/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          // yunohost_setup is a state check, not a privilege level
+          selector:
+            "BinaryExpression[operator=/^[!=]==$/][left.property.name='role'][right.type='Literal'][right.value!='yunohost_setup']",
+          message:
+            'Use isSuperAdmin / isSubAdminOrAbove / isCreatorOrAbove from @/lib/access/roles instead of comparing roles by hand.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='includes'][arguments.0.property.name='role']",
+          message:
+            'Use isSuperAdmin / isSubAdminOrAbove / isCreatorOrAbove from @/lib/access/roles instead of comparing roles by hand.',
+        },
+      ],
+    },
+  },
+  {
     ignores: ['.next/'],
   },
 ]

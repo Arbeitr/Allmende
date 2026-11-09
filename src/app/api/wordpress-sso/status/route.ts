@@ -6,6 +6,7 @@ import config from '@payload-config'
 import * as crypto from 'crypto'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { assessPhpVersion, type PhpSecurityStatus } from '@/lib/utils/php-security'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  if (session.user.role !== 'admin') {
+  if (!isSuperAdmin(session.user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

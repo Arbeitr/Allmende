@@ -19,6 +19,7 @@ import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { OfflineIndicator } from '@/components/layout/OfflineIndicator'
 import { BrandSwitcher } from '@/components/brand/BrandSwitcher'
 import { BrandLink } from '@/components/brand/BrandLink'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/lib/auth-client'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
@@ -30,11 +31,7 @@ export function Header() {
   const { data: session } = useSession()
   const { templateBuilderEnabled, platformName, platformLogoUrl } = usePlatformSettings()
 
-  // Check if user is admin or creator
-  const canAccessBuilder =
-    templateBuilderEnabled &&
-    session?.user?.role != null &&
-    ['admin', 'creator'].includes(session.user.role)
+  const canAccessBuilder = templateBuilderEnabled && isCreatorOrAbove(session?.user)
 
   const navigation = [
     ...(session && templateBuilderEnabled

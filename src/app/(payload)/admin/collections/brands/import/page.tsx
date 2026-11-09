@@ -3,6 +3,7 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { BrandImportView } from '@/components/admin/BrandImportView'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 export default async function BrandImportPage() {
   const payload = await getPayload({ config })
@@ -13,7 +14,7 @@ export default async function BrandImportPage() {
     redirect('/admin/login')
   }
 
-  if (user.role !== 'admin') {
+  if (!isSuperAdmin(user)) {
     return (
       <div style={{ padding: '2rem' }}>
         <p style={{ color: 'var(--theme-error-500, #dc2626)' }}>

@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 /**
  * WordPress SSO Token Endpoint
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
 
     // Check 2FA requirement for admin/creator roles
     const role = (session.user as { role?: string }).role || 'viewer'
-    if (role === 'admin' || role === 'sub-admin' || role === 'creator') {
+    if (isCreatorOrAbove({ role })) {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         return NextResponse.json(

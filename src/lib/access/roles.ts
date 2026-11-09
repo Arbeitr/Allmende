@@ -1,6 +1,7 @@
 import type { User } from '@/payload-types'
 
-type MaybeUser = User | null | undefined
+// Structural so better-auth session users work too; type-only import keeps this client-safe.
+type MaybeUser = { role?: User['role'] | string | null } | null | undefined
 
 export const isSuperAdmin = (user: MaybeUser): boolean => user?.role === 'admin'
 

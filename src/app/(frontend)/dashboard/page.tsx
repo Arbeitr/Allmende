@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isSuperAdmin as hasSuperAdminRole } from '@/lib/access/roles'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default async function AdminPage() {
 
   const payload = await getPayload({ config: await config })
   const { user } = await payload.auth({ headers: await headers() })
-  const isSuperAdmin = user?.role === 'admin'
+  const isSuperAdmin = hasSuperAdminRole(user)
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

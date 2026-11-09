@@ -1,5 +1,6 @@
 'use client'
 
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { useSession } from '@/lib/auth-client'
 import { useTranslations } from 'next-intl'
 import { redirect, usePathname } from 'next/navigation'
@@ -23,10 +24,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!isPending) {
       if (!session?.user) {
         redirect('/login?redirect=/dashboard')
-      } else if (session.user.role !== 'admin' && session.user.role !== 'sub-admin') {
+      } else if (!isSubAdminOrAbove(session.user)) {
         redirect('/')
       } else if (
-        session.user.role === 'sub-admin' &&
+        !isSuperAdmin(session.user) &&
         SUPER_ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p))
       ) {
         redirect('/dashboard')
@@ -45,8 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     )
   }
 
-  const role = session?.user?.role
-  if (!session?.user || (role !== 'admin' && role !== 'sub-admin')) {
+  if (!session?.user || !isSubAdminOrAbove(session.user)) {
     return null
   }
 
