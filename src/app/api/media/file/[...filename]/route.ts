@@ -4,6 +4,7 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { auth } from '@/lib/auth'
 import { mediaSecurityHeaders } from '@/lib/media-security-headers'
+import { getVariant, parseVariantParams, RESIZABLE_TYPES } from '@/lib/media-variants'
 import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
@@ -33,7 +34,7 @@ function getMimeType(filename: string): string {
   return types[ext] ?? 'application/octet-stream'
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { filename: segments } = await params
 
@@ -122,8 +123,39 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    const fileBuffer = await readFile(filePath)
     const mimeType = getMimeType(filename)
+
+    // Parsed only after the access check so unauthorized callers can't probe or trigger resizes.
+    const variant = parseVariantParams(new URL(request.url).searchParams)
+    if (!variant.ok) {
+      return NextResponse.json({ error: 'Bad Request', message: 'Invalid w/q' }, { status: 400 })
+    }
+
+    if (variant.width !== null && RESIZABLE_TYPES.has(mimeType)) {
+      try {
+        const { buffer, contentType } = await getVariant({
+          sourcePath: filePath,
+          filename,
+          width: variant.width,
+          mimeType,
+          acceptsWebp: (request.headers.get('accept') ?? '').includes('image/webp'),
+        })
+        return new Response(new Uint8Array(buffer), {
+          status: 200,
+          headers: {
+            'Content-Type': contentType,
+            'Content-Length': String(buffer.length),
+            'Cache-Control': 'private, max-age=3600',
+            Vary: 'Accept',
+            ...mediaSecurityHeaders(contentType),
+          },
+        })
+      } catch (error) {
+        console.warn('[Media File] Resize failed, serving original:', (error as Error).message)
+      }
+    }
+
+    const fileBuffer = await readFile(filePath)
 
     return new Response(fileBuffer, {
       status: 200,
