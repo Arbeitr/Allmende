@@ -539,7 +539,6 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 # WordPress SSO (optional)
 WORDPRESS_URL=http://wordpress.local
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
-SSO_JWT_SECRET=jwt-signing-secret
 SSO_COOKIE_DOMAIN=.yourdomain.com
 
 # OIDC SSO, e.g. Pocket-ID (optional — disables OIDC plugin if omitted)

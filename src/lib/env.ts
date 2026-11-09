@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { z } from 'zod'
 
 /**
@@ -36,6 +37,32 @@ function isPublicHttpsUrl(url: string): boolean {
 
 const isProduction = process.env.NODE_ENV === 'production'
 
+// Empty values (e.g. `RESEND_API_KEY=` in .env) mean "unset"; consumers apply their own defaults.
+const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v)
+
+const optionalPositiveInt = z.preprocess(
+  emptyToUndefined,
+  z.coerce.number().int('must be a whole number').positive('must be positive').optional(),
+)
+
+const optionalUrl = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'must be an http(s) URL')
+    .optional(),
+)
+
+function isIpOrCidr(entry: string): boolean {
+  const [ip, prefix, ...rest] = entry.split('/')
+  const version = isIP(ip)
+  if (!version || rest.length > 0) return false
+  if (prefix === undefined) return true
+  const bits = Number(prefix)
+  return /^\d+$/.test(prefix) && bits <= (version === 4 ? 32 : 128)
+}
+
 const envSchema = z.object({
   // Required — app will not start without these
   DATABASE_URI: z.string().min(1, 'DATABASE_URI is required'),
@@ -52,11 +79,30 @@ const envSchema = z.object({
     })
     .optional(),
   WORDPRESS_SSO_SECRET: z.string().min(1).optional(),
+  WORDPRESS_SSO_SOFT_DELETE: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
+  WORDPRESS_SSO_BACKUP_CODE_COUNT: optionalPositiveInt,
   SSO_COOKIE_DOMAIN: z.string().optional(),
+  BETTER_AUTH_URL: optionalUrl,
+  NEXT_PUBLIC_SERVER_URL: optionalUrl,
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM_ADDRESS: z.string().optional(),
-  TRUSTED_PROXY_IPS: z.string().optional(),
-  AUDIT_LOG_RETENTION_DAYS: z.coerce.number().positive().optional(),
+  TRUSTED_PROXY_IPS: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .refine((v) => v.split(',').every((entry) => isIpOrCidr(entry.trim())), {
+        message: 'TRUSTED_PROXY_IPS must be a comma-separated list of IP addresses or CIDR ranges',
+      })
+      .optional(),
+  ),
+
+  // Limits and retention (defaults live where each value is read)
+  RATE_LIMIT_AUTH_PER_IP: optionalPositiveInt,
+  RATE_LIMIT_AUTH_PER_USER: optionalPositiveInt,
+  INVITATION_DAILY_LIMIT: optionalPositiveInt,
+  AUDIT_LOG_RETENTION_DAYS: optionalPositiveInt,
+  ACTIVITY_LOG_RETENTION_DAYS: optionalPositiveInt,
+  MEDIA_VARIANT_CACHE_MAX_MB: optionalPositiveInt,
 
   // OIDC SSO (optional — feature flag controlled via PlatformSettings)
   YUNOHOST_OIDC_DISCOVERY_URL: z
@@ -67,6 +113,8 @@ const envSchema = z.object({
     }),
   YUNOHOST_OIDC_CLIENT_ID: z.string().optional(),
   YUNOHOST_OIDC_CLIENT_SECRET: z.string().optional(),
+  POCKET_ID_URL: optionalUrl,
+  POCKET_ID_API_KEY: z.string().optional(),
 })
 
 export type Env = z.infer<typeof envSchema>

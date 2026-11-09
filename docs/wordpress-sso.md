@@ -53,9 +53,8 @@ Redirect  ───────────────────────�
 Add to `.env`:
 ```env
 # Generate with: openssl rand -hex 32
-SSO_JWT_SECRET=your-256-bit-secret-key-here
-WORDPRESS_URL=http://wordpress.local
-WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here  # Same as SSO_JWT_SECRET
+WORDPRESS_URL=http://wordpress.local  # production: HTTPS on a public host
+WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here
 
 # Optional: Use soft delete (deactivate) instead of hard delete
 WORDPRESS_SSO_SOFT_DELETE=false
@@ -647,7 +646,7 @@ const handleLogout = async () => {
 
 ### Token Validation Failed
 
-1. **Check secrets match**: `SSO_JWT_SECRET` must be identical in both systems
+1. **Check secrets match**: `WORDPRESS_SSO_SECRET` must equal `BRAND_PLATFORM_SSO_SECRET` in WordPress
 2. **Check clock sync**: Servers must have synchronized time (NTP)
 3. **Check HTTPS**: In production, tokens rejected over HTTP
 

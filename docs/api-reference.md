@@ -1107,7 +1107,7 @@ All endpoints return errors in this format:
 }
 ```
 
-Token validity: 60 seconds. Signed with HS256 using `SSO_JWT_SECRET`.
+Token validity: 60 seconds. Signed with HS256 using `WORDPRESS_SSO_SECRET`.
 
 ---
 
