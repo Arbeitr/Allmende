@@ -501,7 +501,21 @@ Public health check for external services (WordPress) to verify platform availab
 }
 ```
 
-CORS-enabled for `WORDPRESS_URL`. Cache: `no-store, no-cache`.
+CORS-enabled for `WORDPRESS_URL`. Cache: `no-store, no-cache`. Liveness only: it does not check the database.
+
+**`GET /api/health/ready`**
+
+Readiness check used by the Docker healthcheck and `deploy/setup.sh`. Runs `select 1` against the database with a 2 s timeout.
+
+```typescript
+// Response 200
+{ "status": "ok", "db": "ok", "timestamp": 1703001600000 }
+
+// Response 503
+{ "status": "error", "db": "unreachable", "timestamp": 1703001600000 }
+```
+
+No authentication, no CORS. Cache: `no-store, no-cache`.
 
 ### WordPress SSO Status
 
