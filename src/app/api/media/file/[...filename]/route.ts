@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { auth } from '@/lib/auth'
+import { mediaSecurityHeaders } from '@/lib/media-security-headers'
 import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
@@ -130,6 +131,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         'Content-Type': mimeType,
         'Content-Length': String(fileBuffer.length),
         'Cache-Control': 'private, max-age=3600',
+        ...mediaSecurityHeaders(mimeType),
       },
     })
   } catch (error) {

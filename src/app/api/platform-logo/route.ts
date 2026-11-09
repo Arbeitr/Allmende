@@ -5,6 +5,7 @@ import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
 import type { Media } from '@/payload-types'
+import { mediaSecurityHeaders } from '@/lib/media-security-headers'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -59,14 +60,16 @@ export async function GET() {
     }
 
     const fileBuffer = await readFile(filePath)
+    const mimeType = getMimeType(basename)
 
     return new Response(fileBuffer, {
       status: 200,
       headers: {
-        'Content-Type': getMimeType(basename),
+        'Content-Type': mimeType,
         'Content-Length': String(fileBuffer.length),
         // Long browser cache — URL includes ?v= derived from updatedAt, so changes bust it
         'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
+        ...mediaSecurityHeaders(mimeType),
       },
     })
   } catch (error) {
