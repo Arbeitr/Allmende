@@ -96,7 +96,7 @@ These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.s
 | `NEXT_PUBLIC_APP_URL` | Yes | Public app URL — **baked into the Docker image as a build ARG**; must be set before building (e.g. `https://yourdomain.com`) |
 | `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
 | `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
-| `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default |
+| `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default. Must be `http(s)`. With `NODE_ENV=production` it must be HTTPS on a non-private host (no `localhost`, loopback, RFC1918 or link-local addresses), otherwise the app refuses to start. For a local production build (`pnpm build && pnpm start`), leave it unset or use a public HTTPS URL |
 | `SSO_JWT_SECRET` | No | JWT signing secret for WordPress SSO tokens |
 | `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies (production) |
 | `WORDPRESS_SSO_SOFT_DELETE` | No | Use soft delete instead of hard delete for WP users |
