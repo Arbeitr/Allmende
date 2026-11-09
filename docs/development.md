@@ -56,6 +56,7 @@ pnpm dev
 | `pnpm seed` | Populate database with sample data |
 | `pnpm seed:qupils` | Seed secondary test brand data |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
+| `pnpm gc:media-variants` | Remove orphaned/expired resized-image variants (`--dry-run` supported) |
 | `pnpm test` | Run integration + E2E tests |
 | `pnpm test:int` | Run Vitest integration tests |
 | `pnpm test:e2e` | Run Playwright E2E tests |

@@ -86,7 +86,7 @@ Source: `src/collections/Users.ts`. Auth collection; frontend sessions come from
 
 File upload collection. There is **no per-item visibility field** — visibility is derived from the associated brand's `accessLevel`. Filenames are UUID-based (generated at upload time) to prevent enumeration.
 
-File downloads go through `/api/media/file/[...filename]` (custom route that intercepts Payload's default endpoint), which enforces `mediaRead` before streaming the file from disk. Payload's native file endpoint has no access control by default — the custom route is required.
+File downloads go through `/api/media/file/[...filename]` (custom route that intercepts Payload's default endpoint), which enforces `mediaRead` before streaming the file from disk. Payload's native file endpoint has no access control by default — the custom route is required. The same route serves resized variants (`?w=&q=75`) for `next/image`; deleting a media document also removes its cached variants.
 
 Access is enforced by `mediaRead` in `src/lib/access/brand-access.ts`:
 

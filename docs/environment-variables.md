@@ -111,6 +111,7 @@ These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.s
 | `INVITATION_DAILY_LIMIT` | No | Maximum invitations per admin user per day (default: `10`) |
 | `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep SsoAuditLog entries before cleanup (default: `90`) |
 | `ACTIVITY_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
+| `MEDIA_VARIANT_CACHE_MAX_MB` | No | Size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |
 | `RATE_LIMIT_AUTH_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
 | `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
 | `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction (e.g. Cloudflare IP ranges) |

@@ -924,9 +924,13 @@ Create a new brand from an export ZIP. Requires `admin` or `sub-admin` role; non
 
 Access-controlled file serving (replaces Payload's default file endpoint). Applies `mediaRead`: Payload or better-auth session; anonymous users only get media of `public`/`unlisted` brands; `yunohost_setup` gets nothing.
 
+Optional resizing (used by the custom `next/image` loader in `src/lib/image-loader.ts`): `?w=<width>&q=75` with `w` ∈ `256, 640, 1080, 1920` (`src/lib/image-widths.mjs`). Parameters are evaluated only after the access check. PNG/JPEG/WebP are resized (never enlarged) and returned as WebP if `Accept` allows it, else in the original format; other types (SVG, GIF, PDF, …) are returned unchanged. Variants are cached on disk in `.cache/media-variants/`.
+
+SVG responses carry `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox` so scripts in uploaded SVGs never run in the app origin. All responses send `X-Content-Type-Options: nosniff`.
+
 ```typescript
-// Response 200 (file, Cache-Control: private, max-age=3600)
-// Response 400 (path traversal)
+// Response 200 (file, Cache-Control: private, max-age=3600; variants add Vary: Accept)
+// Response 400 (path traversal, or invalid w/q)
 // Response 403 (no access)
 // Response 404 (not found)
 ```
@@ -935,7 +939,7 @@ Access-controlled file serving (replaces Payload's default file endpoint). Appli
 
 **`GET /api/platform-logo`**
 
-Streams the `platformLogo` from PlatformSettings. Public by design.
+Streams the `platformLogo` from PlatformSettings. Public by design. SVGs get the same sandboxing CSP as the media file route.
 
 ```typescript
 // Response 200 (file, Cache-Control: public, max-age=604800, stale-while-revalidate=86400)

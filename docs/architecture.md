@@ -407,6 +407,8 @@ sequenceDiagram
 
 Files are stored on local disk (`staticDir: 'media'`); no external storage adapter is configured.
 
+**Resizing**: Next's built-in `/_next/image` optimizer is disabled because its internal fetch carries no cookies (private-brand media would 403) and it caches publicly. A custom loader (`src/lib/image-loader.ts`) instead requests `/api/media/file/{filename}?w=&q=75`; after the access check above, the route resizes PNG/JPEG/WebP with sharp and caches the variant at `.cache/media-variants/{filename}/{w}-75.{ext}` (`src/lib/media-variants.ts`). Filenames are UUIDs, so variants never go stale; the access check runs on every request, including cache hits. The cache is bounded by a probabilistic sweep (30-day expiry + `MEDIA_VARIANT_CACHE_MAX_MB`), the Media `afterDelete` hook, and `pnpm gc:media-variants`. In production it lives on the host at `/srv/brand-platform-cache`.
+
 ---
 
 ## Request Flow

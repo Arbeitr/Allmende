@@ -183,6 +183,7 @@ pnpm migrate:create     # Manually create a new Payload migration
 pnpm seed               # Populate database with sample data
 pnpm seed:qupils        # Seed QuPiLs test brand data
 pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
+pnpm gc:media-variants  # Remove orphaned/expired resized-image variants (.cache/media-variants)
 pnpm test:email         # Send a test email (scripts/test-email.ts)
 pnpm test               # test:int + test:e2e
 pnpm test:int           # Vitest integration tests
