@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
+import { assertSeedAllowed } from './seed-guard'
 
 /**
  * Seed script for QuPiLs (Queer Professionals im Landesdienst) brand data
@@ -29,6 +30,7 @@ function createRichText(paragraphs: string[]) {
 }
 
 async function seedQuPiLs() {
+  assertSeedAllowed('seed:qupils')
   console.log('🏳️‍🌈 Seeding QuPiLs Brand Data...')
 
   const payload = await getPayload({ config: await config })

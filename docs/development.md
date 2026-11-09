@@ -40,6 +40,8 @@ pnpm seed
 pnpm dev
 ```
 
+`pnpm seed` creates the dev admin `admin@example.com` with a random password that is printed once. Set `SEED_ADMIN_PASSWORD` to choose the password; on an existing admin it resets the password and disables 2FA. Without it, an existing admin is left unchanged. Both seed scripts refuse to run with `NODE_ENV=production` unless `--allow-production` or `SEED_ALLOW_PRODUCTION=1` is given.
+
 ### Project Scripts
 
 | Script | Description |
