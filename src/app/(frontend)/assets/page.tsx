@@ -373,6 +373,9 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
             <div className="grid gap-4 sm:grid-cols-2">
               {typography.docs.map((spec) => (
                 <Card key={spec.id}>
+                  {spec.googleFontUrl && (
+                    <link rel="stylesheet" href={spec.googleFontUrl} precedence="default" />
+                  )}
                   <CardHeader>
                     <CardTitle className="text-base">{spec.name}</CardTitle>
                     <CardDescription>{spec.fontFamily}</CardDescription>
