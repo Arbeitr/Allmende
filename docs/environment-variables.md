@@ -17,7 +17,7 @@ BETTER_AUTH_SECRET=your-better-auth-secret-key-min-32-chars
 
 # WordPress SSO (optional)
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
-WORDPRESS_URL=http://wordpress.local
+WORDPRESS_URL=https://wordpress.yourdomain.com
 
 # SSO Cookie Domain (production only)
 # Set this to your root domain to enable cross-subdomain cookies
@@ -45,7 +45,6 @@ BETTER_AUTH_SECRET=development-auth-secret-for-local-dev
 # WordPress SSO (for local WordPress development)
 WORDPRESS_SSO_SECRET=local-dev-sso-secret
 WORDPRESS_URL=http://wordpress.local
-SSO_JWT_SECRET=local-dev-jwt-secret
 ```
 
 ## Production Setup
@@ -87,40 +86,37 @@ These variables are only needed by `deploy/setup.sh` and `deploy/deploy-remote.s
 
 ## Variable Reference
 
+All runtime variables below are validated at server start by `src/lib/env.ts` (zod). Invalid values stop the app with a list of errors; empty values (`NAME=`) count as unset. Validation is skipped during `next build`.
+
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URI` | Yes | PostgreSQL connection string |
-| `PAYLOAD_SECRET` | Yes | Encryption key for Payload CMS |
-| `BETTER_AUTH_URL` | Yes | Base URL for better-auth |
-| `BETTER_AUTH_SECRET` | Yes | Encryption key for better-auth sessions |
-| `NEXT_PUBLIC_APP_URL` | Yes | Public app URL — **baked into the Docker image as a build ARG**; must be set before building (e.g. `https://yourdomain.com`) |
-| `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
+| `PAYLOAD_SECRET` | Yes | Encryption key for Payload CMS (min 16 characters; use 32+) |
+| `BETTER_AUTH_URL` | Yes | Base URL for better-auth (`http(s)` URL) |
+| `BETTER_AUTH_SECRET` | Yes | Encryption key for better-auth sessions (min 16 characters; use 32+) |
+| `NEXT_PUBLIC_APP_URL` | Yes | Public app URL — **baked into the Docker image as a build ARG**; must be set before building (e.g. `https://yourdomain.com`). Not validated at runtime |
+| `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash). Read by Caddy only |
 | `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
-| `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default |
-| `SSO_JWT_SECRET` | No | JWT signing secret for WordPress SSO tokens |
+| `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default. Must be `http(s)`. With `NODE_ENV=production` it must be HTTPS on a non-private host (no `localhost`, loopback, RFC1918 or link-local addresses), otherwise the app refuses to start. For a local production build (`pnpm build && pnpm start`), leave it unset or use a public HTTPS URL |
 | `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies (production) |
-| `WORDPRESS_SSO_SOFT_DELETE` | No | Use soft delete instead of hard delete for WP users |
-| `S3_BUCKET` | No | S3 bucket name (if using S3 storage adapter) |
-| `S3_ACCESS_KEY_ID` | No | S3 access key (if using S3 storage adapter) |
-| `S3_SECRET_ACCESS_KEY` | No | S3 secret key (if using S3 storage adapter) |
-| `S3_REGION` | No | S3 region (if using S3 storage adapter) |
-| `S3_ENDPOINT` | No | S3 endpoint URL (if using S3-compatible storage) |
+| `WORDPRESS_SSO_SOFT_DELETE` | No | `true` or `false` (default `false`): deactivate WP users instead of deleting them |
 | `RESEND_API_KEY` | No | Resend API key for sending invitation emails |
 | `EMAIL_FROM_ADDRESS` | No | From address for platform emails (default: `Brand Platform <noreply@brand-platform.com>`) |
-| `NEXT_PUBLIC_SERVER_URL` | No | Used in email templates for account settings links |
-| `INVITATION_DAILY_LIMIT` | No | Maximum invitations per admin user per day (default: `10`) |
-| `AUDIT_LOG_RETENTION_DAYS` | No | Days to keep SsoAuditLog entries before cleanup (default: `90`) |
-| `ACTIVITY_LOG_RETENTION_DAYS` | No | Days to keep ActivityLog entries before cleanup (default: `180`) |
-| `MEDIA_VARIANT_CACHE_MAX_MB` | No | Size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |
-| `RATE_LIMIT_AUTH_PER_IP` | No | Max auth attempts per IP per 60 sec (default: `10`) |
-| `RATE_LIMIT_AUTH_PER_USER` | No | Max failed auth attempts before user lockout (default: `5`) |
-| `TRUSTED_PROXY_IPS` | No | Comma-separated list of trusted proxy IPs for real IP extraction (e.g. Cloudflare IP ranges) |
-| `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Number of one-time backup codes to generate (default: `10`) |
+| `NEXT_PUBLIC_SERVER_URL` | No | `http(s)` URL used in email templates for account settings links |
+| `INVITATION_DAILY_LIMIT` | No | Positive integer: maximum invitations per admin user per day (default: `10`) |
+| `AUDIT_LOG_RETENTION_DAYS` | No | Positive integer: days to keep SsoAuditLog entries before cleanup (default: `90`) |
+| `ACTIVITY_LOG_RETENTION_DAYS` | No | Positive integer: days to keep ActivityLog entries before cleanup (default: `180`) |
+| `MEDIA_VARIANT_CACHE_MAX_MB` | No | Positive integer: size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |
+| `RATE_LIMIT_AUTH_PER_IP` | No | Positive integer: max auth attempts per IP per 60 sec (default: `10`) |
+| `RATE_LIMIT_AUTH_PER_USER` | No | Positive integer: max failed auth attempts before user lockout (default: `5`) |
+| `TRUSTED_PROXY_IPS` | No | Comma-separated list of IP addresses or CIDR ranges of trusted proxies for real IP extraction (e.g. Cloudflare IP ranges) |
+| `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Positive integer: number of one-time backup codes to generate (default: `10`) |
 | `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL of the OIDC SSO provider, e.g. Pocket-ID (SSRF-protected; must be public HTTPS host) |
 | `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in the OIDC SSO provider (e.g. Pocket-ID) |
 | `YUNOHOST_OIDC_CLIENT_SECRET` | No | OIDC client secret registered in the OIDC SSO provider (e.g. Pocket-ID) |
-| `POCKET_ID_URL` | No | Base URL of the Pocket-ID REST API (e.g. `https://pocket-id.yourdomain.com`) |
+| `POCKET_ID_URL` | No | `http(s)` base URL of the Pocket-ID REST API (e.g. `https://pocket-id.yourdomain.com`) |
 | `POCKET_ID_API_KEY` | No | Admin API key from Pocket-ID `/settings/admin/api-keys` |
-| `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash) |
+
+`NODE_ENV` and `NEXT_PHASE` are set by Node/Next.js and need no configuration.
 
 > The OIDC SSO variables keep the legacy `YUNOHOST_` prefix for compatibility; the feature works with any OIDC provider.

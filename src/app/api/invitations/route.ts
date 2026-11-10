@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { sendInvitationEmail, sendYunohostInvitationEmail } from '@/lib/email'
 import { checkInvitationRateLimit } from '@/lib/quotas'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 const CreateInvitationSchema = z
   .object({
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

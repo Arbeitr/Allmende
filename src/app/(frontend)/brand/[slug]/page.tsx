@@ -5,6 +5,7 @@ import { headers as getHeaders } from 'next/headers'
 import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { getVisibleBrandPalettes } from '@/lib/utils/get-visible-brand-palettes'
 import { pickBrandAccent } from '@/lib/utils/pick-brand-accent'
@@ -60,8 +61,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
 
   const headers = await getHeaders()
   const { user } = await payload.auth({ headers })
-  const isInternalUser =
-    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

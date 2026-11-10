@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
 /**
  * GET /api/brands/list — List all brands (admin only, used for invite form dropdown)
@@ -12,7 +13,7 @@ export async function GET() {
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || (user.role !== 'admin' && user.role !== 'sub-admin')) {
+    if (!user || !isSubAdminOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

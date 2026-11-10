@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 import { sendYunohostInvitationEmail } from '@/lib/email'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * POST /api/invitations/[id]/retry — Retry failed PocketID user creation
@@ -20,7 +21,7 @@ export async function POST(
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

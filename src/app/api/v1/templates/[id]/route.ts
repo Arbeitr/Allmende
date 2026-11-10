@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 import { z } from 'zod'
 
@@ -68,7 +69,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role - allow admin, sub-admin, and creator roles
-    if (!user.role || !['admin', 'sub-admin', 'creator'].includes(user.role)) {
+    if (!isCreatorOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -87,11 +88,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Template not found' }, { status: 404 })
     }
 
-    if (
-      user.role !== 'admin' &&
-      user.role !== 'sub-admin' &&
-      existingTemplate.createdBy !== user.id
-    ) {
+    if (!isSubAdminOrAbove(user) && existingTemplate.createdBy !== user.id) {
       return NextResponse.json(
         { error: 'Forbidden - You can only edit your own templates' },
         { status: 403 },
@@ -156,7 +153,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role - only admins can delete
-    if (!user.role || user.role !== 'admin') {
+    if (!isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

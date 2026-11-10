@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
@@ -13,9 +14,9 @@ export const UserCreations: CollectionConfig = {
   access: {
     read: async ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
       // Sub-admins moderate creations based on templates of accessible brands
-      if (req.user.role === 'sub-admin') {
+      if (isSubAdminOrAbove(req.user)) {
         const brandIds = await getAccessibleBrandIds(req)
         const own: Where = { createdBy: { equals: req.user.id } }
         if (brandIds.length === 0) return own
@@ -26,12 +27,12 @@ export const UserCreations: CollectionConfig = {
     create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
     update: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
       return { createdBy: { equals: req.user.id } }
     },
     delete: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
       return { createdBy: { equals: req.user.id } }
     },
   },

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 
 interface RouteParams {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'sub-admin', 'creator'].includes(user.role)) {
+    if (!isCreatorOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

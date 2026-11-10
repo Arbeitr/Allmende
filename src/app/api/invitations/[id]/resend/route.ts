@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import crypto from 'crypto'
 import { sendInvitationEmail } from '@/lib/email'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * POST /api/invitations/[id]/resend
@@ -22,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

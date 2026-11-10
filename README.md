@@ -65,7 +65,7 @@ pnpm seed                       # optional sample data
 pnpm dev
 ```
 
-Open http://localhost:3000 (app) or http://localhost:3000/admin (CMS). The seed creates a dev admin: `admin@example.com` / `AdminSeed2024x`.
+Open http://localhost:3000 (app) or http://localhost:3000/admin (CMS). The seed creates a dev admin `admin@example.com` with a random password printed once (set `SEED_ADMIN_PASSWORD` to choose it, or to reset an existing admin).
 
 > **Tips:** Use `localhost` instead of `postgres` as the host in `DATABASE_URI`. To run Postgres in Docker, uncomment the port mapping of the `postgres` service in `docker-compose.yml` and run `docker compose up -d postgres`. Generate secrets with `openssl rand -base64 32`.
 

@@ -5,6 +5,7 @@ import {
   brandScopedWriteAccess,
   enforceBrandMembership,
 } from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 export const ColorPalettes: CollectionConfig = {
   slug: 'color-palettes',
@@ -248,7 +249,7 @@ export const ColorPalettes: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
     },
     {

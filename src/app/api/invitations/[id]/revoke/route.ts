@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * POST /api/invitations/[id]/revoke — Revoke a pending or failed invitation (admin only)
@@ -20,7 +21,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
 /**
  * Payload Admin Bridge Endpoint
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has admin or sub-admin role
-    if (session.user.role !== 'admin' && session.user.role !== 'sub-admin') {
+    if (!isSubAdminOrAbove(session.user)) {
       return NextResponse.redirect(new URL('/?error=unauthorized', request.url))
     }
 
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
           name: session.user.name || session.user.email,
           // Set a random password since auth is via better-auth
           password: crypto.randomUUID(),
-          role: mapRole(session.user.role) as 'admin' | 'creator' | 'viewer',
+          role: mapRole(session.user.role as string) as 'admin' | 'creator' | 'viewer',
         },
       })
     } else {
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
         collection: 'users',
         id: existingUser.id,
         data: {
-          role: mapRole(session.user.role) as 'admin' | 'creator' | 'viewer',
+          role: mapRole(session.user.role as string) as 'admin' | 'creator' | 'viewer',
           name: session.user.name || existingUser.name,
         },
       })

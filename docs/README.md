@@ -87,7 +87,7 @@ Versions from `package.json`:
 
 5. **Log in** (after seeding)
    - URL: `http://localhost:3000/login`
-   - Email: `admin@example.com` / Password: `admin123` *(dev seed data only)*
+   - Email: `admin@example.com` / Password: printed once by `pnpm seed` (or the value of `SEED_ADMIN_PASSWORD`) *(dev seed data only)*
    - Payload admin: `http://localhost:3000/admin`
 
 ### Production Deployment

@@ -5,6 +5,7 @@ import {
   brandScopedWriteAccess,
   enforceBrandMembership,
 } from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 export const LogoSets: CollectionConfig = {
   slug: 'logo-sets',
@@ -486,7 +487,7 @@ export const LogoSets: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
     },
     {

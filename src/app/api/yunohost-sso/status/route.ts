@@ -6,6 +6,7 @@ import config from '@payload-config'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { countActivePendingSessions } from '@/lib/yunohost-pending-sessions'
 import { checkPocketIdHealth } from '@/lib/pocketid-api'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  if ((session.user as { role?: string }).role !== 'admin') {
+  if (!isSuperAdmin(session.user as { role?: string })) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

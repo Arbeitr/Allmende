@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { TypographyDisplay } from '@/components/brand/TypographyDisplay'
@@ -33,8 +34,7 @@ export default async function TypographyPage({ params }: { params: Promise<{ slu
   const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) notFound()
 
-  const isInternalUser =
-    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

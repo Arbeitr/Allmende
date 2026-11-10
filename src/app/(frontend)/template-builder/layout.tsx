@@ -1,5 +1,6 @@
 'use client'
 
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { useSession } from '@/lib/auth-client'
 import { useTranslations } from 'next-intl'
 import { redirect } from 'next/navigation'
@@ -47,9 +48,7 @@ export default function TemplateBuilderLayout({ children }: { children: React.Re
     )
   }
 
-  // Check role - must be admin or creator
-  const userRole = session?.user?.role
-  const hasAccess = userRole === 'admin' || userRole === 'creator' || userRole === 'sub-admin'
+  const hasAccess = isCreatorOrAbove(session?.user)
 
   if (!hasAccess) {
     return (

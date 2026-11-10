@@ -97,9 +97,8 @@ export const Brands: CollectionConfig = {
     },
     delete: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
-      if (['sub-admin', 'creator'].includes(req.user.role || ''))
-        return { createdBy: { equals: req.user.id } }
+      if (isSuperAdmin(req.user)) return true
+      if (isCreatorOrAbove(req.user)) return { createdBy: { equals: req.user.id } }
       return false
     },
   },
@@ -281,7 +280,7 @@ export const Brands: CollectionConfig = {
         description: 'Controls who can see this brand in listings and via direct URL',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -342,7 +341,7 @@ export const Brands: CollectionConfig = {
         description: 'Users with access to this brand (relevant for private/unlisted brands)',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -1180,7 +1179,7 @@ export const Brands: CollectionConfig = {
         description: '0 or empty = unlimited',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -1193,7 +1192,7 @@ export const Brands: CollectionConfig = {
         description: '0 or empty = unlimited',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {

@@ -28,7 +28,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'createdAt'],
-    hidden: ({ user }) => user?.role !== 'admin',
+    hidden: ({ user }) => !isSuperAdmin(user as { role?: string }),
   },
   auth: {
     // Keep local strategy for admin panel fallback
@@ -190,7 +190,7 @@ export const Users: CollectionConfig = {
       ],
       access: {
         // Only admins can change roles
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {

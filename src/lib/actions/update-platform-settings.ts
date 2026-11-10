@@ -5,6 +5,7 @@ import config from '@payload-config'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { revalidatePlatformSettings } from '@/lib/platform-settings'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 interface UpdatePlatformSettingsInput {
   wordpressSsoEnabled: boolean
@@ -25,7 +26,7 @@ export async function updatePlatformSettings(
     return { error: 'Unauthorized' }
   }
 
-  if (session.user.role !== 'admin') {
+  if (!isSuperAdmin(session.user)) {
     return { error: 'Forbidden' }
   }
 

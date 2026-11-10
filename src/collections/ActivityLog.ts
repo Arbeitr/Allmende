@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * Activity Log Collection
@@ -17,17 +18,11 @@ export const ActivityLog: CollectionConfig = {
     description: 'Platform activity audit trail',
   },
   access: {
-    read: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: ({ req: { user } }) => isSuperAdmin(user),
     // Only system can create (via hooks)
     create: () => false,
     update: () => false,
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   fields: [
     {

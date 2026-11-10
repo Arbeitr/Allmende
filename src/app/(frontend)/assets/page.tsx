@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { headers as getHeaders } from 'next/headers'
 import config from '@/payload.config'
 import { IconDownload, IconPalette, IconTypography, IconPhoto } from '@tabler/icons-react'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import type { Media } from '@/payload-types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -74,8 +75,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
   // Build filter for brand-scoped queries.
   // For non-internal users (anonymous or viewer), apply the isPrivate filter so private
   // items are hidden. Creators and admins see everything.
-  const isInternalUser =
-    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const brandFilter: Where = brandId
     ? !isInternalUser
       ? { and: [{ brand: { equals: brandId } }, noPrivateFilter] }
@@ -374,6 +374,9 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
             <div className="grid gap-4 sm:grid-cols-2">
               {typography.docs.map((spec) => (
                 <Card key={spec.id}>
+                  {spec.googleFontUrl && (
+                    <link rel="stylesheet" href={spec.googleFontUrl} precedence="default" />
+                  )}
                   <CardHeader>
                     <CardTitle className="text-base">{spec.name}</CardTitle>
                     <CardDescription>{spec.fontFamily}</CardDescription>

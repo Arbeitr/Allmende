@@ -279,7 +279,8 @@ await twoFactor.verifyTotp({ code: '123456' })
 | `/api/auth/payload-bridge` | GET | Session + admin | Create Payload session |
 | `/api/auth/wordpress-token` | POST | Session | Generate WordPress SSO JWT |
 | `/api/auth/emergency-credentials` | POST | Session | Generate emergency access |
-| `/api/health` | GET | None | Health check |
+| `/api/health` | GET | None | Liveness check (no DB) |
+| `/api/health/ready` | GET | None | Readiness check (incl. DB) |
 | `/api/offline-bundle?brand=slug` | GET | None | Offline brand bundle |
 | `/api/v1/templates` | POST | Payload + admin/creator | Create template |
 | `/api/v1/templates/:id` | GET/PATCH/DELETE | Payload | Template CRUD |

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 /**
  * SSO Audit Log Collection
@@ -20,16 +21,10 @@ export const SsoAuditLog: CollectionConfig = {
     group: 'System',
   },
   access: {
-    read: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: ({ req: { user } }) => isSuperAdmin(user),
     create: () => false,
     update: () => false,
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   hooks: {
     afterChange: [

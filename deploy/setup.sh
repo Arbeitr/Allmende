@@ -115,7 +115,7 @@ wait_for_health() {
   info "Waiting for app to be healthy..."
   local attempts=0
   local max_attempts=24  # 24 × 5s = 120s
-  until curl -sf http://localhost:3000/api/health > /dev/null 2>&1; do
+  until curl -sf http://localhost:3000/api/health/ready > /dev/null 2>&1; do
     attempts=$((attempts + 1))
     if [[ $attempts -ge $max_attempts ]]; then
       die "App did not become healthy after 120s. Check: docker compose logs app"

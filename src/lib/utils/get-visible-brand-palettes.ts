@@ -1,4 +1,5 @@
 import type { Payload, Where } from 'payload'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import type { ColorPalette } from '@/payload-types'
 
 type AuthUser = Awaited<ReturnType<Payload['auth']>>['user']
@@ -13,8 +14,7 @@ export async function getVisibleBrandPalettes({
   brandId: number | string
   user: AuthUser
 }): Promise<ColorPalette[]> {
-  const isInternalUser =
-    user?.role === 'creator' || user?.role === 'admin' || user?.role === 'sub-admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }
