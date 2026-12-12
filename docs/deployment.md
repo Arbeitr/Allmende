@@ -198,6 +198,8 @@ docker compose logs -f caddy     # Caddy/TLS logs
 docker compose logs -f postgres  # Database logs
 ```
 
+Container logs are rotated (`json-file`, 10 MB × 3 files per service). Containers have memory/CPU limits that can be overridden in `.env` (`APP_MEM_LIMIT`, `APP_CPUS`, `POSTGRES_MEM_LIMIT`, `POSTGRES_CPUS`, `CADDY_MEM_LIMIT`, `CADDY_CPUS`). The app runs under `tini` with an exec-form `CMD`, so `docker compose stop` shuts Node down gracefully (30 s grace period). Image tags for `postgres` and `caddy` are pinned in `docker-compose.yml`; bump them deliberately (PostgreSQL major upgrades need a dump/restore).
+
 ### Database backup
 
 ```bash

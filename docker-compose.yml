@@ -1,4 +1,8 @@
-version: '3.8'
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
 
 services:
   app:
@@ -8,6 +12,10 @@ services:
       args:
         - NEXT_PUBLIC_APP_URL
     restart: unless-stopped
+    logging: *default-logging
+    stop_grace_period: 30s
+    mem_limit: ${APP_MEM_LIMIT:-2g}
+    cpus: ${APP_CPUS:-1.5}
     ports:
       # Bind to loopback only — Caddy proxies via Docker network.
       # Docker bypasses UFW iptables rules, so binding to 0.0.0.0 would
@@ -31,8 +39,12 @@ services:
       start_period: 60s
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     restart: unless-stopped
+    logging: *default-logging
+    stop_grace_period: 60s
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
+    cpus: ${POSTGRES_CPUS:-1.0}
     volumes:
       - pgdata:/var/lib/postgresql/data
     environment:
@@ -62,12 +74,16 @@ services:
       postgres:
         condition: service_healthy
     restart: no
+    logging: *default-logging
     profiles:
       - migrate
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.9-alpine
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${CADDY_MEM_LIMIT:-256m}
+    cpus: ${CADDY_CPUS:-0.5}
     env_file:
       - .env
     ports:
