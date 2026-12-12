@@ -59,6 +59,7 @@
       "yunohost_session_missing": "Authentication session not found. Please try again.",
       "yunohost_session_expired": "Authentication session expired. Please try again.",
       "yunohost_rate_limited": "Too many requests. Please wait a moment before trying again.",
+      "yunohost_2fa_required": "Two-factor authentication must be enabled before using SSO. Please set it up with your password login first.",
       "yunohost_sso_failed": "SSO authentication failed. Please try again.",
       "yunohostGeneric": "An error occurred during single sign-on. Please try again."
     },

@@ -71,7 +71,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           depth: 0,
           overrideAccess: true,
         })
-        user = (found.docs[0] ?? null) as typeof payloadUser
+        // better-auth owns the role (e.g. yunohost_setup); never trust a stale Payload copy
+        user = found.docs[0]
+          ? ({ ...found.docs[0], role: betterAuthSession.user.role ?? found.docs[0].role } as typeof payloadUser)
+          : null
       }
     }
 

@@ -46,4 +46,21 @@ describe('Users.role source of truth', () => {
     } as never)
     expect(again?.role).toBe('viewer')
   })
+
+  it('keeps yunohost_setup in Payload while better-auth holds it, across requests', async () => {
+    const stored = { id: 1, email: 'sso@b.test', name: 'S', role: 'viewer' }
+    const payload = {
+      find: vi.fn(async () => ({ docs: [stored] })),
+      update: vi.fn(async ({ data }: { data: Record<string, string> }) =>
+        Object.assign(stored, data),
+      ),
+    } as unknown as Payload
+    const baUser = { id: 'ba2', email: 'sso@b.test', name: 'S', role: 'yunohost_setup' }
+
+    for (let i = 0; i < 3; i++) {
+      const result = await findOrCreatePayloadUser(payload, baUser as never)
+      expect(result?.role).toBe('yunohost_setup')
+    }
+    expect(stored.role).toBe('yunohost_setup')
+  })
 })

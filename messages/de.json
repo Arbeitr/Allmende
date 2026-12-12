@@ -59,6 +59,7 @@
       "yunohost_session_missing": "Authentifizierungssitzung nicht gefunden. Bitte versuchen Sie es erneut.",
       "yunohost_session_expired": "Authentifizierungssitzung abgelaufen. Bitte versuchen Sie es erneut.",
       "yunohost_rate_limited": "Zu viele Anfragen. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+      "yunohost_2fa_required": "Die Zwei-Faktor-Authentifizierung muss vor der SSO-Anmeldung aktiviert sein. Bitte richten Sie sie zuerst über die Passwort-Anmeldung ein.",
       "yunohost_sso_failed": "SSO-Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "yunohostGeneric": "Bei der SSO-Anmeldung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
     },

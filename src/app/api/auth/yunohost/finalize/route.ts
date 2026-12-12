@@ -233,14 +233,23 @@ export async function GET(request: NextRequest) {
     return response
   } else {
     // ── Branch B: JIT provisioned user, needs to set up 2FA ─────────────────
-    // Set role to yunohost_setup to block all data access until TOTP is configured
+    // Privileged accounts must not be demoted; they enable 2FA via password login instead.
+    const currentRole = (dbUser as { role?: string } | null)?.role
+    if (currentRole && !['viewer', 'yunohost_setup'].includes(currentRole)) {
+      await authCtx.internalAdapter.deleteSession(session.session.token)
+      return NextResponse.redirect(new URL('/login?yunohost_error=2fa_required', appBase))
+    }
+
+    // Block all data access until TOTP is configured. better-auth is the source of truth
+    // for roles (payload-auth-strategy syncs it into Payload on every request), so the
+    // restricted role must be set there or it is reverted on the next request.
     try {
+      await authCtx.internalAdapter.updateUser(userId, { role: 'yunohost_setup' })
       const payloadUsers = await payload.find({
         collection: 'users',
         where: { email: { equals: userEmail } },
         limit: 1,
       })
-
       if (payloadUsers.docs.length > 0) {
         await payload.update({
           collection: 'users',
@@ -248,9 +257,11 @@ export async function GET(request: NextRequest) {
           data: { role: 'yunohost_setup' },
         })
       }
-    } catch {
-      // Non-fatal: role update failure means data access is not fully restricted
-      // but the 2FA setup flow still proceeds
+    } catch (error) {
+      // Fail closed: without the restricted role the session would have full data access
+      console.error('[OIDC Finalize] Failed to restrict Branch B user:', error)
+      await authCtx.internalAdapter.deleteSession(session.session.token)
+      return NextResponse.redirect(new URL('/login?yunohost_error=sso_failed', appBase))
     }
 
     // Generate a one-time setup password so the client can call twoFactor.enable

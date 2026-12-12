@@ -456,7 +456,7 @@ flowchart TD
 
 ### Branch B — First-time user (JIT provisioning)
 
-1. Finalize JIT-provisions user via better-auth account linking, sets `role = yunohost_setup`
+1. Finalize JIT-provisions user via better-auth account linking, sets `role = yunohost_setup` on the **better-auth** user (the source of truth, synced to Payload each request; failure aborts the login). Privileged accounts (admin/sub-admin/creator) without 2FA are rejected with `yunohost_error=2fa_required`
 2. Generates random setup password, links temporary credential account (needed for `twoFactor.enable`)
 3. Sets `__Host-yunohost_setup_pw` (5-min) and `__Host-yunohost_2fa_setup` (1-hour) cookies
 4. Redirects to `/settings/two-factor?setup_required=1`; middleware blocks all other routes while sentinel cookie is present

@@ -16,6 +16,8 @@ import { auth } from './auth'
  * 5. If no Payload user exists, one is created/synced from better-auth
  */
 
+type UserRole = 'admin' | 'sub-admin' | 'creator' | 'viewer' | 'yunohost_setup'
+
 interface BetterAuthUser {
   id: string
   email: string
@@ -78,7 +80,7 @@ export async function findOrCreatePayloadUser(
           collection: 'users',
           id: user.id,
           data: {
-            role: betterAuthRole as 'admin' | 'creator' | 'viewer',
+            role: betterAuthRole as UserRole,
             name: betterAuthUser.name || user.name,
           },
         })
@@ -104,7 +106,7 @@ export async function findOrCreatePayloadUser(
       data: {
         email: betterAuthUser.email,
         name: betterAuthUser.name || betterAuthUser.email.split('@')[0],
-        role: (betterAuthUser.role as 'admin' | 'creator' | 'viewer') || 'viewer',
+        role: (betterAuthUser.role as UserRole) || 'viewer',
         // Generate random password since auth is via better-auth
         password: crypto.randomUUID() + crypto.randomUUID(),
       },
