@@ -1,4 +1,3 @@
-import { isIP } from 'node:net'
 import { z } from 'zod'
 
 /**
@@ -54,15 +53,6 @@ const optionalUrl = z.preprocess(
     .optional(),
 )
 
-function isIpOrCidr(entry: string): boolean {
-  const [ip, prefix, ...rest] = entry.split('/')
-  const version = isIP(ip)
-  if (!version || rest.length > 0) return false
-  if (prefix === undefined) return true
-  const bits = Number(prefix)
-  return /^\d+$/.test(prefix) && bits <= (version === 4 ? 32 : 128)
-}
-
 const envSchema = z.object({
   // Required — app will not start without these
   DATABASE_URI: z.string().min(1, 'DATABASE_URI is required'),
@@ -79,6 +69,7 @@ const envSchema = z.object({
     })
     .optional(),
   WORDPRESS_SSO_SECRET: z.string().min(1).optional(),
+  WORDPRESS_SSO_SECRET_PREVIOUS: z.string().min(1).optional(),
   WORDPRESS_SSO_SOFT_DELETE: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
   WORDPRESS_SSO_BACKUP_CODE_COUNT: optionalPositiveInt,
   SSO_COOKIE_DOMAIN: z.string().optional(),
@@ -86,15 +77,6 @@ const envSchema = z.object({
   NEXT_PUBLIC_SERVER_URL: optionalUrl,
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM_ADDRESS: z.string().optional(),
-  TRUSTED_PROXY_IPS: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .refine((v) => v.split(',').every((entry) => isIpOrCidr(entry.trim())), {
-        message: 'TRUSTED_PROXY_IPS must be a comma-separated list of IP addresses or CIDR ranges',
-      })
-      .optional(),
-  ),
 
   // Limits and retention (defaults live where each value is read)
   RATE_LIMIT_AUTH_PER_IP: optionalPositiveInt,

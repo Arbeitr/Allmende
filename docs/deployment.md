@@ -112,6 +112,18 @@ Then log in at `https://your-domain.com/login`.
 > ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs caddy | grep obtained"
 > ```
 
+### Client IP and rate limiting
+
+The app rate-limits by the `X-Real-IP` header only; `X-Forwarded-For` is ignored because clients can spoof it. The [Caddyfile](../Caddyfile) sets `X-Real-IP` to Caddy's resolved `{client_ip}` (overwriting any client-supplied value). The app must therefore only be reachable through Caddy (it binds to `127.0.0.1`).
+
+Trust for upstream proxies is configured **in Caddy**, not in the app. With Cloudflare proxied (orange cloud), set the Cloudflare ranges (https://www.cloudflare.com/ips/) in `.env` so Caddy reads `CF-Connecting-IP`:
+
+```env
+CADDY_TRUSTED_PROXIES=173.245.48.0/20 103.21.244.0/22 ...   # space-separated, all Cloudflare IPv4 + IPv6 ranges
+```
+
+Without it Caddy trusts only private ranges, so behind Cloudflare all users would share Cloudflare edge IPs. Verify with `curl -H 'X-Forwarded-For: 1.2.3.4' https://your-domain/api/health` that spoofed headers do not change the rate-limit IP.
+
 ## Updates
 
 **From your local machine** (also copies the latest `setup.sh` from your working tree first):

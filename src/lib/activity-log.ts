@@ -29,7 +29,7 @@ export async function logActivity(
         documentId: opts.documentId != null ? String(opts.documentId) : undefined,
         user: req.user?.id ?? undefined,
         summary: opts.summary,
-        ipAddress: req.headers?.get?.('x-forwarded-for')?.split(',')[0]?.trim() || undefined,
+        ipAddress: req.headers?.get?.('x-real-ip')?.trim() || undefined,
       },
       draft: true,
       req,

@@ -1,6 +1,19 @@
+{
+	servers {
+		# Only these proxies (e.g. Cloudflare ranges) may supply the real client IP via
+		# client_ip_headers. Without CADDY_TRUSTED_PROXIES no forwarded header is trusted.
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
 {$DOMAIN:localhost} {
 	# Reverse proxy to Next.js app
-	reverse_proxy app:3000
+	# X-Real-IP is the only client IP header the app trusts for rate limiting;
+	# header_up overwrites any value supplied by the client.
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {client_ip}
+	}
 
 	# Security headers
 	header {

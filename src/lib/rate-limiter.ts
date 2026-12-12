@@ -373,49 +373,24 @@ export function formatLockoutMessage(msBeforeNext: number): string {
 // ============================================================================
 
 /**
- * Get client IP from request, handling proxies.
+ * Get client IP from request.
  *
- * Checks x-forwarded-for, x-real-ip, then falls back to socket address.
- * Only trusts forwarded headers when TRUSTED_PROXY_IPS is configured.
+ * Reads only `X-Real-IP`, which the Caddy reverse proxy sets to the resolved client
+ * IP (`header_up X-Real-IP {client_ip}`, see Caddyfile) and overwrites if a client
+ * sends it. `X-Forwarded-For` is deliberately ignored because it is client-controlled.
+ * Which upstream proxies (e.g. Cloudflare) may supply the real IP is configured in
+ * Caddy via `CADDY_TRUSTED_PROXIES`. The app must not be reachable without Caddy.
  *
  * @param request - Incoming request
  * @returns Client IP address
  */
 export function getClientIP(request: Request): string {
-  const trustedProxies = process.env.TRUSTED_PROXY_IPS?.split(',').map((ip) => ip.trim())
-
-  // Only trust forwarded headers if we have configured trusted proxies
-  // (or if no trusted proxies are configured, trust them for backward compat)
-  const shouldTrustForwarded = !trustedProxies || trustedProxies.length === 0
-
-  if (shouldTrustForwarded) {
-    const forwarded = request.headers.get('x-forwarded-for')
-    if (forwarded) {
-      return forwarded.split(',')[0].trim()
-    }
-
-    const realIP = request.headers.get('x-real-ip')
-    if (realIP) {
-      return realIP.trim()
-    }
-  } else {
-    // When trusted proxies are configured, only accept forwarded headers
-    // In Next.js, the socket is not directly accessible on Request,
-    // but Caddy sets x-forwarded-for which we trust when Caddy's IP is in the list
-    const forwarded = request.headers.get('x-forwarded-for')
-    if (forwarded) {
-      return forwarded.split(',')[0].trim()
-    }
-
-    const realIP = request.headers.get('x-real-ip')
-    if (realIP) {
-      return realIP.trim()
-    }
+  const realIP = request.headers.get('x-real-ip')?.trim()
+  if (realIP) {
+    return realIP
   }
 
-  // Fallback: try to get IP from the underlying socket (Node.js)
-  // Next.js Request doesn't expose socket directly, but when running
-  // behind Caddy, x-forwarded-for should always be present
+  // Fallback: socket address (not exposed by Next.js Request; normally absent)
   const socketIP = (request as unknown as { socket?: { remoteAddress?: string } }).socket
     ?.remoteAddress
   if (socketIP) {
@@ -425,7 +400,7 @@ export function getClientIP(request: Request): string {
   // Last resort — log a warning since this means rate limiting is degraded
   console.warn(
     '[RateLimiter] Could not determine client IP — all users will share one rate limit bucket. ' +
-      'Ensure your reverse proxy sets x-forwarded-for or x-real-ip headers.',
+      'Ensure your reverse proxy sets the x-real-ip header.',
   )
   return 'unknown'
 }
