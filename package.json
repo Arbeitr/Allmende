@@ -17,6 +17,7 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts",
     "seed:qupils": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-qupils.ts",
+    "backfill:media-brand": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-media-brand.ts",
     "gc:thumbnails": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/gc-thumbnails.ts",
     "gc:media-variants": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/gc-media-variants.ts",
     "test:email": "tsx scripts/test-email.ts",

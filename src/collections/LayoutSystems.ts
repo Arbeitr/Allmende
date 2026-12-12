@@ -6,6 +6,7 @@ import {
 } from '@/lib/access/brand-access'
 import { isCreatorOrAbove } from '@/lib/access/roles'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
 import { parseColumnRatio } from '@/lib/layout/grid-geometry'
 import { MEDIA_WITH_BLEED, type GridMedium } from '@/lib/layout/grid-presets'
 
@@ -30,6 +31,7 @@ export const LayoutSystems: CollectionConfig = {
     ...brandScopedWriteAccess(),
   },
   hooks: {
+    afterChange: [syncMediaBrand],
     beforeChange: [
       enforceBrandMembership,
       async ({ req, data, operation }) => {

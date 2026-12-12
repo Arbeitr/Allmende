@@ -6,6 +6,7 @@ import {
 } from '@/lib/access/brand-access'
 import { isCreatorOrAbove } from '@/lib/access/roles'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
 
 export const ImageryGuidelines: CollectionConfig = {
   slug: 'imagery-guidelines',
@@ -19,6 +20,7 @@ export const ImageryGuidelines: CollectionConfig = {
     ...brandScopedWriteAccess(),
   },
   hooks: {
+    afterChange: [syncMediaBrand],
     beforeChange: [
       enforceBrandMembership,
       async ({ req, data, operation }) => {

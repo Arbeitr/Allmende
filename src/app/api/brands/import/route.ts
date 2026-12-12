@@ -142,6 +142,16 @@ export async function POST(request: NextRequest) {
     })
     allMaps.brands.set(String(manifest.brand.id), String(newBrand.id))
 
+    // Media was uploaded before the brand existed; assign it so visibility follows the brand
+    if (allMaps.media.size > 0) {
+      await payload.update({
+        collection: 'media',
+        where: { id: { in: [...allMaps.media.values()].map(Number) } },
+        data: { brand: newBrand.id },
+        depth: 0,
+      })
+    }
+
     // ── Phase 3: Create sub-collections in dependency order ──────────────────
     const stats: Record<string, number> = {
       media: mediaCount,

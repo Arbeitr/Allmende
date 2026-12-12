@@ -99,7 +99,8 @@ export const Media: CollectionConfig = {
       label: 'Brand',
       admin: {
         position: 'sidebar',
-        description: 'Associate this media with a brand (for storage quota tracking)',
+        description:
+          'Controls who can see this file (members of private brands only) and counts toward the brand storage quota. Filled automatically when the file is used in a brand document.',
       },
     },
     {

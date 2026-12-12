@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
 import {
   brandScopedRead,
   brandScopedWriteAccess,
@@ -19,6 +20,7 @@ export const Moodboards: CollectionConfig = {
     ...brandScopedWriteAccess(),
   },
   hooks: {
+    afterChange: [syncMediaBrand],
     beforeChange: [
       enforceBrandMembership,
       async ({ req, data, operation }) => {

@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrandFromSelf } from '@/lib/hooks/syncMediaBrand'
 import { logActivity } from '@/lib/activity-log'
 import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { getMemberBrandIds } from '@/lib/access/brand-access'
@@ -128,6 +129,7 @@ export const Brands: CollectionConfig = {
       },
     ],
     afterChange: [
+      syncMediaBrandFromSelf,
       async ({ doc, operation, req }) => {
         await logActivity(req, {
           action: operation === 'create' ? 'create' : 'update',

@@ -1,6 +1,7 @@
 import { APIError } from 'payload'
 import type { Access, CollectionBeforeChangeHook, PayloadRequest, Where } from 'payload'
-import { isCreatorOrAbove, isSuperAdmin } from './roles'
+import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from './roles'
+import { collectMediaIds } from '@/lib/hooks/syncMediaBrand'
 
 export type AccessibleBrand = { id: number; slug: string }
 
@@ -214,12 +215,53 @@ export const assetScopedRead: Access = async ({ req }) => {
 }
 
 /**
+ * Unbranded media that is intentionally readable by every authenticated user:
+ * user avatars and media referenced by brandless Guidelines. Cached per request.
+ */
+async function getSharedMediaIds(req: PayloadRequest): Promise<Array<number | string>> {
+  if (req.context?.sharedMediaIds) {
+    return req.context.sharedMediaIds as Array<number | string>
+  }
+
+  const ids = new Set<number | string>()
+
+  const users = await req.payload.find({
+    collection: 'users',
+    where: { avatar: { exists: true } },
+    limit: 0,
+    depth: 0,
+    select: { avatar: true },
+    overrideAccess: true,
+  })
+  for (const u of users.docs) {
+    const avatar = (u as { avatar?: unknown }).avatar
+    if (typeof avatar === 'number' || typeof avatar === 'string') ids.add(avatar)
+  }
+
+  const guidelines = await req.payload.find({
+    collection: 'guidelines',
+    where: { brand: { exists: false } },
+    limit: 0,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const guidelineFields = req.payload.collections.guidelines.config.fields
+  for (const g of guidelines.docs) collectMediaIds(guidelineFields, g, ids)
+
+  const result = [...ids]
+  if (!req.context) req.context = {}
+  req.context.sharedMediaIds = result
+  return result
+}
+
+/**
  * Access control for the Media collection.
  * Derives access from the associated brand's visibility rather than a per-item field.
  *
  * - Admin → all
  * - yunohost_setup → none (TOTP not yet complete)
- * - Authenticated → brandScopedReadWithUnbranded (inherits brand visibility)
+ * - Authenticated → media of accessible brands, own uploads, shared media (user avatars,
+ *   images of brandless guidelines); sub-admin+ additionally all unbranded media
  * - Anonymous → only media explicitly from public/unlisted brands; unbranded files are NOT public
  */
 export const mediaRead: Access = async ({ req }) => {
@@ -227,9 +269,15 @@ export const mediaRead: Access = async ({ req }) => {
   if (req.user?.role === 'yunohost_setup') return false
 
   if (req.user) {
-    return brandScopedReadWithUnbranded({ req } as Parameters<
-      typeof brandScopedReadWithUnbranded
-    >[0])
+    const brandIds = await getAccessibleBrandIds(req)
+    const sharedIds = await getSharedMediaIds(req)
+
+    const clauses: Where[] = [{ createdBy: { equals: req.user.id } }]
+    if (brandIds.length > 0) clauses.push({ brand: { in: brandIds } })
+    if (isSubAdminOrAbove(req.user)) clauses.push({ brand: { exists: false } })
+    if (sharedIds.length > 0) clauses.push({ id: { in: sharedIds } })
+
+    return { or: clauses } as Where
   }
 
   // Anonymous: only files explicitly associated with a public/unlisted brand.

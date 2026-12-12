@@ -93,8 +93,10 @@ Access is enforced by `mediaRead` in `src/lib/access/brand-access.ts`:
 | User | Can read |
 |---|---|
 | Admin | All media |
-| Authenticated | Media from accessible brands + unbranded media |
+| Authenticated | Media from accessible brands, own uploads, shared media (user avatars, images of brandless Guidelines); sub-admin+ also all unbranded media |
 | Anonymous | Only media explicitly from `public` or `unlisted` brands — unbranded files require auth |
+
+`Media.brand` is filled automatically by the `syncMediaBrand` hook (`src/lib/hooks/`) when a brand document references unbranded media. Backfill existing files with `pnpm backfill:media-brand` (dry run; `--apply` to write; media shared by several brands is reported for manual review).
 
 | Field | Type | Notes |
 |---|---|---|

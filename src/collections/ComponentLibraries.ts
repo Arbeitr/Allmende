@@ -1,5 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
 import {
   brandScopedWriteAccess,
   enforceBrandMembership,
@@ -30,6 +31,7 @@ export const ComponentLibraries: CollectionConfig = {
     ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   hooks: {
+    afterChange: [syncMediaBrand],
     beforeChange: [
       enforceBrandMembership,
       async ({ req, data, operation }) => {
