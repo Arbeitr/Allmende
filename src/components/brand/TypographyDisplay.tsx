@@ -1,4 +1,5 @@
 import { Heading } from '@/components/ui/heading'
+import { BrandFontFaces } from '@/components/brand/BrandFontFaces'
 import type { TypographySpec } from '@/payload-types'
 
 const WEIGHT_NAMES: Record<string, string> = {
@@ -56,6 +57,7 @@ export function TypographyDisplay({
 }: TypographyDisplayProps) {
   return (
     <div>
+      <BrandFontFaces specs={specs} />
       {specs.map((spec) => (
         <section key={spec.id} className="border-t pt-12 pb-16">
           {/* Font loading — precedence hoists the <link> into <head> (React 19), fixing Firefox Android */}

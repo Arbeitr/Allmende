@@ -14,6 +14,7 @@ import { DownloadableAssetsSection } from '@/components/assets/DownloadableAsset
 import { AssetsBrandSelector } from '@/components/assets/AssetsBrandSelector'
 import { AssetsSectionsWrapper } from '@/components/assets/AssetsSectionsWrapper'
 import type { Where } from 'payload'
+import { BrandFontFaces } from '@/components/brand/BrandFontFaces'
 
 export const metadata = {
   title: 'Brand Assets - Brand Platform',
@@ -367,6 +368,7 @@ export default async function AssetsPage({ searchParams }: AssetsPageProps) {
         {/* Typography Section */}
         {typography.docs.length > 0 && (
           <section className="mb-12">
+            <BrandFontFaces specs={typography.docs} />
             <div className="mb-4 flex items-center gap-2">
               <IconTypography className="h-5 w-5 text-primary" />
               <h2 className="text-xl font-semibold">{t('typography')}</h2>

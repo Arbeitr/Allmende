@@ -112,7 +112,22 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     staticDir: 'media',
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip', 'application/postscript'],
+    mimeTypes: [
+      'image/*',
+      'application/pdf',
+      'application/zip',
+      'application/postscript',
+      'font/woff2',
+      'font/woff',
+      'font/ttf',
+      'font/otf',
+      'application/font-woff',
+      'application/font-woff2',
+      'application/x-font-ttf',
+      'application/x-font-otf',
+      'application/x-font-woff',
+      'application/vnd.ms-opentype',
+    ],
     imageSizes: [
       {
         name: 'thumbnail',

@@ -30,6 +30,10 @@ function getMimeType(filename: string): string {
     '.pdf': 'application/pdf',
     '.zip': 'application/zip',
     '.eps': 'application/postscript',
+    '.woff2': 'font/woff2',
+    '.woff': 'font/woff',
+    '.ttf': 'font/ttf',
+    '.otf': 'font/otf',
   }
   return types[ext] ?? 'application/octet-stream'
 }
