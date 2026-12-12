@@ -210,7 +210,7 @@ export interface Media {
     | null;
   description?: string | null;
   /**
-   * Associate this media with a brand (for storage quota tracking)
+   * Controls who can see this file (members of private brands only) and counts toward the brand storage quota. Filled automatically when the file is used in a brand document.
    */
   brand?: (number | null) | Brand;
   createdBy?: (number | null) | User;
