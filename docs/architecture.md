@@ -58,7 +58,7 @@ sequenceDiagram
 
 No separate Payload JWT cookie is issued: every admin request is authenticated by the custom strategy in `src/collections/Users.ts`, which validates the better-auth session (`src/lib/payload-auth-strategy.ts`). Panel access requires `isSubAdminOrAbove`.
 
-> **Known issues:** the bridge currently returns 403 when `wordpressSsoEnabled` is off, and its `mapRole()` stores `sub-admin` as `viewer` in the Payload users collection ([#159](https://github.com/Arbeitr/Brand-Platform/issues/159)).
+The bridge does not depend on any PlatformSettings feature flag (it works with `wordpressSsoEnabled` off) and preserves the `sub-admin` role in Payload `users`.
 
 ### 3. WordPress SSO
 
@@ -335,13 +335,10 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 | better-auth | Payload | WordPress | Capabilities |
 |-------------|---------|-----------|--------------|
 | `admin` | `admin` | `administrator` | Super-Admin: full access, user management, platform settings; bypasses brand checks |
-| `sub-admin` | `sub-admin`* | `subscriber`** | Payload admin panel access; brand-scoped management (member brands only) |
+| `sub-admin` | `sub-admin` | `editor` | Payload admin panel access; brand-scoped management (member brands only) |
 | `creator` | `creator` | `editor` | Create/edit templates, brands, assets |
 | `viewer` | `viewer` | `subscriber` | View published content only |
 | `yunohost_setup` | `yunohost_setup` | _(never reaches WP)_ | Temporary — no data access; only 2FA setup allowed |
-
-\* Currently stored as `viewer` in Payload users by the payload-bridge `mapRole()` (known issue).
-\*\* The WordPress plugin's `map_role()` has no `sub-admin` entry and falls back to `subscriber` (known issue).
 
 `yunohost_setup` is a transient role assigned to JIT-provisioned SSO users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
 
