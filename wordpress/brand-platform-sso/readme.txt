@@ -4,7 +4,7 @@ Tags: sso, single-sign-on, authentication, better-auth, 2fa, emergency-access
 Requires at least: 5.0
 Tested up to: 6.4
 Requires PHP: 8.2
-Stable tag: 2.5.7
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,13 @@ Ja, das Standard-WordPress-Anmeldeformular ist weiterhin für Nicht-SSO-Benutzer
 SSO-Benutzer können sich über Notfall-Zugangsdaten anmelden wenn nötig.
 
 == Changelog ==
+
+= 2.6.0 =
+* Fix: Notfall-Telemetrie wird über die gesendete wordpress_url signiert (wurde zuvor von der Plattform abgelehnt)
+* Push-Endpunkte akzeptieren ?sig=&ts= Query-Parameter (X-SSO-Header als Fallback)
+* sub-admin wird auf die WordPress-Rolle Editor abgebildet
+* Optionale Konstante BRAND_PLATFORM_SSO_SECRET_PREVIOUS für die Secret-Rotation
+* Leere Backup-Code-Liste widerruft alle Backup-Codes eines Benutzers
 
 = 2.5.7 =
 * Mindestanforderung PHP 8.2 (PHP 7.x/8.1 sind EOL und von CVE-2026-109618/109619 betroffen)

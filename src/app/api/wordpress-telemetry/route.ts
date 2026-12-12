@@ -19,7 +19,6 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import * as crypto from 'crypto'
 import {
   checkTelemetryRateLimit,
   checkTelemetryRateLimitByUrl,
@@ -27,6 +26,7 @@ import {
   getRateLimitHeaders,
 } from '@/lib/rate-limiter'
 import { sendAdminAlertEmail } from '@/lib/email'
+import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -95,20 +95,15 @@ export async function POST(request: Request) {
   }
 
   // Verify signature
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
+  if (getWordPressVerificationSecrets().length === 0) {
     console.error('[Telemetry] WORDPRESS_SSO_SECRET not configured')
     return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
   }
 
   // Signature is computed over wordpress_url:timestamp
-  const expectedSignature = crypto
-    .createHmac('sha256', secret)
-    .update(`${payload.wordpress_url}:${timestamp}`)
-    .digest('hex')
-
   if (
-    !crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSignature, 'hex'))
+    typeof payload.wordpress_url !== 'string' ||
+    !verifyWordPressSignature(`${payload.wordpress_url}:${timestamp}`, signature)
   ) {
     console.warn(`[Telemetry] Invalid signature from IP ${ip}`)
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })

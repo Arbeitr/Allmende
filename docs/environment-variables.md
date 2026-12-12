@@ -97,6 +97,7 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `NEXT_PUBLIC_APP_URL` | Yes | Public app URL — **baked into the Docker image as a build ARG**; must be set before building (e.g. `https://yourdomain.com`). Not validated at runtime |
 | `DOMAIN` | Production | Domain name for Caddy TLS (no `https://`, no trailing slash). Read by Caddy only |
 | `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
+| `WORDPRESS_SSO_SECRET_PREVIOUS` | No | Previous secret, also accepted when verifying inbound WordPress signatures during a [secret rotation](wordpress-sso.md#secret-rotation) |
 | `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default. Must be `http(s)`. With `NODE_ENV=production` it must be HTTPS on a non-private host (no `localhost`, loopback, RFC1918 or link-local addresses), otherwise the app refuses to start. For a local production build (`pnpm build && pnpm start`), leave it unset or use a public HTTPS URL |
 | `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies (production) |
 | `WORDPRESS_SSO_SOFT_DELETE` | No | `true` or `false` (default `false`): deactivate WP users instead of deleting them |
@@ -109,7 +110,7 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `MEDIA_VARIANT_CACHE_MAX_MB` | No | Positive integer: size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |
 | `RATE_LIMIT_AUTH_PER_IP` | No | Positive integer: max auth attempts per IP per 60 sec (default: `10`) |
 | `RATE_LIMIT_AUTH_PER_USER` | No | Positive integer: max failed auth attempts before user lockout (default: `5`) |
-| `TRUSTED_PROXY_IPS` | No | Comma-separated list of IP addresses or CIDR ranges of trusted proxies for real IP extraction (e.g. Cloudflare IP ranges) |
+| `CADDY_TRUSTED_PROXIES` | No | Read by **Caddy**, not the app: space-separated IPs/CIDRs of upstream proxies (e.g. Cloudflare ranges) allowed to supply the real client IP. Default: `private_ranges`. See [deployment](deployment.md#client-ip-and-rate-limiting) |
 | `WORDPRESS_SSO_BACKUP_CODE_COUNT` | No | Positive integer: number of one-time backup codes to generate (default: `10`) |
 | `YUNOHOST_OIDC_DISCOVERY_URL` | No | HTTPS OIDC discovery URL of the OIDC SSO provider, e.g. Pocket-ID (SSRF-protected; must be public HTTPS host) |
 | `YUNOHOST_OIDC_CLIENT_ID` | No | OIDC client ID registered in the OIDC SSO provider (e.g. Pocket-ID) |

@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { RevokeBackupCodesCard } from './RevokeBackupCodesCard'
 import type { PhpSecurityStatus } from '@/lib/utils/php-security'
 
 const phpBadgeVariant: Record<
@@ -324,6 +325,8 @@ export default function WordPressSsoPage() {
           </CardContent>
         </Card>
       </div>
+
+      <RevokeBackupCodesCard onRevoked={fetchStatus} />
 
       {/* Audit Log */}
       <Card>

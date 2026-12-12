@@ -161,6 +161,9 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Read-only. The role is owned by better-auth and synced here on every request. Change roles on the dashboard users page (/dashboard/users).
+   */
   role: 'admin' | 'sub-admin' | 'creator' | 'viewer' | 'yunohost_setup';
   avatar?: (number | null) | Media;
   /**

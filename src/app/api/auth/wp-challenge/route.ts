@@ -31,6 +31,7 @@ import {
   clearAuthFailures,
 } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -162,7 +163,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    // Check 2FA requirement for admin/editor roles
+    // Check 2FA requirement for admin/sub-admin roles
     const role = (session.user as { role?: string }).role
     if (role === 'admin' || role === 'sub-admin' || role === 'editor') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
@@ -213,8 +214,7 @@ export async function POST(request: Request) {
  * Validate challenge from WordPress
  */
 function validateChallenge(challenge: ChallengePayload): string | null {
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
+  if (getWordPressVerificationSecrets().length === 0) {
     return 'SSO not configured'
   }
 
@@ -240,15 +240,10 @@ function validateChallenge(challenge: ChallengePayload): string | null {
   }
 
   // Verify HMAC signature
-  const expectedSignature = crypto
-    .createHmac('sha256', secret)
-    .update(`${challenge.nonce}:${challenge.timestamp}:${challenge.callback}`)
-    .digest('hex')
-
   if (
-    !crypto.timingSafeEqual(
-      Buffer.from(challenge.signature, 'hex'),
-      Buffer.from(expectedSignature, 'hex'),
+    !verifyWordPressSignature(
+      `${challenge.nonce}:${challenge.timestamp}:${challenge.callback}`,
+      challenge.signature,
     )
   ) {
     return 'Invalid challenge signature'

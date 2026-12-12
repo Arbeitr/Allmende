@@ -32,6 +32,16 @@ function generateSignature(email: string, timestamp: number, secret: string): st
 }
 
 /**
+ * Build a WordPress REST URL with the signature as ?sig=&ts= query parameters.
+ * LiteSpeed/FastCGI hosts (e.g. Hostinger) strip custom X-SSO-* headers, so the
+ * headers are only sent as a fallback for older plugin versions.
+ */
+function signedUrl(url: string, signature: string, timestamp: number): string {
+  const params = new URLSearchParams({ sig: signature, ts: timestamp.toString() })
+  return `${url}?${params.toString()}`
+}
+
+/**
  * Sync user deletion to WordPress
  *
  * Calls the WordPress REST API to delete or deactivate a user.
@@ -79,18 +89,21 @@ export async function syncDeleteToWordPress(
     const timestamp = Date.now()
     const signature = generateSignature(user.email, timestamp, secret)
 
-    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/delete-user`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-SSO-Signature': signature,
-        'X-SSO-Timestamp': timestamp.toString(),
+    const response = await fetch(
+      signedUrl(`${wordpressUrl}/wp-json/brand-platform-sso/v1/delete-user`, signature, timestamp),
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SSO-Signature': signature,
+          'X-SSO-Timestamp': timestamp.toString(),
+        },
+        body: JSON.stringify({
+          email: user.email,
+          soft_delete: softDelete,
+        }),
       },
-      body: JSON.stringify({
-        email: user.email,
-        soft_delete: softDelete,
-      }),
-    })
+    )
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => 'Unknown error')
@@ -142,15 +155,22 @@ export async function syncReactivateToWordPress(user: {
     const timestamp = Date.now()
     const signature = generateSignature(user.email, timestamp, secret)
 
-    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/reactivate-user`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-SSO-Signature': signature,
-        'X-SSO-Timestamp': timestamp.toString(),
+    const response = await fetch(
+      signedUrl(
+        `${wordpressUrl}/wp-json/brand-platform-sso/v1/reactivate-user`,
+        signature,
+        timestamp,
+      ),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SSO-Signature': signature,
+          'X-SSO-Timestamp': timestamp.toString(),
+        },
+        body: JSON.stringify({ email: user.email }),
       },
-      body: JSON.stringify({ email: user.email }),
-    })
+    )
 
     if (!response.ok && response.status !== 404) {
       const errorText = await response.text().catch(() => 'Unknown error')
@@ -207,7 +227,11 @@ export async function syncEmergencyCredentialsToWordPress(
     const signature = generateSignature(credentials.email, timestamp, secret)
 
     const response = await fetch(
-      `${wordpressUrl}/wp-json/brand-platform-sso/v1/emergency-credentials`,
+      signedUrl(
+        `${wordpressUrl}/wp-json/brand-platform-sso/v1/emergency-credentials`,
+        signature,
+        timestamp,
+      ),
       {
         method: 'POST',
         headers: {
@@ -282,7 +306,11 @@ export async function syncSessionInvalidationToWordPress(
     const signature = generateSignature(email, timestamp, secret)
 
     const response = await fetch(
-      `${wordpressUrl}/wp-json/brand-platform-sso/v1/invalidate-sessions`,
+      signedUrl(
+        `${wordpressUrl}/wp-json/brand-platform-sso/v1/invalidate-sessions`,
+        signature,
+        timestamp,
+      ),
       {
         method: 'POST',
         headers: {
@@ -359,18 +387,21 @@ export async function syncEmailChangeToWordPress({
     // Use old email for signature (WordPress will look up user by this email)
     const signature = generateSignature(oldEmail, timestamp, secret)
 
-    const response = await fetch(`${wordpressUrl}/wp-json/brand-platform-sso/v1/update-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-SSO-Signature': signature,
-        'X-SSO-Timestamp': timestamp.toString(),
+    const response = await fetch(
+      signedUrl(`${wordpressUrl}/wp-json/brand-platform-sso/v1/update-email`, signature, timestamp),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SSO-Signature': signature,
+          'X-SSO-Timestamp': timestamp.toString(),
+        },
+        body: JSON.stringify({
+          email: oldEmail,
+          new_email: newEmail,
+        }),
       },
-      body: JSON.stringify({
-        email: oldEmail,
-        new_email: newEmail,
-      }),
-    })
+    )
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => 'Unknown error')

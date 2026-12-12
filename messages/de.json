@@ -689,7 +689,18 @@
         "failure": "Fehlgeschlagen"
       },
       "featureDisabledTitle": "WordPress SSO deaktiviert",
-      "featureDisabledDescription": "WordPress SSO ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen & Funktionen, um auf diese Seite zuzugreifen."
+      "featureDisabledDescription": "WordPress SSO ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen & Funktionen, um auf diese Seite zuzugreifen.",
+      "revoke": {
+        "title": "Backup-Codes widerrufen",
+        "description": "WordPress-Notfall-Backup-Codes ungültig machen, z. B. bei Verdacht auf Kompromittierung. Benutzer können in den Einstellungen neue Codes erzeugen.",
+        "emailPlaceholder": "benutzer@example.com",
+        "revokeUser": "Für Benutzer widerrufen",
+        "revokeAll": "Für alle Benutzer widerrufen",
+        "allUsers": "alle Benutzer",
+        "confirm": "Alle WordPress-Backup-Codes für {target} widerrufen?",
+        "success": "Backup-Codes widerrufen ({count} Benutzer).",
+        "failed": "Widerruf fehlgeschlagen für {count} Benutzer."
+      }
     },
     "yunohostSsoPage": {
       "backToDashboard": "Zurück zum Dashboard",

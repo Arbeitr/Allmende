@@ -689,7 +689,18 @@
         "failure": "Failed"
       },
       "featureDisabledTitle": "WordPress SSO Disabled",
-      "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page."
+      "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page.",
+      "revoke": {
+        "title": "Revoke Backup Codes",
+        "description": "Invalidate WordPress emergency backup codes, e.g. after a suspected leak. Users can generate new codes in their settings.",
+        "emailPlaceholder": "user@example.com",
+        "revokeUser": "Revoke for user",
+        "revokeAll": "Revoke for all users",
+        "allUsers": "all users",
+        "confirm": "Revoke all WordPress backup codes for {target}?",
+        "success": "Backup codes revoked ({count} users).",
+        "failed": "Revocation failed for {count} user(s)."
+      }
     },
     "yunohostSsoPage": {
       "backToDashboard": "Back to Dashboard",
