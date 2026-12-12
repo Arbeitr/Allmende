@@ -17,6 +17,7 @@ import {
 } from '@tabler/icons-react'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { useSession, signOut } from '@/lib/auth-client'
+import { clearUserData } from '@/lib/offline'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -37,6 +38,7 @@ export function UserMenu() {
 
   const handleSignOut = async () => {
     await signOut()
+    await clearUserData()
     router.push('/')
     router.refresh()
   }

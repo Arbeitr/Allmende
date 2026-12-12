@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { defaultCache } from '@serwist/next/worker'
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist'
-import { Serwist, NetworkFirst, CacheFirst, NetworkOnly, StaleWhileRevalidate, CacheableResponsePlugin } from 'serwist'
+import { Serwist, NetworkFirst, CacheFirst, NetworkOnly, CacheableResponsePlugin } from 'serwist'
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -48,10 +48,11 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // Brand pages - stale while revalidate for fast loading
+    // Brand pages - network first; cache is only an offline fallback (cleared on logout)
     {
       matcher: ({ url }) => url.pathname.startsWith('/brand'),
-      handler: new StaleWhileRevalidate({
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 5,
         cacheName: 'brand-pages',
         plugins: [
           {
@@ -63,27 +64,30 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // Templates listing - stale while revalidate
+    // Templates listing - network first
     {
       matcher: ({ url }) => url.pathname === '/templates' || url.pathname === '/templates/',
-      handler: new StaleWhileRevalidate({
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 5,
         cacheName: 'template-pages',
       }),
     },
-    // My Creations - stale while revalidate
+    // My Creations - network first
     {
       matcher: ({ url }) => url.pathname.startsWith('/my-creations'),
-      handler: new StaleWhileRevalidate({
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 5,
         cacheName: 'creation-pages',
       }),
     },
-    // Media files - cache first for performance
+    // Media files - network first so revoked access is re-checked; cache only serves offline
     {
       matcher: ({ url }) => url.pathname.startsWith('/media') || url.pathname.startsWith('/api/media'),
-      handler: new CacheFirst({
+      handler: new NetworkFirst({
         cacheName: 'media-cache',
+        networkTimeoutSeconds: 5,
         plugins: [
-          new CacheableResponsePlugin({ statuses: [0, 200] }),
+          new CacheableResponsePlugin({ statuses: [200] }),
         ],
       }),
     },

@@ -32,6 +32,9 @@ export {
   type CachedSession,
 } from './session-cache'
 
+// Cleanup on logout / user change
+export { clearUserData, clearDataOnUserChange } from './clear-user-data'
+
 // Sync manager
 export {
   syncBrandIfStale,
