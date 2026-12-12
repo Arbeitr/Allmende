@@ -855,6 +855,14 @@ export interface Brand {
      */
     eyebrow?: string | null;
     /**
+     * Pick one of the brand colors. Leave empty to choose automatically. Text on it switches between black and white for contrast.
+     */
+    accentColor?: string | null;
+    /**
+     * Logo shown on the hub tile. Leave empty to choose automatically based on the accent color.
+     */
+    logoSet?: (number | null) | LogoSet;
+    /**
      * Intro text next to the title. Falls back to description, then mission.
      */
     intro?: {
@@ -3381,6 +3389,8 @@ export interface BrandsSelect<T extends boolean = true> {
     | T
     | {
         eyebrow?: T;
+        accentColor?: T;
+        logoSet?: T;
         intro?: T;
       };
   footerSettings?:

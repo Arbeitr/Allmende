@@ -1081,6 +1081,38 @@ export const Brands: CollectionConfig = {
                   },
                 },
                 {
+                  name: 'accentColor',
+                  type: 'text',
+                  label: { en: 'Accent Color', de: 'Akzentfarbe' },
+                  validate: (value: string | null | undefined) =>
+                    !value || /^#[0-9a-fA-F]{6}$/.test(value) || 'Invalid hex color',
+                  admin: {
+                    description: {
+                      en: 'Pick one of the brand colors. Leave empty to choose automatically. Text on it switches between black and white for contrast.',
+                      de: 'Eine der Markenfarben wählen. Leer lassen für automatische Auswahl. Text darauf wechselt für den Kontrast zwischen Schwarz und Weiß.',
+                    },
+                    components: {
+                      Field: '/components/admin/HubAccentColorPicker#HubAccentColorPicker',
+                    },
+                  },
+                },
+                {
+                  name: 'logoSet',
+                  type: 'relationship',
+                  relationTo: 'logo-sets',
+                  label: { en: 'Hub Logo', de: 'Hub-Logo' },
+                  admin: {
+                    description: {
+                      en: 'Logo shown on the hub tile. Leave empty to choose automatically based on the accent color.',
+                      de: 'Logo auf der Hub-Kachel. Leer lassen für automatische Auswahl passend zur Akzentfarbe.',
+                    },
+                  },
+                  filterOptions: ({ id }) => {
+                    if (!id) return false
+                    return { brand: { equals: id } } as import('payload').Where
+                  },
+                },
+                {
                   name: 'intro',
                   type: 'richText',
                   label: { en: 'Intro', de: 'Einleitung' },

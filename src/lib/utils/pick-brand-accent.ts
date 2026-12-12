@@ -47,3 +47,12 @@ export function pickBrandAccent(palettes: ColorPalette[]): string | undefined {
   // Only fall back to all palettes if primary has no usable color
   return (primaryHex.length ? pickAccentHex(primaryHex) : undefined) ?? pickAccentHex(hexOf(sorted))
 }
+
+/** Editor-selected hub accent if valid, otherwise the automatic pick. */
+export function resolveBrandAccent(
+  brand: { hubHero?: { accentColor?: string | null } | null },
+  palettes: ColorPalette[],
+): string | undefined {
+  const chosen = brand.hubHero?.accentColor
+  return chosen && /^#[0-9a-f]{6}$/i.test(chosen) ? chosen : pickBrandAccent(palettes)
+}

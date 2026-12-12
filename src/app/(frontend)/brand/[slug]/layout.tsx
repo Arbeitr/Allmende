@@ -8,7 +8,8 @@ import { buildBrandColorMap } from '@/lib/lexical/brandColor/shared'
 import { getBrandFontVars } from '@/lib/utils/brand-font-vars'
 import { getVisibleBrandPalettes } from '@/lib/utils/get-visible-brand-palettes'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
-import { pickBrandAccent } from '@/lib/utils/pick-brand-accent'
+import { BrandFontFaces } from '@/components/brand/BrandFontFaces'
+import { resolveBrandAccent } from '@/lib/utils/pick-brand-accent'
 
 export default async function BrandLayout({
   children,
@@ -35,11 +36,11 @@ export default async function BrandLayout({
         collection: 'typography-specs',
         where: { brand: { equals: brand.id } },
         limit: 20,
-        depth: 0,
+        depth: 1,
       }),
     ])
 
-    const hex = pickBrandAccent(visiblePalettes)
+    const hex = resolveBrandAccent(brand, visiblePalettes)
     if (hex) {
       cssVars = {
         '--brand-primary': hex,
@@ -58,6 +59,7 @@ export default async function BrandLayout({
 
     return (
       <div style={cssVars}>
+        <BrandFontFaces specs={typoResult.docs} />
         {fontLinks.map((url) => (
           // eslint-disable-next-line @next/next/no-page-custom-font
           <link key={url} rel="stylesheet" href={url} precedence="default" />

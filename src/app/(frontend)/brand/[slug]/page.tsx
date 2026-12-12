@@ -8,7 +8,7 @@ import config from '@/payload.config'
 import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { getVisibleBrandPalettes } from '@/lib/utils/get-visible-brand-palettes'
-import { pickBrandAccent } from '@/lib/utils/pick-brand-accent'
+import { resolveBrandAccent } from '@/lib/utils/pick-brand-accent'
 import { guidelineHref } from '@/lib/utils/guideline-href'
 import {
   IconPalette,
@@ -150,7 +150,11 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     payload.find({
       collection: 'guidelines',
       where: {
-        and: [{ brand: { equals: brand.id } }, { showInNav: { equals: true } }],
+        and: [
+          { or: [{ brand: { equals: brand.id } }, { brand: { exists: false } }] },
+          // not_equals also matches documents created before showInNav existed (null)
+          { showInNav: { not_equals: false } },
+        ],
       },
       sort: 'order',
       limit: 100,
@@ -171,7 +175,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
   ])
 
   const locale = await getLocale()
-  const accentHex = pickBrandAccent(colorPalettes)
+  const accentHex = resolveBrandAccent(brand, colorPalettes)
   const onBrandText = accentHex ? getContrastColor(accentHex) : '#ffffff'
   const isHiddenForAnon = (flag?: boolean | null) => Boolean(flag) && !user
 
@@ -192,7 +196,11 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     onBrandText === '#ffffff'
       ? logoFile(logoSets.docs.find((s) => s.format === 'white' || s.variant === 'reversed'))
       : undefined
-  const tileLogo = reversedLogo ?? logoFile(primaryLogoSet)
+  const chosenLogoId =
+    typeof brand.hubHero?.logoSet === 'object' ? brand.hubHero.logoSet?.id : brand.hubHero?.logoSet
+  const chosenLogoSet = logoSets.docs.find((s) => s.id === chosenLogoId)
+  const chosenLogo = logoFile(chosenLogoSet)
+  const tileLogo = chosenLogo ?? reversedLogo ?? logoFile(primaryLogoSet)
 
   const specimen =
     typographySpecs.docs.find((s) => s.category === 'heading' || s.category === 'display') ??
@@ -287,7 +295,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
       title: t('visual.logos'),
       meta: `${logoSets.docs.length} ${t('hub.sets')}`,
       visual: tileLogo?.url ? (
-        <LogoVisual url={tileLogo.url} alt={tileLogo.alt || brand.name} onBrand={!!reversedLogo} />
+        <LogoVisual url={tileLogo.url} alt={tileLogo.alt || brand.name} onBrand={chosenLogo ? chosenLogoSet?.format === 'white' || chosenLogoSet?.variant === 'reversed' : !!reversedLogo} />
       ) : (
         <IconVisual icon={<IconPhoto />} />
       ),
@@ -395,7 +403,7 @@ export default async function BrandHubPage({ params }: { params: Promise<{ slug:
     const featuredImage = asMedia(guide.featuredImage)
     tiles.push({
       key: `guideline-${guide.id}`,
-      href: guidelineHref(guide.slug, slug),
+      href: guidelineHref(guide.slug, guide.brand ? slug : null),
       title: guide.title,
       visual: featuredImage ? (
         <ImageVisual url={cardUrl(featuredImage)!} alt={featuredImage.alt || guide.title} />
