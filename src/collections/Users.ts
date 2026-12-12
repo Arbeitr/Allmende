@@ -188,9 +188,14 @@ export const Users: CollectionConfig = {
         { label: 'Viewer', value: 'viewer' },
         { label: 'SSO Setup (pending TOTP)', value: 'yunohost_setup' },
       ],
+      admin: {
+        readOnly: true,
+        description:
+          'Read-only. The role is owned by better-auth and synced here on every request. Change roles on the dashboard users page (/dashboard/users).',
+      },
       access: {
-        // Only admins can change roles
-        update: ({ req }) => isSuperAdmin(req.user),
+        // better-auth is the source of truth; edits here would be reverted on the next request
+        update: () => false,
       },
     },
     {

@@ -107,7 +107,7 @@ ActivityLog
 
 ## Roles & Shared Patterns
 
-**Roles** (`Users.role`, default `viewer`): `admin` (Super-Admin), `sub-admin`, `creator`, `viewer`, `yunohost_setup` (transient SSO role pending TOTP — no data access). Helpers in `src/lib/access/roles.ts`: `isSuperAdmin`, `isSubAdminOrAbove`, `isCreatorOrAbove`.
+**Roles** (`Users.role`, default `viewer`): `admin` (Super-Admin), `sub-admin`, `creator`, `viewer`, `yunohost_setup` (transient SSO role pending TOTP — no data access). Helpers in `src/lib/access/roles.ts`: `isSuperAdmin`, `isSubAdminOrAbove`, `isCreatorOrAbove`. The Payload `role` field is read-only: better-auth owns roles and overwrites it per request, so change roles at `/dashboard/users`.
 
 **Standard write access** (brand content collections: Brands, ColorPalettes, TypographySpecs, LogoSets, Iconography/ImageryGuidelines, LayoutSystems, DownloadableAssets, Guidelines, Templates, ComponentLibraries, Moodboards):
 

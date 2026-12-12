@@ -69,7 +69,7 @@ Source: `src/collections/Users.ts`. Auth collection; frontend sessions come from
 | Field | Type | Notes |
 |---|---|---|
 | `name` | text | |
-| `role` | select | `admin` \| `sub-admin` \| `creator` \| `viewer` \| `yunohost_setup`; default `viewer`; admin-only update |
+| `role` | select | `admin` \| `sub-admin` \| `creator` \| `viewer` \| `yunohost_setup`; default `viewer`; read-only in Payload (better-auth is the source of truth; change roles at `/dashboard/users`) |
 | `avatar` | upload → media | |
 | `betterAuthId` | text | read-only, indexed |
 
