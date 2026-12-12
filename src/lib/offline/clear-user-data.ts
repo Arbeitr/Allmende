@@ -22,6 +22,10 @@ export async function clearUserData(): Promise<void> {
   if (typeof caches !== 'undefined') {
     steps.push(...CACHE_NAMES.map((name) => caches.delete(name)))
   }
+  if (typeof navigator !== 'undefined') {
+    // Also let the service worker clear, in case it re-populates a cache concurrently
+    navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_USER_CACHES' })
+  }
   const results = await Promise.allSettled(steps)
   for (const r of results) {
     if (r.status === 'rejected') console.error('[Offline] Failed to clear user data:', r.reason)

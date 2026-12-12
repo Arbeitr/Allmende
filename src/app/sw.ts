@@ -11,6 +11,19 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope & typeof globalThis
 
+const USER_CACHE_NAMES = [
+  'brand-pages',
+  'template-pages',
+  'creation-pages',
+  'media-cache',
+  'offline-bundles',
+  'static-assets',
+]
+
+function isRscRequest(request: Request, url: URL): boolean {
+  return request.headers.get('RSC') === '1' || url.searchParams.has('_rsc')
+}
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
@@ -48,36 +61,33 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // Brand pages - network first; cache is only an offline fallback (cleared on logout)
+    // Brand pages - network first; cache is only an offline fallback (cleared on logout).
+    // RSC requests are left to defaultCache so client navigation never gets stale payloads.
     {
-      matcher: ({ url }) => url.pathname.startsWith('/brand'),
+      matcher: ({ url, request }) => url.pathname.startsWith('/brand') && !isRscRequest(request, url),
       handler: new NetworkFirst({
-        networkTimeoutSeconds: 5,
+        networkTimeoutSeconds: 3,
         cacheName: 'brand-pages',
-        plugins: [
-          {
-            cacheWillUpdate: async ({ response }) => {
-              // Only cache successful responses
-              return response.status === 200 ? response : null
-            },
-          },
-        ],
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
     // Templates listing - network first
     {
-      matcher: ({ url }) => url.pathname === '/templates' || url.pathname === '/templates/',
+      matcher: ({ url, request }) =>
+        (url.pathname === '/templates' || url.pathname === '/templates/') && !isRscRequest(request, url),
       handler: new NetworkFirst({
-        networkTimeoutSeconds: 5,
+        networkTimeoutSeconds: 3,
         cacheName: 'template-pages',
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
     // My Creations - network first
     {
-      matcher: ({ url }) => url.pathname.startsWith('/my-creations'),
+      matcher: ({ url, request }) => url.pathname.startsWith('/my-creations') && !isRscRequest(request, url),
       handler: new NetworkFirst({
-        networkTimeoutSeconds: 5,
+        networkTimeoutSeconds: 3,
         cacheName: 'creation-pages',
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
     // Media files - network first so revoked access is re-checked; cache only serves offline
@@ -121,6 +131,10 @@ const serwist = new Serwist({
 self.addEventListener('message', (event: ExtendableMessageEvent) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting()
+  }
+
+  if (event.data && event.data.type === 'CLEAR_USER_CACHES') {
+    event.waitUntil(Promise.all(USER_CACHE_NAMES.map((name) => caches.delete(name))))
   }
 
   // Handle brand sync requests

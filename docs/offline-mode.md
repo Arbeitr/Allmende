@@ -55,10 +55,12 @@ The service worker uses Serwist for declarative caching instead of manual fetch 
 |-------|----------|----------|
 | `/api/auth/*`, `/admin/*`, `/templates/*/edit` | Network Only | Never cached (real-time required) |
 | `/api/offline-bundle` | Network First (10s timeout) | Falls back to cache on timeout |
-| `/brand/*` | Stale While Revalidate | Returns cached, updates in background |
-| `/templates`, `/my-creations` | Stale While Revalidate | Fast loads with background refresh |
-| `/media/*`, fonts, images | Cache First | Permanent cache for performance |
+| `/brand/*`, `/templates`, `/my-creations` | Network First (3s timeout) | Fresh when online; cache is only an offline/slow-network fallback. RSC requests (`RSC: 1` / `?_rsc=`) bypass these caches |
+| `/media/*`, `/api/media/*` | Network First (5s timeout) | Access re-checked online; cache serves offline |
+| fonts, images, styles | Cache First | Static assets |
 | Fallback | `/~offline` | Document requests when offline |
+
+All user caches (`brand-pages`, `template-pages`, `creation-pages`, `media-cache`, `offline-bundles`, `static-assets`), IndexedDB data and the cached session are cleared on sign-out and when a different user signs in (`clearUserData()`; the service worker also handles a `CLEAR_USER_CACHES` message).
 
 ### Service Worker Communication
 
@@ -205,7 +207,7 @@ interface OfflineBrandBundle {
 }
 ```
 
-Cache headers: `public, max-age=3600, stale-while-revalidate=86400`.
+Cache headers: `private, max-age=3600` with `Vary: Cookie` (response is user-scoped).
 
 ## Offline UI Components
 
