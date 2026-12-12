@@ -202,7 +202,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(bundle, {
       headers: {
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'Cache-Control': 'private, max-age=3600',
+        Vary: 'Cookie',
       },
     })
   } catch (error) {
