@@ -4,7 +4,7 @@ Tags: dashboard, sso, brand-platform, widget
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.2
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPL-2.0+
 
 Adds a WordPress dashboard widget showing Brand Platform SSO status, configuration, user sync stats, and emergency login audit log.
@@ -52,6 +52,9 @@ Yes. Click the gear icon on the widget header (or use the Configure link) to tog
 By default every 5 minutes. You can change this via the `BRAND_PLATFORM_SSO_HEALTH_CACHE_TTL` constant in `wp-config.php` (value in seconds).
 
 == Changelog ==
+
+= 1.0.8 =
+* Fix: Widget liest die Einstellungsnamen des SSO-Plugins (brand_platform_soft_delete, _telemetry_enabled, _enable_user_deletion, _emergency_access, Konstante BRAND_PLATFORM_SSO_EMERGENCY_ACCESS) statt immer Standardwerte anzuzeigen
 
 = 1.0.7 =
 * Mindestanforderung PHP 8.2 (PHP 7.x/8.1 sind EOL und von CVE-2026-109618/109619 betroffen)
