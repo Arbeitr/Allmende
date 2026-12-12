@@ -1,3 +1,4 @@
+import { hashInvitationToken } from '@/lib/invitation-token'
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
@@ -95,7 +96,7 @@ export async function GET(request: NextRequest) {
       const invitationResult = await payload.find({
         collection: 'invitations',
         where: {
-          and: [{ token: { equals: invitationToken } }, { status: { equals: 'pending' } }],
+          and: [{ tokenHash: { equals: hashInvitationToken(invitationToken) } }, { status: { equals: 'pending' } }],
         },
         limit: 1,
         depth: 0,

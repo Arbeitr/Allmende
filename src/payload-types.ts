@@ -2874,10 +2874,6 @@ export interface Invitation {
    */
   pocketIdUserId?: string | null;
   /**
-   * One-time access token for PocketID setup (cleared after acceptance)
-   */
-  pocketIdSetupToken?: string | null;
-  /**
    * Role the user will receive upon registration
    */
   role: 'sub-admin' | 'creator' | 'viewer';
@@ -2885,7 +2881,11 @@ export interface Invitation {
    * Optional: auto-add user as member of this brand
    */
   brand?: (number | null) | Brand;
-  token: string;
+  /**
+   * SHA-256 of the invitation token (the raw token is only sent to the invitee)
+   */
+  tokenHash: string;
+  acceptedBy?: string | null;
   status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
   expiresAt: string;
   invitedBy?: (number | null) | User;
@@ -4157,10 +4157,10 @@ export interface InvitationsSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   pocketIdUserId?: T;
-  pocketIdSetupToken?: T;
   role?: T;
   brand?: T;
-  token?: T;
+  tokenHash?: T;
+  acceptedBy?: T;
   status?: T;
   expiresAt?: T;
   invitedBy?: T;

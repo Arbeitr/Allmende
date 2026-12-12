@@ -2,7 +2,7 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
-import crypto from 'crypto'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { sendInvitationEmail } from '@/lib/email'
 import { isSuperAdmin } from '@/lib/access/roles'
 
@@ -59,7 +59,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     // Refresh token and expiry
-    const newToken = crypto.randomBytes(32).toString('hex')
+    const { token: newToken, tokenHash } = generateInvitationToken()
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + 7)
 
@@ -67,7 +67,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       collection: 'invitations',
       id: invitationId,
       data: {
-        token: newToken,
+        tokenHash,
         expiresAt: expiresAt.toISOString(),
       },
     })

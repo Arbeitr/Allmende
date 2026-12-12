@@ -105,8 +105,8 @@ src/app/
 | `/api/brands/[id]/export` | GET | admin/sub-admin | Export brand + media as ZIP |
 | `/api/health` | GET, OPTIONS | None | Health check for WordPress plugin (CORS enabled) |
 | `/api/invitations` | GET, POST | Super-admin | List and create invitations (optionally Pocket-ID user) |
-| `/api/invitations/validate` | GET | None (token) | Pre-validate invitation token |
-| `/api/invitations/accept` | POST | None (token + email match) | Accept invitation after registration |
+| `/api/invitations/validate` | GET | None (token), IP rate-limited | Pre-validate invitation token (looked up by SHA-256 hash) |
+| `/api/invitations/accept` | POST | None (token + email match), IP rate-limited | Atomically claim + apply invitation for the newly registered user (bound by user id) |
 | `/api/invitations/[id]/resend` | POST | Super-admin | Resend invitation + refresh 7-day expiry |
 | `/api/invitations/[id]/retry` | POST | Super-admin | Retry Pocket-ID provisioning for `failed` SSO invitations |
 | `/api/invitations/[id]/revoke` | POST | Super-admin | Revoke `pending`/`failed` invitation |

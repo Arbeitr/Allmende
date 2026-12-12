@@ -882,7 +882,7 @@ Usage: `assetScopedRead` → ColorPalettes, TypographySpecs, LogoSets, Iconograp
   fields: [
     { name: 'email', type: 'email', required: true },   // Invitee email address
     { name: 'isYunohostUser', type: 'checkbox' },       // OIDC (Pocket-ID) invite; + firstName, lastName,
-    // pocketIdUserId, pocketIdSetupToken
+    // pocketIdUserId
     {
       name: 'role',
       type: 'select',
@@ -892,12 +892,12 @@ Usage: `assetScopedRead` → ColorPalettes, TypographySpecs, LogoSets, Iconograp
     },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },  // Optional brand access
     {
-      name: 'token',
+      name: 'tokenHash',
       type: 'text',
       required: true,
       unique: true,
       index: true,
-      admin: { readOnly: true },  // 64-char hex (crypto.randomBytes(32))
+      admin: { readOnly: true },  // SHA-256 of the 64-char hex token (raw token only emailed)
     },
     {
       name: 'status',

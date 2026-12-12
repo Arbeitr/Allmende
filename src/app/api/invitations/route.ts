@@ -5,6 +5,7 @@ import config from '@payload-config'
 import { z } from 'zod'
 import { sendInvitationEmail, sendYunohostInvitationEmail } from '@/lib/email'
 import { checkInvitationRateLimit } from '@/lib/quotas'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 import { isSuperAdmin } from '@/lib/access/roles'
 
@@ -180,7 +181,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Create invitation (token + expiry auto-generated in beforeChange hook)
+    // Create invitation (expiry auto-generated in beforeChange hook; only the token hash is stored)
+    const { token: inviteToken, tokenHash } = generateInvitationToken()
     const invitation = await payload.create({
       collection: 'invitations',
       data: {
@@ -188,6 +190,7 @@ export async function POST(request: Request) {
         role,
         invitedBy: user.id,
         status: invitationStatus,
+        tokenHash,
         ...(brand ? { brand } : {}),
         ...(isYunohostUser
           ? {
@@ -195,7 +198,6 @@ export async function POST(request: Request) {
               firstName,
               lastName,
               pocketIdUserId,
-              pocketIdSetupToken,
             }
           : {}),
       },
@@ -216,12 +218,12 @@ export async function POST(request: Request) {
             pocketIdUrl,
             pocketIdSetupToken,
             baseUrl,
-            invitation.token as string,
+            inviteToken,
             user.name || user.email,
           )
         } else {
           // External track: standard registration email
-          const inviteUrl = `${baseUrl}/register?token=${invitation.token}`
+          const inviteUrl = `${baseUrl}/register?token=${inviteToken}`
           await sendInvitationEmail(email, inviteUrl, user.name || user.email)
         }
       } catch (emailError) {

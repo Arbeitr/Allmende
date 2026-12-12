@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 import { sendYunohostInvitationEmail } from '@/lib/email'
 import { isSuperAdmin } from '@/lib/access/roles'
@@ -134,14 +135,17 @@ export async function POST(
 
     const pocketIdSetupToken = tokenResult.token
 
-    // Update invitation to pending status with new tokens
+    // The raw invitation token was never stored, so issue a fresh one
+    const { token: invitationToken, tokenHash } = generateInvitationToken()
+
+    // Update invitation to pending status with new token hash
     await payload.update({
       collection: 'invitations',
       id: invitationId,
       data: {
         status: 'pending',
         pocketIdUserId,
-        pocketIdSetupToken,
+        tokenHash,
       },
       overrideAccess: true,
     })
@@ -157,7 +161,7 @@ export async function POST(
         pocketIdUrl,
         pocketIdSetupToken,
         baseUrl,
-        invitation.token as string,
+        invitationToken,
         user.name || user.email,
       )
     } catch (emailError) {

@@ -359,7 +359,8 @@ Manages team member invitations. When created, a unique 64-character hex token i
 | `email` | email | required |
 | `isYunohostUser` | checkbox | OIDC SSO invitation; requires `firstName` + `lastName` |
 | `firstName`, `lastName` | text | |
-| `pocketIdUserId`, `pocketIdSetupToken` | text | read-only; cleared after acceptance |
+| `pocketIdUserId` | text | read-only; cleared after acceptance (the Pocket-ID setup token is never stored) |
+| `tokenHash`, `acceptedBy` | text | SHA-256 of the invitation token (raw token only in the email link); better-auth user id that accepted |
 | `role` | select | `sub-admin` \| `creator` \| `viewer`; default `viewer` |
 | `brand` | relationship → brands | optional; user is added as member on accept |
 | `token` | text | unique, indexed, read-only |

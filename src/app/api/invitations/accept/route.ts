@@ -4,6 +4,8 @@ import config from '@payload-config'
 import { z } from 'zod'
 import { Pool } from 'pg'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
+import { checkAuthRateLimits } from '@/lib/rate-limiter'
+import { hashInvitationToken } from '@/lib/invitation-token'
 import { findOrCreatePayloadUser } from '@/lib/payload-auth-strategy'
 
 const AcceptInvitationSchema = z.object({
@@ -20,18 +22,21 @@ function getPool(): Pool {
 /**
  * POST /api/invitations/accept — Accept an invitation after registration.
  *
- * Token-based (no session required): the 256-bit token proves the caller is
+ * Token-based (no session required, IP rate-limited): the 256-bit token (stored only as a hash) proves the caller is
  * the invited person. The email field is a secondary verification that the
  * user who registered matches the invitation.
  *
  * Side effects:
- * - Marks better-auth user as emailVerified + sets role
+ * - Atomically claims the invitation (concurrent requests cannot both succeed)
+ * - Marks the better-auth user (by id) as emailVerified + sets role
  * - Updates Payload user role
  * - Adds user to invitation's brand members (if brand is set)
- * - Marks invitation as accepted
  * - Logs invitation_accepted activity
  */
 export async function POST(request: Request) {
+  const limited = await checkAuthRateLimits(request)
+  if (limited) return limited
+
   try {
     const raw = await request.json()
     const parsed = AcceptInvitationSchema.safeParse(raw)
@@ -40,13 +45,14 @@ export async function POST(request: Request) {
     }
 
     const { token, email } = parsed.data
+    const tokenHash = hashInvitationToken(token)
     const payload = await getPayload({ config: await config })
 
     // Find pending invitation by token
     const result = await payload.find({
       collection: 'invitations',
       where: {
-        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+        and: [{ tokenHash: { equals: tokenHash } }, { status: { equals: 'pending' } }],
       },
       limit: 1,
       depth: 0,
@@ -57,7 +63,7 @@ export async function POST(request: Request) {
       const accepted = await payload.find({
         collection: 'invitations',
         where: {
-          and: [{ token: { equals: token } }, { status: { equals: 'accepted' } }],
+          and: [{ tokenHash: { equals: tokenHash } }, { status: { equals: 'accepted' } }],
         },
         limit: 1,
         depth: 0,
@@ -98,35 +104,31 @@ export async function POST(request: Request) {
 
     const role = (invitation.role as string) || 'viewer'
 
-    // 1. Update better-auth user: set role + mark email as verified
+    // Bind acceptance to the account that registered with the invited email. Accounts
+    // that predate the invitation are never upgraded through this endpoint.
     const pool = getPool()
-    await pool.query('UPDATE "user" SET "role" = $1, "emailVerified" = true WHERE "email" = $2', [
-      role,
-      email,
-    ])
-
-    // 2. Fetch the better-auth user record (now updated) and find-or-create the Payload user.
-    //    Using findOrCreatePayloadUser avoids the race condition where the Payload user
-    //    hasn't been synced yet immediately after better-auth registration.
-    const baRows = await pool.query<{ id: string; email: string; name: string | null }>(
-      'SELECT id, email, name FROM "user" WHERE "email" = $1 LIMIT 1',
-      [email],
-    )
+    const baRows = await pool.query<{
+      id: string
+      email: string
+      name: string | null
+      createdAt: Date
+    }>('SELECT id, email, name, "createdAt" FROM "user" WHERE "email" = $1 LIMIT 1', [email])
     if (baRows.rows.length === 0) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
-    const baUser = { ...baRows.rows[0], role }
+    const baRow = baRows.rows[0]
+    if (new Date(baRow.createdAt) < new Date(invitation.createdAt)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
-    const payloadUser = await findOrCreatePayloadUser(payload, baUser)
+    // Ensure the Payload user exists (it may not be synced yet right after registration)
+    const payloadUser = await findOrCreatePayloadUser(payload, { ...baRow, role })
     if (!payloadUser) {
       return NextResponse.json({ error: 'Failed to provision user' }, { status: 500 })
     }
 
-    const payloadUserId = String(payloadUser.id)
-
-    // Apply invitation (role assignment, brand membership, mark accepted, activity log)
-    const applyResult = await applyInvitationToUser(payload, invitation, payloadUserId)
-
+    // Atomically claims the invitation, then applies role, verification and brand membership
+    const applyResult = await applyInvitationToUser(payload, invitation, baRow.id)
     if (!applyResult.success) {
       return NextResponse.json({ error: applyResult.error }, { status: 500 })
     }

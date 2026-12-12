@@ -1,6 +1,8 @@
 import { getPayload } from 'payload'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { checkAuthRateLimits } from '@/lib/rate-limiter'
+import { hashInvitationToken } from '@/lib/invitation-token'
 
 /**
  * GET /api/invitations/validate?token=xxx — Validate an invitation token
@@ -8,6 +10,9 @@ import config from '@payload-config'
  * Used by the registration page to pre-fill email and check token validity.
  */
 export async function GET(request: Request) {
+  const limited = await checkAuthRateLimits(request)
+  if (limited) return limited
+
   try {
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
@@ -21,7 +26,7 @@ export async function GET(request: Request) {
     const result = await payload.find({
       collection: 'invitations',
       where: {
-        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+        and: [{ tokenHash: { equals: hashInvitationToken(token) } }, { status: { equals: 'pending' } }],
       },
       limit: 1,
       depth: 0,

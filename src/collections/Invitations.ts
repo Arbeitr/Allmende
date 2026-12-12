@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import crypto from 'crypto'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { isSuperAdmin } from '@/lib/access/roles'
 import { checkInvitationRateLimit } from '@/lib/quotas'
 
@@ -7,7 +7,7 @@ import { checkInvitationRateLimit } from '@/lib/quotas'
  * Invitations Collection
  *
  * Allows admins/creators to invite users to the platform via email.
- * Invitations have a unique token, expiry, and optional brand/role assignment.
+ * Invitations have a unique token (stored only as a SHA-256 hash), expiry, and optional brand/role assignment.
  *
  * Flow:
  * 1. Admin creates invitation (auto-generates token, sends email via Resend)
@@ -92,16 +92,6 @@ export const Invitations: CollectionConfig = {
       },
     },
     {
-      name: 'pocketIdSetupToken',
-      type: 'text',
-      label: 'PocketID Setup Token',
-      admin: {
-        readOnly: true,
-        position: 'sidebar',
-        description: 'One-time access token for PocketID setup (cleared after acceptance)',
-      },
-    },
-    {
       name: 'role',
       type: 'select',
       required: true,
@@ -126,11 +116,24 @@ export const Invitations: CollectionConfig = {
       },
     },
     {
-      name: 'token',
+      name: 'tokenHash',
       type: 'text',
       required: true,
       unique: true,
       index: true,
+      access: {
+        read: () => false,
+      },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'SHA-256 of the invitation token (the raw token is only sent to the invitee)',
+      },
+    },
+    {
+      name: 'acceptedBy',
+      type: 'text',
+      label: 'Accepted By (user id)',
       admin: {
         readOnly: true,
         position: 'sidebar',
@@ -197,8 +200,9 @@ export const Invitations: CollectionConfig = {
             await checkInvitationRateLimit(req, req.user.id as number)
           }
 
-          // Generate secure token
-          data.token = crypto.randomBytes(32).toString('hex')
+          // Routes that email the invitation set tokenHash themselves; otherwise the
+          // invitation gets an unguessable hash and needs a resend to become usable.
+          if (!data.tokenHash) data.tokenHash = generateInvitationToken().tokenHash
           // Set expiry to 7 days from now
           const expires = new Date()
           expires.setDate(expires.getDate() + 7)

@@ -28,6 +28,7 @@ import * as migration_20261024_162417 from './20261024_162417';
 import * as migration_20261024_193632_layout_grids from './20261024_193632_layout_grids';
 import * as migration_20261107_172437 from './20261107_172437';
 import * as migration_20261212_005200_hub_accent_logo from './20261212_005200_hub_accent_logo';
+import * as migration_20261212_020000_invitation_token_hash from './20261212_020000_invitation_token_hash';
 
 export const migrations = [
   {
@@ -179,5 +180,10 @@ export const migrations = [
     up: migration_20261212_005200_hub_accent_logo.up,
     down: migration_20261212_005200_hub_accent_logo.down,
     name: '20261212_005200_hub_accent_logo'
+  },
+  {
+    up: migration_20261212_020000_invitation_token_hash.up,
+    down: migration_20261212_020000_invitation_token_hash.down,
+    name: '20261212_020000_invitation_token_hash',
   },
 ];

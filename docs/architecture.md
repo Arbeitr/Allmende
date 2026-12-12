@@ -196,7 +196,7 @@ sequenceDiagram
   PID-->>API: 201 {id: pocketIdUserId}
   API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
   PID-->>API: 200 {token: setupToken}
-  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation
+  API->>API: Store pocketIdUserId in invitation (setup token only emailed)
   API->>API: Send invitation email with /login?invitation=<token>
   Invitee->>Login: Open invitation link
   Login->>Login: setInvitationCookie() — validates token, sets __Host-yunohost_invitation (2-min)
@@ -489,7 +489,7 @@ sequenceDiagram
   Admin->>API: POST /api/invitations {email, role, brand, isYunohostUser: false}
   API->>Quotas: Invitations beforeChange hook → check daily limit (INVITATION_DAILY_LIMIT)
   Quotas-->>API: OK / error
-  API->>API: Generate 64-char hex token, expiresAt = now+7d
+  API->>API: Generate 64-char hex token (store SHA-256 only), expiresAt = now+7d
   API->>Email: Send invitation email with /register?token=<hex>
   Email-->>Invitee: Registration link
   Invitee->>API: GET /api/invitations/validate?token=<hex>
@@ -524,7 +524,7 @@ sequenceDiagram
   PID-->>API: 201 {id: pocketIdUserId}
   API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
   PID-->>API: 200 {token: setupToken}
-  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation record
+  API->>API: Store pocketIdUserId in invitation record (setup token only emailed)
   API->>Email: Send invitation email with /login?invitation=<token>
   Email-->>Invitee: SSO setup link
   Invitee->>Login: Click link → setInvitationCookie() stores token in __Host-yunohost_invitation
