@@ -188,6 +188,14 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
     return null
   }
 
+  // Serwist is disabled in development, so /sw.js is missing or stale there
+  if (process.env.NODE_ENV === 'development') {
+    const registrations = await navigator.serviceWorker.getRegistrations()
+    await Promise.all(registrations.map((r) => r.unregister()))
+    console.info('[PWA] Service Worker disabled in development')
+    return null
+  }
+
   try {
     const registration = await navigator.serviceWorker.register('/sw.js', {
       scope: '/',
@@ -206,7 +214,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 
     return registration
   } catch (error) {
-    console.error('[PWA] Service Worker registration failed:', error)
+    console.warn('[PWA] Service Worker registration failed:', error)
     return null
   }
 }
