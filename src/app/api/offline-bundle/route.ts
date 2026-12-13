@@ -44,6 +44,10 @@ function generateVersionHash(data: object): string {
   return Math.abs(hash).toString(16)
 }
 
+function isSameOriginPath(url: string): boolean {
+  return url.startsWith('/') && !url.startsWith('//')
+}
+
 /**
  * Extract media URLs from various data structures
  */
@@ -56,14 +60,15 @@ function extractMediaUrls(data: unknown, urls: Set<string> = new Set()): Set<str
     } else {
       const obj = data as Record<string, unknown>
       // Check for media object with url property
-      if (obj.url && typeof obj.url === 'string') {
+      // Same-origin only: other `url` fields (e.g. moodboard links) are external pages, not cacheable media
+      if (obj.url && typeof obj.url === 'string' && isSameOriginPath(obj.url)) {
         urls.add(obj.url)
       }
       // Check for media object with filename in common media patterns
       if (obj.filename && typeof obj.filename === 'string' && obj.mimeType) {
         // This might be a Payload media object
-        if (obj.url) {
-          urls.add(obj.url as string)
+        if (typeof obj.url === 'string' && isSameOriginPath(obj.url)) {
+          urls.add(obj.url)
         }
       }
       // Recurse into object properties

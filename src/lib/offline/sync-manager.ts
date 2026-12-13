@@ -33,7 +33,8 @@ async function fetchBrandBundle(
  * Cache essential media files for a brand bundle
  */
 async function cacheMediaForBundle(bundle: OfflineBrandBundle): Promise<void> {
-  const mediaUrls = bundle.mediaManifest
+  // Cross-origin URLs are blocked by the CSP and cannot be cached anyway (bundles cached before the server filter)
+  const mediaUrls = bundle.mediaManifest.filter((url) => url.startsWith('/') && !url.startsWith('//'))
 
   // Limit concurrent downloads
   const batchSize = 5
