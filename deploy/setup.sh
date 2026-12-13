@@ -607,12 +607,16 @@ run_update() {
 
   cd /srv/brand-platform
 
-  # Backup database before migrations (skip if postgres is not running)
+  # Backup database before migrations (start postgres if it is stopped)
   info "Backing up database before update..."
   BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql"
+  if ! docker compose ps postgres 2>/dev/null | grep -q "running"; then
+    info "Postgres not running — starting it for the backup..."
+    docker compose up -d --wait postgres || warn "Could not start postgres"
+  fi
   if docker compose ps postgres 2>/dev/null | grep -q "running"; then
     docker compose exec -T postgres \
-      pg_dump -U payload brand_platform > "$BACKUP_FILE"
+      pg_dump -U "${POSTGRES_USER:-payload}" "${POSTGRES_DB:-brand_platform}" > "$BACKUP_FILE"
     success "Database backed up to $BACKUP_FILE"
   else
     warn "Postgres not running — skipping pre-update backup"
@@ -637,15 +641,29 @@ run_update() {
   docker compose --profile migrate build --no-cache migrator
   success "Migrator image rebuilt"
 
-  # Now it's safe to swap: bring down old containers and start new ones
+  # Preflight: boot the new image once so a bad .env (the app validates it at
+  # startup) aborts the update while the old containers are still running.
+  info "Validating environment with the new image..."
+  local preflight
+  preflight=$(timeout 20 docker compose run --rm --no-deps -T app node server.js 2>&1 || true)
+  if grep -q "Environment validation failed" <<<"$preflight"; then
+    echo "$preflight" | grep -A10 "Environment validation failed" >&2
+    die "Invalid environment in /srv/brand-platform/.env — fix it and re-run the update. Running services were not touched."
+  fi
+  success "Environment is valid"
+
+  # Migrate before starting the new app so a release that needs the new schema
+  # can become healthy. Postgres data lives in a volume and survives the swap.
   ensure_cache_dir
+  info "Starting database and running migrations..."
+  docker compose up -d --wait postgres
+  run_migrations
+
   info "Swapping to new image..."
-  docker compose down
   docker compose up -d
   success "Services started"
 
   wait_for_health
-  run_migrations
 
   # Prune old images
   info "Pruning unused Docker images..."

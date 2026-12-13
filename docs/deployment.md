@@ -118,7 +118,7 @@ SSH into the server and run:
 sudo bash /srv/brand-platform/deploy/setup.sh --update
 ```
 
-This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, restarts services, waits for health, runs migrations and prunes old images.
+This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, validates `.env` by booting the new image once (aborting before anything is stopped if validation fails), runs migrations against the running database, then recreates the services, waits for health and prunes old images.
 
 **Migrating from a PAT:** the first `--update` on an older server generates the deploy key, prints the public key if GitHub doesn't know it yet (add it as a read-only Deploy Key and re-run), switches `origin` to SSH and removes the PAT rule from `/root/.gitconfig`. Afterwards delete `GITHUB_PAT` from `/srv/brand-platform/.env` and revoke the token on GitHub.
 
