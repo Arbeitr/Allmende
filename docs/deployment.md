@@ -16,9 +16,9 @@ This guide covers deploying Brand Platform to a self-managed VPS using Docker Co
 
 ```mermaid
 flowchart TD
-  A["Fill in .env"] --> B["bash deploy/deploy-remote.sh root@ip"]
-  B --> C["scp .env + setup.sh to server"]
-  C --> D["setup.sh runs as root"]
+  A["Fill in .env"] --> B["scp .env + setup.sh to server"]
+  B --> C["Run setup.sh as root"]
+  C --> D["Generate deploy key · add to GitHub"]
   D --> E["Phase A: System hardening\nDocker · swap · deploy user · SSH · UFW · fail2ban"]
   E --> F["Phase B: App deployment\ngit clone → build → docker compose up"]
   F --> G["Poll /api/health/ready until 200"]
@@ -30,8 +30,8 @@ flowchart TD
 
 - Domain A record pointing to the server IP (**Cloudflare proxy disabled**, gray cloud — required for TLS)
 - SSH key added to Hetzner during server creation
-- GitHub fine-grained PAT with **Contents: read-only** scope
-- `.env` filled in — including `GITHUB_REPO_URL`, `GITHUB_PAT`, and optionally `GIT_BRANCH` (default: `main`)
+- Admin access to the GitHub repo (to add a read-only Deploy Key)
+- `.env` filled in — including `GITHUB_REPO_URL` and optionally `GIT_BRANCH` (default: `main`)
 
 ## First Deploy
 
@@ -39,16 +39,17 @@ flowchart TD
 
 ```bash
 cp .env.example .env
-# Edit .env — set all required values (DOMAIN, passwords, secrets, GITHUB_PAT, etc.)
+# Edit .env — set all required values (DOMAIN, passwords, secrets, etc.)
 ```
 
-### 2. One command
+### 2. Copy files and run setup
 
 ```bash
-bash deploy/deploy-remote.sh root@<server-ip>
+scp .env deploy/setup.sh root@<server-ip>:/root/
+ssh root@<server-ip> bash /root/setup.sh
 ```
 
-This copies `.env` and `deploy/setup.sh` to the server and runs the full setup remotely (~5–8 min). Output is streamed to your terminal.
+Setup takes ~5–8 min. At the clone step it generates a read-only SSH deploy key (`/root/.ssh/brand-platform_deploy`), prints the public key and waits. Add it at `https://github.com/<owner>/<repo>/settings/keys/new` **without** write access, then press Enter. GitHub's SSH host key is pinned from `api.github.com/meta` (no trust-on-first-use).
 
 **What it does automatically:**
 - Installs Docker (official repo), UFW, fail2ban, unattended-upgrades
@@ -63,21 +64,6 @@ This copies `.env` and `deploy/setup.sh` to the server and runs the full setup r
 - Runs all Payload + better-auth migrations
 - Removes sensitive files from root home
 - Prints remaining manual steps
-
-### Alternative: run setup directly on the server
-
-If you can't (or don't want to) run `deploy-remote.sh` from your machine, run `setup.sh` on the server as root. It expects `.env` in the current working directory and clones the repository itself.
-
-```bash
-apt-get update && apt-get install -y git
-git clone https://x-access-token:<GITHUB_PAT>@github.com/Arbeitr/Brand-Platform.git /tmp/bp
-cp /tmp/bp/deploy/setup.sh /tmp/bp/.env.example /root/
-rm -rf /tmp/bp                    # discard the clone that contains the PAT in .git/config
-cd /root
-mv .env.example .env
-nano .env                         # fill in all required values
-bash setup.sh
-```
 
 > ⚠ Setup disables root SSH login and only allows the `deploy` user, whose `authorized_keys` are copied from `/root/.ssh/authorized_keys`. Make sure your public key is in that file first, otherwise only the provider's web console will get you back in.
 
@@ -126,26 +112,24 @@ Without it Caddy trusts only private ranges, so behind Cloudflare all users woul
 
 ## Updates
 
-**From your local machine** (also copies the latest `setup.sh` from your working tree first):
-
-```bash
-bash deploy/deploy-remote.sh deploy@<server-ip> --update
-```
-
-**Directly on the server** (if you're already SSH'd in):
+SSH into the server and run:
 
 ```bash
 sudo bash /srv/brand-platform/deploy/setup.sh --update
 ```
 
-Both do the same thing: pull latest code, rebuild images with `--no-cache`, take a database backup, restart services, wait for health, run migrations, prune old images. The local wrapper just ensures any changes you've made to `setup.sh` itself are pushed to the server before running.
+This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, restarts services, waits for health, runs migrations and prunes old images.
+
+**Migrating from a PAT:** the first `--update` on an older server generates the deploy key, prints the public key if GitHub doesn't know it yet (add it as a read-only Deploy Key and re-run), switches `origin` to SSH and removes the PAT rule from `/root/.gitconfig`. Afterwards delete `GITHUB_PAT` from `/srv/brand-platform/.env` and revoke the token on GitHub.
+
+**Rotating the key:** delete `/root/.ssh/brand-platform_deploy*`, remove the old Deploy Key on GitHub, and run `--update` again.
 
 > **Note**: Root SSH is disabled after first setup. Updates always use the `deploy` user.
 
 ### PHP security updates (WordPress / YunoHost hosts)
 
 ```bash
-bash deploy/deploy-remote.sh deploy@<php-host-ip> --php
+sudo bash ~/setup.sh --php   # on the PHP host, after copying deploy/setup.sh there
 ```
 
 No `.env` needed. On the target host this:
@@ -256,20 +240,19 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 ### Git clone failed
 
-The most common causes are an expired/invalid PAT or a wrong repo URL.
+The most common causes are a missing Deploy Key on GitHub or a wrong repo URL.
 
 ```bash
 # On the server, verify the values in .env
-grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' /srv/brand-platform/.env 2>/dev/null || grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' ~/.env
+grep -E 'GITHUB_REPO_URL|GIT_BRANCH' /srv/brand-platform/.env 2>/dev/null || grep -E 'GITHUB_REPO_URL|GIT_BRANCH' ~/.env
 
-# Test the PAT manually
-git ls-remote https://oauth2:<your-pat>@github.com/<owner>/<repo>.git HEAD
+# Show the public key to add as a read-only Deploy Key, and test access
+sudo cat /root/.ssh/brand-platform_deploy.pub
+sudo GIT_SSH_COMMAND="ssh -i /root/.ssh/brand-platform_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/brand-platform_known_hosts" \
+  git ls-remote git@github.com:<owner>/<repo>.git HEAD
 ```
 
-Once corrected, re-run setup:
-```bash
-bash deploy/deploy-remote.sh root@<server-ip>
-```
+Once corrected, re-run `bash /root/setup.sh` (first install) or `sudo bash /srv/brand-platform/deploy/setup.sh --update`.
 
 ### Docker build failed (pnpm engine error)
 

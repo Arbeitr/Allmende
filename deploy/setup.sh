@@ -4,13 +4,12 @@
 # Usage (first deploy — run as root):
 #   bash setup.sh
 #
-# Usage (update — run as deploy user, script already on server):
+# Usage (update — ssh into the server, then):
 #   sudo bash /srv/brand-platform/deploy/setup.sh --update
 #
 # Usage (PHP security update on WordPress / YunoHost hosts):
 #   sudo bash ~/setup.sh --php
 #
-# See deploy/deploy-remote.sh to run this from your local machine in one command.
 
 set -euo pipefail
 
@@ -69,7 +68,6 @@ validate_required_vars() {
     NEXT_PUBLIC_APP_URL
     DATABASE_URI
     GITHUB_REPO_URL
-    GITHUB_PAT
   )
   for var in "${required_vars[@]}"; do
     if [[ -z "${!var:-}" ]]; then
@@ -143,19 +141,76 @@ run_migrations() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Shared: configure git to use PAT without storing it in .git/config
+# Shared: read-only SSH deploy key for the private repo
 # ─────────────────────────────────────────────────────────────────────────────
 
-configure_git_pat() {
-  local repo_url="$1"
-  local pat="$2"
-  # Strip credentials from the remote URL so the PAT is not stored in .git/config
-  git -C /srv/brand-platform remote set-url origin "$repo_url"
-  # Store the credential substitution in root's gitconfig only (readable by root only)
-  git config --global \
-    "url.https://x-access-token:${pat}@github.com/.insteadOf" \
-    "https://github.com/"
-  success "Git PAT configured (not stored in .git/config)"
+DEPLOY_KEY=/root/.ssh/brand-platform_deploy
+DEPLOY_KNOWN_HOSTS=/root/.ssh/brand-platform_known_hosts
+
+# https://github.com/owner/repo(.git) or git@github.com:owner/repo(.git) → git@github.com:owner/repo.git
+ssh_repo_url() {
+  local path="${1#https://github.com/}"
+  path="${path#git@github.com:}"
+  echo "git@github.com:${path%.git}.git"
+}
+
+deploy_git_ssh_command() {
+  echo "ssh -i $DEPLOY_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$DEPLOY_KNOWN_HOSTS"
+}
+
+ensure_deploy_key() {
+  install -d -m 700 /root/.ssh
+
+  if [[ ! -f "$DEPLOY_KEY" ]]; then
+    info "Generating deploy key..."
+    ssh-keygen -q -t ed25519 -N "" -C "brand-platform-deploy@$(hostname)" -f "$DEPLOY_KEY"
+    success "Deploy key generated"
+  fi
+  chmod 600 "$DEPLOY_KEY"
+
+  # Pin GitHub's host key from the (TLS-protected) meta API instead of trusting on first use
+  if [[ ! -s "$DEPLOY_KNOWN_HOSTS" ]]; then
+    local hostkey
+    hostkey="$(curl -fsSL https://api.github.com/meta | grep -o 'ssh-ed25519 [A-Za-z0-9+/=]*' | head -n1)" \
+      || die "Could not fetch GitHub SSH host key"
+    [[ -n "$hostkey" ]] || die "GitHub SSH host key not found in api.github.com/meta"
+    echo "github.com $hostkey" > "$DEPLOY_KNOWN_HOSTS"
+    chmod 600 "$DEPLOY_KNOWN_HOSTS"
+  fi
+}
+
+# Verify read access; if it fails, show the public key and wait (setup) or abort (update)
+require_repo_access() {
+  local ssh_url="$1"
+  local interactive="${2:-false}"
+  local repo_path="${ssh_url#git@github.com:}"
+  repo_path="${repo_path%.git}"
+
+  until GIT_SSH_COMMAND="$(deploy_git_ssh_command)" git ls-remote "$ssh_url" HEAD >/dev/null 2>&1; do
+    echo ""
+    warn "Deploy key has no read access to ${repo_path} yet."
+    echo "  Add this public key as a read-only Deploy Key:"
+    echo "  https://github.com/${repo_path}/settings/keys/new  (leave 'Allow write access' unchecked)"
+    echo ""
+    cat "${DEPLOY_KEY}.pub"
+    echo ""
+    [[ "$interactive" == "true" && -t 0 ]] || die "Add the deploy key, then re-run."
+    read -r -p "Press Enter once the key is added... "
+  done
+  success "Repository access verified"
+}
+
+# Point the repo at SSH with the deploy key (repo-local config only) and
+# remove any legacy PAT credential rule from root's global gitconfig.
+configure_git_ssh() {
+  local ssh_url="$1"
+  git -C /srv/brand-platform remote set-url origin "$ssh_url"
+  git -C /srv/brand-platform config core.sshCommand "$(deploy_git_ssh_command)"
+
+  local key
+  while read -r key; do
+    [[ -n "$key" ]] && git config --global --unset-all "$key" || true
+  done < <(git config --global --name-only --get-regexp '^url\..*x-access-token.*\.insteadof$' 2>/dev/null || true)
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -445,9 +500,10 @@ EOF
   # Clone repo
   if [[ ! -d /srv/brand-platform/.git ]]; then
     info "Cloning repository..."
-    git clone \
-      "https://x-access-token:${GITHUB_PAT}@${GITHUB_REPO_URL#https://}" \
-      /srv/brand-platform
+    ensure_deploy_key
+    require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")" true
+    GIT_SSH_COMMAND="$(deploy_git_ssh_command)" git clone \
+      "$(ssh_repo_url "$GITHUB_REPO_URL")" /srv/brand-platform
     chown -R deploy:deploy /srv/brand-platform
     success "Repository cloned"
   else
@@ -457,8 +513,8 @@ EOF
   # Allow root to run git commands in this directory even though it's owned by deploy
   git config --global --add safe.directory /srv/brand-platform
 
-  # Strip PAT from .git/config (security: git clone embeds credentials in remote URL)
-  configure_git_pat "$GITHUB_REPO_URL" "$GITHUB_PAT"
+  ensure_deploy_key
+  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
 
   # Copy .env
   info "Copying .env..."
@@ -531,7 +587,7 @@ EOF
   echo -e "${YELLOW}    Check cert: cd /srv/brand-platform && docker compose logs caddy | grep obtained${RESET}"
   echo ""
   echo -e "${BOLD}Future updates:${RESET}"
-  echo "  bash deploy/deploy-remote.sh deploy@$(hostname -I | awk '{print $1}') --update"
+  echo "  ssh deploy@$(hostname -I | awk '{print $1}') sudo bash /srv/brand-platform/deploy/setup.sh --update"
   echo ""
 }
 
@@ -541,8 +597,6 @@ EOF
 
 run_update() {
   # update mode: setup.sh is already on server at /srv/brand-platform/deploy/setup.sh
-  # deploy-remote.sh always scps the latest version before running, so the file
-  # on disk is already the new version before bash executes any of these steps.
 
   [[ -d /srv/brand-platform ]] || die "/srv/brand-platform not found. Run setup mode first."
 
@@ -564,7 +618,10 @@ run_update() {
     warn "Postgres not running — skipping pre-update backup"
   fi
 
-  # Pull latest code (PAT is in root gitconfig insteadOf rule)
+  # Pull latest code over SSH (also migrates servers that still use a PAT)
+  ensure_deploy_key
+  require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")"
+  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
   info "Pulling latest code (branch: ${GIT_BRANCH:-main})..."
   git fetch origin
   git reset --hard "origin/${GIT_BRANCH:-main}"
