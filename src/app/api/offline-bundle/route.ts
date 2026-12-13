@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
+import { RateLimiterMemory } from 'rate-limiter-flexible'
+import { getClientIP } from '@/lib/rate-limiter'
 import type {
   Brand,
   ColorPalette,
@@ -21,6 +23,8 @@ export interface OfflineBrandBundle {
   iconographyGuidelines: IconographyGuideline[]
   layoutSystems: LayoutSystem[]
   guidelines: Guideline[]
+  /** Total documents per collection, so the UI can detect incomplete copies */
+  totalDocs: Record<string, number>
   mediaManifest: string[]
   version: string
   generatedAt: string
@@ -70,6 +74,36 @@ function extractMediaUrls(data: unknown, urls: Set<string> = new Set()): Set<str
   return urls
 }
 
+// 20 bundle requests per minute per user (or IP when anonymous)
+const bundleLimiter = new RateLimiterMemory({ keyPrefix: 'offline_bundle', points: 20, duration: 60 })
+
+// Short-lived per-user cache; keyed by user so access-controlled content is never shared
+const BUNDLE_CACHE_TTL_MS = 60_000
+const BUNDLE_CACHE_MAX = 100
+const bundleCache = new Map<string, { expires: number; bundle: OfflineBrandBundle }>()
+
+function getCachedBundle(key: string): OfflineBrandBundle | null {
+  const hit = bundleCache.get(key)
+  if (!hit) return null
+  if (hit.expires < Date.now()) {
+    bundleCache.delete(key)
+    return null
+  }
+  return hit.bundle
+}
+
+function setCachedBundle(key: string, bundle: OfflineBrandBundle): void {
+  const now = Date.now()
+  for (const [k, v] of bundleCache) if (v.expires < now) bundleCache.delete(k)
+  if (bundleCache.size >= BUNDLE_CACHE_MAX) {
+    const oldest = bundleCache.keys().next().value
+    if (oldest !== undefined) bundleCache.delete(oldest)
+  }
+  bundleCache.set(key, { expires: now + BUNDLE_CACHE_TTL_MS, bundle })
+}
+
+const RESPONSE_HEADERS = { 'Cache-Control': 'private, max-age=3600', Vary: 'Cookie' }
+
 /**
  * GET /api/offline-bundle?brand=<slug>
  * Returns a denormalized bundle of all brand-related data for offline caching
@@ -85,6 +119,21 @@ export async function GET(request: Request) {
 
     const payload = await getPayload({ config: await config })
     const { user } = await payload.auth({ headers: request.headers })
+
+    const limiterKey = user ? `user:${user.id}` : `ip:${getClientIP(request)}`
+    try {
+      await bundleLimiter.consume(limiterKey)
+    } catch (rateLimit) {
+      const retryAfter = Math.ceil(((rateLimit as { msBeforeNext?: number }).msBeforeNext ?? 60000) / 1000)
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      )
+    }
+
+    const cacheKey = `${limiterKey}:${brandSlug}`
+    const cached = getCachedBundle(cacheKey)
+    if (cached) return NextResponse.json(cached, { headers: RESPONSE_HEADERS })
 
     // Fetch brand with depth for nested relationships
     const brandResult = await payload.find({
@@ -116,7 +165,7 @@ export async function GET(request: Request) {
         collection: 'color-palettes',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -124,7 +173,7 @@ export async function GET(request: Request) {
         collection: 'typography-specs',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -132,7 +181,7 @@ export async function GET(request: Request) {
         collection: 'logo-sets',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -140,7 +189,7 @@ export async function GET(request: Request) {
         collection: 'imagery-guidelines',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -148,7 +197,7 @@ export async function GET(request: Request) {
         collection: 'iconography-guidelines',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -156,7 +205,7 @@ export async function GET(request: Request) {
         collection: 'layout-systems',
         where: { brand: { equals: brand.id } },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -172,7 +221,7 @@ export async function GET(request: Request) {
           ],
         },
         depth: 2,
-        limit: 100,
+        pagination: false,
         user,
         overrideAccess: false,
       }),
@@ -195,17 +244,22 @@ export async function GET(request: Request) {
 
     const bundle: OfflineBrandBundle = {
       ...bundleData,
+      totalDocs: {
+        colorPalettes: colorPalettes.totalDocs,
+        typographySpecs: typographySpecs.totalDocs,
+        logoSets: logoSets.totalDocs,
+        imageryGuidelines: imageryGuidelines.totalDocs,
+        iconographyGuidelines: iconographyGuidelines.totalDocs,
+        layoutSystems: layoutSystems.totalDocs,
+        guidelines: guidelines.totalDocs,
+      },
       mediaManifest: Array.from(mediaUrls),
       version: generateVersionHash(bundleData),
       generatedAt: new Date().toISOString(),
     }
 
-    return NextResponse.json(bundle, {
-      headers: {
-        'Cache-Control': 'private, max-age=3600',
-        Vary: 'Cookie',
-      },
-    })
+    setCachedBundle(cacheKey, bundle)
+    return NextResponse.json(bundle, { headers: RESPONSE_HEADERS })
   } catch (error) {
     console.error('Error generating offline bundle:', error)
     return NextResponse.json({ error: 'Failed to generate offline bundle' }, { status: 500 })
