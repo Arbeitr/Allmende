@@ -5,6 +5,7 @@ const payloadMock = {
   findByID: vi.fn(),
   create: vi.fn(),
   find: vi.fn(),
+  count: vi.fn(),
 }
 
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -27,12 +28,28 @@ describe('POST /api/user-creations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     payloadMock.auth.mockResolvedValue({ user })
+    payloadMock.count.mockResolvedValue({ totalDocs: 0 })
   })
 
   it('returns 401 when unauthenticated', async () => {
     payloadMock.auth.mockResolvedValue({ user: null })
     const res = await POST(postRequest(validBody))
     expect(res.status).toBe(401)
+  })
+
+  it('returns 413 when the body exceeds the size limit', async () => {
+    const big = { ...validBody, canvasData: { blob: 'x'.repeat(5 * 1024 * 1024) } }
+    const res = await POST(postRequest(big))
+    expect(res.status).toBe(413)
+    expect(payloadMock.create).not.toHaveBeenCalled()
+  })
+
+  it('returns 403 when the per-user creation quota is reached', async () => {
+    payloadMock.findByID.mockResolvedValue({ id: 42 })
+    payloadMock.count.mockResolvedValue({ totalDocs: 500 })
+    const res = await POST(postRequest(validBody))
+    expect(res.status).toBe(403)
+    expect(payloadMock.create).not.toHaveBeenCalled()
   })
 
   it('returns 404 and creates nothing when the template is not readable', async () => {

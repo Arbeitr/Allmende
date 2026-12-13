@@ -19,6 +19,16 @@ const getUserCreationsLimiter = new RateLimiterMemory({
   duration: 60,
 })
 
+// 30 creations saved per minute per user
+const postUserCreationsLimiter = new RateLimiterMemory({
+  keyPrefix: 'user_creations_post',
+  points: 30,
+  duration: 60,
+})
+
+const MAX_BODY_BYTES = 5 * 1024 * 1024
+const MAX_CREATIONS_PER_USER = Number(process.env.USER_CREATIONS_MAX_PER_USER) || 500
+
 export async function POST(request: Request) {
   try {
     const headers = await getHeaders()
@@ -30,7 +40,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const raw = await request.json()
+    try {
+      await postUserCreationsLimiter.consume(user.id)
+    } catch {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429 },
+      )
+    }
+
+    const declaredLength = Number(request.headers.get('content-length'))
+    if (declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request body too large' }, { status: 413 })
+    }
+    const text = await request.text()
+    if (Buffer.byteLength(text) > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request body too large' }, { status: 413 })
+    }
+
+    let raw: unknown
+    try {
+      raw = JSON.parse(text)
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    }
     const parsed = CreateUserCreationSchema.safeParse(raw)
 
     if (!parsed.success) {
@@ -56,6 +89,18 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Template not found' }, { status: 404 })
       }
       throw error
+    }
+
+    const { totalDocs } = await payload.count({
+      collection: 'user-creations',
+      where: { createdBy: { equals: user.id } },
+      depth: 0,
+    })
+    if (totalDocs >= MAX_CREATIONS_PER_USER) {
+      return NextResponse.json(
+        { error: `Creation limit reached (${MAX_CREATIONS_PER_USER}). Delete old creations first.` },
+        { status: 403 },
+      )
     }
 
     // Create user creation
