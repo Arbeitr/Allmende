@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { admin, twoFactor, genericOAuth } from 'better-auth/plugins'
 import { Pool } from 'pg'
+import { hashInvitationToken } from './invitation-token'
 import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from './wordpress-sync'
 import { generateEmergencyCredentials, formatBackupCodesForDisplay } from './emergency-tokens'
 import { syncEmergencyCredentialsToWordPress } from './wordpress-sync'
@@ -32,6 +33,13 @@ export const auth = betterAuth({
     // Send email verification
     async sendVerificationEmail({ user, url }: { user: { email: string }; url: string }) {
       await sendVerificationMail(user.email, url)
+    },
+  },
+
+  // Emergency credentials are only pushed to WordPress once the address is verified
+  emailVerification: {
+    async afterEmailVerification(user) {
+      await generateAndSyncEmergencyCredentials(user.id, user.email)
     },
   },
 
@@ -130,7 +138,8 @@ export const auth = betterAuth({
       },
       create: {
         after: async (user) => {
-          // Generate emergency credentials for new users and sync to WordPress
+          // Unverified sign-ups are synced after email verification or invitation acceptance
+          if (!user.emailVerified) return
           await generateAndSyncEmergencyCredentials(user.id, user.email)
         },
       },
@@ -217,6 +226,11 @@ export const auth = betterAuth({
   // Hooks for intercepting auth events
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // The platform is invite-only: email sign-up requires a valid pending invitation
+      if (ctx.path === '/sign-up/email') {
+        await assertValidSignUpInvitation(ctx.body?.invitationToken, ctx.body?.email)
+      }
+
       // Validate password complexity on sign-up, password change, and password reset
       const passwordPaths = ['/sign-up/email', '/change-password', '/reset-password/verify']
 
@@ -268,6 +282,39 @@ export const auth = betterAuth({
     }),
   },
 })
+
+async function assertValidSignUpInvitation(token: unknown, email: unknown): Promise<void> {
+  const denied = () =>
+    new APIError('FORBIDDEN', { message: 'Registration requires a valid invitation' })
+
+  if (typeof token !== 'string' || token.length !== 64 || typeof email !== 'string') throw denied()
+
+  const { getPayload } = await import('payload')
+  const config = await import('@payload-config')
+  const payload = await getPayload({ config: config.default })
+
+  const result = await payload.find({
+    collection: 'invitations',
+    where: {
+      and: [
+        { tokenHash: { equals: hashInvitationToken(token) } },
+        { status: { equals: 'pending' } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+  })
+  const invitation = result.docs[0]
+
+  if (
+    !invitation ||
+    invitation.isYunohostUser ||
+    new Date(invitation.expiresAt) < new Date() ||
+    invitation.email.trim().toLowerCase() !== email.trim().toLowerCase()
+  ) {
+    throw denied()
+  }
+}
 
 /**
  * Generate emergency credentials and sync to WordPress

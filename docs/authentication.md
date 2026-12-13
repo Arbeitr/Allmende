@@ -309,6 +309,10 @@ await authClient.admin.impersonateUser({
 await authClient.admin.stopImpersonating()
 ```
 
+## Invite-only Registration
+
+Email/password sign-up (`POST /api/auth/sign-up/email`) is rejected server-side (`hooks.before` in `src/lib/auth.ts`) unless the body carries an `invitationToken` for a pending, unexpired, non-SSO invitation whose email matches the sign-up email. OIDC JIT provisioning and the admin plugin do not use this path. Emergency credentials are synced to WordPress only for verified users: after email verification (`emailVerification.afterEmailVerification`), after invitation acceptance (`/api/invitations/accept`), or immediately for already-verified (OIDC) users.
+
 ## Two-Factor Authentication
 
 ### Enable 2FA

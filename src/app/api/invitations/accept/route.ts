@@ -7,6 +7,7 @@ import { applyInvitationToUser } from '@/lib/invitation-helpers'
 import { checkAuthRateLimits } from '@/lib/rate-limiter'
 import { hashInvitationToken } from '@/lib/invitation-token'
 import { findOrCreatePayloadUser } from '@/lib/payload-auth-strategy'
+import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
 
 const AcceptInvitationSchema = z.object({
   token: z.string().length(64, 'Invalid token'),
@@ -132,6 +133,9 @@ export async function POST(request: Request) {
     if (!applyResult.success) {
       return NextResponse.json({ error: applyResult.error }, { status: 500 })
     }
+
+    // The invited address counts as verified now, so WordPress emergency access can be provisioned
+    await generateAndSyncEmergencyCredentials(baRow.id, baRow.email)
 
     return NextResponse.json({ success: true })
   } catch (error) {

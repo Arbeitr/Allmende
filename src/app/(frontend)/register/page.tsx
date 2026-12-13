@@ -139,7 +139,8 @@ export default function RegisterPage() {
         email,
         password,
         name,
-      })
+        invitationToken: token,
+      } as Parameters<typeof signUp.email>[0])
 
       if (authError) {
         setError(authError.message || 'Registrierung fehlgeschlagen')
