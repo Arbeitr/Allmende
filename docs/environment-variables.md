@@ -107,6 +107,7 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `USER_CREATIONS_MAX_PER_USER` | No | Positive integer: maximum saved user creations per user (default: `500`) |
 | `AUDIT_LOG_RETENTION_DAYS` | No | Positive integer: days to keep SsoAuditLog entries before cleanup (default: `90`) |
 | `ACTIVITY_LOG_RETENTION_DAYS` | No | Positive integer: days to keep ActivityLog entries before cleanup (default: `180`) |
+| `BRAND_IMPORT_MAX_ZIP_MB` / `BRAND_IMPORT_MAX_UNCOMPRESSED_MB` / `BRAND_IMPORT_MAX_ENTRIES` | No | Limits for brand ZIP import: upload size (default `100`), total uncompressed size (default `500`), number of ZIP entries (default `2000`) |
 | `MEDIA_VARIANT_CACHE_MAX_MB` | No | Positive integer: size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |
 | `RATE_LIMIT_AUTH_PER_IP` | No | Positive integer: max auth attempts per IP per 60 sec (default: `10`) |
 | `RATE_LIMIT_AUTH_PER_USER` | No | Positive integer: max failed auth attempts before user lockout (default: `5`) |

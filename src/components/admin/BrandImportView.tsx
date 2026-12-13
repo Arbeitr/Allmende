@@ -104,10 +104,16 @@ export function BrandImportView() {
         error?: string
         brandId?: string
         stats?: ImportStats
+        details?: string[]
+        failures?: { collection: string; name: string; error: string }[]
       }
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error ?? 'Import failed')
+        const lines = [
+          ...(data.details ?? []),
+          ...(data.failures ?? []).map((f) => `${f.collection} "${f.name}": ${f.error}`),
+        ]
+        throw new Error([data.error ?? 'Import failed', ...lines.slice(0, 10)].join('\n'))
       }
 
       setResultStats(data.stats ?? null)
@@ -381,6 +387,7 @@ export function BrandImportView() {
             borderRadius: '4px',
             color: 'var(--theme-error-700, #b91c1c)',
             fontSize: '0.875rem',
+            whiteSpace: 'pre-line',
           }}
         >
           {error}

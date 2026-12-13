@@ -13,11 +13,27 @@ const SVG_NS = 'xmlns="http://www.w3.org/2000/svg"'
 
 describe('sanitizeSvg', () => {
   it.each([
-    ['script tag', `<svg ${SVG_NS}><script>alert(1)</script><rect width="1" height="1"/></svg>`, /script|alert/i],
+    [
+      'script tag',
+      `<svg ${SVG_NS}><script>alert(1)</script><rect width="1" height="1"/></svg>`,
+      /script|alert/i,
+    ],
     ['onload', `<svg ${SVG_NS} onload="alert(1)"><rect width="1" height="1"/></svg>`, /onload/i],
-    ['javascript href', `<svg ${SVG_NS}><a href="javascript:alert(1)"><rect width="1" height="1"/></a></svg>`, /javascript:/i],
-    ['foreignObject', `<svg ${SVG_NS}><foreignObject><iframe src="x"></iframe></foreignObject></svg>`, /foreignObject|iframe/i],
-    ['external use', `<svg ${SVG_NS}><use href="http://evil.example/x.svg#a"/></svg>`, /evil\.example/],
+    [
+      'javascript href',
+      `<svg ${SVG_NS}><a href="javascript:alert(1)"><rect width="1" height="1"/></a></svg>`,
+      /javascript:/i,
+    ],
+    [
+      'foreignObject',
+      `<svg ${SVG_NS}><foreignObject><iframe src="x"></iframe></foreignObject></svg>`,
+      /foreignObject|iframe/i,
+    ],
+    [
+      'external use',
+      `<svg ${SVG_NS}><use href="http://evil.example/x.svg#a"/></svg>`,
+      /evil\.example/,
+    ],
   ])('removes %s', (_n, input, forbidden) => {
     const out = sanitizeSvg(Buffer.from(input)).toString()
     expect(out).not.toMatch(forbidden)
@@ -38,7 +54,9 @@ describe('validateAndSanitizeUpload', () => {
   it('rejects HTML renamed to .png and .svg', async () => {
     for (const name of ['a.png', 'a.svg']) {
       await expect(
-        validateAndSanitizeUpload(file(name, '<html><script>alert(1)</script></html>', 'image/png')),
+        validateAndSanitizeUpload(
+          file(name, '<html><script>alert(1)</script></html>', 'image/png'),
+        ),
       ).rejects.toThrow()
     }
   })
@@ -60,7 +78,10 @@ describe('validateAndSanitizeUpload', () => {
   })
 
   it('sanitizes SVG content and updates size', async () => {
-    const f = file('a.svg', `<?xml version="1.0"?><svg ${SVG_NS}><script>x()</script><rect width="1" height="1"/></svg>`)
+    const f = file(
+      'a.svg',
+      `<?xml version="1.0"?><svg ${SVG_NS}><script>x()</script><rect width="1" height="1"/></svg>`,
+    )
     await validateAndSanitizeUpload(f)
     expect(f.data.toString()).not.toMatch(/script/)
     expect(f.size).toBe(f.data.length)

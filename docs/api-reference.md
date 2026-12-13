@@ -924,9 +924,14 @@ Create a new brand from an export ZIP. Requires `admin` or `sub-admin` role; non
   "stats": { "media": 0, "colorPalettes": 0, "typographySpecs": 0, "logoSets": 0, ... }
 }
 
-// Response 400 (missing fields, invalid ZIP/manifest, incompatible version)
+// Response 400 (missing/invalid fields, invalid ZIP, invalid or incompatible manifest)
 // Response 403 (insufficient role)
+// Response 413 (ZIP, entry count or uncompressed size over the limits)
+// Response 422 (any record failed: everything created is rolled back)
+//   { "success": false, "error": "...", "failures": [{ "collection", "name", "error" }] }
 ```
+
+Safeguards: the manifest is validated with zod (media filenames must be plain names); media types are detected from content, not the manifest (see Media upload validation); records are created with the caller's permissions (`overrideAccess: false`); for non-super-admins `accessLevel`, `members`, quotas and `createdBy` from the manifest are ignored and the brand starts `private`. Limits: `BRAND_IMPORT_MAX_ZIP_MB` (100), `BRAND_IMPORT_MAX_UNCOMPRESSED_MB` (500), `BRAND_IMPORT_MAX_ENTRIES` (2000).
 
 ---
 
