@@ -57,6 +57,7 @@ pnpm dev
 | `pnpm migrate:create` | Manually create a new Payload migration |
 | `pnpm seed` | Populate database with sample data |
 | `pnpm seed:qupils` | Seed secondary test brand data |
+| `pnpm sanitize:svgs` | Sanitize existing uploaded SVGs in place (`--dry-run` supported) |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
 | `pnpm gc:media-variants` | Remove orphaned/expired resized-image variants (`--dry-run` supported) |
 | `pnpm test` | Run integration + E2E tests |

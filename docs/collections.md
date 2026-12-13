@@ -88,6 +88,8 @@ File upload collection. There is **no per-item visibility field** — visibility
 
 File downloads go through `/api/media/file/[...filename]` (custom route that intercepts Payload's default endpoint), which enforces `mediaRead` before streaming the file from disk. Payload's native file endpoint has no access control by default — the custom route is required. The same route serves resized variants (`?w=&q=75`) for `next/image`; deleting a media document also removes its cached variants.
 
+**Upload validation** (`src/lib/upload-validation.ts`, run in the `beforeOperation` hook for every create/update, including brand import): only an explicit allowlist is accepted (PNG, JPEG, WebP, GIF, AVIF, SVG, PDF, ZIP, EPS/AI, WOFF/WOFF2/TTF/OTF). The real type is detected from the file content (magic bytes, text sniff for SVG) and must match the extension; the client-declared MIME type is ignored. Violations are rejected with 400. SVGs are sanitized (`src/lib/svg-sanitize.ts`, DOMPurify): scripts, `on*` handlers, `<foreignObject>` and non-fragment `href`s are removed. Sanitize existing files with `pnpm sanitize:svgs` (`--dry-run` supported).
+
 Access is enforced by `mediaRead` in `src/lib/access/brand-access.ts`:
 
 | User | Can read |
