@@ -8,6 +8,11 @@ import {
   mediaRead,
 } from '@/lib/access/brand-access'
 import { deleteVariantsFor } from '@/lib/media-variants'
+import {
+  ALLOWED_UPLOAD_MIME_TYPES,
+  validateAndSanitizeUpload,
+  type UploadFile,
+} from '@/lib/upload-validation'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -24,6 +29,8 @@ export const Media: CollectionConfig = {
       async ({ args, operation }) => {
         if ((operation === 'create' || operation === 'update') && args.req?.file) {
           const ext = path.extname(args.req.file.name)
+          // Validate on the original name (extension must match the real content)
+          await validateAndSanitizeUpload(args.req.file as UploadFile)
           args.req.file.name = `${randomUUID()}${ext}`
         }
         return args
@@ -113,22 +120,7 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     staticDir: 'media',
-    mimeTypes: [
-      'image/*',
-      'application/pdf',
-      'application/zip',
-      'application/postscript',
-      'font/woff2',
-      'font/woff',
-      'font/ttf',
-      'font/otf',
-      'application/font-woff',
-      'application/font-woff2',
-      'application/x-font-ttf',
-      'application/x-font-otf',
-      'application/x-font-woff',
-      'application/vnd.ms-opentype',
-    ],
+    mimeTypes: ALLOWED_UPLOAD_MIME_TYPES,
     imageSizes: [
       {
         name: 'thumbnail',
