@@ -643,9 +643,21 @@ run_update() {
 
   # Preflight: boot the new image once so a bad .env (the app validates it at
   # startup) aborts the update while the old containers are still running.
-  info "Validating environment with the new image..."
-  local preflight
-  preflight=$(timeout 20 docker compose run --rm --no-deps -T app node server.js 2>&1 || true)
+  info "Validating environment with the new image (up to ~20s)..."
+  local preflight="" i
+  docker rm -f bp-preflight >/dev/null 2>&1 || true
+  docker compose run -d --no-deps --name bp-preflight app node server.js >/dev/null
+  for i in $(seq 1 10); do
+    sleep 2
+    preflight=$(docker logs bp-preflight 2>&1 || true)
+    # Validation runs right after "Ready"; a crashed container also ends the wait
+    if grep -q "Environment validation failed" <<<"$preflight" \
+      || [[ "$(docker inspect -f '{{.State.Running}}' bp-preflight 2>/dev/null)" != "true" ]] \
+      || { grep -q "Ready in" <<<"$preflight" && [[ $i -ge 4 ]]; }; then
+      break
+    fi
+  done
+  docker rm -f bp-preflight >/dev/null 2>&1 || true
   if grep -q "Environment validation failed" <<<"$preflight"; then
     echo "$preflight" | grep -A10 "Environment validation failed" >&2
     die "Invalid environment in /srv/brand-platform/.env — fix it and re-run the update. Running services were not touched."
