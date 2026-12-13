@@ -140,34 +140,27 @@ self.addEventListener('message', (event: ExtendableMessageEvent) => {
   // Handle brand sync requests
   if (event.data && event.data.type === 'SYNC_BRAND') {
     const { slug } = event.data
-    // Trigger background sync for specific brand
+    const url = `/api/offline-bundle?brand=${encodeURIComponent(slug)}`
+    const notify = async (success: boolean, error?: string) => {
+      const clients = await self.clients.matchAll()
+      clients.forEach((client: Client) => {
+        client.postMessage({ type: 'BRAND_SYNCED', slug, success, ...(error && { error }) })
+      })
+    }
+
+    // Fetches made inside the SW bypass its own routes, so cache the response explicitly
     event.waitUntil(
-      fetch(`/api/offline-bundle?brand=${slug}`)
-        .then((response) => response.json())
-        .then(() => {
-          // Post message back with sync result
-          self.clients.matchAll().then((clients: readonly Client[]) => {
-            clients.forEach((client: Client) => {
-              client.postMessage({
-                type: 'BRAND_SYNCED',
-                slug,
-                success: true,
-              })
-            })
-          })
-        })
-        .catch((error: Error) => {
-          self.clients.matchAll().then((clients: readonly Client[]) => {
-            clients.forEach((client: Client) => {
-              client.postMessage({
-                type: 'BRAND_SYNCED',
-                slug,
-                success: false,
-                error: error.message,
-              })
-            })
-          })
-        })
+      (async () => {
+        try {
+          const response = await fetch(url, { credentials: 'include' })
+          if (!response.ok) throw new Error(`Offline bundle request failed: ${response.status}`)
+          const cache = await caches.open('offline-bundles')
+          await cache.put(url, response.clone())
+          await notify(true)
+        } catch (error) {
+          await notify(false, (error as Error).message)
+        }
+      })(),
     )
   }
 })
