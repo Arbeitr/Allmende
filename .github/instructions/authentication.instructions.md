@@ -347,7 +347,7 @@ authenticateWithBetterAuth(payload, headers)       // Main auth strategy
 
 ## Rate Limiting
 
-`src/lib/rate-limiter.ts` uses `rate-limiter-flexible` with in-memory storage.
+`src/lib/rate-limiter.ts` uses `rate-limiter-flexible` with Postgres storage (`rate_limiter` table; in-memory under test). Auth/lockout/finalize checks fail closed (`unavailable: true` → 503); telemetry fails open.
 
 | Limiter | Key | Limit | Window | Notes |
 |---------|-----|-------|--------|-------|
@@ -425,7 +425,7 @@ Invitations: an `__Host-yunohost_invitation` cookie (set by `set-invitation-cook
 1. `__Host-yunohost_pending` cookie — UUID v4 format validated
 2. DB lookup with expiry check
 3. Rate limit / lockout check by `userId`
-4. TOTP replay prevention (90-sec in-memory `Map<userId, Map<code, expiresAt>>`)
+4. TOTP replay prevention (90-sec, shared `yunohost_used_totp` table; atomic `claimTotpCode`, fails closed)
 5. TOTP verified with ±1 period tolerance (±30s clock drift)
 6. Session created, cookie signed with HMAC-SHA256 (same as better-call)
 

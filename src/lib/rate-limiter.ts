@@ -2,17 +2,25 @@
  * Rate Limiter Module
  *
  * Provides defense-in-depth rate limiting for authentication endpoints.
- * Uses memory-based storage (suitable for single instance deployments).
+ * State lives in PostgreSQL (`rate_limiter` table), so limits are shared between
+ * instances and survive restarts. Tests use in-memory limiters.
+ *
+ * Failure policy: auth, lockout and SSO-finalize checks fail CLOSED (a store error
+ * denies the request and sets `unavailable`); telemetry checks fail OPEN.
  *
  * Rate Limiting Strategy:
  * - Per-IP sliding window: 10 auth attempts per minute
  * - Per-User lockout: 5 failures → exponential backoff (15min → 30min → 1hr)
  * - Telemetry endpoints: 60 requests per minute per source IP
- *
- * For horizontal scaling, replace MemoryStore with RedisStore.
  */
 
-import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible'
+import {
+  RateLimiterMemory,
+  RateLimiterPostgres,
+  RateLimiterRes,
+  type RateLimiterAbstract,
+} from 'rate-limiter-flexible'
+import { getPool } from '@/lib/db-pool'
 
 // ============================================================================
 // Configuration
@@ -31,13 +39,32 @@ const TELEMETRY_WINDOW_SEC = 60
 // Rate Limiters
 // ============================================================================
 
+interface LimiterOptions {
+  keyPrefix: string
+  points: number
+  duration: number
+  blockDuration?: number
+}
+
+/** Postgres-backed limiter (shared across instances); in-memory under test. */
+export function createLimiter(options: LimiterOptions): RateLimiterAbstract {
+  if (process.env.NODE_ENV === 'test') return new RateLimiterMemory(options)
+  return new RateLimiterPostgres({
+    ...options,
+    storeClient: getPool(),
+    storeType: 'pool',
+    tableName: 'rate_limiter',
+    tableCreated: true,
+  })
+}
+
 /**
  * Per-IP rate limiter for authentication endpoints.
  *
  * Sliding window: 10 attempts per minute per IP.
  * Applies to all auth operations regardless of user.
  */
-export const authRateLimiterByIP = new RateLimiterMemory({
+export const authRateLimiterByIP = createLimiter({
   keyPrefix: 'auth_ip',
   points: AUTH_RATE_LIMIT_PER_IP,
   duration: AUTH_RATE_LIMIT_WINDOW_SEC,
@@ -49,7 +76,7 @@ export const authRateLimiterByIP = new RateLimiterMemory({
  * Tracks failed login attempts per user identifier (email).
  * After 5 failures, user is locked out with exponential backoff.
  */
-export const authFailureLimiterByUser = new RateLimiterMemory({
+export const authFailureLimiterByUser = createLimiter({
   keyPrefix: 'auth_fail_user',
   points: AUTH_FAILURE_LIMIT,
   duration: AUTH_LOCKOUT_BASE_SEC,
@@ -61,7 +88,7 @@ export const authFailureLimiterByUser = new RateLimiterMemory({
  *
  * Limits WordPress instances from overwhelming Brand Platform with telemetry.
  */
-export const telemetryRateLimiter = new RateLimiterMemory({
+export const telemetryRateLimiter = createLimiter({
   keyPrefix: 'telemetry',
   points: TELEMETRY_RATE_LIMIT,
   duration: TELEMETRY_WINDOW_SEC,
@@ -73,7 +100,7 @@ export const telemetryRateLimiter = new RateLimiterMemory({
  * Keyed by the verified WordPress site URL so each instance gets its own quota.
  * This runs as a secondary check AFTER HMAC is verified, so the URL is trusted.
  */
-export const telemetryRateLimiterByUrl = new RateLimiterMemory({
+export const telemetryRateLimiterByUrl = createLimiter({
   keyPrefix: 'telemetry_url',
   points: TELEMETRY_RATE_LIMIT,
   duration: TELEMETRY_WINDOW_SEC,
@@ -84,7 +111,7 @@ export const telemetryRateLimiterByUrl = new RateLimiterMemory({
  *
  * Applied to GET /api/auth/yunohost/finalize to prevent abuse.
  */
-export const yunohostFinalizeRateLimiter = new RateLimiterMemory({
+export const yunohostFinalizeRateLimiter = createLimiter({
   keyPrefix: 'yunohost_finalize',
   points: 20,
   duration: 60,
@@ -99,6 +126,13 @@ export interface RateLimitResult {
   remainingPoints: number
   msBeforeNext: number
   consumedPoints: number
+  /** True when the limiter store failed; callers should answer 503 */
+  unavailable?: boolean
+}
+
+function denyUnavailable(scope: string, error: unknown): RateLimitResult {
+  console.error(`[RateLimiter] ${scope} store error, failing closed:`, error)
+  return { allowed: false, remainingPoints: 0, msBeforeNext: 5000, consumedPoints: 0, unavailable: true }
 }
 
 /**
@@ -125,13 +159,7 @@ export async function checkAuthRateLimitByIP(ip: string): Promise<RateLimitResul
         consumedPoints: error.consumedPoints,
       }
     }
-    // On error, allow the request (fail open for availability)
-    return {
-      allowed: true,
-      remainingPoints: AUTH_RATE_LIMIT_PER_IP,
-      msBeforeNext: 0,
-      consumedPoints: 0,
-    }
+    return denyUnavailable('auth-ip', error)
   }
 }
 
@@ -161,12 +189,7 @@ export async function recordAuthFailure(identifier: string): Promise<RateLimitRe
         consumedPoints: error.consumedPoints,
       }
     }
-    return {
-      allowed: true,
-      remainingPoints: AUTH_FAILURE_LIMIT,
-      msBeforeNext: 0,
-      consumedPoints: 0,
-    }
+    return denyUnavailable('auth-failure', error)
   }
 }
 
@@ -198,14 +221,8 @@ export async function checkUserLockout(identifier: string): Promise<RateLimitRes
       msBeforeNext: result.msBeforeNext,
       consumedPoints: result.consumedPoints,
     }
-  } catch {
-    // On error, allow the request (fail open)
-    return {
-      allowed: true,
-      remainingPoints: AUTH_FAILURE_LIMIT,
-      msBeforeNext: 0,
-      consumedPoints: 0,
-    }
+  } catch (error) {
+    return denyUnavailable('auth-lockout', error)
   }
 }
 
@@ -246,12 +263,7 @@ export async function checkYunohostFinalizeRateLimit(ip: string): Promise<RateLi
         consumedPoints: error.consumedPoints,
       }
     }
-    return {
-      allowed: true,
-      remainingPoints: 20,
-      msBeforeNext: 0,
-      consumedPoints: 0,
-    }
+    return denyUnavailable('yunohost-finalize', error)
   }
 }
 
@@ -279,6 +291,7 @@ export async function checkTelemetryRateLimit(sourceIP: string): Promise<RateLim
         consumedPoints: error.consumedPoints,
       }
     }
+    console.error('[RateLimiter] telemetry store error, failing open:', error)
     return {
       allowed: true,
       remainingPoints: TELEMETRY_RATE_LIMIT,
@@ -323,6 +336,7 @@ export async function checkTelemetryRateLimitByUrl(wordpressUrl: string): Promis
         consumedPoints: error.consumedPoints,
       }
     }
+    console.error('[RateLimiter] telemetry store error, failing open:', error)
     return {
       allowed: true,
       remainingPoints: TELEMETRY_RATE_LIMIT,
@@ -411,6 +425,13 @@ export function getClientIP(request: Request): string {
 
 import { NextResponse } from 'next/server'
 
+export function rateLimiterUnavailableResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'Service temporarily unavailable' },
+    { status: 503, headers: { 'Retry-After': '5' } },
+  )
+}
+
 /**
  * Wrap an API route handler with rate limiting.
  *
@@ -432,6 +453,7 @@ export function withAuthRateLimit(
 
     // Check IP-based rate limit
     const ipResult = await checkAuthRateLimitByIP(ip)
+    if (ipResult.unavailable) return rateLimiterUnavailableResponse()
     if (!ipResult.allowed) {
       return NextResponse.json(
         {
@@ -467,6 +489,7 @@ export async function checkAuthRateLimits(
 
   // Check IP-based rate limit
   const ipResult = await checkAuthRateLimitByIP(ip)
+  if (ipResult.unavailable) return rateLimiterUnavailableResponse()
   if (!ipResult.allowed) {
     return NextResponse.json(
       {
@@ -483,6 +506,7 @@ export async function checkAuthRateLimits(
   // Check user lockout if identifier provided
   if (identifier) {
     const lockoutResult = await checkUserLockout(identifier)
+    if (lockoutResult.unavailable) return rateLimiterUnavailableResponse()
     if (!lockoutResult.allowed) {
       return NextResponse.json(
         {

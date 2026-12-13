@@ -3,7 +3,7 @@ import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@/payload.config'
 import { z } from 'zod'
-import { RateLimiterMemory } from 'rate-limiter-flexible'
+import { createLimiter } from '@/lib/rate-limiter'
 
 const CreateUserCreationSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -13,14 +13,14 @@ const CreateUserCreationSchema = z.object({
 })
 
 // Rate limiter for GET endpoint - 30 requests per minute per user
-const getUserCreationsLimiter = new RateLimiterMemory({
+const getUserCreationsLimiter = createLimiter({
   keyPrefix: 'user_creations_get',
   points: 30,
   duration: 60,
 })
 
 // 30 creations saved per minute per user
-const postUserCreationsLimiter = new RateLimiterMemory({
+const postUserCreationsLimiter = createLimiter({
   keyPrefix: 'user_creations_post',
   points: 30,
   duration: 60,

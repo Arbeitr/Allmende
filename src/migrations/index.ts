@@ -30,6 +30,7 @@ import * as migration_20261107_172437 from './20261107_172437';
 import * as migration_20261212_005200_hub_accent_logo from './20261212_005200_hub_accent_logo';
 import * as migration_20261212_020000_invitation_token_hash from './20261212_020000_invitation_token_hash';
 import * as migration_20261213_190000_brands_unlisted_members_only from './20261213_190000_brands_unlisted_members_only';
+import * as migration_20261214_000000_shared_rate_limits from './20261214_000000_shared_rate_limits';
 
 export const migrations = [
   {
@@ -191,5 +192,10 @@ export const migrations = [
     up: migration_20261213_190000_brands_unlisted_members_only.up,
     down: migration_20261213_190000_brands_unlisted_members_only.down,
     name: '20261213_190000_brands_unlisted_members_only',
+  },
+  {
+    up: migration_20261214_000000_shared_rate_limits.up,
+    down: migration_20261214_000000_shared_rate_limits.down,
+    name: '20261214_000000_shared_rate_limits',
   },
 ];

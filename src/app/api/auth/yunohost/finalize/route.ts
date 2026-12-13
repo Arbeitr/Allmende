@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
   const ip = getClientIP(request)
   const rateLimitResult = await checkYunohostFinalizeRateLimit(ip)
   if (!rateLimitResult.allowed) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=rate_limited', appBase))
+    const reason = rateLimitResult.unavailable ? 'sso_failed' : 'rate_limited'
+    return NextResponse.redirect(new URL(`/login?yunohost_error=${reason}`, appBase))
   }
 
   // Check feature flag

@@ -4,15 +4,14 @@
  */
 
 import { NextResponse } from 'next/server'
-import { RateLimiterMemory } from 'rate-limiter-flexible'
-import { getClientIP } from '@/lib/rate-limiter'
+import { getClientIP, createLimiter } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const MAX_BODY_BYTES = 8 * 1024
 
-const limiter = new RateLimiterMemory({ keyPrefix: 'csp_report', points: 30, duration: 60 })
+const limiter = createLimiter({ keyPrefix: 'csp_report', points: 30, duration: 60 })
 
 const FIELDS = [
   'document-uri',

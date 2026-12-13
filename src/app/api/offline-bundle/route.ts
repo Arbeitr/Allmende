@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { RateLimiterMemory } from 'rate-limiter-flexible'
+import { createLimiter } from '@/lib/rate-limiter'
 import { getClientIP } from '@/lib/rate-limiter'
 import type {
   Brand,
@@ -80,7 +80,7 @@ function extractMediaUrls(data: unknown, urls: Set<string> = new Set()): Set<str
 }
 
 // 20 bundle requests per minute per user (or IP when anonymous)
-const bundleLimiter = new RateLimiterMemory({ keyPrefix: 'offline_bundle', points: 20, duration: 60 })
+const bundleLimiter = createLimiter({ keyPrefix: 'offline_bundle', points: 20, duration: 60 })
 
 // Short-lived per-user cache; keyed by user so access-controlled content is never shared
 const BUNDLE_CACHE_TTL_MS = 60_000

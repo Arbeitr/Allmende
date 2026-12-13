@@ -168,15 +168,12 @@ The platform is designed to run as **exactly one app container**. Several parts 
 |-------|-------|------------------------------------|
 | Uploaded media | Local disk, `/srv/brand-platform-media` → `/app/media` | Files uploaded on one instance are missing on the others |
 | Resized image variants | Local disk, `/srv/brand-platform-cache` → `/app/.cache/media-variants` | Cache is per instance (no correctness issue, only duplicate work) |
-| Auth rate limits and lockouts | Memory (`RateLimiterMemory`, `src/lib/rate-limiter.ts`) | Limits are per instance, so attackers get N× the attempts |
-| API rate limits (telemetry, user creations) | Memory (`src/lib/rate-limiter.ts`, `src/app/api/user-creations/route.ts`) | Limits are per instance |
-| TOTP replay protection | Memory (`src/app/api/auth/yunohost/complete/route.ts`) | A TOTP code can be reused once on each instance |
 
-All in-memory state is also lost on restart: rate limit counters reset after every deploy.
+Rate limits, auth lockouts and TOTP replay protection are stored in Postgres (`rate_limiter`, `yunohost_used_totp`), so they are shared between instances and survive restarts. Auth, lockout and SSO-finalize checks fail closed: if the store errors, the request is denied (HTTP 503). Telemetry limits fail open.
 
 Pending SSO sessions are stored in Postgres (`yunohost_pending_sessions`) and work across instances.
 
-**Before scaling out**, move media to shared object storage (e.g. a Payload S3 storage adapter), use a shared store for rate limits and TOTP replay protection (e.g. `rate-limiter-flexible` with Redis or Postgres), and put the instances behind a load balancer.
+**Before scaling out**, move media to shared object storage (e.g. a Payload S3 storage adapter), and put the instances behind a load balancer.
 
 ## Maintenance
 

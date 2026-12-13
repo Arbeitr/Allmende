@@ -133,7 +133,7 @@ sequenceDiagram
   Complete->>Complete: Validate pending session cookie (UUID format)
   Complete->>DB: Lookup pending session (expires_at > now)
   Complete->>Complete: Rate limit / lockout check (by userId)
-  Complete->>Complete: TOTP replay check (90-sec in-memory window)
+  Complete->>Complete: TOTP replay check (90-sec window, Postgres)
   Complete->>DB: Fetch encrypted TOTP secret from twoFactor table
   Complete->>Complete: symmetricDecrypt(secret, BETTER_AUTH_SECRET)
   Complete->>Complete: Verify TOTP (±1 period window)
@@ -218,7 +218,7 @@ If PocketID user creation fails (network error, API key invalid) after the built
 | OIDC session destroyed immediately | `auth.api.signOut()` in finalize before any branch |
 | 2FA always required | No session created without TOTP verification |
 | Pending session expires | 5-minute TTL in `yunohost_pending_sessions` table |
-| Replay prevention | 90-second in-memory per-user code cache |
+| Replay prevention | 90-second per-user code store in Postgres (`yunohost_used_totp`), fails closed |
 | `yunohost_setup` role lockout | All collections reject this role until TOTP is configured |
 | Recency check | Session must be ≤60 seconds old in finalize |
 | Account linking | `trustedProviders: ['yunohost']` allows OIDC to attach to existing credential accounts |
@@ -359,7 +359,7 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 13. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
 14. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
 15. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup on insert (no cron job required)
-16. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
+16. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second Postgres-backed replay prevention
 17. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
 18. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
 

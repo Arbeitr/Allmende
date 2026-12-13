@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
+import { checkAuthRateLimitByIP, getClientIP, rateLimiterUnavailableResponse } from '@/lib/rate-limiter'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { mapBridgeRole } from '@/lib/access/map-bridge-role'
 
@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     // Rate limit to prevent abuse
     const clientIP = getClientIP(request)
     const rateLimitResult = await checkAuthRateLimitByIP(clientIP)
+    if (rateLimitResult.unavailable) return rateLimiterUnavailableResponse()
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
         { error: 'Too many requests' },
