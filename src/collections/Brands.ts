@@ -37,7 +37,8 @@ const startPageIconOptions = [
 /**
  * Brand read access control:
  * - Admin: all brands
- * - Authenticated (any other role): public + unlisted + brands they are a member of
+ * - Authenticated (any other role): public + brands they are a member of + unlisted brands that
+ *   are not restricted to members (`unlistedMembersOnly`)
  * - Anonymous: public only
  */
 const readAccess: Access = async ({ req }) => {
@@ -50,13 +51,18 @@ const readAccess: Access = async ({ req }) => {
   if (user) {
     const memberBrandIds = await getMemberBrandIds(req)
 
-    if (memberBrandIds.length > 0) {
-      return {
-        or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { id: { in: memberBrandIds } }],
-      } as Where
-    }
+    const clauses: Where[] = [
+      { accessLevel: { equals: 'public' } },
+      {
+        and: [
+          { accessLevel: { equals: 'unlisted' } },
+          { unlistedMembersOnly: { not_equals: true } },
+        ],
+      },
+    ]
+    if (memberBrandIds.length > 0) clauses.push({ id: { in: memberBrandIds } })
 
-    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
+    return { or: clauses } as Where
   }
 
   // Anonymous sees only public brands
@@ -280,6 +286,21 @@ export const Brands: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Controls who can see this brand in listings and via direct URL',
+      },
+      access: {
+        update: ({ req }) => isSuperAdmin(req.user),
+      },
+    },
+    {
+      name: 'unlistedMembersOnly',
+      type: 'checkbox',
+      defaultValue: true,
+      label: 'Hide from non-members',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.accessLevel === 'unlisted',
+        description:
+          'Logged-in users who are not members (and not admins) will not see this brand in the portal or admin. The direct link keeps working.',
       },
       access: {
         update: ({ req }) => isSuperAdmin(req.user),

@@ -122,7 +122,7 @@ Core brand identity container. Uses `accessLevel` for brand-level visibility, `m
 
 **`accessLevel` values:**
 - `public` — listed and accessible to everyone including anonymous
-- `unlisted` — not listed, but accessible via direct URL to everyone
+- `unlisted` — not listed, but accessible via direct URL to everyone. With `unlistedMembersOnly` (default on), logged-in non-members below admin also don't see it in the portal or `/admin`; the direct link keeps working
 - `private` — only accessible to `members` (any role) and admins; sub-admins who aren't members get 404
 
 **`pageVisibility` group** (all default `false`; only relevant for public/unlisted brands):
@@ -146,7 +146,7 @@ Core brand identity container. Uses `accessLevel` for brand-level visibility, `m
 | Start Page | `startPageHero`, `startPageAnnouncements`, `startPageQuickLinks`, `startPageRecentActivity`, `featuredMoodboard` → moodboards, `hubHero` |
 | Other | `footerSettings`, `maxTemplates` / `maxStorageMB` (admin-only quotas; 0 = unlimited), `createdBy` |
 
-**Access:** read — admin all; authenticated (except `yunohost_setup`): `public` + `unlisted` + member brands; anonymous: `public` (unlisted via direct slug lookup in `getBrandBySlug`). Create: sub-admin+. Update: admin, or sub-admin on member brands. Delete: admin, or sub-admin/creator on own brands.
+**Access:** read — admin all; authenticated (except `yunohost_setup`): `public` + member brands + `unlisted` brands unless `unlistedMembersOnly` (default `true`) hides them from non-members; anonymous: `public` (unlisted via direct slug lookup in `getBrandBySlug`). Create: sub-admin+. Update: admin, or sub-admin on member brands. Delete: admin, or sub-admin/creator on own brands.
 
 **Hooks:** `createdBy` + auto-add non-admin creator to `members` on create; slug generation; activity logging; cascade delete of brand content.
 
@@ -590,7 +590,7 @@ hooks: { beforeChange: [enforceBrandMembership] },
 
 Brands use three access levels:
 - **public**: Visible to everyone
-- **unlisted**: Visible to authenticated users and anonymous via direct link
+- **unlisted**: Reachable by direct link for everyone; listed for authenticated users only if `unlistedMembersOnly` is off (or they are members)
 - **private**: Visible only to `members` array (any role) and admins; anonymous and non-member sub-admins get 404
 
 Writes (update/delete of a brand and its content) require membership for every access level; only `admin` bypasses.

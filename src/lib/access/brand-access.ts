@@ -254,6 +254,19 @@ async function getSharedMediaIds(req: PayloadRequest): Promise<Array<number | st
   return result
 }
 
+/** Public and unlisted brands: reachable by anyone who has the link. */
+async function getLinkReachableBrandIds(req: PayloadRequest): Promise<number[]> {
+  const result = await req.payload.find({
+    collection: 'brands',
+    where: { accessLevel: { in: ['public', 'unlisted'] } },
+    limit: 0,
+    depth: 0,
+    select: { name: true },
+    overrideAccess: true,
+  })
+  return result.docs.map((doc) => doc.id)
+}
+
 /**
  * Access control for the Media collection.
  * Derives access from the associated brand's visibility rather than a per-item field.
@@ -273,7 +286,10 @@ export const mediaRead: Access = async ({ req }) => {
     const sharedIds = await getSharedMediaIds(req)
 
     const clauses: Where[] = [{ createdBy: { equals: req.user.id } }]
-    if (brandIds.length > 0) clauses.push({ brand: { in: brandIds } })
+    // Unlisted brands stay reachable by link even when hidden from listings
+    const linkBrandIds = await getLinkReachableBrandIds(req)
+    const visibleBrandIds = [...new Set([...brandIds, ...linkBrandIds])]
+    if (visibleBrandIds.length > 0) clauses.push({ brand: { in: visibleBrandIds } })
     if (isSubAdminOrAbove(req.user)) clauses.push({ brand: { exists: false } })
     if (sharedIds.length > 0) clauses.push({ id: { in: sharedIds } })
 
@@ -282,16 +298,7 @@ export const mediaRead: Access = async ({ req }) => {
 
   // Anonymous: only files explicitly associated with a public/unlisted brand.
   // Unbranded files are not world-readable — they require authentication.
-  const result = await req.payload.find({
-    collection: 'brands',
-    where: { accessLevel: { in: ['public', 'unlisted'] } },
-    limit: 0,
-    depth: 0,
-    select: { name: true },
-    overrideAccess: true,
-  })
-
-  const ids = result.docs.map((doc) => doc.id)
+  const ids = await getLinkReachableBrandIds(req)
 
   if (ids.length === 0) return false
 

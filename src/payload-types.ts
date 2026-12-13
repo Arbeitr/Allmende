@@ -270,6 +270,10 @@ export interface Brand {
    */
   accessLevel: 'public' | 'unlisted' | 'private';
   /**
+   * Logged-in users who are not members (and not admins) will not see this brand in the portal or admin. The direct link keeps working.
+   */
+  unlistedMembersOnly?: boolean | null;
+  /**
    * Hide specific brand pages from anonymous (non-logged-in) visitors
    */
   pageVisibility?: {
@@ -3232,6 +3236,7 @@ export interface BrandsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   accessLevel?: T;
+  unlistedMembersOnly?: T;
   pageVisibility?:
     | T
     | {

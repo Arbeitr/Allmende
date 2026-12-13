@@ -625,7 +625,7 @@ Controls whether the brand itself is accessible at all.
 | Value | Who can access |
 |---|---|
 | `public` | Everyone, including anonymous |
-| `unlisted` | Authenticated users via access control; anonymous users and viewers via direct URL only (`getBrandBySlug` fallback in `src/lib/utils/get-brand-by-slug.ts`). Not listed in brand directory or REST API for anonymous users |
+| `unlisted` | Authenticated users via access control unless `unlistedMembersOnly` hides it from non-members; anonymous users and viewers via direct URL only (`getBrandBySlug` fallback in `src/lib/utils/get-brand-by-slug.ts`). Not listed in brand directory or REST API for anonymous users |
 | `private` | Only `members` array + admins; anonymous → 404 |
 
 ### Layer 2 — Item `isPrivate` flag

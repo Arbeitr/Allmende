@@ -190,7 +190,7 @@ delete: ({ req }) => {
     read: async ({ req }) => {
       // Admin: all brands
       // yunohost_setup: none
-      // Authenticated (any other role): public + unlisted + brands they're a member of
+      // Authenticated (any other role): public + member brands + unlisted (unless unlistedMembersOnly, default true)
       // Anonymous: public only
     },
     create: ({ req }) => isSubAdminOrAbove(req.user),

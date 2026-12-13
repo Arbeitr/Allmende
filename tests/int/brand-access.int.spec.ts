@@ -33,6 +33,12 @@ function makeReq(user: MockUser, memberOf: number[] = []) {
   return { user, context: {}, payload: { find, count } } as unknown as PayloadRequest
 }
 
+const PUBLIC_CLAUSE = { accessLevel: { equals: 'public' } }
+// Unlisted brands marked `unlistedMembersOnly` are excluded for non-members
+const OPEN_UNLISTED_CLAUSE = {
+  and: [{ accessLevel: { equals: 'unlisted' } }, { unlistedMembersOnly: { not_equals: true } }],
+}
+
 const readBrands = (req: PayloadRequest) =>
   (Brands.access!.read as (args: { req: PayloadRequest }) => Promise<boolean | Where>)({ req })
 
@@ -43,7 +49,7 @@ describe('Brands read access', () => {
 
   it('non-member sub-admin does not get private brands', async () => {
     const result = await readBrands(makeReq({ id: 5, role: 'sub-admin' }))
-    expect(result).toEqual({ accessLevel: { in: ['public', 'unlisted'] } })
+    expect(result).toEqual({ or: [PUBLIC_CLAUSE, OPEN_UNLISTED_CLAUSE] })
   })
 
   it.each(['sub-admin', 'creator', 'viewer'])(
@@ -51,7 +57,7 @@ describe('Brands read access', () => {
     async (role) => {
       const result = await readBrands(makeReq({ id: 10, role }, [PRIVATE_ID]))
       expect(result).toEqual({
-        or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { id: { in: [PRIVATE_ID] } }],
+        or: [PUBLIC_CLAUSE, OPEN_UNLISTED_CLAUSE, { id: { in: [PRIVATE_ID] } }],
       })
     },
   )
