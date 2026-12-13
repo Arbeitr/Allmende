@@ -154,6 +154,12 @@ curl https://your-domain.com/api/health   # Returns {"status":"ok"}
 curl https://your-domain.com/api/health/ready  # Returns {"status":"ok","db":"ok",...}
 ```
 
+## Content Security Policy
+
+The app enforces a nonce-based CSP from `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `[CSP] violation` by `/api/csp-report`.
+
+Nonces make pages dynamically rendered. WordPress is unaffected (the policy only applies to platform pages; `connect-src` keeps `WORDPRESS_URL`).
+
 ## Single-Instance Constraints
 
 The platform is designed to run as **exactly one app container**. Several parts keep state on the local disk or in process memory:

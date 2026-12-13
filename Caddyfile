@@ -35,11 +35,8 @@
 		# Permissions policy — disable unused browser features
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 
-		# Content Security Policy
-		# Allows self, inline styles (Tailwind/Radix), data: URIs for images, and Google Fonts (TypographySpecs.googleFontUrl)
-		# connect-src includes Google Fonts because the service worker refetches cross-origin styles/fonts
-		# "?" = default only, so stricter per-response policies (sandboxed SVGs) are kept
-		?Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com {$WORDPRESS_URL:}; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+		# Content Security Policy: set by the app (src/middleware.ts, src/lib/csp.ts) with a per-request
+		# nonce, so it must not be set here. Per-response policies (sandboxed SVGs) are set by the routes.
 
 		# Remove server identification
 		-Server

@@ -98,6 +98,7 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `WORDPRESS_SSO_SECRET` | No | Shared secret for WordPress SSO HMAC signatures |
 | `WORDPRESS_SSO_SECRET_PREVIOUS` | No | Previous secret, also accepted when verifying inbound WordPress signatures during a [secret rotation](wordpress-sso.md#secret-rotation) |
 | `WORDPRESS_URL` | When WordPress SSO is enabled | WordPress site URL (used by SSO, health check, telemetry); no default. Must be `http(s)`. With `NODE_ENV=production` it must be HTTPS on a non-private host (no `localhost`, loopback, RFC1918 or link-local addresses), otherwise the app refuses to start. For a local production build (`pnpm build && pnpm start`), leave it unset or use a public HTTPS URL |
+| `CSP_REPORT_ONLY` | No | `true` sends the nonce-based CSP as `Content-Security-Policy-Report-Only` (violations logged via `/api/csp-report`) instead of enforcing it. Default: enforced |
 | `SSO_COOKIE_DOMAIN` | No | Domain for cross-subdomain cookies (production) |
 | `WORDPRESS_SSO_SOFT_DELETE` | No | `true` or `false` (default `false`): deactivate WP users instead of deleting them |
 | `RESEND_API_KEY` | No | Resend API key for sending invitation emails |
