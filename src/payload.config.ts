@@ -38,6 +38,8 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // No Gravatar: avoids a third-party request (and email hash leak) and keeps img-src strict
+    avatar: 'default',
     importMap: {
       baseDir: path.resolve(dirname),
     },
