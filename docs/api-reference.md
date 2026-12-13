@@ -983,6 +983,9 @@ Save a new user creation. Requires Payload auth. `createdBy` auto-populated from
 { "doc": { ... } }
 
 // Response 401 (unauthorized)
+// Response 403 (per-user quota reached, USER_CREATIONS_MAX_PER_USER, default 500)
+// Response 413 (request body > 5 MB)
+// Response 429 (30 requests/min per user)
 ```
 
 ### List User Creations
@@ -1031,6 +1034,7 @@ Returns denormalized bundle of all brand-related data for offline caching (PWA).
   "iconographyGuidelines": [...],
   "layoutSystems": [...],
   "guidelines": [...],          // Public visibility only
+  "totalDocs": { "colorPalettes": 3, ... },  // Per-collection totals (no truncation)
   "mediaManifest": ["..."],     // Array of media URLs
   "version": "hash...",
   "generatedAt": "2024-01-01T00:00:00.000Z"
@@ -1038,6 +1042,7 @@ Returns denormalized bundle of all brand-related data for offline caching (PWA).
 
 // Response 400 (missing brand slug)
 // Response 404 (brand not found)
+// Response 429 (20 requests/min per user or IP; Retry-After header)
 ```
 
 Cache: `public, max-age=3600, stale-while-revalidate=86400`.

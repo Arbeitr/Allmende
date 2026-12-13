@@ -111,9 +111,9 @@ src/app/
 | `/api/invitations/[id]/retry` | POST | Super-admin | Retry Pocket-ID provisioning for `failed` SSO invitations |
 | `/api/invitations/[id]/revoke` | POST | Super-admin | Revoke `pending`/`failed` invitation |
 | `/api/media/file/[...filename]` | GET | `mediaRead` (Payload or better-auth session; anonymous allowed for public/unlisted brands) | Access-controlled file serving |
-| `/api/offline-bundle` | GET | Optional (queries run with `overrideAccess: false`) | PWA offline brand data bundle |
+| `/api/offline-bundle` | GET | Optional (queries run with `overrideAccess: false`) | PWA offline brand data bundle (rate-limited, 60 s per-user cache) |
 | `/api/platform-logo` | GET | None (intentionally public) | Stream PlatformSettings logo |
-| `/api/user-creations` | GET, POST | Session (GET rate-limited) | List own / create user creations |
+| `/api/user-creations` | GET, POST | Session (both rate-limited; POST capped at 5 MB, per-user quota) | List own / create user creations |
 | `/api/v1/templates` | POST | admin/sub-admin/creator | Create template |
 | `/api/v1/templates/[id]` | GET | Session | Template by ID |
 | `/api/v1/templates/[id]` | PATCH | admin/sub-admin, or creator on own template | Update template |

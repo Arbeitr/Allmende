@@ -104,6 +104,7 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `EMAIL_FROM_ADDRESS` | No | From address for platform emails (default: `Brand Platform <noreply@brand-platform.com>`) |
 | `NEXT_PUBLIC_SERVER_URL` | No | `http(s)` URL used in email templates for account settings links |
 | `INVITATION_DAILY_LIMIT` | No | Positive integer: maximum invitations per admin user per day (default: `10`) |
+| `USER_CREATIONS_MAX_PER_USER` | No | Positive integer: maximum saved user creations per user (default: `500`) |
 | `AUDIT_LOG_RETENTION_DAYS` | No | Positive integer: days to keep SsoAuditLog entries before cleanup (default: `90`) |
 | `ACTIVITY_LOG_RETENTION_DAYS` | No | Positive integer: days to keep ActivityLog entries before cleanup (default: `180`) |
 | `MEDIA_VARIANT_CACHE_MAX_MB` | No | Positive integer: size cap for the resized-image cache in `.cache/media-variants/` (default: `1024`). Variants unused for 30 days are removed first, then least recently used until under the cap |

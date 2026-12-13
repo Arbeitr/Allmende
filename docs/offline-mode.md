@@ -201,13 +201,14 @@ interface OfflineBrandBundle {
   iconographyGuidelines: IconographyGuideline[]
   layoutSystems: LayoutSystem[]
   guidelines: Guideline[]           // Public visibility only
+  totalDocs: Record<string, number> // Per-collection totals (collections are not truncated)
   mediaManifest: string[]           // Extracted media URLs
   version: string                   // Content hash
   generatedAt: string               // ISO timestamp
 }
 ```
 
-Cache headers: `private, max-age=3600` with `Vary: Cookie` (response is user-scoped).
+Cache headers: `private, max-age=3600` with `Vary: Cookie` (response is user-scoped). Rate-limited to 20 requests/min per user (IP when anonymous) and cached server-side for 60 s per user + brand.
 
 ## Offline UI Components
 
