@@ -4,7 +4,7 @@
 #
 # ⚠ SUPERSEDED — This cloud-init file is no longer the recommended deploy path.
 # Use deploy/setup.sh instead:
-#   bash deploy/deploy-remote.sh root@<server-ip>
+#   scp .env deploy/setup.sh root@<server-ip>:/root/ && ssh root@<server-ip> bash /root/setup.sh
 #
 # This file is kept as a reference and fallback only.
 # ─────────────────────────────────────────────────────────────────────────────

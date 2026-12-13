@@ -46,10 +46,10 @@ pnpm test:e2e               # Playwright E2E tests
 
 ```bash
 # First deploy (from local machine)
-bash deploy/deploy-remote.sh root@<server-ip>
+scp .env deploy/setup.sh root@<server-ip>:/root/ && ssh root@<server-ip> bash /root/setup.sh
 
 # Update (after first deploy)
-bash deploy/deploy-remote.sh deploy@<server-ip> --update
+ssh -t deploy@<server-ip> sudo bash /srv/brand-platform/deploy/setup.sh --update
 
 # View live app logs
 ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs -f app"

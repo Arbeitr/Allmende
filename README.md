@@ -75,24 +75,17 @@ Production runs on a single VPS with Docker Compose: Next.js, PostgreSQL, a one-
 
 ```bash
 cp .env.example .env                                       # fill in all values
-bash deploy/deploy-remote.sh root@<server-ip>              # first install
-bash deploy/deploy-remote.sh deploy@<server-ip> --update   # every update after that
+scp .env deploy/setup.sh root@<server-ip>:/root/          # first install: copy files
+ssh root@<server-ip> bash /root/setup.sh                   # prints a deploy key — add it to GitHub (read-only)
+ssh deploy@<server-ip>                                     # every update after that:
+sudo bash /srv/brand-platform/deploy/setup.sh --update
 ```
 
 - **Install** hardens the server (deploy user, SSH, firewall, fail2ban), builds and starts the stack, and runs all migrations.
 - **Update** backs up the database, pulls the latest code, rebuilds, restarts and migrates.
 - **`--php`** applies PHP security updates on the WordPress / YunoHost hosts.
 
-**Directly on the server** (as root, without `deploy-remote.sh`):
-
-```bash
-apt-get update && apt-get install -y git
-git clone https://x-access-token:<GITHUB_PAT>@github.com/Arbeitr/Brand-Platform.git /tmp/bp
-cp /tmp/bp/deploy/setup.sh /tmp/bp/.env.example /root/ && rm -rf /tmp/bp
-cd /root && mv .env.example .env && nano .env              # fill in all values
-bash setup.sh                                              # first install
-sudo bash /srv/brand-platform/deploy/setup.sh --update     # every update after that
-```
+The repository is fetched over SSH with a read-only, per-server deploy key (no PAT). On first run (and on `--update` for servers that still use a PAT) `setup.sh` generates the key, shows the public key, and waits until you add it under *Settings → Deploy keys* (write access unchecked).
 
 > **Warning:** Setup disables root SSH login and only allows the `deploy` user, which receives the keys from `/root/.ssh/authorized_keys`. Make sure your public key is in that file before running it.
 

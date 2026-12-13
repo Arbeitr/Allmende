@@ -158,5 +158,5 @@ runcmd:
 #
 # --- PHP security updates ---
 # Patch releases arrive via unattended-upgrades. To force an upgrade/verify (or migrate
-# an older PHP branch to 8.4), run from your local machine:
-#      bash deploy/deploy-remote.sh deploy@<SERVER_IP> --php
+# an older PHP branch to 8.4), run on the server:
+#      sudo bash setup.sh --php

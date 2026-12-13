@@ -96,8 +96,9 @@ See [Deployment Guide](./deployment.md) for the full VPS setup. In short:
 
 ```bash
 cp .env.example .env
-# Fill in all required values including GITHUB_PAT, DOMAIN, secrets
-bash deploy/deploy-remote.sh root@<server-ip>
+# Fill in all required values including DOMAIN, secrets
+scp .env deploy/setup.sh root@<server-ip>:/root/
+ssh root@<server-ip> bash /root/setup.sh
 ```
 
 The script handles Docker install, SSH hardening, UFW, repo clone, image build, migrations, and TLS.

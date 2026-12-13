@@ -215,7 +215,7 @@ export default function WordPressSsoPage() {
                 <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
                   <p>{t('connection.phpSecurityNotice')}</p>
                   <code className="mt-2 block font-mono">
-                    bash deploy/deploy-remote.sh deploy@&lt;wordpress-host&gt; --php
+                    sudo bash setup.sh --php
                   </code>
                 </div>
               )}

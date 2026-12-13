@@ -58,7 +58,7 @@ All Brand Platform → WordPress traffic is **push-only**. WordPress → Brand P
 | WordPress "Tested up to" (readme) | 6.4 | 6.9 | 6.8 |
 | Depends on | Brand Platform with `WORDPRESS_URL` + `WORDPRESS_SSO_SECRET` set and `wordpressSsoEnabled` on | Brand Platform SSO plugin active (`Requires Plugins: brand-platform-sso`, also enforced on activation) | Nothing (reads `BRAND_PLATFORM_URL` if the SSO plugin's constant is defined) |
 
-The PHP 8.2 minimum is motivated in the SSO plugin changelog (v2.5.7) by PHP 7.x/8.1 being EOL and affected by CVE-2026-109618/109619. For patching PHP on WordPress hosts see `bash deploy/deploy-remote.sh deploy@<host> --php` in [deployment.md](deployment.md).
+The PHP 8.2 minimum is motivated in the SSO plugin changelog (v2.5.7) by PHP 7.x/8.1 being EOL and affected by CVE-2026-109618/109619. For patching PHP on WordPress hosts see `sudo bash setup.sh --php` (run on the host) in [deployment.md](deployment.md).
 
 ## Building and Installing
 

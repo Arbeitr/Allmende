@@ -49,7 +49,7 @@
 #   New users are JIT-provisioned with the 'viewer' role after completing
 #   TOTP setup in Brand Platform.
 #   PHP security updates (patches installed PHP branches in place, if any):
-#     bash deploy/deploy-remote.sh deploy@<SERVER_IP> --php
+#     sudo bash setup.sh --php
 # ─────────────────────────────────────────────────────────────────────────────
 
 users:

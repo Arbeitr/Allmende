@@ -308,7 +308,7 @@ fetch('/api/auth/wordpress-token', {
 
 ### Installation
 
-Requires PHP 8.2+ (8.4 recommended). The WP-SSO dashboard flags PHP versions affected by CVE-2026-109618/109619; self-hosted servers are patched with `bash deploy/deploy-remote.sh deploy@<host> --php` (see [deployment.md](deployment.md)).
+Requires PHP 8.2+ (8.4 recommended). The WP-SSO dashboard flags PHP versions affected by CVE-2026-109618/109619; self-hosted servers are patched with `sudo bash setup.sh --php` (run on the host) (see [deployment.md](deployment.md)).
 
 1. Copy `wordpress/brand-platform-sso/` to `wp-content/plugins/`
 2. Activate "Brand Platform SSO" in WordPress admin
