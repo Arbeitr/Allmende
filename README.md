@@ -1,22 +1,68 @@
 <div align="center">
 
-# Brand Platform
+# Allmende
 
-**Self-hosted brand management. Keep every asset, guideline and marketing material on brand.**
+**Your brand, your server, your commons.**
+Self-hosted, open-source brand management: guidelines, assets and on-brand templates in one place, on infrastructure you control.
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-your_data,_your_server-2ea44f)
+![GDPR](https://img.shields.io/badge/GDPR-friendly-003399)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![Payload CMS 3](https://img.shields.io/badge/Payload_CMS-3-black?logo=payloadcms)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline_ready-5A0FC8?logo=pwa)
 
-[Features](#features) · [Quick Start](#quick-start) · [Deployment](#deployment) · [Documentation](#documentation)
+[Why Allmende](#why-allmende) · [Features](#features) · [Quick Start](#quick-start) · [Deployment](#deployment) · [Documentation](#documentation)
+
+<!-- TODO: hero screenshot or GIF, e.g. docs/images/hero.png -->
 
 </div>
 
-Brand Platform gives your team a single home for its brand identity (logos, colors, typography, guidelines) and a canvas editor that turns brand-locked templates into ready-to-publish marketing materials. Anyone can create on-brand content in minutes, while designers stay in control of what can change.
+*Allmende* (/ˈalmɛndə/) is the German word for the commons: a resource that belongs to the community and is looked after together. That is the idea behind this project: your brand identity should belong to you and your community, not to a vendor.
+
+Allmende gives your team a single home for its brand identity (logos, colors, typography, guidelines) and a canvas editor that turns brand-locked templates into ready-to-publish marketing materials. Anyone can create on-brand content in minutes, while designers stay in control of what can change.
+
+## Why Allmende
+
+Brand management tools are usually per-seat SaaS products that keep your logos, guidelines and team data in someone else's cloud. Self-hosted, open-source alternatives that combine brand guidelines *and* on-brand template editing are rare.
+
+Allmende is built for the other way around:
+
+- **Own your data.** Runs on your own server, so assets, guidelines and accounts stay with you. GDPR-friendly by design, including a data export for every user.
+- **Stay in control.** Designers lock what must not change; everyone else edits only what is allowed.
+- **Plug into your infrastructure.** OIDC single sign-on, WordPress SSO and mandatory two-factor authentication.
+- **No per-seat pricing.** Open source under AGPL-3.0. Invite your whole team, club or community.
+
+### Who it's for
+
+- **Non-profits, clubs and communities** that need consistent branding across many volunteers without a design team or a SaaS budget.
+- **Privacy-conscious and EU organisations** that must keep control over where their data lives.
+- **Self-hosters and open-source enthusiasts** who like running their own stack.
+
+### How it compares
+
+| | Allmende | Typical SaaS brand tools |
+|---|---|---|
+| Where data lives | Your server | Vendor cloud |
+| Cost model | Free, self-hosted | Subscription, often per seat |
+| Source code | Open (AGPL-3.0) | Closed |
+| SSO and 2FA | OIDC, WordPress SSO, TOTP | Often an enterprise add-on |
+| Offline access | Installable PWA | Rarely |
+| Exit | Export brands as ZIP | Vendor lock-in |
+
+## Screenshots
+
+<!-- TODO: add screenshots, e.g. docs/images/brand-hub.png, template-editor.png, dashboard.png -->
+
+*Screenshots coming soon.*
 
 ## Features
+
+**Own your data**
+- Self-hosted on PostgreSQL with Docker Compose and automatic HTTPS (Caddy)
+- Per-user GDPR data export, activity log and configurable log retention
+- Brand import/export as ZIP
 
 **Brand hub**
 - Brand portals with logo sets, color palettes (incl. WCAG info), typography, iconography, imagery and layout systems
@@ -31,7 +77,7 @@ Brand Platform gives your team a single home for its brand identity (logos, colo
 **Teams & security**
 - Roles: Super-Admin, Sub-Admin, Creator, Viewer
 - Email/password with 2FA, OIDC SSO (e.g. Pocket-ID) with mandatory TOTP, WordPress SSO
-- Email invitations, activity log, tamper-evident SSO audit log, rate limits and quotas
+- Email invitations, tamper-evident SSO audit log, rate limits and quotas
 
 **Anywhere**
 - Installable PWA with offline access and background sync
@@ -127,4 +173,4 @@ Contributions are welcome. Open an [issue](https://github.com/Arbeitr/Brand-Plat
 
 ## License
 
-Brand Platform is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License v3.0](./LICENSE) as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. If you run a modified version as a network service, you must make its source code available to its users.
+Allmende is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License v3.0](./LICENSE) as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. If you run a modified version as a network service, you must make its source code available to its users.
