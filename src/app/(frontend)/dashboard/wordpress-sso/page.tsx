@@ -15,6 +15,19 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { RevokeBackupCodesCard } from './RevokeBackupCodesCard'
+import type { PhpSecurityStatus } from '@/lib/utils/php-security'
+
+const phpBadgeVariant: Record<
+  PhpSecurityStatus,
+  'success' | 'warning' | 'destructive' | 'outline'
+> = {
+  patched: 'success',
+  vulnerable: 'destructive',
+  eol: 'destructive',
+  unverified: 'warning',
+  unknown: 'outline',
+}
 
 interface SsoStatus {
   connection: {
@@ -22,6 +35,8 @@ interface SsoStatus {
     latencyMs: number | null
     pluginVersion: string | null
     wpVersion: string | null
+    phpVersion: string | null
+    phpSecurity: PhpSecurityStatus
     ssoUsersCount: number | null
     remainingBackupCodes: number | null
     emergencyAccessEnabled: boolean | null
@@ -184,6 +199,26 @@ export default function WordPressSsoPage() {
                   <dd>{status.connection.wpVersion}</dd>
                 </div>
               )}
+              {status.connection.phpVersion && (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t('connection.phpVersion')}</dt>
+                  <dd className="flex items-center gap-2">
+                    <span>{status.connection.phpVersion}</span>
+                    <Badge variant={phpBadgeVariant[status.connection.phpSecurity]}>
+                      {t(`connection.phpSecurity.${status.connection.phpSecurity}`)}
+                    </Badge>
+                  </dd>
+                </div>
+              )}
+              {(status.connection.phpSecurity === 'vulnerable' ||
+                status.connection.phpSecurity === 'eol') && (
+                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
+                  <p>{t('connection.phpSecurityNotice')}</p>
+                  <code className="mt-2 block font-mono">
+                    sudo bash setup.sh --php
+                  </code>
+                </div>
+              )}
               {status.connection.error && (
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('connection.errorLabel')}</dt>
@@ -290,6 +325,8 @@ export default function WordPressSsoPage() {
           </CardContent>
         </Card>
       </div>
+
+      <RevokeBackupCodesCard onRevoked={fetchStatus} />
 
       {/* Audit Log */}
       <Card>

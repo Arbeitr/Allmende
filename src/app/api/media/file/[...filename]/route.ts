@@ -3,9 +3,16 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import { auth } from '@/lib/auth'
+import { mediaSecurityHeaders } from '@/lib/media-security-headers'
+import { getVariant, parseVariantParams, RESIZABLE_TYPES } from '@/lib/media-variants'
 import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('filename')
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -28,11 +35,15 @@ function getMimeType(filename: string): string {
     '.pdf': 'application/pdf',
     '.zip': 'application/zip',
     '.eps': 'application/postscript',
+    '.woff2': 'font/woff2',
+    '.woff': 'font/woff',
+    '.ttf': 'font/ttf',
+    '.otf': 'font/otf',
   }
   return types[ext] ?? 'application/octet-stream'
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+async function handleGET(request: NextRequest, { params }: RouteParams) {
   try {
     const { filename: segments } = await params
 
@@ -65,7 +76,13 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
           depth: 0,
           overrideAccess: true,
         })
-        user = (found.docs[0] ?? null) as typeof payloadUser
+        // better-auth owns the role (e.g. yunohost_setup); never trust a stale Payload copy
+        user = found.docs[0]
+          ? ({
+              ...found.docs[0],
+              role: betterAuthSession.user.role ?? found.docs[0].role,
+            } as typeof payloadUser)
+          : null
       }
     }
 
@@ -121,8 +138,39 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    const fileBuffer = await readFile(filePath)
     const mimeType = getMimeType(filename)
+
+    // Parsed only after the access check so unauthorized callers can't probe or trigger resizes.
+    const variant = parseVariantParams(new URL(request.url).searchParams)
+    if (!variant.ok) {
+      return NextResponse.json({ error: 'Bad Request', message: 'Invalid w/q' }, { status: 400 })
+    }
+
+    if (variant.width !== null && RESIZABLE_TYPES.has(mimeType)) {
+      try {
+        const { buffer, contentType } = await getVariant({
+          sourcePath: filePath,
+          filename,
+          width: variant.width,
+          mimeType,
+          acceptsWebp: (request.headers.get('accept') ?? '').includes('image/webp'),
+        })
+        return new Response(new Uint8Array(buffer), {
+          status: 200,
+          headers: {
+            'Content-Type': contentType,
+            'Content-Length': String(buffer.length),
+            'Cache-Control': 'private, max-age=3600',
+            Vary: 'Accept',
+            ...mediaSecurityHeaders(contentType),
+          },
+        })
+      } catch (error) {
+        log.warn({ err: error }, 'Resize failed, serving original')
+      }
+    }
+
+    const fileBuffer = await readFile(filePath)
 
     return new Response(fileBuffer, {
       status: 200,
@@ -130,10 +178,13 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         'Content-Type': mimeType,
         'Content-Length': String(fileBuffer.length),
         'Cache-Control': 'private, max-age=3600',
+        ...mediaSecurityHeaders(mimeType),
       },
     })
   } catch (error) {
-    console.error('[Media File] Serving error:', error)
+    log.error({ err: error }, 'Serving error')
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/media/file/[...filename]', handleGET)

@@ -19,10 +19,13 @@ export async function cleanupOrphanedThumbnail(
 
     if (media?.folder !== allowedFolder) return
 
+    // Deliberately NOT passing req: this is best-effort cleanup. If the media is still
+    // referenced elsewhere (e.g. a required relation), the failing DELETE would abort the
+    // shared Postgres transaction and silently roll back the caller's update.
     await req.payload.delete({
       collection: 'media',
       id: oldThumbnailId,
-      req,
+      overrideAccess: true,
     })
   } catch (error) {
     // Non-fatal — failed cleanup should not block the primary operation

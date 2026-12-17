@@ -6,8 +6,8 @@ Guidelines and best practices for developing the Brand Platform.
 
 ### Prerequisites
 
-- Node.js 20+ and pnpm
-- PostgreSQL 14+
+- Node.js 20.9+ (22 recommended, as in the `Dockerfile`) and pnpm 9 or 10
+- PostgreSQL 16 (as in `docker-compose.yml`)
 - Git
 
 ### Initial Setup
@@ -40,6 +40,8 @@ pnpm seed
 pnpm dev
 ```
 
+`pnpm seed` creates the dev admin `admin@example.com` with a random password that is printed once. Set `SEED_ADMIN_PASSWORD` to choose the password; on an existing admin it resets the password and disables 2FA. Without it, an existing admin is left unchanged. Both seed scripts refuse to run with `NODE_ENV=production` unless `--allow-production` or `SEED_ALLOW_PRODUCTION=1` is given.
+
 ### Project Scripts
 
 | Script | Description |
@@ -55,7 +57,9 @@ pnpm dev
 | `pnpm migrate:create` | Manually create a new Payload migration |
 | `pnpm seed` | Populate database with sample data |
 | `pnpm seed:qupils` | Seed secondary test brand data |
+| `pnpm sanitize:svgs` | Sanitize existing uploaded SVGs in place (`--dry-run` supported) |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
+| `pnpm gc:media-variants` | Remove orphaned/expired resized-image variants (`--dry-run` supported) |
 | `pnpm test` | Run integration + E2E tests |
 | `pnpm test:int` | Run Vitest integration tests |
 | `pnpm test:e2e` | Run Playwright E2E tests |

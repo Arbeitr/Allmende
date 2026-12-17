@@ -46,9 +46,9 @@ export async function getBrandBySlug({
     return result.docs[0]
   }
 
-  // Attempt 2: Unlisted fallback for anonymous/non-member users
+  // Attempt 2: Unlisted fallback for anonymous/non-member users (the link always works for unlisted brands)
   // Only allow access if the brand is explicitly 'unlisted' (not 'private')
-  if (!user || user.role === 'viewer') {
+  if (!user || user.role !== 'yunohost_setup') {
     const unlistedResult = await payload.find({
       collection: 'brands',
       where: {

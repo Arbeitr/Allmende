@@ -10,18 +10,51 @@ import {
   IconLayoutGrid,
   IconUsers,
 } from '@tabler/icons-react'
+import { headingTag } from '@/components/ui/heading'
 import type { ImageryGuideline, Media } from '@/payload-types'
 
 interface ImageryDisplayProps {
   guidelines: ImageryGuideline[]
+  headingLevel?: number
 }
 
-export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
-  const t = useTranslations('imagery')
+export function ImageryDisplay({ guidelines, headingLevel = 2 }: ImageryDisplayProps) {
+  if (guidelines.length === 0) return null
 
-  // Combine all guidelines into one view (usually there's only one per brand)
-  const guideline = guidelines[0]
-  if (!guideline) return null
+  // A brand can have several sets (e.g. a duplicated guideline); show all of them
+  const nested = guidelines.length > 1
+  const SetHeading = headingTag(headingLevel)
+
+  return (
+    <div className="space-y-16">
+      {guidelines.map((guideline) => (
+        <div
+          key={guideline.id}
+          className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
+        >
+          {nested && (
+            <SetHeading className="text-2xl font-semibold mb-8">{guideline.name}</SetHeading>
+          )}
+          <ImagerySet
+            guideline={guideline}
+            headingLevel={nested ? headingLevel + 1 : headingLevel}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ImagerySet({
+  guideline,
+  headingLevel,
+}: {
+  guideline: ImageryGuideline
+  headingLevel: number
+}) {
+  const t = useTranslations('imagery')
+  const H2 = headingTag(headingLevel)
+  const H3 = headingTag(headingLevel + 1)
 
   const hasPhotography = !!(
     guideline.photographyDirection?.style ||
@@ -66,7 +99,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Overview */}
       {guideline.overview && (
         <section>
-          <h2 className="text-xl font-semibold mb-4">{t('overview')}</h2>
+          <H2 className="text-xl font-semibold mb-4">{t('overview')}</H2>
           <div className="rounded-lg border-l-4 border-primary bg-muted/40 px-5 py-4 prose prose-neutral dark:prose-invert max-w-none">
             <RichText content={guideline.overview} />
           </div>
@@ -76,15 +109,15 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Photography Direction */}
       {hasPhotography && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('photography')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('photography')}</H2>
           <div className="grid gap-4 sm:grid-cols-2">
             {guideline.photographyDirection?.style && (
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconCamera className="h-4 w-4 text-primary shrink-0" />
-                  <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
                     {t('style')}
-                  </h3>
+                  </H3>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.style} />
@@ -95,9 +128,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconBulb className="h-4 w-4 text-primary shrink-0" />
-                  <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
                     {t('lighting')}
-                  </h3>
+                  </H3>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.lighting} />
@@ -108,9 +141,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconColorFilter className="h-4 w-4 text-primary shrink-0" />
-                  <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
                     {t('colorGrading')}
-                  </h3>
+                  </H3>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.colorGrading} />
@@ -121,9 +154,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconLayoutGrid className="h-4 w-4 text-primary shrink-0" />
-                  <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
                     {t('composition')}
-                  </h3>
+                  </H3>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.composition} />
@@ -134,9 +167,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
               <div className="rounded-lg border bg-card p-5 sm:col-span-2">
                 <div className="flex items-center gap-2 mb-3">
                   <IconUsers className="h-4 w-4 text-primary shrink-0" />
-                  <h3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
                     {t('subjects')}
-                  </h3>
+                  </H3>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.subjectGuidelines} />
@@ -150,14 +183,14 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Diversity & Inclusion */}
       {hasDiversity && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('diversity')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('diversity')}</H2>
           <div className="space-y-6">
             {guideline.diversityGuidelines?.principles &&
               guideline.diversityGuidelines.principles.length > 0 && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.diversityGuidelines.principles.map((principle, idx) => (
                     <div key={idx} className="rounded-lg border bg-card p-4">
-                      <h4 className="font-medium">{principle.title}</h4>
+                      <H3 className="font-medium">{principle.title}</H3>
                       {principle.description && (
                         <p className="mt-2 text-sm text-muted-foreground">
                           {principle.description}
@@ -175,7 +208,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             {guideline.diversityGuidelines?.avoidList &&
               guideline.diversityGuidelines.avoidList.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-medium mb-3">{t('badExamples')}</h3>
+                  <H3 className="text-lg font-medium mb-3">{t('badExamples')}</H3>
                   <ul className="space-y-2">
                     {guideline.diversityGuidelines.avoidList.map((item, idx) => (
                       <li
@@ -201,7 +234,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Illustration Style */}
       {hasIllustration && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('illustrations')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('illustrations')}</H2>
           <div className="space-y-6">
             {guideline.illustrationStyle?.style && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -210,9 +243,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             )}
             {guideline.illustrationStyle?.colorUsage && (
               <div>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                   {t('colorGrading')}
-                </h3>
+                </H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.illustrationStyle.colorUsage} />
                 </div>
@@ -257,7 +290,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Data Visualization */}
       {hasDataViz && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('dataVisualization')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('dataVisualization')}</H2>
           <div className="space-y-6">
             {guideline.dataVisualization?.chartStyles && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -266,9 +299,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             )}
             {guideline.dataVisualization?.colorUsage && (
               <div>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                   {t('colorGrading')}
-                </h3>
+                </H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.dataVisualization.colorUsage} />
                 </div>
@@ -276,7 +309,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             )}
             {guideline.dataVisualization?.accessibilityNotes && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-                <h3 className="text-lg font-medium mb-3">Accessibility</h3>
+                <H3 className="text-lg font-medium mb-3">Accessibility</H3>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.dataVisualization.accessibilityNotes} />
                 </div>
@@ -320,7 +353,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Patterns & Textures */}
       {hasPatterns && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('patterns')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('patterns')}</H2>
           <div className="space-y-6">
             {guideline.patternsTextures?.guidelines && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -345,7 +378,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
                           </div>
                         )}
                         <div className="p-3">
-                          <h4 className="font-medium">{pattern.name}</h4>
+                          <H3 className="font-medium">{pattern.name}</H3>
                           {pattern.usage && (
                             <p className="mt-1 text-sm text-muted-foreground">{pattern.usage}</p>
                           )}
@@ -362,19 +395,19 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Good & Bad Examples */}
       {hasExamples && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">
+          <H2 className="text-xl font-semibold mb-6">
             {t('goodExamples')} & {t('badExamples')}
-          </h2>
+          </H2>
           <div
             className={`grid gap-8 ${hasGoodExamples && hasBadExamples ? 'lg:grid-cols-2' : ''}`}
           >
             {/* Good Examples */}
             {hasGoodExamples && (
               <div>
-                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400">
+                <H3 className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400">
                   <IconCheck className="h-5 w-5" />
                   {t('goodExamples')}
-                </h3>
+                </H3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.goodExamples!.map((example, idx) => {
                     const media = example.image as Media
@@ -408,10 +441,10 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             {/* Bad Examples */}
             {hasBadExamples && (
               <div>
-                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400">
+                <H3 className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400">
                   <IconX className="h-5 w-5" />
                   {t('badExamples')}
-                </h3>
+                </H3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.badExamples!.map((example, idx) => {
                     const media = example.image as Media
@@ -448,7 +481,7 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
       {/* Practical Tips */}
       {hasTips && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('tips')}</h2>
+          <H2 className="text-xl font-semibold mb-6">{t('tips')}</H2>
           <div className="space-y-6">
             {guideline.practicalTips && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -457,9 +490,9 @@ export function ImageryDisplay({ guidelines }: ImageryDisplayProps) {
             )}
             {guideline.imageSearchKeywords && guideline.imageSearchKeywords.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                   {t('searchKeywords')}
-                </h3>
+                </H3>
                 <div className="flex flex-wrap gap-2">
                   {guideline.imageSearchKeywords.map((kw, idx) => (
                     <span

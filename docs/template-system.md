@@ -472,10 +472,10 @@ Templates support automatic preview thumbnail generation:
 - `src/collections/Templates.ts` — Template collection (status, format, canvasData, editableElements, lockedElements)
 - `src/collections/ComponentLibraries.ts` — Reusable brand components
 - `src/collections/UserCreations.ts` — User-saved template modifications
-- `src/components/template-builder/` — All canvas editor components (13 files)
+- `src/components/template-builder/` — All canvas editor components
 - `src/components/admin/TemplateBuilder/` — Admin preview generation (RegeneratePreviewButton)
 - `src/lib/canvas-history.ts` — CanvasHistoryManager (undo/redo with smart batching)
-- `src/lib/canvas/snapping/` — Smart alignment and snapping system (8 files)
+- `src/lib/canvas/snapping/` — Smart alignment and snapping system
 - `src/lib/hooks/useCanvasHistory.ts` — React hook for canvas undo/redo
 
 ## Data Persistence

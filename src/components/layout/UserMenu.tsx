@@ -15,10 +15,12 @@ import {
   IconTool,
   IconUser,
 } from '@tabler/icons-react'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { useSession, signOut } from '@/lib/auth-client'
+import { clearUserData } from '@/lib/offline'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarImage, AvatarFallback, getAvatarUrl } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +38,7 @@ export function UserMenu() {
 
   const handleSignOut = async () => {
     await signOut()
+    await clearUserData()
     router.push('/')
     router.refresh()
   }
@@ -64,17 +67,16 @@ export function UserMenu() {
   // Logged in - show avatar dropdown
   const user = session.user
   const userName = user.name || user.email?.split('@')[0] || 'User'
-  const avatarUrl = getAvatarUrl(userName)
-  // Check if user is admin (role might be on user object from Payload)
-  const isAdmin = (user as { role?: string }).role === 'admin'
+  const isAdmin = isSubAdminOrAbove(user as { role?: string })
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-9 w-9 rounded-full p-0">
+        <Button variant="ghost" className="relative h-9 w-9 rounded-full p-0" aria-label={userName}>
           <Avatar className="h-9 w-9">
-            <AvatarImage src={avatarUrl} alt={userName} />
-            <AvatarFallback>{userName.slice(0, 2).toUpperCase()}</AvatarFallback>
+            <AvatarFallback className="bg-primary text-sm font-semibold text-primary-foreground">
+              {userName.slice(0, 2).toUpperCase()}
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>

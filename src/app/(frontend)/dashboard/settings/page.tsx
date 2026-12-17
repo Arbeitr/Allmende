@@ -58,7 +58,7 @@ export default function SettingsPage() {
             <IconSettings className="h-6 w-6 text-orange-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">{t('title')}</h1>
+            <h2 className="text-2xl font-bold">{t('title')}</h2>
             <p className="text-sm text-muted-foreground">{t('description')}</p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* YunoHost SSO */}
+        {/* OIDC SSO */}
         <div className="flex items-center justify-between p-6">
           <div className="flex items-center gap-4">
             <div className="rounded-full bg-teal-100 p-2">

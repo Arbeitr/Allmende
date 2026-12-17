@@ -4,7 +4,7 @@
 #
 # ⚠ SUPERSEDED — This cloud-init file is no longer the recommended deploy path.
 # Use deploy/setup.sh instead:
-#   bash deploy/deploy-remote.sh root@<server-ip>
+#   scp .env deploy/setup.sh root@<server-ip>:/root/ && ssh root@<server-ip> bash /root/setup.sh
 #
 # This file is kept as a reference and fallback only.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ write_files:
       # EMAIL_FROM_ADDRESS="Brand Platform <BP@mail.com>"
       # WORDPRESS_URL=https://wp.com/
       # WORDPRESS_SSO_SECRET=
-      # TRUSTED_PROXY_IPS=
+      # CADDY_TRUSTED_PROXIES=  # e.g. Cloudflare ranges, space-separated (see docs/deployment.md)
 
 runcmd:
   # 2 GB swap as safety net for docker build
@@ -108,6 +108,10 @@ runcmd:
   # UID 1001 matches the 'nextjs' user created in the Dockerfile runner stage
   - mkdir -p /srv/brand-platform-media
   - chown -R 1001:1001 /srv/brand-platform-media
+
+  # Resized media variants cache (bind-mounted to /app/.cache, safe to delete)
+  - mkdir -p /srv/brand-platform-cache
+  - chown 1001:1001 /srv/brand-platform-cache
 
   # Firewall
   - ufw allow ssh

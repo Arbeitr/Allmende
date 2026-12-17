@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { defaultCache } from '@serwist/next/worker'
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist'
-import { Serwist, NetworkFirst, CacheFirst, NetworkOnly, StaleWhileRevalidate, CacheableResponsePlugin } from 'serwist'
+import { Serwist, NetworkFirst, CacheFirst, NetworkOnly, CacheableResponsePlugin } from 'serwist'
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -10,6 +10,19 @@ declare global {
 }
 
 declare const self: ServiceWorkerGlobalScope & typeof globalThis
+
+const USER_CACHE_NAMES = [
+  'brand-pages',
+  'template-pages',
+  'creation-pages',
+  'media-cache',
+  'offline-bundles',
+  'static-assets',
+]
+
+function isRscRequest(request: Request, url: URL): boolean {
+  return request.headers.get('RSC') === '1' || url.searchParams.has('_rsc')
+}
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -48,42 +61,43 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // Brand pages - stale while revalidate for fast loading
+    // Brand pages - network first; cache is only an offline fallback (cleared on logout).
+    // RSC requests are left to defaultCache so client navigation never gets stale payloads.
     {
-      matcher: ({ url }) => url.pathname.startsWith('/brand'),
-      handler: new StaleWhileRevalidate({
+      matcher: ({ url, request }) => url.pathname.startsWith('/brand') && !isRscRequest(request, url),
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 3,
         cacheName: 'brand-pages',
-        plugins: [
-          {
-            cacheWillUpdate: async ({ response }) => {
-              // Only cache successful responses
-              return response.status === 200 ? response : null
-            },
-          },
-        ],
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
-    // Templates listing - stale while revalidate
+    // Templates listing - network first
     {
-      matcher: ({ url }) => url.pathname === '/templates' || url.pathname === '/templates/',
-      handler: new StaleWhileRevalidate({
+      matcher: ({ url, request }) =>
+        (url.pathname === '/templates' || url.pathname === '/templates/') && !isRscRequest(request, url),
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 3,
         cacheName: 'template-pages',
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
-    // My Creations - stale while revalidate
+    // My Creations - network first
     {
-      matcher: ({ url }) => url.pathname.startsWith('/my-creations'),
-      handler: new StaleWhileRevalidate({
+      matcher: ({ url, request }) => url.pathname.startsWith('/my-creations') && !isRscRequest(request, url),
+      handler: new NetworkFirst({
+        networkTimeoutSeconds: 3,
         cacheName: 'creation-pages',
+        plugins: [new CacheableResponsePlugin({ statuses: [200] })],
       }),
     },
-    // Media files - cache first for performance
+    // Media files - network first so revoked access is re-checked; cache only serves offline
     {
       matcher: ({ url }) => url.pathname.startsWith('/media') || url.pathname.startsWith('/api/media'),
-      handler: new CacheFirst({
+      handler: new NetworkFirst({
         cacheName: 'media-cache',
+        networkTimeoutSeconds: 5,
         plugins: [
-          new CacheableResponsePlugin({ statuses: [0, 200] }),
+          new CacheableResponsePlugin({ statuses: [200] }),
         ],
       }),
     },
@@ -119,37 +133,34 @@ self.addEventListener('message', (event: ExtendableMessageEvent) => {
     self.skipWaiting()
   }
 
+  if (event.data && event.data.type === 'CLEAR_USER_CACHES') {
+    event.waitUntil(Promise.all(USER_CACHE_NAMES.map((name) => caches.delete(name))))
+  }
+
   // Handle brand sync requests
   if (event.data && event.data.type === 'SYNC_BRAND') {
     const { slug } = event.data
-    // Trigger background sync for specific brand
+    const url = `/api/offline-bundle?brand=${encodeURIComponent(slug)}`
+    const notify = async (success: boolean, error?: string) => {
+      const clients = await self.clients.matchAll()
+      clients.forEach((client: Client) => {
+        client.postMessage({ type: 'BRAND_SYNCED', slug, success, ...(error && { error }) })
+      })
+    }
+
+    // Fetches made inside the SW bypass its own routes, so cache the response explicitly
     event.waitUntil(
-      fetch(`/api/offline-bundle?brand=${slug}`)
-        .then((response) => response.json())
-        .then(() => {
-          // Post message back with sync result
-          self.clients.matchAll().then((clients: readonly Client[]) => {
-            clients.forEach((client: Client) => {
-              client.postMessage({
-                type: 'BRAND_SYNCED',
-                slug,
-                success: true,
-              })
-            })
-          })
-        })
-        .catch((error: Error) => {
-          self.clients.matchAll().then((clients: readonly Client[]) => {
-            clients.forEach((client: Client) => {
-              client.postMessage({
-                type: 'BRAND_SYNCED',
-                slug,
-                success: false,
-                error: error.message,
-              })
-            })
-          })
-        })
+      (async () => {
+        try {
+          const response = await fetch(url, { credentials: 'include' })
+          if (!response.ok) throw new Error(`Offline bundle request failed: ${response.status}`)
+          const cache = await caches.open('offline-bundles')
+          await cache.put(url, response.clone())
+          await notify(true)
+        } catch (error) {
+          await notify(false, (error as Error).message)
+        }
+      })(),
     )
   }
 })

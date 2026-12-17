@@ -1,5 +1,12 @@
 import type { Access, CollectionConfig, Where } from 'payload'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrandFromSelf } from '@/lib/hooks/syncMediaBrand'
 import { logActivity } from '@/lib/activity-log'
+import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
+import { getMemberBrandIds } from '@/lib/access/brand-access'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('brands')
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -33,45 +40,32 @@ const startPageIconOptions = [
 /**
  * Brand read access control:
  * - Admin: all brands
- * - Creator: public + unlisted + brands they are a member of
- * - Viewer: public + unlisted
+ * - Authenticated (any other role): public + brands they are a member of + unlisted brands that
+ *   are not restricted to members (`unlistedMembersOnly`)
  * - Anonymous: public only
  */
 const readAccess: Access = async ({ req }) => {
   const { user } = req
-  // Admin sees everything
-  if (user?.role === 'admin') return true
+  if (isSuperAdmin(user)) return true
 
   // yunohost_setup role has no access until TOTP setup is complete
   if (user?.role === 'yunohost_setup') return false
 
-  // Creator sees public + unlisted + private brands they are a member of
-  if (user?.role === 'creator') {
-    // First get private brands where user is a member (separate query to avoid JOIN issues)
-    const memberBrands = await req.payload.find({
-      collection: 'brands',
-      where: {
-        and: [{ accessLevel: { equals: 'private' } }, { members: { equals: user.id } }],
-      },
-      limit: 0,
-      depth: 0,
-      select: { name: true },
-      overrideAccess: true,
-    })
-    const memberBrandIds = memberBrands.docs.map((b) => b.id)
-
-    if (memberBrandIds.length > 0) {
-      return {
-        or: [{ accessLevel: { in: ['public', 'unlisted'] } }, { id: { in: memberBrandIds } }],
-      } as Where
-    }
-
-    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
-  }
-
-  // Viewer (authenticated) sees public + unlisted
   if (user) {
-    return { accessLevel: { in: ['public', 'unlisted'] } } as Where
+    const memberBrandIds = await getMemberBrandIds(req)
+
+    const clauses: Where[] = [
+      { accessLevel: { equals: 'public' } },
+      {
+        and: [
+          { accessLevel: { equals: 'unlisted' } },
+          { unlistedMembersOnly: { not_equals: true } },
+        ],
+      },
+    ]
+    if (memberBrandIds.length > 0) clauses.push({ id: { in: memberBrandIds } })
+
+    return { or: clauses } as Where
   }
 
   // Anonymous sees only public brands
@@ -103,13 +97,34 @@ export const Brands: CollectionConfig = {
   },
   access: {
     read: readAccess,
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req }) => req.user?.role === 'admin',
-    delete: ({ req }) => req.user?.role === 'admin',
+    create: ({ req }) => isSubAdminOrAbove(req.user),
+    update: async ({ req }) => {
+      if (isSuperAdmin(req.user)) return true
+      if (!isSubAdminOrAbove(req.user)) return false
+      const memberBrandIds = await getMemberBrandIds(req)
+      if (memberBrandIds.length === 0) return false
+      return { id: { in: memberBrandIds } } as Where
+    },
+    delete: ({ req }) => {
+      if (!req.user) return false
+      if (isSuperAdmin(req.user)) return true
+      if (isCreatorOrAbove(req.user)) return { createdBy: { equals: req.user.id } }
+      return false
+    },
   },
   hooks: {
     beforeChange: [
-      ({ data, operation }) => {
+      ({ data, operation, req }) => {
+        if (operation === 'create' && req.user) {
+          data.createdBy = req.user.id
+          // Non-admin creators would otherwise lose access to their own private brand
+          if (!isSuperAdmin(req.user)) {
+            const members = ((data.members ?? []) as (number | { id: number })[]).map((m) =>
+              typeof m === 'object' ? m.id : m,
+            )
+            if (!members.includes(req.user.id)) data.members = [...members, req.user.id]
+          }
+        }
         // Auto-generate slug from name if not provided
         if (
           data &&
@@ -123,6 +138,7 @@ export const Brands: CollectionConfig = {
       },
     ],
     afterChange: [
+      syncMediaBrandFromSelf,
       async ({ doc, operation, req }) => {
         await logActivity(req, {
           action: operation === 'create' ? 'create' : 'update',
@@ -228,7 +244,7 @@ export const Brands: CollectionConfig = {
             }),
           ])
         } catch (error) {
-          console.error(`[Brands] Failed to cascade-delete related data for brand ${id}:`, error)
+          log.error({ err: error, id }, 'Failed to cascade-delete related data for brand')
         }
 
         await logActivity(req, {
@@ -245,6 +261,7 @@ export const Brands: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Brand Name',
     },
     {
@@ -274,7 +291,22 @@ export const Brands: CollectionConfig = {
         description: 'Controls who can see this brand in listings and via direct URL',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
+      },
+    },
+    {
+      name: 'unlistedMembersOnly',
+      type: 'checkbox',
+      defaultValue: true,
+      label: 'Hide from non-members',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.accessLevel === 'unlisted',
+        description:
+          'Logged-in users who are not members (and not admins) will not see this brand in the portal or admin. The direct link keeps working.',
+      },
+      access: {
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -292,7 +324,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Identity page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -301,7 +333,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Voice & Tone page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -310,7 +342,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Accessibility page',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
         {
@@ -319,7 +351,7 @@ export const Brands: CollectionConfig = {
           label: 'Hide Governance section',
           defaultValue: false,
           access: {
-            update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+            update: ({ req }) => isCreatorOrAbove(req.user),
           },
         },
       ],
@@ -335,7 +367,7 @@ export const Brands: CollectionConfig = {
         description: 'Users with access to this brand (relevant for private/unlisted brands)',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -797,7 +829,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Hero Section', de: 'Hero-Bereich' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -909,7 +941,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Announcements', de: 'Ankündigungen' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -961,7 +993,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Quick Links', de: 'Schnellzugriff' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -1010,7 +1042,7 @@ export const Brands: CollectionConfig = {
               type: 'group',
               label: { en: 'Recent Activity', de: 'Letzte Aktivität' },
               access: {
-                update: ({ req }) => req.user?.role === 'admin' || req.user?.role === 'creator',
+                update: ({ req }) => isCreatorOrAbove(req.user),
               },
               fields: [
                 {
@@ -1047,6 +1079,77 @@ export const Brands: CollectionConfig = {
                   and: [{ brand: { equals: id } }, { status: { equals: 'published' } }],
                 } as import('payload').Where
               },
+            },
+            // ---- Brand Hub Hero ----
+            {
+              name: 'hubHero',
+              type: 'group',
+              label: { en: 'Brand Hub Hero', de: 'Markenhub-Hero' },
+              admin: {
+                description: {
+                  en: 'Hero of the brand overview page (/brand/[slug]), not the start page at /.',
+                  de: 'Hero der Markenübersicht (/brand/[slug]), nicht der Startseite unter /.',
+                },
+              },
+              access: {
+                update: ({ req }) => isCreatorOrAbove(req.user),
+              },
+              fields: [
+                {
+                  name: 'eyebrow',
+                  type: 'text',
+                  label: { en: 'Eyebrow', de: 'Dachzeile' },
+                  admin: {
+                    description: {
+                      en: 'Small line above the brand name. Falls back to "Welcome to".',
+                      de: 'Kleine Zeile über dem Markennamen. Fällt auf „Willkommen bei" zurück.',
+                    },
+                  },
+                },
+                {
+                  name: 'accentColor',
+                  type: 'text',
+                  label: { en: 'Accent Color', de: 'Akzentfarbe' },
+                  validate: (value: string | null | undefined) =>
+                    !value || /^#[0-9a-fA-F]{6}$/.test(value) || 'Invalid hex color',
+                  admin: {
+                    description: {
+                      en: 'Pick one of the brand colors. Leave empty to choose automatically. Text on it switches between black and white for contrast.',
+                      de: 'Eine der Markenfarben wählen. Leer lassen für automatische Auswahl. Text darauf wechselt für den Kontrast zwischen Schwarz und Weiß.',
+                    },
+                    components: {
+                      Field: '/components/admin/HubAccentColorPicker#HubAccentColorPicker',
+                    },
+                  },
+                },
+                {
+                  name: 'logoSet',
+                  type: 'relationship',
+                  relationTo: 'logo-sets',
+                  label: { en: 'Hub Logo', de: 'Hub-Logo' },
+                  admin: {
+                    description: {
+                      en: 'Logo shown on the hub tile. Leave empty to choose automatically based on the accent color.',
+                      de: 'Logo auf der Hub-Kachel. Leer lassen für automatische Auswahl passend zur Akzentfarbe.',
+                    },
+                  },
+                  filterOptions: ({ id }) => {
+                    if (!id) return false
+                    return { brand: { equals: id } } as import('payload').Where
+                  },
+                },
+                {
+                  name: 'intro',
+                  type: 'richText',
+                  label: { en: 'Intro', de: 'Einleitung' },
+                  admin: {
+                    description: {
+                      en: 'Intro text next to the title. Falls back to description, then mission.',
+                      de: 'Einleitungstext neben dem Titel. Fällt auf Beschreibung, dann Mission zurück.',
+                    },
+                  },
+                },
+              ],
             },
           ],
         },
@@ -1134,7 +1237,7 @@ export const Brands: CollectionConfig = {
         description: '0 or empty = unlimited',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -1147,7 +1250,7 @@ export const Brands: CollectionConfig = {
         description: '0 or empty = unlimited',
       },
       access: {
-        update: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => isSuperAdmin(req.user),
       },
     },
     {
@@ -1158,6 +1261,13 @@ export const Brands: CollectionConfig = {
           Field: '/components/admin/BrandExportButton#BrandExportButton',
         },
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

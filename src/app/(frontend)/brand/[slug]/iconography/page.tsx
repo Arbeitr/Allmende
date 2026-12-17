@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { IconographyDisplay } from '@/components/brand/IconographyDisplay'
@@ -35,7 +36,7 @@ export default async function IconographyPage({ params }: { params: Promise<{ sl
   if (!brand) notFound()
 
   const { user } = await payload.auth({ headers })
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }
@@ -46,6 +47,7 @@ export default async function IconographyPage({ params }: { params: Promise<{ sl
     where: isInternalUser
       ? { brand: { equals: brand.id } }
       : { and: [{ brand: { equals: brand.id } }, noPrivateFilter] },
+    sort: 'createdAt',
     limit: 10,
     depth: 2,
   })

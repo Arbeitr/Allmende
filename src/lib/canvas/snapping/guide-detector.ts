@@ -29,6 +29,7 @@ export class GuideDetector {
     canvasHeight: number,
     threshold: number = SNAP_ZONES.PREVIEW,
     zoomLevel: number = 1,
+    magneticDistance: number = SNAP_ZONES.MAGNETIC,
   ): AlignmentGuide[] {
     const guides: AlignmentGuide[] = []
     const bounds = obj.getBoundingRect()
@@ -43,7 +44,7 @@ export class GuideDetector {
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
     const scaledThreshold = zoomScaled(threshold, zoomLevel)
-    const scaledMagnetic = zoomScaled(SNAP_ZONES.MAGNETIC, zoomLevel)
+    const scaledMagnetic = zoomScaled(magneticDistance, zoomLevel)
 
     // Canvas center - horizontal
     const canvasCenterX = canvasWidth / 2
@@ -144,6 +145,7 @@ export class GuideDetector {
     nearbyObjects: FabricObject[],
     threshold: number = SNAP_ZONES.PREVIEW,
     zoomLevel: number = 1,
+    magneticDistance: number = SNAP_ZONES.MAGNETIC,
   ): AlignmentGuide[] {
     const guides: AlignmentGuide[] = []
     const bounds = obj.getBoundingRect()
@@ -158,7 +160,7 @@ export class GuideDetector {
     const objCenterX = bounds.left + bounds.width / 2
     const objCenterY = bounds.top + bounds.height / 2
     const scaledThreshold = zoomScaled(threshold, zoomLevel)
-    const scaledMagnetic = zoomScaled(SNAP_ZONES.MAGNETIC, zoomLevel)
+    const scaledMagnetic = zoomScaled(magneticDistance, zoomLevel)
 
     // 6 alignment points per object
     const objPoints = {

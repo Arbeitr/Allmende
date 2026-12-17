@@ -4,6 +4,7 @@ import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import { BrandLink } from '@/components/brand/BrandLink'
+import { Heading } from '@/components/ui/heading'
 import { cn } from '@/lib/utils'
 
 interface BrandSectionCardProps {
@@ -27,6 +28,7 @@ interface BrandSectionCardProps {
   badge?: string
   /** Additional class names */
   className?: string
+  headingLevel?: number
 }
 
 export function BrandSectionCard({
@@ -38,6 +40,7 @@ export function BrandSectionCard({
   icon,
   badge,
   className,
+  headingLevel = 3,
 }: BrandSectionCardProps) {
   // Determine image URL (prefer card size, then thumbnail, then original)
   const imageUrl = image?.sizes?.card?.url || image?.sizes?.thumbnail?.url || image?.url
@@ -92,9 +95,12 @@ export function BrandSectionCard({
       {/* Content area */}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-foreground transition-colors group-hover:[color:var(--brand-primary,var(--primary))]">
+          <Heading
+            level={headingLevel}
+            className="font-semibold text-foreground transition-colors group-hover:[color:var(--brand-primary,var(--primary))]"
+          >
             {title}
-          </h3>
+          </Heading>
           <IconChevronRight className="h-4 w-4 text-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:[color:var(--brand-primary,var(--primary))]" />
         </div>
         {description && (

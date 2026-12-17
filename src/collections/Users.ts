@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { isSuperAdmin, isSubAdminOrAbove } from '@/lib/access/roles'
 import { syncDeleteToWordPress, syncEmailChangeToWordPress } from '../lib/wordpress-sync'
 
 /**
@@ -27,6 +28,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'createdAt'],
+    hidden: ({ user }) => !isSuperAdmin(user as { role?: string }),
   },
   auth: {
     // Keep local strategy for admin panel fallback
@@ -159,6 +161,15 @@ export const Users: CollectionConfig = {
       },
     ],
   },
+  access: {
+    // Controls admin panel login; sub-admins still need panel access for other collections
+    admin: ({ req }) => isSubAdminOrAbove(req.user),
+    // Only super-admins can read, create, update or delete user records
+    read: ({ req: { user } }) => isSuperAdmin(user),
+    create: ({ req: { user } }) => isSuperAdmin(user),
+    update: ({ req: { user } }) => isSuperAdmin(user),
+    delete: ({ req: { user } }) => isSuperAdmin(user),
+  },
   fields: [
     {
       name: 'name',
@@ -171,14 +182,20 @@ export const Users: CollectionConfig = {
       required: true,
       defaultValue: 'viewer',
       options: [
-        { label: 'Admin', value: 'admin' },
+        { label: 'Super-Admin', value: 'admin' },
+        { label: 'Sub-Admin', value: 'sub-admin' },
         { label: 'Creator', value: 'creator' },
         { label: 'Viewer', value: 'viewer' },
-        { label: 'YunoHost Setup (pending TOTP)', value: 'yunohost_setup' },
+        { label: 'SSO Setup (pending TOTP)', value: 'yunohost_setup' },
       ],
+      admin: {
+        readOnly: true,
+        description:
+          'Read-only. The role is owned by better-auth and synced here on every request. Change roles on the dashboard users page (/dashboard/users).',
+      },
       access: {
-        // Only admins can change roles
-        update: ({ req }) => req.user?.role === 'admin',
+        // better-auth is the source of truth; edits here would be reverted on the next request
+        update: () => false,
       },
     },
     {

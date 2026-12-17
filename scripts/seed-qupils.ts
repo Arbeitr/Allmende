@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
+import { assertSeedAllowed } from './seed-guard'
 
 /**
  * Seed script for QuPiLs (Queer Professionals im Landesdienst) brand data
@@ -29,6 +30,7 @@ function createRichText(paragraphs: string[]) {
 }
 
 async function seedQuPiLs() {
+  assertSeedAllowed('seed:qupils')
   console.log('🏳️‍🌈 Seeding QuPiLs Brand Data...')
 
   const payload = await getPayload({ config: await config })
@@ -120,13 +122,11 @@ async function seedQuPiLs() {
         },
         {
           title: 'Strukturelle Veränderungen',
-          description:
-            'Diversitätsfördernde Maßnahmen auf allen Verwaltungsebenen implementieren.',
+          description: 'Diversitätsfördernde Maßnahmen auf allen Verwaltungsebenen implementieren.',
         },
         {
           title: 'Diskriminierung vorbeugen',
-          description:
-            'Sichere Räume schaffen und gegen Diskriminierung am Arbeitsplatz vorgehen.',
+          description: 'Sichere Räume schaffen und gegen Diskriminierung am Arbeitsplatz vorgehen.',
         },
       ],
 
@@ -145,8 +145,16 @@ async function seedQuPiLs() {
 
       // Taglines
       taglines: [
-        { tagline: 'Queer Professionals im Landesdienst', context: 'primary', usage: 'Offizieller Untertitel' },
-        { tagline: 'Vielfalt. Sichtbarkeit. Vernetzung.', context: 'secondary', usage: 'Alternative Kurzform' },
+        {
+          tagline: 'Queer Professionals im Landesdienst',
+          context: 'primary',
+          usage: 'Offizieller Untertitel',
+        },
+        {
+          tagline: 'Vielfalt. Sichtbarkeit. Vernetzung.',
+          context: 'secondary',
+          usage: 'Alternative Kurzform',
+        },
       ],
 
       // ==========================================
@@ -189,19 +197,67 @@ async function seedQuPiLs() {
 
       // Personality
       personality: [
-        { trait: 'Seriös', description: 'Zuverlässigkeit und Fachkompetenz ohne Zugänglichkeit zu verlieren.', isNot: false },
-        { trait: 'Sichtbar', description: 'Queere Themen und Personen angemessen repräsentieren.', isNot: false },
-        { trait: 'Elegant', description: 'Kultivierte, anspruchsvolle Kommunikation.', isNot: false },
-        { trait: 'Dynamisch', description: 'Bewegung und frischen Wind in etablierte Strukturen bringen.', isNot: false },
-        { trait: 'Zeitgemäß', description: 'Am Puls der Zeit ohne kurzlebigen Trends nachzulaufen.', isNot: false },
-        { trait: 'Lässig', description: 'Entspannte Herangehensweise ohne unnötige Formalitäten.', isNot: false },
-        { trait: 'Verspielt', description: 'Kreative Elemente wo angebracht einsetzen.', isNot: false },
-        { trait: 'Subtil', description: 'Feines Gespür für Situationen, Zurückhaltung wo gefragt.', isNot: false },
+        {
+          trait: 'Seriös',
+          description: 'Zuverlässigkeit und Fachkompetenz ohne Zugänglichkeit zu verlieren.',
+          isNot: false,
+        },
+        {
+          trait: 'Sichtbar',
+          description: 'Queere Themen und Personen angemessen repräsentieren.',
+          isNot: false,
+        },
+        {
+          trait: 'Elegant',
+          description: 'Kultivierte, anspruchsvolle Kommunikation.',
+          isNot: false,
+        },
+        {
+          trait: 'Dynamisch',
+          description: 'Bewegung und frischen Wind in etablierte Strukturen bringen.',
+          isNot: false,
+        },
+        {
+          trait: 'Zeitgemäß',
+          description: 'Am Puls der Zeit ohne kurzlebigen Trends nachzulaufen.',
+          isNot: false,
+        },
+        {
+          trait: 'Lässig',
+          description: 'Entspannte Herangehensweise ohne unnötige Formalitäten.',
+          isNot: false,
+        },
+        {
+          trait: 'Verspielt',
+          description: 'Kreative Elemente wo angebracht einsetzen.',
+          isNot: false,
+        },
+        {
+          trait: 'Subtil',
+          description: 'Feines Gespür für Situationen, Zurückhaltung wo gefragt.',
+          isNot: false,
+        },
         // What the brand is NOT
-        { trait: 'Simpel', description: 'Wir vereinfachen nicht auf Kosten von Differenzierung und Tiefe.', isNot: true },
-        { trait: 'Teuer/Exklusiv', description: 'Unsere Angebote sind für alle Mitglieder erreichbar.', isNot: true },
-        { trait: 'Aggressiv', description: 'Wir setzen auf Dialog und Verständigung, nicht Konfrontation.', isNot: true },
-        { trait: 'Naiv', description: 'Wir begegnen Herausforderungen mit Realismus und Erfahrung.', isNot: true },
+        {
+          trait: 'Simpel',
+          description: 'Wir vereinfachen nicht auf Kosten von Differenzierung und Tiefe.',
+          isNot: true,
+        },
+        {
+          trait: 'Teuer/Exklusiv',
+          description: 'Unsere Angebote sind für alle Mitglieder erreichbar.',
+          isNot: true,
+        },
+        {
+          trait: 'Aggressiv',
+          description: 'Wir setzen auf Dialog und Verständigung, nicht Konfrontation.',
+          isNot: true,
+        },
+        {
+          trait: 'Naiv',
+          description: 'Wir begegnen Herausforderungen mit Realismus und Erfahrung.',
+          isNot: true,
+        },
       ],
 
       // Voice Attributes
@@ -243,9 +299,16 @@ async function seedQuPiLs() {
 
       // Terminology Glossary
       terminologyGlossary: [
-        { term: 'QuPiLs', definition: 'Kurzform für "Queer Professionals im Landesdienst". Verbindliche Schreibweise.' },
+        {
+          term: 'QuPiLs',
+          definition:
+            'Kurzform für "Queer Professionals im Landesdienst". Verbindliche Schreibweise.',
+        },
         { term: 'Queer Professionals im Landesdienst', definition: 'Langform des Netzwerknamens.' },
-        { term: 'APAV 2.0', definition: 'Aktionsplan für Akzeptanz und Vielfalt des Landes Hessen.' },
+        {
+          term: 'APAV 2.0',
+          definition: 'Aktionsplan für Akzeptanz und Vielfalt des Landes Hessen.',
+        },
         { term: 'Landesdienst', definition: 'Öffentlicher Dienst des Landes Hessen.' },
       ],
 
@@ -324,27 +387,101 @@ async function seedQuPiLs() {
     data: {
       name: 'Hessen-Blau',
       type: 'primary',
-      description: 'Primäre Markenfarbe basierend auf dem offiziellen Hessen-Blau. Verwendet für Hauptelemente und Markenidentifikation.',
+      description:
+        'Primäre Markenfarbe basierend auf dem offiziellen Hessen-Blau. Verwendet für Hauptelemente und Markenidentifikation.',
       colorRatioGuidelines: createRichText([
         'Hessen-Blau sollte ca. 60% der Farbfläche ausmachen.',
         'Weiß und neutrale Töne: 30%',
         'Akzentfarben (Sekundär): 10%',
       ]),
       colors: [
-        { name: 'Hessen-Blau 100', shade: '100', hex: '#ffffff', usage: 'Hellster Ton, für Hintergründe', contrastColor: '#040d1c' },
-        { name: 'Hessen-Blau 200', shade: '200', hex: '#CBD5E8', usage: 'Leichte Akzente', contrastColor: '#040d1c' },
-        { name: 'Hessen-Blau 300', shade: '300', hex: '#98ABD2', usage: 'Hover-States auf hellem Grund', contrastColor: '#040d1c' },
-        { name: 'Hessen-Blau 400', shade: '400', hex: '#6481BB', usage: 'Sekundäre Elemente', contrastColor: '#ffffff' },
-        { name: 'Hessen-Blau 500', shade: '500', hex: '#3057a4', usage: 'Hauptfarbe – Primäre Buttons, Links, Logo', contrastColor: '#ffffff', colorRatio: 60 },
-        { name: 'Hessen-Blau 600', shade: '600', hex: '#254482', usage: 'Hover-States', contrastColor: '#ffffff' },
-        { name: 'Hessen-Blau 700', shade: '700', hex: '#1a3260', usage: 'Aktive/Pressed States', contrastColor: '#ffffff' },
-        { name: 'Hessen-Blau 800', shade: '800', hex: '#0f203e', usage: 'Dunkle Hintergründe', contrastColor: '#ffffff' },
-        { name: 'Hessen-Blau 900', shade: '900', hex: '#040d1c', usage: 'Dunkelster Ton – Mitternachts-Blau', contrastColor: '#ffffff' },
+        {
+          name: 'Hessen-Blau 100',
+          shade: '100',
+          hex: '#ffffff',
+          usage: 'Hellster Ton, für Hintergründe',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Hessen-Blau 200',
+          shade: '200',
+          hex: '#CBD5E8',
+          usage: 'Leichte Akzente',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Hessen-Blau 300',
+          shade: '300',
+          hex: '#98ABD2',
+          usage: 'Hover-States auf hellem Grund',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Hessen-Blau 400',
+          shade: '400',
+          hex: '#6481BB',
+          usage: 'Sekundäre Elemente',
+          contrastColor: '#ffffff',
+        },
+        {
+          name: 'Hessen-Blau 500',
+          shade: '500',
+          hex: '#3057a4',
+          usage: 'Hauptfarbe – Primäre Buttons, Links, Logo',
+          contrastColor: '#ffffff',
+          colorRatio: 60,
+        },
+        {
+          name: 'Hessen-Blau 600',
+          shade: '600',
+          hex: '#254482',
+          usage: 'Hover-States',
+          contrastColor: '#ffffff',
+        },
+        {
+          name: 'Hessen-Blau 700',
+          shade: '700',
+          hex: '#1a3260',
+          usage: 'Aktive/Pressed States',
+          contrastColor: '#ffffff',
+        },
+        {
+          name: 'Hessen-Blau 800',
+          shade: '800',
+          hex: '#0f203e',
+          usage: 'Dunkle Hintergründe',
+          contrastColor: '#ffffff',
+        },
+        {
+          name: 'Hessen-Blau 900',
+          shade: '900',
+          hex: '#040d1c',
+          usage: 'Dunkelster Ton – Mitternachts-Blau',
+          contrastColor: '#ffffff',
+        },
       ],
       accessiblePairs: [
-        { foregroundColor: '#ffffff', backgroundColor: '#3057a4', contrastRatio: 6.7, wcagLevel: 'AA', useCase: 'Weißer Text auf Hessen-Blau' },
-        { foregroundColor: '#040d1c', backgroundColor: '#ffffff', contrastRatio: 19.4, wcagLevel: 'AAA', useCase: 'Schwarzer Text auf Weiß' },
-        { foregroundColor: '#ffffff', backgroundColor: '#254482', contrastRatio: 8.9, wcagLevel: 'AAA', useCase: 'Weißer Text auf Blau 600' },
+        {
+          foregroundColor: '#ffffff',
+          backgroundColor: '#3057a4',
+          contrastRatio: 6.7,
+          wcagLevel: 'AA',
+          useCase: 'Weißer Text auf Hessen-Blau',
+        },
+        {
+          foregroundColor: '#040d1c',
+          backgroundColor: '#ffffff',
+          contrastRatio: 19.4,
+          wcagLevel: 'AAA',
+          useCase: 'Schwarzer Text auf Weiß',
+        },
+        {
+          foregroundColor: '#ffffff',
+          backgroundColor: '#254482',
+          contrastRatio: 8.9,
+          wcagLevel: 'AAA',
+          useCase: 'Weißer Text auf Blau 600',
+        },
       ],
       brand: brand.id,
     },
@@ -356,18 +493,49 @@ async function seedQuPiLs() {
     data: {
       name: 'Regenbogenfarben',
       type: 'secondary',
-      description: 'Sekundäre Akzentfarben inspiriert von Pride-Farben. Sparsam und gezielt einsetzen für Vielfalt und Akzente.',
+      description:
+        'Sekundäre Akzentfarben inspiriert von Pride-Farben. Sparsam und gezielt einsetzen für Vielfalt und Akzente.',
       colorRatioGuidelines: createRichText([
         'Regenbogenfarben nur als Akzente verwenden (max. 10% der Gesamtfläche).',
         'Nie mehr als 2-3 Regenbogenfarben gleichzeitig.',
         'Immer in Kombination mit Hessen-Blau oder neutralen Tönen.',
       ]),
       colors: [
-        { name: 'Leben (Rot)', hex: '#e30a13', usage: 'Energie, Leidenschaft – sparsam für Highlights', contrastColor: '#ffffff', colorRatio: 2 },
-        { name: 'Heilung (Orange)', hex: '#f28b1a', usage: 'Wärme, Kreativität – für Akzente', contrastColor: '#000000', colorRatio: 2 },
-        { name: 'Sonnenlicht (Gelb)', hex: '#fdeb1d', usage: 'Optimismus, Aufmerksamkeit – für Highlights', contrastColor: '#000000', colorRatio: 2 },
-        { name: 'Natur (Grün)', hex: '#088236', usage: 'Wachstum, Harmonie – für positive Akzente', contrastColor: '#ffffff', colorRatio: 2 },
-        { name: 'Geist (Violett)', hex: '#702282', usage: 'Spiritualität, Kreativität – für besondere Elemente', contrastColor: '#ffffff', colorRatio: 2 },
+        {
+          name: 'Leben (Rot)',
+          hex: '#e30a13',
+          usage: 'Energie, Leidenschaft – sparsam für Highlights',
+          contrastColor: '#ffffff',
+          colorRatio: 2,
+        },
+        {
+          name: 'Heilung (Orange)',
+          hex: '#f28b1a',
+          usage: 'Wärme, Kreativität – für Akzente',
+          contrastColor: '#000000',
+          colorRatio: 2,
+        },
+        {
+          name: 'Sonnenlicht (Gelb)',
+          hex: '#fdeb1d',
+          usage: 'Optimismus, Aufmerksamkeit – für Highlights',
+          contrastColor: '#000000',
+          colorRatio: 2,
+        },
+        {
+          name: 'Natur (Grün)',
+          hex: '#088236',
+          usage: 'Wachstum, Harmonie – für positive Akzente',
+          contrastColor: '#ffffff',
+          colorRatio: 2,
+        },
+        {
+          name: 'Geist (Violett)',
+          hex: '#702282',
+          usage: 'Spiritualität, Kreativität – für besondere Elemente',
+          contrastColor: '#ffffff',
+          colorRatio: 2,
+        },
       ],
       brand: brand.id,
     },
@@ -381,11 +549,41 @@ async function seedQuPiLs() {
       type: 'neutral',
       description: 'Neutrale Grautöne für Text, Hintergründe und UI-Elemente.',
       colors: [
-        { name: 'Weiß', shade: '100', hex: '#ffffff', usage: 'Primäre Hintergründe', contrastColor: '#040d1c' },
-        { name: 'Grau 200', shade: '200', hex: '#f5f5f5', usage: 'Sekundäre Hintergründe', contrastColor: '#040d1c' },
-        { name: 'Grau 400', shade: '400', hex: '#a3a3a3', usage: 'Deaktivierte Elemente', contrastColor: '#040d1c' },
-        { name: 'Grau 600', shade: '600', hex: '#525252', usage: 'Sekundärer Text', contrastColor: '#ffffff' },
-        { name: 'Schwarz', shade: '900', hex: '#171717', usage: 'Primärer Text', contrastColor: '#ffffff' },
+        {
+          name: 'Weiß',
+          shade: '100',
+          hex: '#ffffff',
+          usage: 'Primäre Hintergründe',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Grau 200',
+          shade: '200',
+          hex: '#f5f5f5',
+          usage: 'Sekundäre Hintergründe',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Grau 400',
+          shade: '400',
+          hex: '#a3a3a3',
+          usage: 'Deaktivierte Elemente',
+          contrastColor: '#040d1c',
+        },
+        {
+          name: 'Grau 600',
+          shade: '600',
+          hex: '#525252',
+          usage: 'Sekundärer Text',
+          contrastColor: '#ffffff',
+        },
+        {
+          name: 'Schwarz',
+          shade: '900',
+          hex: '#171717',
+          usage: 'Primärer Text',
+          contrastColor: '#ffffff',
+        },
       ],
       brand: brand.id,
     },
@@ -472,9 +670,7 @@ async function seedQuPiLs() {
           { rule: 'Nicht auf dunklen Hintergründen verwenden' },
           { rule: 'Nur wenn Farbdruck nicht möglich' },
         ],
-        backgroundColors: [
-          { color: '#ffffff', name: 'Weiß' },
-        ],
+        backgroundColors: [{ color: '#ffffff', name: 'Weiß' }],
       },
       brand: brand.id,
     },
@@ -557,9 +753,20 @@ async function seedQuPiLs() {
       },
       diversityGuidelines: {
         principles: [
-          { title: 'Bewusste Vielfalt', description: 'Bilder repräsentieren ein breites Spektrum von Identitäten – Geschlechter, Ethnien, Altersgruppen, Körperformen und Fähigkeiten.' },
-          { title: 'Vermeidung von Stereotypen', description: 'Keine Klischees oder Vorurteile verstärken. Authentische, respektvolle Darstellungen.' },
-          { title: 'Keine Überrepräsentation', description: 'Keine Gruppe sollte überrepräsentiert oder unterrepräsentiert sein.' },
+          {
+            title: 'Bewusste Vielfalt',
+            description:
+              'Bilder repräsentieren ein breites Spektrum von Identitäten – Geschlechter, Ethnien, Altersgruppen, Körperformen und Fähigkeiten.',
+          },
+          {
+            title: 'Vermeidung von Stereotypen',
+            description:
+              'Keine Klischees oder Vorurteile verstärken. Authentische, respektvolle Darstellungen.',
+          },
+          {
+            title: 'Keine Überrepräsentation',
+            description: 'Keine Gruppe sollte überrepräsentiert oder unterrepräsentiert sein.',
+          },
         ],
         guidelines: createRichText([
           'Wählen Sie Bilder, die die Individualität der abgebildeten Personen hervorheben.',
@@ -567,10 +774,22 @@ async function seedQuPiLs() {
           'Stimmen Sie die Bildsprache mit den begleitenden Texten ab.',
         ]),
         avoidList: [
-          { item: 'Stereotype Darstellungen queerer Menschen', reason: 'Verstärkt Vorurteile statt sie abzubauen' },
-          { item: 'Ausschließlich junge, schlanke Menschen', reason: 'Repräsentiert nicht die Vielfalt der Community' },
-          { item: 'Tokenismus', reason: 'Eine einzelne diverse Person in einer homogenen Gruppe wirkt unecht' },
-          { item: 'Übersexualisierte Darstellungen', reason: 'Nicht angemessen für professionellen Kontext' },
+          {
+            item: 'Stereotype Darstellungen queerer Menschen',
+            reason: 'Verstärkt Vorurteile statt sie abzubauen',
+          },
+          {
+            item: 'Ausschließlich junge, schlanke Menschen',
+            reason: 'Repräsentiert nicht die Vielfalt der Community',
+          },
+          {
+            item: 'Tokenismus',
+            reason: 'Eine einzelne diverse Person in einer homogenen Gruppe wirkt unecht',
+          },
+          {
+            item: 'Übersexualisierte Darstellungen',
+            reason: 'Nicht angemessen für professionellen Kontext',
+          },
         ],
       },
       practicalTips: createRichText([
@@ -654,31 +873,81 @@ async function seedQuPiLs() {
   const layoutSystem = await payload.create({
     collection: 'layout-systems',
     data: {
-      name: 'QuPiLs Web Grid',
+      name: 'QuPiLs Layoutsystem',
       description: createRichText([
-        'Einheitliches Layoutsystem für digitale Anwendungen.',
-        'Basierend auf einem 12-Spalten-Grid mit responsiven Breakpoints.',
+        'Einheitliches Layoutsystem für digitale Anwendungen, Print und Social Media.',
+        'Basierend auf Spaltenrastern mit responsiven Breakpoints für Bildschirme.',
       ]),
-      gridSpecifications: {
-        columns: 12,
-        gutterSize: '24px',
-        marginSize: '48px',
-        maxWidth: '1280px',
-      },
-      breakpoints: [
-        { name: 'Mobile', minWidth: 0, maxWidth: 639, columns: 4, gutterSize: '16px', marginSize: '16px' },
-        { name: 'Tablet', minWidth: 640, maxWidth: 1023, columns: 8, gutterSize: '20px', marginSize: '32px' },
-        { name: 'Desktop', minWidth: 1024, maxWidth: 1279, columns: 12, gutterSize: '24px', marginSize: '48px' },
-        { name: 'Large Desktop', minWidth: 1280, columns: 12, gutterSize: '32px', marginSize: '64px' },
+      grids: [
+        {
+          name: 'Web Grid',
+          medium: 'screen',
+          width: 1440,
+          height: 900,
+          unit: 'px',
+          columns: { count: 12, gutter: 24 },
+          margins: { left: 48, right: 48 },
+          maxContentWidth: 1280,
+          breakpoints: [
+            { name: 'Mobile', minWidth: 0, maxWidth: 639, columns: 4, gutter: 16, margin: 16 },
+            { name: 'Tablet', minWidth: 640, maxWidth: 1023, columns: 8, gutter: 20, margin: 32 },
+            {
+              name: 'Desktop',
+              minWidth: 1024,
+              maxWidth: 1279,
+              columns: 12,
+              gutter: 24,
+              margin: 48,
+            },
+            { name: 'Large Desktop', minWidth: 1280, columns: 12, gutter: 32, margin: 64 },
+          ],
+        },
+        {
+          name: 'A4 Hochformat',
+          medium: 'print',
+          width: 210,
+          height: 297,
+          unit: 'mm',
+          columns: { count: 6, gutter: 5 },
+          rows: { count: 8, gutter: 5 },
+          margins: { top: 20, right: 15, bottom: 20, left: 15 },
+          bleed: { top: 3, right: 3, bottom: 3, left: 3 },
+          safeZone: { top: 5, right: 5, bottom: 5, left: 5 },
+          baseline: { increment: 4.5, offset: 0 },
+          zones: [
+            { name: 'Logo', color: '#e11d48', colStart: 1, colSpan: 2, rowStart: 1, rowSpan: 1 },
+            {
+              name: 'Headline',
+              color: '#2563eb',
+              colStart: 1,
+              colSpan: 6,
+              rowStart: 2,
+              rowSpan: 2,
+            },
+          ],
+          notes: 'Druckdaten mit 3 mm Beschnitt und Schnittmarken anliefern.',
+        },
+        {
+          name: 'Instagram Story',
+          medium: 'social',
+          width: 1080,
+          height: 1920,
+          unit: 'px',
+          columns: { count: 3, gutter: 0, ratio: '2 1 1' },
+          margins: { top: 64, right: 64, bottom: 64, left: 64 },
+          safeZone: { top: 250, right: 64, bottom: 340, left: 64 },
+          zones: [{ name: 'Logo', color: '#e11d48', colStart: 1, colSpan: 1 }],
+          notes: 'Oben und unten Bereiche für App-Oberfläche freihalten.',
+        },
       ],
       spacingScale: [
-        { name: 'xs', value: '4px', useCase: 'Interne Abstände, Icon-Padding' },
-        { name: 'sm', value: '8px', useCase: 'Kleine Abstände zwischen Elementen' },
-        { name: 'md', value: '16px', useCase: 'Standard-Abstände' },
-        { name: 'lg', value: '24px', useCase: 'Sektions-Padding, Card-Abstände' },
-        { name: 'xl', value: '32px', useCase: 'Große Sektions-Abstände' },
-        { name: '2xl', value: '48px', useCase: 'Sektions-Trenner' },
-        { name: '3xl', value: '64px', useCase: 'Hero-Bereiche, Seitenränder' },
+        { name: 'xs', value: 4, unit: 'px', useCase: 'Interne Abstände, Icon-Padding' },
+        { name: 'sm', value: 8, unit: 'px', useCase: 'Kleine Abstände zwischen Elementen' },
+        { name: 'md', value: 16, unit: 'px', useCase: 'Standard-Abstände' },
+        { name: 'lg', value: 24, unit: 'px', useCase: 'Sektions-Padding, Card-Abstände' },
+        { name: 'xl', value: 32, unit: 'px', useCase: 'Große Sektions-Abstände' },
+        { name: '2xl', value: 48, unit: 'px', useCase: 'Sektions-Trenner' },
+        { name: '3xl', value: 64, unit: 'px', useCase: 'Hero-Bereiche, Seitenränder' },
       ],
       compositionRules: createRichText([
         'Inhalte linksbündig ausrichten (außer in zentrierten Hero-Bereichen).',
@@ -915,9 +1184,7 @@ async function seedQuPiLs() {
           },
         ],
       },
-      overridableFields: [
-        { objectId: 'header-title', allowedProperties: ['text', 'fontSize'] },
-      ],
+      overridableFields: [{ objectId: 'header-title', allowedProperties: ['text', 'fontSize'] }],
     },
   })
 
@@ -952,9 +1219,7 @@ async function seedQuPiLs() {
           },
         ],
       },
-      overridableFields: [
-        { objectId: 'footer-text', allowedProperties: ['text'] },
-      ],
+      overridableFields: [{ objectId: 'footer-text', allowedProperties: ['text'] }],
     },
   })
 
@@ -968,11 +1233,51 @@ async function seedQuPiLs() {
       canvasData: {
         type: 'group',
         objects: [
-          { type: 'rect', left: 0, top: 0, width: 160, height: 8, fill: '#e30a13', name: 'bar-red' },
-          { type: 'rect', left: 160, top: 0, width: 160, height: 8, fill: '#f28b1a', name: 'bar-orange' },
-          { type: 'rect', left: 320, top: 0, width: 160, height: 8, fill: '#fdeb1d', name: 'bar-yellow' },
-          { type: 'rect', left: 480, top: 0, width: 160, height: 8, fill: '#088236', name: 'bar-green' },
-          { type: 'rect', left: 640, top: 0, width: 160, height: 8, fill: '#3057a4', name: 'bar-blue' },
+          {
+            type: 'rect',
+            left: 0,
+            top: 0,
+            width: 160,
+            height: 8,
+            fill: '#e30a13',
+            name: 'bar-red',
+          },
+          {
+            type: 'rect',
+            left: 160,
+            top: 0,
+            width: 160,
+            height: 8,
+            fill: '#f28b1a',
+            name: 'bar-orange',
+          },
+          {
+            type: 'rect',
+            left: 320,
+            top: 0,
+            width: 160,
+            height: 8,
+            fill: '#fdeb1d',
+            name: 'bar-yellow',
+          },
+          {
+            type: 'rect',
+            left: 480,
+            top: 0,
+            width: 160,
+            height: 8,
+            fill: '#088236',
+            name: 'bar-green',
+          },
+          {
+            type: 'rect',
+            left: 640,
+            top: 0,
+            width: 160,
+            height: 8,
+            fill: '#3057a4',
+            name: 'bar-blue',
+          },
         ],
       },
       overridableFields: [],
@@ -1034,7 +1339,9 @@ async function seedQuPiLs() {
   console.log(`Imagery Guidelines: 1`)
   console.log(`Iconography Guidelines: 1`)
   console.log(`Layout System: 1`)
-  console.log(`Downloadable Assets: 5 (Visitenkarte, Briefbogen, Signatur, Präsentation, Social Media)`)
+  console.log(
+    `Downloadable Assets: 5 (Visitenkarte, Briefbogen, Signatur, Präsentation, Social Media)`,
+  )
   console.log(`Component Libraries: 4 (Header, Footer, Regenbogen-Akzent, Social CTA)`)
   console.log('================================================')
 

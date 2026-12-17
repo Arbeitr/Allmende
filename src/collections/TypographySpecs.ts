@@ -1,5 +1,12 @@
 import type { CollectionConfig } from 'payload'
-import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
+import {
+  assetScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 export const TypographySpecs: CollectionConfig = {
   slug: 'typography-specs',
@@ -11,15 +18,24 @@ export const TypographySpecs: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess(),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Typography Style Name',
       admin: {
         description: 'e.g., "Heading 1", "Body Text", "Caption"',
@@ -31,6 +47,7 @@ export const TypographySpecs: CollectionConfig = {
       required: true,
       options: [
         { label: 'Heading', value: 'heading' },
+        { label: 'Sub-heading', value: 'subheading' },
         { label: 'Body', value: 'body' },
         { label: 'Display', value: 'display' },
         { label: 'UI', value: 'ui' },
@@ -192,8 +209,15 @@ export const TypographySpecs: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

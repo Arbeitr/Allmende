@@ -54,7 +54,9 @@ export default function RegisterPage() {
       <div className="container flex min-h-[80vh] items-center justify-center">
         <Card className="w-full max-w-md text-center">
           <CardHeader>
-            <CardTitle className="text-2xl">Registrierung per Einladung</CardTitle>
+            <CardTitle as="h1" className="text-2xl">
+              Registrierung per Einladung
+            </CardTitle>
             <CardDescription>
               Um ein Konto zu erstellen, benötigen Sie eine Einladung eines Administrators.
             </CardDescription>
@@ -89,7 +91,9 @@ export default function RegisterPage() {
       <div className="container flex min-h-[80vh] items-center justify-center">
         <Card className="w-full max-w-md text-center">
           <CardHeader>
-            <CardTitle className="text-2xl">Einladung ungültig</CardTitle>
+            <CardTitle as="h1" className="text-2xl">
+              Einladung ungültig
+            </CardTitle>
             <CardDescription>
               Diese Einladung ist ungültig oder abgelaufen. Bitte fordern Sie eine neue an.
             </CardDescription>
@@ -135,7 +139,8 @@ export default function RegisterPage() {
         email,
         password,
         name,
-      })
+        invitationToken: token,
+      } as Parameters<typeof signUp.email>[0])
 
       if (authError) {
         setError(authError.message || 'Registrierung fehlgeschlagen')
@@ -173,7 +178,9 @@ export default function RegisterPage() {
     <div className="container flex min-h-[80vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Konto erstellen</CardTitle>
+          <CardTitle as="h1" className="text-2xl">
+            Konto erstellen
+          </CardTitle>
           <CardDescription>Sie wurden eingeladen, Brand Platform beizutreten.</CardDescription>
         </CardHeader>
         <CardContent>

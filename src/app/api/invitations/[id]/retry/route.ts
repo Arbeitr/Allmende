@@ -2,8 +2,15 @@ import { getPayload } from 'payload'
 import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 import { sendYunohostInvitationEmail } from '@/lib/email'
+import { isSuperAdmin } from '@/lib/access/roles'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('retry')
 
 /**
  * POST /api/invitations/[id]/retry — Retry failed PocketID user creation
@@ -11,7 +18,7 @@ import { sendYunohostInvitationEmail } from '@/lib/email'
  * Admin-only endpoint to retry PocketID API calls for failed invitations.
  * Used when PocketID API is temporarily unavailable or rate-limited.
  */
-export async function POST(
+async function handlePOST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
@@ -20,7 +27,7 @@ export async function POST(
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -39,24 +46,15 @@ export async function POST(
 
     // Validate invitation status and type
     if (invitation.status !== 'failed') {
-      return NextResponse.json(
-        { error: 'Invitation is not in failed status' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Invitation is not in failed status' }, { status: 400 })
     }
 
     if (!invitation.isYunohostUser) {
-      return NextResponse.json(
-        { error: 'Not a YunoHost invitation' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Not an SSO invitation' }, { status: 400 })
     }
 
     if (!invitation.firstName || !invitation.lastName) {
-      return NextResponse.json(
-        { error: 'Missing first name or last name' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Missing first name or last name' }, { status: 400 })
     }
 
     // Check expiry
@@ -67,10 +65,7 @@ export async function POST(
         data: { status: 'expired' },
         overrideAccess: true,
       })
-      return NextResponse.json(
-        { error: 'Invitation has expired' },
-        { status: 410 },
-      )
+      return NextResponse.json({ error: 'Invitation has expired' }, { status: 410 })
     }
 
     // Retry PocketID API calls
@@ -82,7 +77,7 @@ export async function POST(
 
     if (!('userId' in userResult)) {
       // User creation failed again
-      console.error('[Invitations Retry] PocketID user creation failed:', userResult.error)
+      log.error({ err: userResult.error }, 'PocketID user creation failed')
 
       // Log to activity log
       try {
@@ -116,7 +111,7 @@ export async function POST(
 
     if (!('token' in tokenResult)) {
       // Token generation failed
-      console.error('[Invitations Retry] PocketID token generation failed:', tokenResult.error)
+      log.error({ err: tokenResult.error }, 'PocketID token generation failed')
 
       // Log to activity log
       try {
@@ -145,14 +140,17 @@ export async function POST(
 
     const pocketIdSetupToken = tokenResult.token
 
-    // Update invitation to pending status with new tokens
+    // The raw invitation token was never stored, so issue a fresh one
+    const { token: invitationToken, tokenHash } = generateInvitationToken()
+
+    // Update invitation to pending status with new token hash
     await payload.update({
       collection: 'invitations',
       id: invitationId,
       data: {
         status: 'pending',
         pocketIdUserId,
-        pocketIdSetupToken,
+        tokenHash,
       },
       overrideAccess: true,
     })
@@ -168,11 +166,11 @@ export async function POST(
         pocketIdUrl,
         pocketIdSetupToken,
         baseUrl,
-        invitation.token as string,
+        invitationToken,
         user.name || user.email,
       )
     } catch (emailError) {
-      console.error('[Invitations Retry] Failed to send email:', emailError)
+      log.error({ err: emailError }, 'Failed to send email')
       // Don't fail the retry — invitation is now pending, email can be resent manually
     }
 
@@ -197,7 +195,9 @@ export async function POST(
       pocketIdUserId,
     })
   } catch (error) {
-    console.error('[Invitations Retry] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/invitations/[id]/retry', handlePOST)

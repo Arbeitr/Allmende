@@ -164,10 +164,7 @@ async function evictLRUBrands(): Promise<void> {
 /**
  * Check if a brand needs to be synced (version mismatch)
  */
-export async function checkBrandNeedsSync(
-  slug: string,
-  serverVersion: string
-): Promise<boolean> {
+export async function checkBrandNeedsSync(slug: string, serverVersion: string): Promise<boolean> {
   const localVersion = await getBrandVersion(slug)
   return localVersion !== serverVersion
 }

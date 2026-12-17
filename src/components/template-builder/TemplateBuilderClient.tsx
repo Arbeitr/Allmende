@@ -93,7 +93,7 @@ function BuilderHeader({ template, brand, brands }: BuilderHeaderProps) {
         </Link>
         <div className="h-4 w-px bg-border" />
         <div className="flex items-center gap-2">
-          <span className="font-medium">{template.name}</span>
+          <h1 className="font-medium">{template.name}</h1>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
               template.status === 'published'

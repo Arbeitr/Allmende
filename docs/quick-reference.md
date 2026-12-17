@@ -34,7 +34,9 @@ pnpm generate:pwa-icons     # Generate PWA icons from source SVG
 # Database
 pnpm seed                   # Populate with sample data
 pnpm seed:qupils            # Seed secondary test brand data
+pnpm sanitize:svgs         # Sanitize stored SVG uploads (--dry-run)
 pnpm gc:thumbnails          # Garbage collect orphaned thumbnail media
+pnpm gc:media-variants      # Remove orphaned/expired resized-image variants
 
 # Testing
 pnpm test:int               # Vitest integration tests
@@ -45,10 +47,10 @@ pnpm test:e2e               # Playwright E2E tests
 
 ```bash
 # First deploy (from local machine)
-bash deploy/deploy-remote.sh root@<server-ip>
+scp .env deploy/setup.sh root@<server-ip>:/root/ && ssh root@<server-ip> bash /root/setup.sh
 
 # Update (after first deploy)
-bash deploy/deploy-remote.sh deploy@<server-ip> --update
+ssh -t deploy@<server-ip> sudo bash /srv/brand-platform/deploy/setup.sh --update
 
 # View live app logs
 ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs -f app"
@@ -278,7 +280,8 @@ await twoFactor.verifyTotp({ code: '123456' })
 | `/api/auth/payload-bridge` | GET | Session + admin | Create Payload session |
 | `/api/auth/wordpress-token` | POST | Session | Generate WordPress SSO JWT |
 | `/api/auth/emergency-credentials` | POST | Session | Generate emergency access |
-| `/api/health` | GET | None | Health check |
+| `/api/health` | GET | None | Liveness check (no DB) |
+| `/api/health/ready` | GET | None | Readiness check (incl. DB) |
 | `/api/offline-bundle?brand=slug` | GET | None | Offline brand bundle |
 | `/api/v1/templates` | POST | Payload + admin/creator | Create template |
 | `/api/v1/templates/:id` | GET/PATCH/DELETE | Payload | Template CRUD |
@@ -628,9 +631,9 @@ pnpm build
 3. Check console for service worker errors
 4. Unregister and re-register: DevTools > Application > Service Workers > Unregister
 
-### YunoHost SSO not redirecting
+### OIDC SSO not redirecting
 
-**Problem**: Clicking "Login with YunoHost" fails or loops
+**Problem**: Clicking "Sign in with OIDC SSO" fails or loops
 
 **Solution**:
 1. Check `YUNOHOST_OIDC_DISCOVERY_URL` is set and reachable

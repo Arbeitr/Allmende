@@ -3,19 +3,23 @@
 import { IconCopy, IconCheck, IconPlus, IconMinus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { Heading } from '@/components/ui/heading'
 import type { ColorPalette } from '@/payload-types'
 
 interface ColorPaletteDisplayProps {
   palettes: ColorPalette[]
+  headingLevel?: number
 }
 
-export function ColorPaletteDisplay({ palettes }: ColorPaletteDisplayProps) {
+export function ColorPaletteDisplay({ palettes, headingLevel = 2 }: ColorPaletteDisplayProps) {
   return (
     <div className="space-y-8">
       {palettes.map((palette) => (
         <div key={palette.id}>
           <div className="mb-3">
-            <h3 className="font-medium">{palette.name}</h3>
+            <Heading level={headingLevel} className="font-medium">
+              {palette.name}
+            </Heading>
             {palette.description && (
               <p className="text-sm text-muted-foreground">{palette.description}</p>
             )}
@@ -71,7 +75,10 @@ function ColorSwatch({ color }: { color: NonNullable<ColorPalette['colors']>[num
     })
 
   return (
-    <div className="group overflow-hidden rounded-lg border">
+    <div
+      id={color.id ? `color-${color.id}` : undefined}
+      className="group scroll-mt-20 overflow-hidden rounded-lg border target:ring-2 target:ring-ring"
+    >
       <div className="h-24 w-full" style={{ backgroundColor: color.hex }} />
       <div className="p-3">
         <p className="font-medium">{color.name}</p>

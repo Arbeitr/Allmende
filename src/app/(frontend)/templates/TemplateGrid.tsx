@@ -23,7 +23,7 @@ export function TemplateGrid({ templates }: TemplateGridProps) {
 
 function TemplateCard({ template }: { template: Template }) {
   const thumbnail = template.thumbnail as Media | null
-  const formatLabel = template.format?.preset 
+  const formatLabel = template.format?.preset
     ? template.format.preset.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     : `${template.format?.width}×${template.format?.height}`
 
@@ -35,14 +35,16 @@ function TemplateCard({ template }: { template: Template }) {
             src={thumbnail.url}
             alt={template.name}
             fill
-            className="object-cover transition-transform group-hover:scale-105"
+            // Optimizer fetches without the user's session; access-controlled media would 403
+            unoptimized
+            className="object-contain p-3 drop-shadow-sm transition-transform group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
             <span className="text-sm">No preview</span>
           </div>
         )}
-        
+
         {/* Hover overlay */}
         <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
           <Button size="sm" variant="secondary" asChild>
@@ -59,7 +61,7 @@ function TemplateCard({ template }: { template: Template }) {
           </Button>
         </div>
       </div>
-      
+
       <CardContent className="p-4">
         <h3 className="font-medium line-clamp-1">{template.name}</h3>
         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
@@ -69,9 +71,7 @@ function TemplateCard({ template }: { template: Template }) {
           <span>{formatLabel}</span>
         </div>
         {template.description && (
-          <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
-            {template.description}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{template.description}</p>
         )}
       </CardContent>
     </Card>

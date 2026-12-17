@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('publish')
 
 interface RouteParams {
   params: Promise<{ id: string }>
 }
 
 // POST /api/v1/templates/[id]/publish - Publish a template
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function handlePOST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -22,7 +28,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    if (!isCreatorOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -30,6 +36,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const template = await payload.findByID({
       collection: 'templates',
       id,
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!template) {
@@ -40,7 +49,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!template.canvasData || Object.keys(template.canvasData as object).length === 0) {
       return NextResponse.json(
         { error: 'Cannot publish template without canvas data' },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -51,11 +60,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       data: {
         status: 'published',
       },
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(updatedTemplate)
   } catch (error) {
-    console.error('Error publishing template:', error)
+    if ((error as { status?: number })?.status === 403) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    log.error({ err: error }, 'Error publishing template')
     return NextResponse.json({ error: 'Failed to publish template' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/v1/templates/[id]/publish', handlePOST)

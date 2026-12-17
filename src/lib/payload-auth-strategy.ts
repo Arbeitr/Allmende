@@ -1,13 +1,17 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { auth } from './auth'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('payload-auth-strategy')
+
 /**
  * Better Auth Strategy for Payload CMS
- * 
+ *
  * This module provides authentication integration between better-auth and Payload CMS.
  * Instead of Payload managing its own sessions, it validates better-auth sessions
  * and maps them to Payload users.
- * 
+ *
  * Flow:
  * 1. User logs in via better-auth (frontend)
  * 2. better-auth sets session cookie
@@ -15,6 +19,8 @@ import { auth } from './auth'
  * 4. This strategy validates the session and returns the Payload user
  * 5. If no Payload user exists, one is created/synced from better-auth
  */
+
+type UserRole = 'admin' | 'sub-admin' | 'creator' | 'viewer' | 'yunohost_setup'
 
 interface BetterAuthUser {
   id: string
@@ -37,16 +43,14 @@ interface BetterAuthSession {
 /**
  * Validate better-auth session from request headers
  */
-export async function getBetterAuthSession(
-  headers: Headers
-): Promise<BetterAuthSession | null> {
+export async function getBetterAuthSession(headers: Headers): Promise<BetterAuthSession | null> {
   try {
     const session = await auth.api.getSession({
       headers,
     })
     return session as BetterAuthSession | null
   } catch (error) {
-    console.error('Failed to get better-auth session:', error)
+    log.error({ err: error }, 'Failed to get better-auth session')
     return null
   }
 }
@@ -56,7 +60,7 @@ export async function getBetterAuthSession(
  */
 export async function findOrCreatePayloadUser(
   payload: Payload,
-  betterAuthUser: BetterAuthUser
+  betterAuthUser: BetterAuthUser,
 ): Promise<{ id: number; email: string; role: string; name?: string | null } | null> {
   try {
     // First, try to find existing user by email
@@ -70,7 +74,7 @@ export async function findOrCreatePayloadUser(
 
     if (existingUsers.docs.length > 0) {
       const user = existingUsers.docs[0]
-      
+
       // Update user if role changed in better-auth
       const betterAuthRole = betterAuthUser.role || 'viewer'
       if (user.role !== betterAuthRole || user.name !== betterAuthUser.name) {
@@ -78,7 +82,7 @@ export async function findOrCreatePayloadUser(
           collection: 'users',
           id: user.id,
           data: {
-            role: betterAuthRole as 'admin' | 'creator' | 'viewer',
+            role: betterAuthRole as UserRole,
             name: betterAuthUser.name || user.name,
           },
         })
@@ -89,7 +93,7 @@ export async function findOrCreatePayloadUser(
           name: updated.name,
         }
       }
-      
+
       return {
         id: user.id,
         email: user.email,
@@ -104,7 +108,7 @@ export async function findOrCreatePayloadUser(
       data: {
         email: betterAuthUser.email,
         name: betterAuthUser.name || betterAuthUser.email.split('@')[0],
-        role: (betterAuthUser.role as 'admin' | 'creator' | 'viewer') || 'viewer',
+        role: (betterAuthUser.role as UserRole) || 'viewer',
         // Generate random password since auth is via better-auth
         password: crypto.randomUUID() + crypto.randomUUID(),
       },
@@ -117,7 +121,7 @@ export async function findOrCreatePayloadUser(
       name: newUser.name,
     }
   } catch (error) {
-    console.error('Failed to find/create Payload user:', error)
+    log.error({ err: error }, 'Failed to find/create Payload user')
     return null
   }
 }
@@ -128,11 +132,11 @@ export async function findOrCreatePayloadUser(
  */
 export async function authenticateWithBetterAuth(
   payload: Payload,
-  headers: Headers
+  headers: Headers,
 ): Promise<{ id: number; email: string; role: string; name?: string | null } | null> {
   // Get better-auth session
   const session = await getBetterAuthSession(headers)
-  
+
   if (!session?.user) {
     return null
   }

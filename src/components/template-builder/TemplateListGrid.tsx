@@ -33,7 +33,9 @@ export function TemplateListGrid({ templates }: TemplateListGridProps) {
                   src={thumbnailUrl}
                   alt={template.name}
                   fill
-                  className="object-cover transition-transform group-hover:scale-105"
+                  // Optimizer fetches without the user's session; access-controlled media would 403
+                  unoptimized
+                  className="object-contain p-3 drop-shadow-sm transition-transform group-hover:scale-105"
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -44,7 +46,7 @@ export function TemplateListGrid({ templates }: TemplateListGridProps) {
                   </div>
                 </div>
               )}
-              
+
               {/* Status Badge */}
               <div className="absolute left-2 top-2">
                 <span
@@ -52,8 +54,8 @@ export function TemplateListGrid({ templates }: TemplateListGridProps) {
                     template.status === 'published'
                       ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
                       : template.status === 'draft'
-                      ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                      : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+                        ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                        : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
                   }`}
                 >
                   {template.status}
@@ -73,9 +75,7 @@ export function TemplateListGrid({ templates }: TemplateListGridProps) {
             <div className="p-4">
               <h3 className="font-semibold line-clamp-1">{template.name}</h3>
               {brand && (
-                <p className="mt-1 text-sm text-muted-foreground line-clamp-1">
-                  {brand.name}
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground line-clamp-1">{brand.name}</p>
               )}
               <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
                 <IconClock className="h-3 w-3" />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Canvas, FabricObject, Textbox, FabricImage } from 'fabric'
 import {
   IconArrowLeft,
@@ -27,6 +28,7 @@ import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { ExportDialog } from '@/components/template-builder/ExportDialog'
 import { SnapManager } from '@/lib/canvas/snapping'
 import type { SVGLineData } from '@/lib/canvas/snapping'
+import { CanvasHistoryManager } from '@/lib/canvas-history'
 
 // Extend FabricObject type to include name
 declare module 'fabric' {
@@ -96,6 +98,9 @@ export function TemplateEditor({
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
   const [zoom, setZoom] = useState(100)
+  // zoom is relative to fit-to-window; displayZoom is the actual rendered scale
+  const [displayZoom, setDisplayZoom] = useState(100)
+  const tStatus = useTranslations('templateBuilder.builder.statusBar')
   const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
   const [subElementHighlight, setSubElementHighlight] = useState<{
     cx: number
@@ -105,9 +110,12 @@ export function TemplateEditor({
     angle: number
   } | null>(null)
 
-  // Undo/Redo state — lightweight canvas-only snapshots
-  const historyRef = useRef<{ past: object[]; future: object[] }>({ past: [], future: [] })
+  // Undo/Redo — canvas-only snapshots; history starts once the template has loaded
+  const historyRef = useRef<CanvasHistoryManager | null>(null)
+  if (!historyRef.current) historyRef.current = new CanvasHistoryManager()
   const isRestoringRef = useRef(false)
+  // loadFromJSON drops non-serialized lock flags, so constraints must be re-applied after restore
+  const applyConstraintsRef = useRef<((objects: FabricObject[]) => void) | null>(null)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
 
@@ -115,56 +123,52 @@ export function TemplateEditor({
   const snapManagerRef = useRef<SnapManager | null>(null)
   const [guideLines, setGuideLines] = useState<SVGLineData[]>([])
 
-  const captureHistory = useCallback(() => {
-    if (isRestoringRef.current || !fabricRef.current) return
-    const snapshot = fabricRef.current.toObject(['name'])
-    historyRef.current.past.push(snapshot)
-    if (historyRef.current.past.length > 50) historyRef.current.past.shift()
-    historyRef.current.future = []
-    setCanUndo(true)
-    setCanRedo(false)
+  useEffect(() => {
+    const history = historyRef.current!
+    history.setOnChange(() => {
+      setCanUndo(history.canUndo())
+      setCanRedo(history.canRedo())
+    })
+    return () => history.dispose()
+  }, [])
+
+  const captureHistory = useCallback((immediate = true) => {
+    const history = historyRef.current
+    if (isRestoringRef.current || !fabricRef.current || !history) return
+    history.capture(fabricRef.current.toObject(['name']), {}, undefined, immediate)
+    setCanUndo(history.canUndo())
+    setCanRedo(history.canRedo())
     setHasUnsavedChanges(true)
   }, [])
 
-  const undo = useCallback(async () => {
+  const restore = useCallback(async (direction: 'undo' | 'redo') => {
     const canvas = fabricRef.current
-    if (!canvas || isRestoringRef.current || historyRef.current.past.length === 0) return
+    const history = historyRef.current
+    if (!canvas || !history || isRestoringRef.current) return
+    const state = direction === 'undo' ? history.undo() : history.redo()
+    if (!state) return
     isRestoringRef.current = true
-    const currentState = canvas.toObject(['name'])
-    historyRef.current.future.push(currentState)
-    const prevState = historyRef.current.past.pop()!
     try {
-      await canvas.loadFromJSON(prevState)
+      await canvas.loadFromJSON(state.canvasData)
+      applyConstraintsRef.current?.(canvas.getObjects())
+      canvas.discardActiveObject()
+      setSelectedObject(null)
+      snapManagerRef.current?.rebuildIndex()
       canvas.renderAll()
+      setHasUnsavedChanges(true)
     } catch (err) {
-      console.error('Undo failed:', err)
-      historyRef.current.past.push(prevState)
-      historyRef.current.future.pop()
+      console.error(`${direction} failed:`, err)
+      if (direction === 'undo') history.redo()
+      else history.undo()
+    } finally {
+      isRestoringRef.current = false
+      setCanUndo(history.canUndo())
+      setCanRedo(history.canRedo())
     }
-    setCanUndo(historyRef.current.past.length > 0)
-    setCanRedo(historyRef.current.future.length > 0)
-    isRestoringRef.current = false
   }, [])
 
-  const redo = useCallback(async () => {
-    const canvas = fabricRef.current
-    if (!canvas || isRestoringRef.current || historyRef.current.future.length === 0) return
-    isRestoringRef.current = true
-    const currentState = canvas.toObject(['name'])
-    historyRef.current.past.push(currentState)
-    const nextState = historyRef.current.future.pop()!
-    try {
-      await canvas.loadFromJSON(nextState)
-      canvas.renderAll()
-    } catch (err) {
-      console.error('Redo failed:', err)
-      historyRef.current.future.push(nextState)
-      historyRef.current.past.pop()
-    }
-    setCanUndo(historyRef.current.past.length > 0)
-    setCanRedo(historyRef.current.future.length > 0)
-    isRestoringRef.current = false
-  }, [])
+  const undo = useCallback(() => restore('undo'), [restore])
+  const redo = useCallback(() => restore('redo'), [restore])
 
   // Memoize editable elements map (#4)
   const editableMap = useMemo(() => {
@@ -269,6 +273,7 @@ export function TemplateEditor({
         }
       }
     }
+    applyConstraintsRef.current = applyConstraintsRecursively
 
     // Load canvas data from template
     if (template.canvasData) {
@@ -283,6 +288,7 @@ export function TemplateEditor({
 
           applyConstraintsRecursively(canvas.getObjects())
           canvas.renderAll()
+          historyRef.current?.init(canvas.toObject(['name']), {})
 
           // Initialize SnapManager after canvas is loaded
           const manager = new SnapManager(canvas, {
@@ -301,6 +307,7 @@ export function TemplateEditor({
     } else {
       canvas.backgroundColor = '#ffffff'
       setBackgroundColor('#ffffff')
+      historyRef.current?.init(canvas.toObject(['name']), {})
     }
 
     const templateWidth = template.format?.width || 800
@@ -511,6 +518,7 @@ export function TemplateEditor({
 
       // Use Fabric's native zoom which properly handles coordinates
       canvas.setZoom(finalScale)
+      setDisplayZoom(Math.round(finalScale * 100))
 
       // Update canvas dimensions to match the scaled size
       canvas.setDimensions({
@@ -642,7 +650,7 @@ export function TemplateEditor({
         }
 
         canvas.renderAll()
-        captureHistory()
+        captureHistory(false)
       }
     }
 
@@ -695,7 +703,7 @@ export function TemplateEditor({
     setTextContent(value)
     selectedObject.set('text', value)
     fabricRef.current?.renderAll()
-    captureHistory()
+    captureHistory(false)
   }
 
   // Handle font change
@@ -846,6 +854,7 @@ export function TemplateEditor({
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
       {/* Header */}
       <header className="flex items-center justify-between border-b px-4 py-2">
+        <h1 className="sr-only">{creationName}</h1>
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <IconArrowLeft className="h-5 w-5" />
@@ -892,12 +901,13 @@ export function TemplateEditor({
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Canvas area */}
+        {/* m-auto (not justify/items-center) keeps an overflowing canvas fully scrollable */}
         <div
           ref={containerRef}
-          className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto bg-muted/50 p-8"
+          className="flex min-h-0 w-full flex-1 overflow-auto bg-muted/50 p-8"
         >
           <div
-            className="relative shadow-lg"
+            className="relative m-auto shrink-0 shadow-lg"
             style={
               backgroundColor === null
                 ? {
@@ -1129,10 +1139,22 @@ export function TemplateEditor({
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onClick={() => setZoom(100)}
+            disabled={zoom === 100}
+            title={tStatus('fitTooltip')}
+          >
+            {tStatus('fit')}
+          </Button>
+
+          <Button
+            variant="ghost"
             size="icon"
             className="h-6 w-6"
             onClick={() => setZoom((z) => Math.max(10, z - 10))}
             disabled={zoom <= 10}
+            aria-label={tStatus('zoomOut')}
           >
             <IconMinus className="h-3.5 w-3.5" />
           </Button>
@@ -1145,6 +1167,7 @@ export function TemplateEditor({
               max={400}
               step={10}
               className="flex-1"
+              aria-label={tStatus('zoomLevel')}
             />
           </div>
 
@@ -1154,11 +1177,12 @@ export function TemplateEditor({
             className="h-6 w-6"
             onClick={() => setZoom((z) => Math.min(400, z + 10))}
             disabled={zoom >= 400}
+            aria-label={tStatus('zoomIn')}
           >
             <IconPlus className="h-3.5 w-3.5" />
           </Button>
 
-          <span className="w-12 text-right tabular-nums">{zoom}%</span>
+          <span className="w-12 text-right tabular-nums">{displayZoom}%</span>
         </div>
       </div>
 

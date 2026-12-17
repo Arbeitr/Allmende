@@ -1,8 +1,9 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import path from 'path'
 import { buildConfig } from 'payload'
+import type { Where } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import { env } from './lib/env'
@@ -27,6 +28,9 @@ import { ActivityLog } from './collections/ActivityLog'
 import { Moodboards } from './collections/Moodboards'
 import { PlatformSettings } from './globals/PlatformSettings'
 import { extractPlainText } from './lib/utils/extract-plain-text'
+import { BrandColorBlock } from './lib/lexical/brandColor/block'
+import { getAccessibleBrands } from './lib/access/brand-access'
+import { isSuperAdmin } from './lib/access/roles'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -34,6 +38,8 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // No Gravatar: avoids a third-party request (and email hash leak) and keeps img-src strict
+    avatar: 'default',
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -61,7 +67,12 @@ export default buildConfig({
     ActivityLog,
     Moodboards,
   ],
-  editor: lexicalEditor(),
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      BlocksFeature({ inlineBlocks: [BrandColorBlock] }),
+    ],
+  }),
   globals: [PlatformSettings],
   secret: env.PAYLOAD_SECRET,
   typescript: {
@@ -100,6 +111,21 @@ export default buildConfig({
         'layout-systems': 40,
       },
       searchOverrides: {
+        access: {
+          read: async ({ req }) => {
+            if (isSuperAdmin(req.user)) return true
+            if (req.user?.role === 'yunohost_setup') return false
+
+            const slugs = (await getAccessibleBrands(req)).map((b) => b.slug).filter(Boolean)
+            const conditions: Where[] = []
+            if (slugs.length > 0) conditions.push({ brandSlug: { in: slugs } })
+            // Unbranded results require authentication
+            if (req.user) conditions.push({ brandSlug: { exists: false } })
+
+            if (conditions.length === 0) return false
+            return conditions.length === 1 ? conditions[0] : { or: conditions }
+          },
+        },
         fields: ({ defaultFields }) => [
           ...defaultFields,
           {

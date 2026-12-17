@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
+import { buildCsp, cspHeaderName, generateNonce, isCspReportOnly } from '@/lib/csp'
 
 /**
  * Middleware to persist brand selection across navigation
@@ -11,9 +12,32 @@ import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
  * as edge runtime has limitations with certain Node.js modules.
  */
 export function middleware(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl
+  const nonce = generateNonce()
+  const csp = buildCsp({
+    nonce,
+    isDev: process.env.NODE_ENV === 'development',
+    wordpressUrl: process.env.WORDPRESS_URL,
+  })
+  const headerName = cspHeaderName(isCspReportOnly())
 
-  // ── YunoHost 2FA setup guard ──────────────────────────────────────────────
+  // Next.js reads the nonce from the request's CSP header and applies it to its inline scripts
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set(headerName, csp)
+  requestHeaders.set('x-nonce', nonce)
+
+  const response = handleRequest(request, requestHeaders)
+  response.headers.set(headerName, csp)
+  return response
+}
+
+function handleRequest(request: NextRequest, requestHeaders: Headers): NextResponse {
+  const { pathname, searchParams } = request.nextUrl
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } })
+
+  // /admin is only matched for the CSP header; none of the brand logic applies there
+  if (pathname.startsWith('/admin')) return next()
+
+  // ── OIDC SSO 2FA setup guard ──────────────────────────────────────────────
   // If the user is in the middle of 2FA setup (Branch B of OIDC flow), restrict
   // them to the setup page and auth API routes only.
   const isSetupPending = request.cookies.has('__Host-yunohost_2fa_setup')
@@ -39,12 +63,12 @@ export function middleware(request: NextRequest) {
       response.cookies.delete(BRAND_COOKIE_NAME)
       return response
     }
-    return NextResponse.next()
+    return next()
   }
 
   // Skip brand injection on the brand selection page — always show full listing
   if (pathname === '/brand') {
-    return NextResponse.next()
+    return next()
   }
 
   // Read brand from cookie
@@ -52,26 +76,25 @@ export function middleware(request: NextRequest) {
 
   // No brand cookie - continue normally
   if (!brandSlug) {
-    return NextResponse.next()
+    return next()
   }
 
   // Rewrite URL to include brand param (seamless, no redirect flash)
   const url = request.nextUrl.clone()
   url.searchParams.set('brand', brandSlug)
 
-  return NextResponse.rewrite(url)
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
 }
 
 /**
  * Configure which routes the middleware applies to
- * Only frontend routes - exclude API, admin, static files, and service worker
+ * Frontend and admin routes (CSP nonce) - exclude API, static files, and service worker
  */
 export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
      * - api (API routes)
-     * - admin (Payload admin)
      * - _next/static (static files)
      * - _next/image (image optimization)
      * - favicon.ico
@@ -80,6 +103,6 @@ export const config = {
      * - workbox-* (workbox files)
      * - swe-worker-* (serwist worker files)
      */
-    '/((?!api|admin|_next/static|_next/image|favicon.ico|sw\\.js|workbox-.*|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|sw\\.js|workbox-.*|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

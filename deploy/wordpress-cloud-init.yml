@@ -1,6 +1,6 @@
 #cloud-config
 # Hetzner — Ubuntu 24.04 LTS
-# WordPress + Nginx + PHP 8.3-FPM + MariaDB
+# WordPress + Nginx + PHP 8.4-FPM (ppa:ondrej/php) + MariaDB
 # Domain: dev-wp.visioncom.media (Cloudflare proxied)
 #
 # Cloudflare setup:
@@ -24,14 +24,8 @@ package_upgrade: true
 packages:
   - nginx
   - mariadb-server
-  - php8.3-fpm
-  - php8.3-mysql
-  - php8.3-curl
-  - php8.3-gd
-  - php8.3-mbstring
-  - php8.3-xml
-  - php8.3-zip
-  - php8.3-intl
+  - software-properties-common
+  - unattended-upgrades
   - certbot
   - python3-certbot-nginx
   - fail2ban
@@ -73,7 +67,7 @@ write_files:
 
           location ~ \.php$ {
               include snippets/fastcgi-php.conf;
-              fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+              fastcgi_pass unix:/run/php/php8.4-fpm.sock;
               fastcgi_param HTTPS on;  # Tell WordPress it's behind HTTPS proxy
           }
 
@@ -99,7 +93,16 @@ write_files:
       maxretry = 5
       bantime = 3600
 
+  - path: /etc/apt/apt.conf.d/52unattended-upgrades-ondrej-php
+    content: |
+      Unattended-Upgrade::Allowed-Origins {
+        "LP-PPA-ondrej-php:${distro_codename}";
+      };
+
 runcmd:
+  # PHP from ppa:ondrej/php — Ubuntu's php8.3 does not track upstream point releases
+  - add-apt-repository -y ppa:ondrej/php
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y php8.4-fpm php8.4-mysql php8.4-curl php8.4-gd php8.4-mbstring php8.4-xml php8.4-zip php8.4-intl
   # Swap
   - fallocate -l 2G /swapfile
   - chmod 600 /swapfile
@@ -143,7 +146,7 @@ runcmd:
   - ufw --force enable
 
   # Services
-  - systemctl enable fail2ban nginx php8.3-fpm mariadb
+  - systemctl enable fail2ban nginx php8.4-fpm mariadb
   - systemctl start fail2ban
 
 # --- After boot ---
@@ -152,3 +155,8 @@ runcmd:
 #      sudo certbot --nginx -d dev-wp.visioncom.media --non-interactive --agree-tos -m you@visioncom.media
 # 3. Re-enable Cloudflare proxy (orange cloud) and set SSL/TLS mode to "Full (strict)"
 # 4. Visit https://dev-wp.visioncom.media to complete WordPress setup wizard
+#
+# --- PHP security updates ---
+# Patch releases arrive via unattended-upgrades. To force an upgrade/verify (or migrate
+# an older PHP branch to 8.4), run on the server:
+#      sudo bash setup.sh --php

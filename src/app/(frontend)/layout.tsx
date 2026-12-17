@@ -15,6 +15,7 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { PWASync } from '@/components/layout/PWASync'
 import { CookieConsent } from '@/components/layout/CookieConsent'
 import { Toaster } from 'sonner'
+import { getBrandFontVars } from '@/lib/utils/brand-font-vars'
 
 export const metadata: Metadata = {
   title: 'Brand Platform',
@@ -53,35 +54,33 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const rawSettings = await getPlatformSettings()
   const platformSettings = resolveSettings(rawSettings)
 
-  // Fetch featured brand's heading/display font for platform-wide typography
-  let brandFontFamily: string | null = null
-  let brandFontUrl: string | null = null
+  // Featured brand's fonts apply platform-wide; brand pages override them in their own layout
+  let brandFontVars: Record<string, string> = {}
+  let brandFontUrls: string[] = []
   if (platformSettings.featuredBrandId) {
     const payload = await getPayload({ config })
     const typoResult = await payload.find({
       collection: 'typography-specs',
       where: { brand: { equals: platformSettings.featuredBrandId } },
-      limit: 10,
+      limit: 20,
       depth: 0,
     })
-    const spec =
-      typoResult.docs.find((s) => s.category === 'heading' || s.category === 'display') ??
-      typoResult.docs[0]
-    if (spec?.googleFontUrl) {
-      brandFontUrl = spec.googleFontUrl
-      brandFontFamily = spec.fontFamily
-    }
+    const { vars, fontUrls } = getBrandFontVars(typoResult.docs)
+    brandFontVars = vars
+    brandFontUrls = fontUrls
   }
 
-  const bodyStyle = brandFontFamily
-    ? ({ '--font-brand': `'${brandFontFamily}'` } as React.CSSProperties)
+  const bodyStyle = Object.keys(brandFontVars).length
+    ? (brandFontVars as React.CSSProperties)
     : undefined
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      {brandFontUrl && (
+      {brandFontUrls.length > 0 && (
         <head>
-          <link rel="stylesheet" href={brandFontUrl} />
+          {brandFontUrls.map((url) => (
+            <link key={url} rel="stylesheet" href={url} />
+          ))}
         </head>
       )}
       <body className="min-h-screen bg-background text-foreground antialiased" style={bodyStyle}>

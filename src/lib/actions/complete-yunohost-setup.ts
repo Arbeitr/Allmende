@@ -7,10 +7,14 @@ import config from '@payload-config'
 import { getPendingSession, deletePendingSession } from '@/lib/yunohost-pending-sessions'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('complete-yunohost-setup')
+
 /**
- * Server Action: Complete YunoHost JIT-provisioned user setup
+ * Server Action: Complete OIDC SSO JIT-provisioned user setup
  *
- * Called after a newly-provisioned YunoHost user has successfully enrolled TOTP.
+ * Called after a newly-provisioned SSO user has successfully enrolled TOTP.
  * Upgrades the user's role from 'yunohost_setup' to 'viewer' (or invitation role if applicable),
  * applies invitation if present, then destroys the temporary better-auth session so the user
  * re-authenticates via the full OIDC + TOTP flow (Branch A).
@@ -36,6 +40,13 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
 
   const userId = session.user.id
   const payload = await getPayload({ config })
+  const authCtx = await auth.$context
+
+  // Never complete setup unless TOTP is actually enrolled
+  const dbUser = await authCtx.internalAdapter.findUserById(userId)
+  if ((dbUser as { twoFactorEnabled?: boolean } | null)?.twoFactorEnabled !== true) {
+    return { success: false, error: 'Two-factor authentication is not enabled' }
+  }
 
   // 3. Check for invitation context (Branch B with invitation)
   const pendingId = cookieStore.get('__Host-yunohost_pending')?.value
@@ -54,10 +65,10 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
         if (invitation) {
           const applyResult = await applyInvitationToUser(payload, invitation, userId)
           if (applyResult.success) {
-            console.log('[YunoHost Setup] Invitation applied successfully')
+            log.info('Invitation applied successfully')
             invitationApplied = true
           } else {
-            console.error('[YunoHost Setup] Failed to apply invitation:', applyResult.error)
+            log.error({ err: applyResult.error }, 'Failed to apply invitation')
             // Continue with role upgrade even if invitation fails
           }
         }
@@ -66,23 +77,33 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
       // Clean up pending session
       await deletePendingSession(pendingId)
     } catch (error) {
-      console.error('[YunoHost Setup] Invitation handling error:', error)
+      log.error({ err: error }, 'Invitation handling error')
       // Continue with role upgrade
     }
   }
 
   // 4. Upgrade role to viewer (unless invitation already set a different role)
   if (!invitationApplied) {
-    await payload.update({
+    // better-auth owns the role; Payload ids differ from better-auth ids, so look up by email
+    await authCtx.internalAdapter.updateUser(userId, { role: 'viewer' })
+    const payloadUsers = await payload.find({
       collection: 'users',
-      id: userId,
-      data: { role: 'viewer' },
+      where: { email: { equals: session.user.email } },
+      limit: 1,
+      depth: 0,
       overrideAccess: true,
     })
+    if (payloadUsers.docs[0]) {
+      await payload.update({
+        collection: 'users',
+        id: payloadUsers.docs[0].id,
+        data: { role: 'viewer' },
+        overrideAccess: true,
+      })
+    }
   }
 
   // 5. Remove the temporary credentials account created for twoFactor.enable()
-  const authCtx = await auth.$context
   const accounts = await authCtx.internalAdapter.findAccounts(userId)
   const credAccount = accounts?.find(
     (a: { providerId: string; id: string }) => a.providerId === 'credential',
@@ -92,7 +113,7 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
   }
 
   // 6. Destroy the temporary better-auth session
-  const ctx = await auth.$context
+  const ctx = authCtx
   await ctx.internalAdapter.deleteSession(session.session.token)
 
   // 7. Clear all setup-related cookies (including invitation and pending session)

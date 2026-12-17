@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('generate-preview')
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -9,14 +15,14 @@ interface RouteParams {
 
 /**
  * POST /api/v1/templates/[id]/generate-preview
- * 
+ *
  * Server-side preview generation is currently not available due to native module
  * dependencies. Use the template builder to save and auto-generate previews
  * client-side instead.
- * 
+ *
  * This endpoint is reserved for future implementation with a pure-JS canvas library.
  */
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function handlePOST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -30,7 +36,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    if (!isCreatorOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -39,6 +45,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       depth: 0,
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!template) {
@@ -52,18 +61,25 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Server-side canvas rendering with fabric/node requires native modules
     // that have compatibility issues. For now, return an informative message.
     return NextResponse.json(
-      { 
+      {
         error: 'Server-side preview generation is not available',
-        message: 'Please use the Template Builder to save templates - previews are generated automatically on save.',
-        hint: 'Open the template in the Template Builder at /template-builder/' + id + ' and save it.'
+        message:
+          'Please use the Template Builder to save templates - previews are generated automatically on save.',
+        hint:
+          'Open the template in the Template Builder at /template-builder/' + id + ' and save it.',
       },
-      { status: 501 } // Not Implemented
+      { status: 501 }, // Not Implemented
     )
   } catch (error) {
-    console.error('Error in generate-preview:', error)
+    log.error({ err: error }, 'Error in generate-preview')
     return NextResponse.json(
-      { error: 'Failed to process request', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: 'Failed to process request',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 },
     )
   }
 }
+
+export const POST = withMetrics('/api/v1/templates/[id]/generate-preview', handlePOST)

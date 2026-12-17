@@ -1,5 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { brandScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
+import {
+  brandScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
 
 export const Moodboards: CollectionConfig = {
   slug: 'moodboards',
@@ -11,15 +17,24 @@ export const Moodboards: CollectionConfig = {
   },
   access: {
     read: brandScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess(),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: { en: 'Name', de: 'Name' },
       admin: {
         description: { en: 'e.g. "Summer Campaign 2026"', de: 'z.B. "Sommerkampagne 2026"' },
@@ -184,6 +199,13 @@ export const Moodboards: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
   timestamps: true,

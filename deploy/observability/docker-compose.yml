@@ -1,0 +1,93 @@
+# Optional, standalone Uptime Kuma + GlitchTip. Not part of the platform stack: use your
+# existing instances if you have them. Run on a separate host (or project) with:
+#   docker compose -f deploy/observability/docker-compose.yml --env-file .env up -d
+# Needs GLITCHTIP_DB_PASSWORD, GLITCHTIP_SECRET_KEY and OBSERVABILITY_DOMAIN; put your own
+# reverse proxy in front (status -> :3001, glitchtip-web -> :8000).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  # ── Observability ─────────────────────────────────────────────────────────
+  # Status page + monitoring (https://status.$DOMAIN). Independent of the app so it stays
+  # reachable during outages. Monitors are provisioned by status/provision-monitors.py.
+  status:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${STATUS_MEM_LIMIT:-384m}
+    cpus: ${STATUS_CPUS:-0.5}
+    volumes:
+      - status_data:/app/data
+    healthcheck:
+      test: ['CMD-SHELL', 'node extra/healthcheck.js']
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  # Self-hosted error tracking (Sentry-compatible), https://errors.$DOMAIN
+  glitchtip-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${GLITCHTIP_DB_MEM_LIMIT:-256m}
+    volumes:
+      - glitchtip_pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD is required}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  glitchtip-valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 128m
+
+  glitchtip-web:
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-v5}
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${GLITCHTIP_MEM_LIMIT:-512m}
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+      glitchtip-valkey:
+        condition: service_started
+    ports:
+      - '127.0.0.1:8000:8000'
+    environment: &glitchtip-env
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/glitchtip
+      VALKEY_URL: redis://glitchtip-valkey:6379/0
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY is required}
+      GLITCHTIP_DOMAIN: https://errors.${OBSERVABILITY_DOMAIN:?OBSERVABILITY_DOMAIN is required}
+      DEFAULT_FROM_EMAIL: ${EMAIL_FROM_ADDRESS:-noreply@localhost}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      ENABLE_USER_REGISTRATION: 'false'
+      ENABLE_ORGANIZATION_CREATION: 'false'
+      GLITCHTIP_MAX_EVENT_LIFE_DAYS: ${GLITCHTIP_MAX_EVENT_LIFE_DAYS:-30}
+
+  glitchtip-worker:
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-v5}
+    command: ./bin/run-celery-with-beat.sh
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${GLITCHTIP_MEM_LIMIT:-512m}
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+      glitchtip-valkey:
+        condition: service_started
+    environment: *glitchtip-env
+
+volumes:
+  status_data:
+  glitchtip_pgdata:

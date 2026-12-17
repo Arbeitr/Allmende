@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import type { FabricObject } from 'fabric'
+import { Color, type FabricObject } from 'fabric'
 import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -24,9 +24,24 @@ interface PropertiesPanelProps {
   typographySpecs: TypographySpec[]
 }
 
+const BUILTIN_FONTS = ['Arial', 'Times New Roman', 'Georgia', 'Verdana', 'Courier New']
+
+// <input type="color"> only accepts #rrggbb; Fabric may store rgb(), names or gradients
+function toHexColor(value: unknown, fallback: string): string {
+  if (typeof value !== 'string' || !value) return fallback
+  return `#${new Color(value).toHex()}`.toLowerCase()
+}
+
 export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPanelProps) {
   const t = useTranslations('templateBuilder.builder.properties')
-  const { canvas, selectedObjectId, setHasUnsavedChanges, backgroundColor, updateBackgroundColor } = useBuilder()
+  const {
+    canvas,
+    selectedObjectId,
+    setHasUnsavedChanges,
+    backgroundColor,
+    updateBackgroundColor,
+    captureHistory,
+  } = useBuilder()
 
   // Store previous background color for transparent toggle
   const [previousBackgroundColor, setPreviousBackgroundColor] = useState<string>('#ffffff')
@@ -51,6 +66,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
     fill: string
     stroke: string
     strokeWidth: number
+    objectType: string
     // Text properties
     text?: string
     fontSize?: number
@@ -61,11 +77,13 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
 
   // Get all colors from palettes
   const allColors = colorPalettes.flatMap(
-    (palette) => palette.colors?.map((c) => ({ hex: c.hex, name: c.name })) || []
+    (palette) => palette.colors?.map((c) => ({ hex: c.hex, name: c.name })) || [],
   )
 
-  // Get font families from typography specs
-  const fontFamilies = typographySpecs.map((spec) => spec.fontFamily).filter(Boolean) as string[]
+  // Get font families from typography specs (deduplicated, excluding built-ins listed separately)
+  const fontFamilies = Array.from(
+    new Set(typographySpecs.map((spec) => spec.fontFamily).filter(Boolean) as string[]),
+  ).filter((font) => !BUILTIN_FONTS.includes(font))
 
   // Track if transparent is selected
   const isTransparent = backgroundColor === null
@@ -86,7 +104,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
       }
       return search(canvas.getObjects())
     },
-    [canvas]
+    [canvas],
   )
 
   // Update local state when selection changes
@@ -105,11 +123,11 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
     const updateProps = () => {
       const scaleX = obj.scaleX || 1
       const scaleY = obj.scaleY || 1
-      
+
       // For text elements, calculate effective font size (fontSize * scale)
       const baseFontSize = (obj as any).fontSize || 16
       const effectiveFontSize = Math.round(baseFontSize * scaleY)
-      
+
       setProperties({
         left: Math.round(obj.left || 0),
         top: Math.round(obj.top || 0),
@@ -119,9 +137,10 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
         scaleY,
         angle: Math.round(obj.angle || 0),
         opacity: Math.round((obj.opacity || 1) * 100),
-        fill: (obj.fill as string) || '#000000',
-        stroke: (obj.stroke as string) || '',
+        fill: toHexColor(obj.fill, '#000000'),
+        stroke: toHexColor(obj.stroke, ''),
         strokeWidth: obj.strokeWidth || 0,
+        objectType: (obj.type || '').toLowerCase(),
         // Text specific - show effective font size
         text: (obj as any).text,
         fontSize: effectiveFontSize,
@@ -175,11 +194,11 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
         // Use logical canvas dimensions (template size), not screen pixels
         const templateWidth = (canvas as any)._templateWidth || 800
         const templateHeight = (canvas as any)._templateHeight || 600
-        
+
         // Apply the new value
         obj.set(key as keyof typeof obj, value)
         obj.setCoords()
-        
+
         // Get corner points in canvas coordinates
         const coords = obj.getCoords()
         const xs = coords.map((p: { x: number }) => p.x)
@@ -188,17 +207,17 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
         const maxX = Math.max(...xs)
         const minY = Math.min(...ys)
         const maxY = Math.max(...ys)
-        
+
         // Calculate adjustment needed
         let dx = 0
         let dy = 0
-        
+
         if (minX < 0) dx = -minX
         else if (maxX > templateWidth) dx = templateWidth - maxX
-        
+
         if (minY < 0) dy = -minY
         else if (maxY > templateHeight) dy = templateHeight - maxY
-        
+
         if (dx !== 0 || dy !== 0) {
           obj.set({
             left: (obj.left || 0) + dx,
@@ -212,11 +231,12 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
       obj.setCoords()
       canvas.renderAll()
       setHasUnsavedChanges(true)
+      captureHistory('Property change')
 
       // Update local state
       setProperties((prev) => (prev ? { ...prev, [key]: value } : null))
     },
-    [canvas, selectedObjectId, setHasUnsavedChanges, findObjectByName]
+    [canvas, selectedObjectId, setHasUnsavedChanges, findObjectByName, captureHistory],
   )
 
   if (!properties) {
@@ -281,6 +301,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
                         onClick={() => updateBackgroundColor(color.hex)}
                         disabled={isTransparent}
                         title={color.name}
+                        aria-label={color.name}
                       />
                     ))}
                   </div>
@@ -294,6 +315,8 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   }
 
   const isText = properties.text !== undefined
+  const isGroup = properties.objectType === 'group' || properties.objectType === 'activeselection'
+  const supportsFill = !isGroup && properties.objectType !== 'line'
 
   return (
     <div className="flex h-full flex-col">
@@ -384,37 +407,40 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
               </div>
             </div>
 
-            {!isText && (
+            {!isText && !isGroup && (
               <>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{t('fill')}</Label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={properties.fill}
-                      onChange={(e) => updateProperty('fill', e.target.value)}
-                      className="h-8 w-8 cursor-pointer rounded border"
-                    />
-                    <Input
-                      value={properties.fill}
-                      onChange={(e) => updateProperty('fill', e.target.value)}
-                      className="h-8 flex-1"
-                    />
-                  </div>
-                  {allColors.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {allColors.map((color, i) => (
-                        <button
-                          key={i}
-                          className="h-6 w-6 rounded border transition-transform hover:scale-110"
-                          style={{ backgroundColor: color.hex }}
-                          onClick={() => updateProperty('fill', color.hex)}
-                          title={color.name}
-                        />
-                      ))}
+                {supportsFill && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t('fill')}</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={properties.fill}
+                        onChange={(e) => updateProperty('fill', e.target.value)}
+                        className="h-8 w-8 cursor-pointer rounded border"
+                      />
+                      <Input
+                        value={properties.fill}
+                        onChange={(e) => updateProperty('fill', e.target.value)}
+                        className="h-8 flex-1"
+                      />
                     </div>
-                  )}
-                </div>
+                    {allColors.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {allColors.map((color, i) => (
+                          <button
+                            key={i}
+                            className="h-6 w-6 rounded border transition-transform hover:scale-110"
+                            style={{ backgroundColor: color.hex }}
+                            onClick={() => updateProperty('fill', color.hex)}
+                            title={color.name}
+                            aria-label={color.name}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <Label className="text-xs">{t('stroke')}</Label>
@@ -480,6 +506,7 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
                           style={{ backgroundColor: color.hex }}
                           onClick={() => updateProperty('fill', color.hex)}
                           title={color.name}
+                          aria-label={color.name}
                         />
                       ))}
                     </div>
@@ -507,11 +534,11 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Arial">Arial</SelectItem>
-                      <SelectItem value="Times New Roman">Times New Roman</SelectItem>
-                      <SelectItem value="Georgia">Georgia</SelectItem>
-                      <SelectItem value="Verdana">Verdana</SelectItem>
-                      <SelectItem value="Courier New">Courier New</SelectItem>
+                      {BUILTIN_FONTS.map((font) => (
+                        <SelectItem key={font} value={font}>
+                          {font}
+                        </SelectItem>
+                      ))}
                       {fontFamilies.map((font) => (
                         <SelectItem key={font} value={font}>
                           {font}

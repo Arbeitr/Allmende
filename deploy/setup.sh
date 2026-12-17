@@ -4,10 +4,12 @@
 # Usage (first deploy — run as root):
 #   bash setup.sh
 #
-# Usage (update — run as deploy user, script already on server):
+# Usage (update — ssh into the server, then):
 #   sudo bash /srv/brand-platform/deploy/setup.sh --update
 #
-# See deploy/deploy-remote.sh to run this from your local machine in one command.
+# Usage (PHP security update on WordPress / YunoHost hosts):
+#   sudo bash ~/setup.sh --php
+#
 
 set -euo pipefail
 
@@ -33,6 +35,8 @@ die()     { echo -e "${RED}[setup] ✗ $*${RESET}" >&2; exit 1; }
 MODE="setup"
 if [[ "${1:-}" == "--update" ]]; then
   MODE="update"
+elif [[ "${1:-}" == "--php" ]]; then
+  MODE="php"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -64,7 +68,6 @@ validate_required_vars() {
     NEXT_PUBLIC_APP_URL
     DATABASE_URI
     GITHUB_REPO_URL
-    GITHUB_PAT
   )
   for var in "${required_vars[@]}"; do
     if [[ -z "${!var:-}" ]]; then
@@ -87,7 +90,7 @@ warn_optional_vars() {
     warnings+=("WordPress SSO inactive — WORDPRESS_URL and/or WORDPRESS_SSO_SECRET not set")
   fi
   if [[ -z "${YUNOHOST_OIDC_DISCOVERY_URL:-}" ]]; then
-    warnings+=("YunoHost/Pocket-ID OIDC inactive — YUNOHOST_OIDC_DISCOVERY_URL not set")
+    warnings+=("OIDC SSO inactive — YUNOHOST_OIDC_DISCOVERY_URL not set")
   fi
   if [[ -z "${RESEND_API_KEY:-}" ]]; then
     warnings+=("Email delivery inactive — RESEND_API_KEY not set (emails logged to console)")
@@ -110,7 +113,7 @@ wait_for_health() {
   info "Waiting for app to be healthy..."
   local attempts=0
   local max_attempts=24  # 24 × 5s = 120s
-  until curl -sf http://localhost:3000/api/health > /dev/null 2>&1; do
+  until curl -sf http://localhost:3000/api/health/ready > /dev/null 2>&1; do
     attempts=$((attempts + 1))
     if [[ $attempts -ge $max_attempts ]]; then
       die "App did not become healthy after 120s. Check: docker compose logs app"
@@ -138,19 +141,229 @@ run_migrations() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Shared: configure git to use PAT without storing it in .git/config
+# Shared: read-only SSH deploy key for the private repo
 # ─────────────────────────────────────────────────────────────────────────────
 
-configure_git_pat() {
-  local repo_url="$1"
-  local pat="$2"
-  # Strip credentials from the remote URL so the PAT is not stored in .git/config
-  git -C /srv/brand-platform remote set-url origin "$repo_url"
-  # Store the credential substitution in root's gitconfig only (readable by root only)
-  git config --global \
-    "url.https://x-access-token:${pat}@github.com/.insteadOf" \
-    "https://github.com/"
-  success "Git PAT configured (not stored in .git/config)"
+DEPLOY_KEY=/root/.ssh/brand-platform_deploy
+DEPLOY_KNOWN_HOSTS=/root/.ssh/brand-platform_known_hosts
+
+# https://github.com/owner/repo(.git) or git@github.com:owner/repo(.git) → git@github.com:owner/repo.git
+ssh_repo_url() {
+  local path="${1#https://github.com/}"
+  path="${path#git@github.com:}"
+  echo "git@github.com:${path%.git}.git"
+}
+
+deploy_git_ssh_command() {
+  echo "ssh -i $DEPLOY_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$DEPLOY_KNOWN_HOSTS"
+}
+
+ensure_deploy_key() {
+  install -d -m 700 /root/.ssh
+
+  if [[ ! -f "$DEPLOY_KEY" ]]; then
+    info "Generating deploy key..."
+    ssh-keygen -q -t ed25519 -N "" -C "brand-platform-deploy@$(hostname)" -f "$DEPLOY_KEY"
+    success "Deploy key generated"
+  fi
+  chmod 600 "$DEPLOY_KEY"
+
+  # Pin GitHub's host key from the (TLS-protected) meta API instead of trusting on first use
+  if [[ ! -s "$DEPLOY_KNOWN_HOSTS" ]]; then
+    local hostkey
+    hostkey="$(curl -fsSL https://api.github.com/meta | grep -o 'ssh-ed25519 [A-Za-z0-9+/=]*' | head -n1)" \
+      || die "Could not fetch GitHub SSH host key"
+    [[ -n "$hostkey" ]] || die "GitHub SSH host key not found in api.github.com/meta"
+    echo "github.com $hostkey" > "$DEPLOY_KNOWN_HOSTS"
+    chmod 600 "$DEPLOY_KNOWN_HOSTS"
+  fi
+}
+
+# Verify read access; if it fails, show the public key and wait (setup) or abort (update)
+require_repo_access() {
+  local ssh_url="$1"
+  local interactive="${2:-false}"
+  local repo_path="${ssh_url#git@github.com:}"
+  repo_path="${repo_path%.git}"
+
+  until GIT_SSH_COMMAND="$(deploy_git_ssh_command)" git ls-remote "$ssh_url" HEAD >/dev/null 2>&1; do
+    echo ""
+    warn "Deploy key has no read access to ${repo_path} yet."
+    echo "  Add this public key as a read-only Deploy Key:"
+    echo "  https://github.com/${repo_path}/settings/keys/new  (leave 'Allow write access' unchecked)"
+    echo ""
+    cat "${DEPLOY_KEY}.pub"
+    echo ""
+    [[ "$interactive" == "true" && -t 0 ]] || die "Add the deploy key, then re-run."
+    read -r -p "Press Enter once the key is added... "
+  done
+  success "Repository access verified"
+}
+
+# Point the repo at SSH with the deploy key (repo-local config only) and
+# remove any legacy PAT credential rule from root's global gitconfig.
+configure_git_ssh() {
+  local ssh_url="$1"
+  git -C /srv/brand-platform remote set-url origin "$ssh_url"
+  git -C /srv/brand-platform config core.sshCommand "$(deploy_git_ssh_command)"
+
+  local key
+  while read -r key; do
+    [[ -n "$key" ]] && git config --global --unset-all "$key" || true
+  done < <(git config --global --name-only --get-regexp '^url\..*x-access-token.*\.insteadof$' 2>/dev/null || true)
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared: resized-media cache (bind-mounted to /app/.cache, safe to rm -rf)
+# ─────────────────────────────────────────────────────────────────────────────
+
+ensure_cache_dir() {
+  # Without this, Docker creates the bind-mount source root-owned and the app (UID 1001) can't write.
+  mkdir -p /srv/brand-platform-cache
+  chown 1001:1001 /srv/brand-platform-cache
+  success "Cache directory ready"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared: PHP security upgrades (WordPress / YunoHost hosts)
+# ─────────────────────────────────────────────────────────────────────────────
+
+PHP_TARGET_BRANCH="8.4"
+# Minimum patched releases for CVE-2026-109618 / CVE-2026-109619
+declare -A PHP_FIXED_VERSIONS=(
+  [8.2]="8.2.35"
+  [8.3]="8.3.36"
+  [8.4]="8.4.27"
+  [8.5]="8.5.12"
+)
+WP_NGINX_SITE="/etc/nginx/sites-available/wordpress"
+
+installed_packages() {
+  dpkg-query -W -f='${Package} ${Status}\n' "$1" 2>/dev/null \
+    | awk '$NF == "installed" { print $1 }' || true
+}
+
+installed_fpm_branches() {
+  installed_packages 'php*-fpm' | sed -nE 's/^php([0-9]+\.[0-9]+)-fpm$/\1/p' | sort -V
+}
+
+ensure_php_repository() {
+  local os_id
+  os_id=$(. /etc/os-release && echo "$ID")
+
+  if [[ "$os_id" == "ubuntu" ]]; then
+    if ! grep -rqs 'ondrej/php' /etc/apt/sources.list.d/; then
+      info "Adding ppa:ondrej/php..."
+      apt-get install -y -q software-properties-common
+      add-apt-repository -y ppa:ondrej/php
+      success "ppa:ondrej/php added"
+    fi
+    cat > /etc/apt/apt.conf.d/52unattended-upgrades-ondrej-php <<'EOF'
+Unattended-Upgrade::Allowed-Origins {
+  "LP-PPA-ondrej-php:${distro_codename}";
+};
+EOF
+  elif ! grep -rqs 'packages.sury.org' /etc/apt/sources.list.d/; then
+    warn "No Sury PHP repository configured — upgrading from distro repositories only"
+  fi
+}
+
+migrate_wordpress_php_branch() {
+  [[ -f "$WP_NGINX_SITE" ]] || return 0
+
+  local current
+  current=$(grep -oP 'unix:/run/php/php\K[0-9]+\.[0-9]+(?=-fpm\.sock)' "$WP_NGINX_SITE" | head -1 || true)
+  [[ -n "$current" && "$current" != "$PHP_TARGET_BRANCH" ]] || return 0
+
+  info "Migrating WordPress from PHP $current to PHP $PHP_TARGET_BRANCH..."
+
+  local -a new_pkgs=()
+  local pkg
+  while read -r pkg; do
+    [[ -n "$pkg" ]] && new_pkgs+=("php${PHP_TARGET_BRANCH}-${pkg#php"${current}"-}")
+  done < <(installed_packages "php${current}-*")
+  apt-get install -y -q "${new_pkgs[@]}"
+
+  local custom_files
+  custom_files=$(find "/etc/php/$current/fpm/conf.d" "/etc/php/$current/fpm/pool.d" \
+    -maxdepth 1 -type f ! -name www.conf 2>/dev/null || true)
+  if [[ -n "$custom_files" ]]; then
+    warn "Custom PHP $current config found — port it to /etc/php/$PHP_TARGET_BRANCH manually:"
+    echo "$custom_files"
+  fi
+
+  local backup="${WP_NGINX_SITE}.bak-php${current}"
+  cp -a "$WP_NGINX_SITE" "$backup"
+  sed -i "s#/run/php/php${current}-fpm\.sock#/run/php/php${PHP_TARGET_BRANCH}-fpm.sock#g" "$WP_NGINX_SITE"
+
+  systemctl enable --now "php${PHP_TARGET_BRANCH}-fpm"
+  if ! nginx -t; then
+    cp -a "$backup" "$WP_NGINX_SITE"
+    die "nginx config test failed — restored PHP $current socket from $backup"
+  fi
+  systemctl reload nginx
+
+  # Packages are kept so the switch can be reverted by restoring $backup
+  systemctl disable --now "php${current}-fpm"
+  success "WordPress now runs on PHP $PHP_TARGET_BRANCH (php${current}-fpm disabled)"
+}
+
+verify_php_versions() {
+  local failed=0 branch pkg_version upstream fixed
+
+  for branch in $(installed_fpm_branches); do
+    systemctl is-active --quiet "php${branch}-fpm" || continue
+
+    pkg_version=$(dpkg-query -W -f='${Version}' "php${branch}-fpm")
+    upstream=$(grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' <<<"$pkg_version" || true)
+    fixed="${PHP_FIXED_VERSIONS[$branch]:-}"
+
+    if [[ -z "$fixed" ]]; then
+      if dpkg --compare-versions "$branch" lt 8.2; then
+        echo -e "${RED}[setup] ✗ PHP $pkg_version is end-of-life and will not receive a fix${RESET}" >&2
+        failed=1
+      else
+        warn "PHP $pkg_version: no known fixed release for branch $branch — verify manually"
+      fi
+    elif [[ "$pkg_version" != *sury* ]]; then
+      # Distro builds backport fixes without bumping the upstream version
+      warn "PHP $pkg_version is a distro build — verify CVE-2026-109618/109619 in the distro security tracker"
+    elif dpkg --compare-versions "$upstream" ge "$fixed"; then
+      success "PHP $upstream is patched (>= $fixed)"
+    else
+      echo -e "${RED}[setup] ✗ PHP $upstream is vulnerable — fixed build $fixed not yet in the repository, retry later${RESET}" >&2
+      failed=1
+    fi
+  done
+
+  return "$failed"
+}
+
+upgrade_php() {
+  local -a branches
+  mapfile -t branches < <(installed_fpm_branches)
+  if [[ ${#branches[@]} -eq 0 ]]; then
+    success "No PHP-FPM installed — nothing to do"
+    return 0
+  fi
+
+  export DEBIAN_FRONTEND=noninteractive
+  ensure_php_repository
+  apt-get update -qq
+
+  info "Upgrading installed PHP packages..."
+  local -a pkgs
+  mapfile -t pkgs < <(installed_packages 'php*')
+  apt-get install -y -q --only-upgrade -o Dpkg::Options::=--force-confold "${pkgs[@]}"
+
+  migrate_wordpress_php_branch
+
+  local branch
+  for branch in $(installed_fpm_branches); do
+    if systemctl is-active --quiet "php${branch}-fpm"; then
+      systemctl restart "php${branch}-fpm"
+    fi
+  done
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -287,9 +500,10 @@ EOF
   # Clone repo
   if [[ ! -d /srv/brand-platform/.git ]]; then
     info "Cloning repository..."
-    git clone \
-      "https://x-access-token:${GITHUB_PAT}@${GITHUB_REPO_URL#https://}" \
-      /srv/brand-platform
+    ensure_deploy_key
+    require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")" true
+    GIT_SSH_COMMAND="$(deploy_git_ssh_command)" git clone \
+      "$(ssh_repo_url "$GITHUB_REPO_URL")" /srv/brand-platform
     chown -R deploy:deploy /srv/brand-platform
     success "Repository cloned"
   else
@@ -299,8 +513,8 @@ EOF
   # Allow root to run git commands in this directory even though it's owned by deploy
   git config --global --add safe.directory /srv/brand-platform
 
-  # Strip PAT from .git/config (security: git clone embeds credentials in remote URL)
-  configure_git_pat "$GITHUB_REPO_URL" "$GITHUB_PAT"
+  ensure_deploy_key
+  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
 
   # Copy .env
   info "Copying .env..."
@@ -317,6 +531,8 @@ EOF
   else
     success "Media directory already exists"
   fi
+
+  ensure_cache_dir
 
   # Build
   cd /srv/brand-platform
@@ -371,7 +587,7 @@ EOF
   echo -e "${YELLOW}    Check cert: cd /srv/brand-platform && docker compose logs caddy | grep obtained${RESET}"
   echo ""
   echo -e "${BOLD}Future updates:${RESET}"
-  echo "  bash deploy/deploy-remote.sh deploy@$(hostname -I | awk '{print $1}') --update"
+  echo "  ssh deploy@$(hostname -I | awk '{print $1}') sudo bash /srv/brand-platform/deploy/setup.sh --update"
   echo ""
 }
 
@@ -381,8 +597,6 @@ EOF
 
 run_update() {
   # update mode: setup.sh is already on server at /srv/brand-platform/deploy/setup.sh
-  # deploy-remote.sh always scps the latest version before running, so the file
-  # on disk is already the new version before bash executes any of these steps.
 
   [[ -d /srv/brand-platform ]] || die "/srv/brand-platform not found. Run setup mode first."
 
@@ -393,18 +607,43 @@ run_update() {
 
   cd /srv/brand-platform
 
-  # Backup database before migrations (skip if postgres is not running)
+  # Backup database before migrations (start postgres if it is stopped)
   info "Backing up database before update..."
-  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql"
-  if docker compose ps postgres 2>/dev/null | grep -q "running"; then
-    docker compose exec -T postgres \
-      pg_dump -U payload brand_platform > "$BACKUP_FILE"
-    success "Database backed up to $BACKUP_FILE"
+  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql.gz"
+  postgres_running() {
+    [[ -n "$(docker compose ps --status running -q postgres 2>/dev/null)" ]]
+  }
+  if [[ "${SKIP_BACKUP:-0}" == "1" ]]; then
+    warn "SKIP_BACKUP=1 — skipping pre-update backup"
   else
-    warn "Postgres not running — skipping pre-update backup"
+    if ! postgres_running; then
+      info "Postgres not running — starting it for the backup..."
+      docker compose up -d --wait postgres || true
+    fi
+    postgres_running || die "Postgres is not running — cannot take pre-update backup (set SKIP_BACKUP=1 to override)"
+
+    BACKUP_TMP="${BACKUP_FILE}.partial"
+    if docker compose exec -T postgres \
+        pg_dump -U "${POSTGRES_USER:-payload}" "${POSTGRES_DB:-brand_platform}" \
+        | gzip > "$BACKUP_TMP" \
+      && [[ "${PIPESTATUS[0]}" -eq 0 ]] && gzip -t "$BACKUP_TMP" \
+      && [[ "$(gzip -dc "$BACKUP_TMP" | head -c 1 | wc -c)" -gt 0 ]]; then
+      mv "$BACKUP_TMP" "$BACKUP_FILE"
+      success "Database backed up to $BACKUP_FILE"
+    else
+      rm -f "$BACKUP_TMP"
+      die "Database backup failed — aborting update (set SKIP_BACKUP=1 to override)"
+    fi
+
+    # Keep only the newest BACKUP_KEEP pre-update backups
+    ls -1t /srv/backup-pre-update-*.sql* 2>/dev/null \
+      | tail -n +"$(( ${BACKUP_KEEP:-5} + 1 ))" | xargs -r rm -f --
   fi
 
-  # Pull latest code (PAT is in root gitconfig insteadOf rule)
+  # Pull latest code over SSH (also migrates servers that still use a PAT)
+  ensure_deploy_key
+  require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")"
+  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
   info "Pulling latest code (branch: ${GIT_BRANCH:-main})..."
   git fetch origin
   git reset --hard "origin/${GIT_BRANCH:-main}"
@@ -420,14 +659,41 @@ run_update() {
   docker compose --profile migrate build --no-cache migrator
   success "Migrator image rebuilt"
 
-  # Now it's safe to swap: bring down old containers and start new ones
+  # Preflight: boot the new image once so a bad .env (the app validates it at
+  # startup) aborts the update while the old containers are still running.
+  info "Validating environment with the new image (up to ~20s)..."
+  local preflight="" i
+  docker rm -f bp-preflight >/dev/null 2>&1 || true
+  docker compose run -d --no-deps --name bp-preflight app node server.js >/dev/null
+  for i in $(seq 1 10); do
+    sleep 2
+    preflight=$(docker logs bp-preflight 2>&1 || true)
+    # Validation runs right after "Ready"; a crashed container also ends the wait
+    if grep -q "Environment validation failed" <<<"$preflight" \
+      || [[ "$(docker inspect -f '{{.State.Running}}' bp-preflight 2>/dev/null)" != "true" ]] \
+      || { grep -q "Ready in" <<<"$preflight" && [[ $i -ge 4 ]]; }; then
+      break
+    fi
+  done
+  docker rm -f bp-preflight >/dev/null 2>&1 || true
+  if grep -q "Environment validation failed" <<<"$preflight"; then
+    echo "$preflight" | grep -A10 "Environment validation failed" >&2
+    die "Invalid environment in /srv/brand-platform/.env — fix it and re-run the update. Running services were not touched."
+  fi
+  success "Environment is valid"
+
+  # Migrate before starting the new app so a release that needs the new schema
+  # can become healthy. Postgres data lives in a volume and survives the swap.
+  ensure_cache_dir
+  info "Starting database and running migrations..."
+  docker compose up -d --wait postgres
+  run_migrations
+
   info "Swapping to new image..."
-  docker compose down
   docker compose up -d
   success "Services started"
 
   wait_for_health
-  run_migrations
 
   # Prune old images
   info "Pruning unused Docker images..."
@@ -442,10 +708,27 @@ run_update() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# PHP MODE (WordPress / YunoHost hosts — no Brand Platform install required)
+# ─────────────────────────────────────────────────────────────────────────────
+
+run_php_update() {
+  [[ $EUID -eq 0 ]] || die "php mode must run as root (use sudo)"
+
+  info "Starting PHP security update..."
+  upgrade_php
+  if verify_php_versions; then
+    success "PHP security update complete"
+  else
+    die "PHP is still vulnerable or end-of-life — see messages above"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Entry point
 # ─────────────────────────────────────────────────────────────────────────────
 
 case "$MODE" in
   setup)  run_setup  ;;
   update) run_update ;;
+  php)    run_php_update ;;
 esac

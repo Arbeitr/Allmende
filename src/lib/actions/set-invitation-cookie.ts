@@ -1,14 +1,20 @@
 /**
- * Server Action: Set invitation cookie for YunoHost SSO flow
+ * Server Action: Set invitation cookie for OIDC SSO flow
  *
  * Called from login page when user clicks invitation link with ?invitation=TOKEN
  * Sets a secure cookie that will be validated during OIDC finalize.
  */
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { hashInvitationToken } from '@/lib/invitation-token'
+import { checkAuthRateLimits } from '@/lib/rate-limiter'
+
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('set-invitation-cookie')
 
 export async function setInvitationCookie(
   token: string,
@@ -17,13 +23,21 @@ export async function setInvitationCookie(
     return { success: false, error: 'Invalid token' }
   }
 
+  const limited = await checkAuthRateLimits(
+    new Request('http://localhost', { headers: await headers() }),
+  )
+  if (limited) return { success: false, error: 'Too many requests' }
+
   // Validate token exists and is pending
   const payload = await getPayload({ config })
   try {
     const result = await payload.find({
       collection: 'invitations',
       where: {
-        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+        and: [
+          { tokenHash: { equals: hashInvitationToken(token) } },
+          { status: { equals: 'pending' } },
+        ],
       },
       limit: 1,
       depth: 0,
@@ -46,9 +60,9 @@ export async function setInvitationCookie(
       return { success: false, error: 'Invitation has expired' }
     }
 
-    // Check if this is a YunoHost invitation
+    // Check if this is an SSO invitation
     if (!invitation.isYunohostUser) {
-      return { success: false, error: 'Not a YunoHost invitation' }
+      return { success: false, error: 'Not an SSO invitation' }
     }
 
     // Set cookie (2-minute TTL for OIDC round-trip)
@@ -63,7 +77,7 @@ export async function setInvitationCookie(
 
     return { success: true }
   } catch (error) {
-    console.error('[SetInvitationCookie] Error:', error)
+    log.error({ err: error }, 'Error')
     return { success: false, error: 'Internal error' }
   }
 }

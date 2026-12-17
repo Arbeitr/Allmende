@@ -1,13 +1,23 @@
 import { getPayload } from 'payload'
 import { NextResponse } from 'next/server'
 import config from '@payload-config'
+import { checkAuthRateLimits } from '@/lib/rate-limiter'
+import { hashInvitationToken } from '@/lib/invitation-token'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('validate')
 
 /**
  * GET /api/invitations/validate?token=xxx — Validate an invitation token
  *
  * Used by the registration page to pre-fill email and check token validity.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
+  const limited = await checkAuthRateLimits(request)
+  if (limited) return limited
+
   try {
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
@@ -21,7 +31,10 @@ export async function GET(request: Request) {
     const result = await payload.find({
       collection: 'invitations',
       where: {
-        and: [{ token: { equals: token } }, { status: { equals: 'pending' } }],
+        and: [
+          { tokenHash: { equals: hashInvitationToken(token) } },
+          { status: { equals: 'pending' } },
+        ],
       },
       limit: 1,
       depth: 0,
@@ -53,7 +66,9 @@ export async function GET(request: Request) {
       lastName: invitation.lastName || undefined,
     })
   } catch (error) {
-    console.error('[Invitations] Validate error:', error)
+    log.error({ err: error }, 'Validate error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/invitations/validate', handleGET)

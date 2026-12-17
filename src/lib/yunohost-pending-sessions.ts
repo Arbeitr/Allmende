@@ -1,5 +1,5 @@
 /**
- * YunoHost Pending Sessions
+ * OIDC SSO Pending Sessions
  *
  * Raw PostgreSQL table (NOT a Payload collection) for the OIDC 2FA flow.
  *
@@ -10,16 +10,8 @@
  * 4. complete route: verifies TOTP, creates proper session, removes pending record
  */
 
-import { Pool } from 'pg'
-
-let _pool: Pool | null = null
-
-function getPool(): Pool {
-  if (!_pool) {
-    _pool = new Pool({ connectionString: process.env.DATABASE_URI })
-  }
-  return _pool
-}
+import { createHash } from 'crypto'
+import { getPool } from '@/lib/db-pool'
 
 export interface PendingSession {
   id: string
@@ -124,4 +116,37 @@ export async function countActivePendingSessions(): Promise<number> {
     `SELECT COUNT(*)::text AS count FROM yunohost_pending_sessions WHERE expires_at > now()`,
   )
   return parseInt(result.rows[0].count, 10)
+}
+
+const TOTP_REPLAY_TTL_SEC = 90
+
+/**
+ * Atomically record a TOTP code as used. Returns false if the code was already
+ * used by this user within the replay window. Shared across instances; throws on DB
+ * errors so callers can fail closed.
+ */
+export async function claimTotpCode(userId: string, code: string): Promise<boolean> {
+  const pool = getPool()
+  const codeHash = createHash('sha256').update(`${userId}:${code}`).digest('hex')
+  await pool.query(`DELETE FROM yunohost_used_totp WHERE expires_at <= now()`)
+  const result = await pool.query(
+    `INSERT INTO yunohost_used_totp (user_id, code_hash, expires_at)
+     VALUES ($1, $2, now() + make_interval(secs => $3))
+     ON CONFLICT (user_id, code_hash) DO NOTHING`,
+    [userId, codeHash, TOTP_REPLAY_TTL_SEC],
+  )
+  return (result.rowCount ?? 0) > 0
+}
+
+/**
+ * Check whether a TOTP code was already used (without claiming it).
+ */
+export async function isTotpCodeUsed(userId: string, code: string): Promise<boolean> {
+  const pool = getPool()
+  const codeHash = createHash('sha256').update(`${userId}:${code}`).digest('hex')
+  const result = await pool.query(
+    `SELECT 1 FROM yunohost_used_totp WHERE user_id = $1 AND code_hash = $2 AND expires_at > now()`,
+    [userId, codeHash],
+  )
+  return result.rows.length > 0
 }

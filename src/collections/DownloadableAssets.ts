@@ -1,5 +1,12 @@
 import type { CollectionConfig } from 'payload'
-import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
+import {
+  assetScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 export const DownloadableAssets: CollectionConfig = {
   slug: 'downloadable-assets',
@@ -11,9 +18,17 @@ export const DownloadableAssets: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess(),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     // ===== BASIC INFO =====
@@ -21,6 +36,7 @@ export const DownloadableAssets: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Template Name',
       admin: {
         description: 'z.B. "Visitenkarte", "Briefbogen", "PowerPoint Vorlage"',
@@ -78,7 +94,7 @@ export const DownloadableAssets: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
     },
     {
@@ -475,6 +491,13 @@ export const DownloadableAssets: CollectionConfig = {
           },
         },
       ],
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

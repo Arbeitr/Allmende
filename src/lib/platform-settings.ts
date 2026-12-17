@@ -64,8 +64,13 @@ export function resolveSettings(settings: PlatformSetting): {
     featuredBrand && typeof featuredBrand === 'object' ? featuredBrand.id : null
 
   const platformLogo = settings.platformLogo
-  const platformLogoUrl =
-    platformLogo && typeof platformLogo === 'object' ? ((platformLogo as Media).url ?? null) : null
+  let platformLogoUrl: string | null = null
+  if (platformLogo && typeof platformLogo === 'object') {
+    const logo = platformLogo as Media
+    // Include updatedAt as a version param so browser cache is busted on logo change
+    const v = logo.updatedAt ? new Date(logo.updatedAt).getTime() : ''
+    platformLogoUrl = `/api/platform-logo${v ? `?v=${v}` : ''}`
+  }
 
   return {
     wordpressSsoEnabled: Boolean(settings.wordpressSsoEnabled ?? DEFAULTS.wordpressSsoEnabled),

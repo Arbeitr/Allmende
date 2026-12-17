@@ -74,7 +74,7 @@ async function getDeviceKey(): Promise<CryptoKey> {
       length: 256,
     },
     false, // Not extractable - key stays on device
-    ['encrypt', 'decrypt']
+    ['encrypt', 'decrypt'],
   )
 
   await db.put('keys', {
@@ -104,7 +104,7 @@ async function encryptSession(session: CachedSession): Promise<{
       iv,
     },
     key,
-    data
+    data,
   )
 
   return { encryptedData, iv }
@@ -115,7 +115,7 @@ async function encryptSession(session: CachedSession): Promise<{
  */
 async function decryptSession(
   encryptedData: ArrayBuffer,
-  iv: Uint8Array
+  iv: Uint8Array,
 ): Promise<CachedSession | null> {
   try {
     const key = await getDeviceKey()
@@ -125,7 +125,7 @@ async function decryptSession(
         iv,
       },
       key,
-      encryptedData
+      encryptedData,
     )
 
     const decoder = new TextDecoder()

@@ -4,84 +4,50 @@ Related: `ui-components.instructions.md`, `api-routes.instructions.md`, `templat
 
 ## Route Structure
 
+`/dashboard/**` are **frontend management pages** (Next.js, better-auth session, role-gated in the pages). `/admin` is the **Payload admin panel**, served from `src/app/(payload)/` — not part of this tree.
+
 ```
 src/app/(frontend)/
-├── layout.tsx              # Root layout: Header + BrandProvider + PWASync + OfflineIndicator
-├── page.tsx                # Homepage (hero + quick access cards + start-page components)
-├── globals.css             # Tailwind styles
-├── styles.css              # Additional styles
-├── assets/
-│   └── page.tsx            # Asset downloads (DownloadableAssetsSection)
+├── layout.tsx, page.tsx    # Root layout (Header, BrandProvider, PWASync, OfflineIndicator) + homepage (start-page components)
+├── error.tsx, not-found.tsx
+├── globals.css, styles.css
+├── ~offline/               # PWA offline fallback
+├── assets/                 # Asset downloads (page + loading)
+├── auth/yunohost/2fa/      # Mandatory TOTP gate for OIDC/YunoHost SSO users (TotpForm)
 ├── brand/
-│   ├── page.tsx            # Brand portal index (brand selector)
-│   ├── guidelines/
-│   │   └── page.tsx        # Standalone guidelines listing
+│   ├── layout.tsx, page.tsx        # Brand portal index (brand selector)
+│   ├── guidelines/[slug]/          # Standalone guideline detail
 │   └── [slug]/
-│       ├── layout.tsx      # Brand detail layout with SidebarNav
-│       ├── page.tsx        # Brand overview
-│       ├── identity/
-│       │   └── page.tsx    # Brand identity & positioning
-│       ├── voice/
-│       │   └── page.tsx    # Brand voice & tone (tonality, personality)
-│       ├── accessibility/
-│       │   └── page.tsx    # Accessibility guidelines
-│       ├── governance/
-│       │   └── page.tsx    # Brand governance & contact
-│       ├── colors/
-│       │   └── page.tsx    # Color palettes display
-│       ├── typography/
-│       │   └── page.tsx    # Typography specs display
-│       ├── logos/
-│       │   └── page.tsx    # Logo gallery
-│       ├── imagery/
-│       │   └── page.tsx    # Imagery guidelines
-│       ├── iconography/
-│       │   └── page.tsx    # Iconography guidelines
-│       ├── layouts/
-│       │   └── page.tsx    # Layout systems
-│       └── guidelines/
-│           └── page.tsx    # Brand-specific guidelines
-├── dashboard/
-│   ├── layout.tsx          # Dashboard layout
-│   ├── page.tsx            # User dashboard
-│   ├── invitations/
-│   │   └── page.tsx        # Invitation management (admin)
-│   ├── users/
-│   │   └── page.tsx        # Admin user management
-│   ├── wordpress-sso/
-│   │   └── page.tsx        # SSO status & monitoring
-│   └── yunohost-sso/
-│       └── page.tsx        # YunoHost SSO status & monitoring (admin)
-├── login/
-│   └── page.tsx            # better-auth sign-in form
-├── register/
-│   └── page.tsx            # better-auth sign-up form
-├── my-creations/
-│   ├── page.tsx            # User's saved/exported designs
-│   └── [id]/
-│       └── edit/           # Edit existing creation
-├── settings/
-│   ├── password/
-│   │   └── page.tsx        # Change password
-│   ├── two-factor/
-│   │   └── page.tsx        # 2FA setup/management
-│   ├── connected-accounts/
-│   │   └── page.tsx        # Manage OAuth/OIDC connected accounts
-│   └── emergency-access/
-│       └── page.tsx        # Emergency tokens, backup codes
+│       ├── layout.tsx, page.tsx    # Brand cache/colors providers + brand hub overview; section pages wrap content in BrandDetailLayout (SectionNav + PageToc)
+│       ├── identity/, voice/, accessibility/
+│       ├── colors/, typography/, logos/, imagery/, iconography/, layouts/
+│       ├── guidelines/             # Brand-specific guidelines
+│       └── moodboards/ + [moodboardId]/
+├── dashboard/              # Frontend management (NOT Payload /admin)
+│   ├── layout.tsx, page.tsx        # User dashboard
+│   ├── invitations/                # Invitation management
+│   ├── users/                      # User management
+│   ├── settings/                   # Platform settings toggles (WordPress SSO, YunoHost SSO, template builder)
+│   ├── wordpress-sso/              # WordPress SSO status & monitoring
+│   └── yunohost-sso/               # OIDC SSO status & monitoring
+├── imprint/                # Imprint page
+├── login/                  # better-auth sign-in (LoginClient)
+├── register/               # better-auth sign-up
+├── my-creations/           # User's saved designs (CreationsGrid)
+│   └── [id]/edit/                  # Edit existing creation (CreationEditor)
+├── settings/               # Account settings
+│   ├── password/, two-factor/ (TwoFactorClient)
+│   ├── connected-accounts/         # OAuth/OIDC linked accounts
+│   └── emergency-access/           # Emergency tokens, backup codes
 ├── template-builder/
-│   ├── layout.tsx          # Builder-specific layout
-│   ├── page.tsx            # Template listing for builder
-│   ├── new/                # New template creation (TemplateWizard)
-│   └── [id]/
-│       ├── loading.tsx     # Loading skeleton
-│       └── page.tsx        # Load template in builder
-├── templates/
-│   ├── page.tsx            # Template listing (grid + filters)
-│   └── [id]/
-│       └── page.tsx        # Template detail/preview
-└── ~offline/
-    └── page.tsx            # PWA offline fallback page
+│   ├── layout.tsx, page.tsx        # Builder layout + template listing
+│   ├── new/                        # New template (TemplateWizard)
+│   └── [id]/                       # Canvas editor (page + loading)
+└── templates/
+    ├── page.tsx                    # Listing (TemplateFilters + TemplateGrid)
+    └── [id]/
+        ├── edit/                   # User editing (TemplateEditor)
+        └── preview/                # Preview (TemplatePreview)
 ```
 
 ## Server Components (Default)
@@ -349,14 +315,9 @@ export function UserCreations() {
 
 ```
 src/components/
-├── ui/                 # 23 Radix-based primitives (Button, Card, Dialog, etc.)
-├── layout/             # Layout components
-│   ├── Header.tsx
-│   ├── LanguageToggle.tsx
-│   ├── OfflineIndicator.tsx
-│   ├── PWASync.tsx
-│   └── UserMenu.tsx
-├── brand/              # Brand-specific displays (19+ components)
+├── ui/                 # Radix-based primitives (Button, Card, Dialog, etc.)
+├── layout/             # Header, Footer, UserMenu, LanguageToggle, CookieConsent, OfflineIndicator, PWASync
+├── brand/              # Brand providers, navigation and section displays
 │   ├── BrandProvider.tsx
 │   ├── BrandSwitcher.tsx
 │   ├── BrandDetailLayout.tsx
@@ -374,23 +335,9 @@ src/components/
 │       ├── StartPageRecentActivity.tsx
 │       ├── color-utils.ts
 │       └── icon-map.ts
-├── template-builder/   # Canvas editor (12 components)
-│   ├── BuilderCanvas.tsx
-│   ├── BuilderContext.tsx
-│   ├── BuilderToolbar.tsx
-│   ├── ElementConfigPanel.tsx
-│   ├── LayersPanel.tsx
-│   ├── PropertiesPanel.tsx
-│   ├── StatusBar.tsx
-│   ├── TemplateWizard.tsx
-│   ├── TemplateListGrid.tsx
-│   └── TemplateBuilderClient.tsx
-├── admin/              # Payload admin custom components
-│   ├── RegeneratePreviewButton.tsx
-│   └── TemplateBuilder/
-├── assets/             # Asset browsing and download
-│   ├── AssetDetailModal.tsx
-│   └── DownloadableAssetsSection.tsx
+├── template-builder/   # Canvas editor (see template-system.instructions.md)
+├── admin/              # Payload admin custom components (custom fields, brand import/export, RegeneratePreviewButton, TemplateBuilder/)
+├── assets/             # AssetDetailModal, AssetsBrandSelector, AssetsSectionsWrapper, DownloadableAssetsSection
 ├── search/             # Command palette and search
 │   ├── CommandPalette.tsx
 │   ├── SearchTabs.tsx
@@ -404,8 +351,26 @@ src/components/
 │       ├── AssetResult.tsx
 │       ├── TypographyResult.tsx
 │       └── GenericResult.tsx
+├── PlatformSettingsProvider.tsx  # Client context for PlatformSettings global
 └── RichText.tsx        # Lexical editor wrapper
 ```
+
+## `src/lib` Module Map
+
+| Area | Files |
+|------|-------|
+| Auth | `auth.ts`, `auth-client.ts`, `payload-auth-strategy.ts`, `emergency-tokens.ts`, `invitation-helpers.ts` |
+| SSO | `wordpress-sync.ts`, `pocketid-api.ts`, `yunohost-pending-sessions.ts` |
+| Access | `access/brand-access.ts`, `access/roles.ts` |
+| Server actions | `actions/` — `brands.ts`, `set-invitation-cookie.ts`, `initiate-yunohost-sso.ts`, `complete-yunohost-setup.ts`, `update-platform-settings.ts` |
+| Platform | `env.ts`, `platform-settings.ts`, `quotas.ts`, `rate-limiter.ts`, `activity-log.ts`, `email.ts`, `brand-cookie.ts`, `search-types.ts` |
+| Brands | `brand-export.ts`, `brand-import.ts` |
+| Canvas | `canvas/serialization.ts`, `canvas/snapping/`, `canvas-history.ts`, `canvas-skeleton.ts` |
+| Hooks | `hooks/` — React (`useCanvasHistory`, `useMediaQuery`) + Payload (`appendCopyOnDuplicate`, `cleanupThumbnail`) |
+| Layout grids | `layout/grid-geometry.ts`, `layout/grid-presets.ts` |
+| Lexical | `lexical/brandColor/` |
+| Offline | `offline/` — `brand-store.ts`, `sync-manager.ts`, `session-cache.ts`, `index.ts` |
+| Utils | `utils.ts` (`cn`), `utils/` — `brand-font-vars`, `extract-plain-text`, `get-brand-by-slug`, `get-visible-brand-palettes`, `php-security`, `safe-redirect` |
 
 ## i18n (Internationalization)
 
@@ -453,7 +418,8 @@ interface TemplateGridProps {
 - `src/app/(frontend)/page.tsx` - Homepage with start-page components
 - `src/app/(frontend)/templates/page.tsx` - Server Component template listing
 - `src/app/(frontend)/brand/[slug]/page.tsx` - Brand overview
-- `src/app/(frontend)/brand/[slug]/layout.tsx` - Brand detail layout with SidebarNav
+- `src/app/(frontend)/brand/[slug]/layout.tsx` - Brand layout (BrandCacheProvider, BrandColorsProvider, brand fonts)
+- `src/components/brand/BrandDetailLayout.tsx` - Section page shell with SectionNav + PageToc
 - `src/app/(frontend)/brand/[slug]/identity/page.tsx` - Brand identity & positioning
 - `src/app/(frontend)/brand/[slug]/voice/page.tsx` - Brand voice & tone
 - `src/app/(frontend)/template-builder/page.tsx` - Template listing for builder
@@ -463,7 +429,7 @@ interface TemplateGridProps {
 - `src/app/(frontend)/dashboard/users/page.tsx` - Admin user management
 - `src/app/(frontend)/dashboard/invitations/page.tsx` - Invitation management (admin)
 - `src/app/(frontend)/dashboard/wordpress-sso/page.tsx` - WordPress SSO monitoring
-- `src/app/(frontend)/dashboard/yunohost-sso/page.tsx` - YunoHost SSO monitoring (admin)
+- `src/app/(frontend)/dashboard/yunohost-sso/page.tsx` - OIDC SSO monitoring (admin)
 - `src/app/(frontend)/settings/password/page.tsx` - Password change
 - `src/app/(frontend)/my-creations/page.tsx` - User's saved designs
 - `src/components/layout/Header.tsx` - Navigation component

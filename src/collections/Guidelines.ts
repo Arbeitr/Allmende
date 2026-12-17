@@ -1,5 +1,12 @@
 import type { CollectionConfig, Where } from 'payload'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove, isSuperAdmin } from '@/lib/access/roles'
 
 export const Guidelines: CollectionConfig = {
   slug: 'guidelines',
@@ -10,8 +17,7 @@ export const Guidelines: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      // Admins see everything
-      if (req.user?.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
 
       // Get accessible brand IDs for brand scoping
       const brandIds = await getAccessibleBrandIds(req)
@@ -19,8 +25,8 @@ export const Guidelines: CollectionConfig = {
         or: [{ brand: { in: brandIds } }, { brand: { exists: false } }],
       }
 
-      // Creators see all visibility levels, but brand-scoped
-      if (req.user?.role === 'creator') return brandConstraint
+      // Sub-admins and creators see all visibility levels, but brand-scoped
+      if (isCreatorOrAbove(req.user)) return brandConstraint
 
       // Authenticated users: public + authenticated visibility, brand-scoped
       if (req.user) {
@@ -34,15 +40,24 @@ export const Guidelines: CollectionConfig = {
         and: [{ visibility: { equals: 'public' } }, brandConstraint],
       }
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
       name: 'title',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Page Title',
     },
     {
@@ -359,6 +374,13 @@ export const Guidelines: CollectionConfig = {
       type: 'relationship',
       relationTo: 'brands',
       label: 'Brand',
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

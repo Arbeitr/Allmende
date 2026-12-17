@@ -31,6 +31,12 @@ import {
   clearAuthFailures,
 } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('wp-challenge')
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -54,7 +60,7 @@ interface ChallengePayload {
  * Entry point for WordPress SSO login.
  * Validates challenge from WordPress and redirects to login if needed.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -115,7 +121,7 @@ export async function GET(request: Request) {
  * Called after successful login to generate response token.
  * Frontend calls this after authentication completes.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -162,9 +168,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    // Check 2FA requirement for admin/editor roles
+    // Check 2FA requirement for admin/sub-admin roles
     const role = (session.user as { role?: string }).role
-    if (role === 'admin' || role === 'editor') {
+    if (role === 'admin' || role === 'sub-admin' || role === 'editor') {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         // 2FA required but not enabled - redirect to 2FA setup
@@ -204,7 +210,7 @@ export async function POST(request: Request) {
       redirectUrl: redirectUrl.toString(),
     })
   } catch (error) {
-    console.error('[WP Challenge] Error processing challenge:', error)
+    log.error({ err: error }, 'Error processing challenge')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -213,8 +219,7 @@ export async function POST(request: Request) {
  * Validate challenge from WordPress
  */
 function validateChallenge(challenge: ChallengePayload): string | null {
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
+  if (getWordPressVerificationSecrets().length === 0) {
     return 'SSO not configured'
   }
 
@@ -240,15 +245,10 @@ function validateChallenge(challenge: ChallengePayload): string | null {
   }
 
   // Verify HMAC signature
-  const expectedSignature = crypto
-    .createHmac('sha256', secret)
-    .update(`${challenge.nonce}:${challenge.timestamp}:${challenge.callback}`)
-    .digest('hex')
-
   if (
-    !crypto.timingSafeEqual(
-      Buffer.from(challenge.signature, 'hex'),
-      Buffer.from(expectedSignature, 'hex'),
+    !verifyWordPressSignature(
+      `${challenge.nonce}:${challenge.timestamp}:${challenge.callback}`,
+      challenge.signature,
     )
   ) {
     return 'Invalid challenge signature'
@@ -306,7 +306,10 @@ async function generateResponseAndRedirect(
 
     return NextResponse.redirect(redirectUrl.toString())
   } catch (error) {
-    console.error('[WP Challenge] Error generating response:', error)
+    log.error({ err: error }, 'Error generating response')
     return NextResponse.json({ error: 'Failed to generate response token' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/auth/wp-challenge', handleGET)
+export const POST = withMetrics('/api/auth/wp-challenge', handlePOST)

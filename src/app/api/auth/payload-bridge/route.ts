@@ -3,8 +3,18 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { checkAuthRateLimitByIP, getClientIP } from '@/lib/rate-limiter'
-import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import {
+  checkAuthRateLimitByIP,
+  getClientIP,
+  rateLimiterUnavailableResponse,
+} from '@/lib/rate-limiter'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
+import { mapBridgeRole } from '@/lib/access/map-bridge-role'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('payload-bridge')
 
 /**
  * Payload Admin Bridge Endpoint
@@ -23,23 +33,18 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
  *    - Redirects to admin panel
  *
  * Security:
- * - Only admins can access Payload admin panel
+ * - Only admins and sub-admins can access Payload admin panel
+ * - Independent of the WordPress SSO feature flag
  * - Session is validated server-side
  * - Payload user synced from better-auth
  */
 
-export async function GET(request: NextRequest) {
-  // Feature flag guard
-  const rawSettings = await getPlatformSettings()
-  const { wordpressSsoEnabled } = resolveSettings(rawSettings)
-  if (!wordpressSsoEnabled) {
-    return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
-  }
-
+async function handleGET(request: NextRequest) {
   try {
     // Rate limit to prevent abuse
     const clientIP = getClientIP(request)
     const rateLimitResult = await checkAuthRateLimitByIP(clientIP)
+    if (rateLimitResult.unavailable) return rateLimiterUnavailableResponse()
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
         { error: 'Too many requests' },
@@ -60,8 +65,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL('/login?redirect=/admin', request.url))
     }
 
-    // Check if user has admin role
-    if (session.user.role !== 'admin') {
+    // Check if user has admin or sub-admin role
+    if (!isSubAdminOrAbove(session.user)) {
       return NextResponse.redirect(new URL('/?error=unauthorized', request.url))
     }
 
@@ -86,7 +91,7 @@ export async function GET(request: NextRequest) {
           name: session.user.name || session.user.email,
           // Set a random password since auth is via better-auth
           password: crypto.randomUUID(),
-          role: mapRole(session.user.role) as 'admin' | 'creator' | 'viewer',
+          role: mapBridgeRole(session.user.role),
         },
       })
     } else {
@@ -96,7 +101,7 @@ export async function GET(request: NextRequest) {
         collection: 'users',
         id: existingUser.id,
         data: {
-          role: mapRole(session.user.role) as 'admin' | 'creator' | 'viewer',
+          role: mapBridgeRole(session.user.role),
           name: session.user.name || existingUser.name,
         },
       })
@@ -108,18 +113,9 @@ export async function GET(request: NextRequest) {
     // session server-side, so no explicit Payload session cookie is needed here.
     return NextResponse.redirect(new URL('/admin', request.url))
   } catch (error) {
-    console.error('Payload bridge error:', error)
+    log.error({ err: error }, 'Payload bridge error')
     return NextResponse.json({ error: 'Failed to bridge authentication' }, { status: 500 })
   }
 }
 
-/**
- * Map better-auth roles to Payload roles
- * Roles are now aligned: admin, creator, viewer
- */
-function mapRole(betterAuthRole: string): string {
-  // Roles are aligned between better-auth and Payload
-  // No mapping needed, just validate
-  const validRoles = ['admin', 'creator', 'viewer']
-  return validRoles.includes(betterAuthRole) ? betterAuthRole : 'viewer'
-}
+export const GET = withMetrics('/api/auth/payload-bridge', handleGET)

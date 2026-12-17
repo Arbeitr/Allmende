@@ -49,13 +49,14 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 # Disable it to reduce overhead and avoid network calls during build.
 ENV NEXT_TELEMETRY_DISABLED 1
 
-# Cap Node heap at 1536 MB inside the container to avoid OOM on 4 GB servers.
-# The default in package.json (2048 MB) leaves too little headroom for the OS
-# and Docker daemon on small VMs.
+# Cap Node heap at 2048 MB inside the container. 1536 MB is no longer enough for the
+# webpack compile (even with experimental.webpackMemoryOptimizations); 4 GB servers
+# rely on the 2 GB swapfile created by deploy/setup.sh for the OS and Docker headroom. Call next directly: the "build" script sets
+# NODE_OPTIONS via cross-env, which would override this cap.
 RUN --mount=type=cache,target=/app/.next/cache \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=1536" pnpm run build; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=2048" pnpm exec next build; \
   else echo "Lockfile not found." && exit 1; \
   fi
 
@@ -76,11 +77,14 @@ ENV NODE_ENV production
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1
 
+# tini: PID 1 that forwards stop signals and reaps zombie processes
+RUN apk add --no-cache tini
+
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Create media directory with correct ownership for uploads
-RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
+# Create media and resized-variant cache directories with correct ownership
+RUN mkdir -p /app/media /app/.cache && chown nextjs:nodejs /app/media /app/.cache
 
 # Remove this line if you do not have this folder
 COPY --from=builder /app/public ./public
@@ -99,10 +103,13 @@ USER nextjs
 EXPOSE 3000
 
 ENV PORT 3000
+ENV HOSTNAME 0.0.0.0
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output
-CMD HOSTNAME="0.0.0.0" node server.js
+# Exec form so signals reach Node (shell form would make sh the main process)
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "server.js"]

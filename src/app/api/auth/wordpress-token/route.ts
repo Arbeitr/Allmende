@@ -6,6 +6,12 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { isCreatorOrAbove } from '@/lib/access/roles'
+
+import { createLogger, hashIdentifier } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('wordpress-token')
 
 /**
  * WordPress SSO Token Endpoint
@@ -33,10 +39,31 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
  *
  * Environment Variables Required:
  * - WORDPRESS_SSO_SECRET: Shared secret with WordPress plugin
- * - WORDPRESS_URL: WordPress site URL (e.g., http://qupils.local)
+ * - WORDPRESS_URL: WordPress site URL (e.g., https://wp.example.com); no fallback
  */
 
-export async function POST(request: NextRequest) {
+let loggedMissingWordPressUrl = false
+
+function getWordPressUrl(): string | null {
+  const raw = process.env.WORDPRESS_URL
+  try {
+    if (raw) {
+      const url = new URL(raw)
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        return raw.replace(/\/+$/, '')
+      }
+    }
+  } catch {
+    // invalid URL, handled below
+  }
+  if (!loggedMissingWordPressUrl) {
+    loggedMissingWordPressUrl = true
+    log.error('WORDPRESS_URL is not set or not a valid http(s) URL; WordPress SSO disabled')
+  }
+  return null
+}
+
+async function handlePOST(request: NextRequest) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -66,13 +93,18 @@ export async function POST(request: NextRequest) {
     // Get shared secret from environment
     const secret = process.env.WORDPRESS_SSO_SECRET
     if (!secret) {
-      console.error('WORDPRESS_SSO_SECRET not configured')
+      log.error('WORDPRESS_SSO_SECRET not configured')
       return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
+    }
+
+    const wordpressUrl = getWordPressUrl()
+    if (!wordpressUrl) {
+      return NextResponse.json({ error: 'WordPress SSO not configured' }, { status: 500 })
     }
 
     // Check 2FA requirement for admin/creator roles
     const role = (session.user as { role?: string }).role || 'viewer'
-    if (role === 'admin' || role === 'creator') {
+    if (isCreatorOrAbove({ role })) {
       const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
       if (!twoFactorEnabled) {
         return NextResponse.json(
@@ -113,14 +145,12 @@ export async function POST(request: NextRequest) {
       .sign(secretKey)
 
     // Return the token and WordPress URL
-    const wordpressUrl = process.env.WORDPRESS_URL || 'http://qupils.local'
-
     return NextResponse.json({
       token,
       redirectUrl: `${wordpressUrl}/wp-login.php?sso_token=${token}`,
     })
   } catch (error) {
-    console.error('WordPress token error:', error)
+    log.error({ err: error }, 'WordPress token error')
     return NextResponse.json({ error: 'Failed to generate SSO token' }, { status: 500 })
   }
 }
@@ -166,8 +196,9 @@ async function checkAndRegenerateBackupCodes(userId: string, email: string): Pro
     })
 
     try {
-      console.log(
-        `[WordPress Token] Regenerating emergency credentials for ${email} (${remainingCodes} codes remaining)`,
+      log.info(
+        { user: hashIdentifier(email), remainingCodes },
+        'Regenerating emergency credentials',
       )
       await generateAndSyncEmergencyCredentials(userId, email)
 
@@ -178,7 +209,7 @@ async function checkAndRegenerateBackupCodes(userId: string, email: string): Pro
         data: { remainingBackupCodes: 10 } as Record<string, unknown>,
       })
 
-      console.log(`[WordPress Token] Emergency credentials regenerated for ${email}`)
+      log.info({ user: hashIdentifier(email) }, 'Emergency credentials regenerated')
     } catch (syncError) {
       // Rollback sentinel so the next login can retry
       await payload.update({
@@ -190,7 +221,10 @@ async function checkAndRegenerateBackupCodes(userId: string, email: string): Pro
     }
   } catch (error) {
     // Don't block SSO login if backup code check fails
-    console.error(`[WordPress Token] Failed to check/regenerate backup codes for ${email}:`, error)
+    log.error(
+      { err: error, user: hashIdentifier(email) },
+      'Failed to check/regenerate backup codes',
+    )
   }
 }
 
@@ -214,14 +248,14 @@ function mapRoleToWordPress(role: string): string {
 /**
  * GET endpoint for debugging (only in development)
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'Not available in production' }, { status: 404 })
   }
 
   // Check if WordPress SSO is configured
-  const configured = Boolean(process.env.WORDPRESS_SSO_SECRET)
-  const wordpressUrl = process.env.WORDPRESS_URL || 'http://qupils.local'
+  const wordpressUrl = process.env.WORDPRESS_URL || null
+  const configured = Boolean(process.env.WORDPRESS_SSO_SECRET && wordpressUrl)
 
   return NextResponse.json({
     status: 'WordPress SSO Endpoint',
@@ -230,3 +264,6 @@ export async function GET(request: NextRequest) {
     note: 'POST to this endpoint with a valid session to get a token',
   })
 }
+
+export const POST = withMetrics('/api/auth/wordpress-token', handlePOST)
+export const GET = withMetrics('/api/auth/wordpress-token', handleGET)

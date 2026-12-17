@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
   const t = useTranslations('templateBuilder.builder')
-  const { canvas, captureHistory, refreshObjects, setHasUnsavedChanges } = useBuilder()
+  const { canvas, refreshObjects, setHasUnsavedChanges } = useBuilder()
   const [components, setComponents] = useState<ComponentLibrary[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -86,7 +86,6 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
       canvas.renderAll()
       refreshObjects()
       setHasUnsavedChanges(true)
-      captureHistory('Add component')
     } catch (err) {
       console.error('Failed to add component:', err)
     }

@@ -7,6 +7,8 @@ import {
   getPendingSession,
   deletePendingSession,
   getUserTotpSecret,
+  claimTotpCode,
+  isTotpCodeUsed,
 } from '@/lib/yunohost-pending-sessions'
 import {
   getClientIP,
@@ -17,6 +19,12 @@ import {
 import { symmetricDecrypt } from 'better-auth/crypto'
 import { createOTP } from '@better-auth/utils/otp'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('complete')
 
 /**
  * Sign a cookie value the same way better-call does:
@@ -39,7 +47,7 @@ async function signCookieValue(value: string, secret: string): Promise<string> {
 /**
  * POST /api/auth/yunohost/complete
  *
- * Verifies the user's TOTP code after YunoHost OIDC login (Branch A flow).
+ * Verifies the user's TOTP code after OIDC SSO login (Branch A flow).
  *
  * Flow:
  * 1. Read __Host-yunohost_pending cookie
@@ -55,36 +63,13 @@ async function signCookieValue(value: string, secret: string): Promise<string> {
  * 6. On failure: record auth failure, return 401
  */
 
-// Per-server in-memory TOTP replay prevention
-// Map<userId, Map<code, expireAt>>
-const recentTotpCodes = new Map<string, Map<string, number>>()
+const unavailable = () =>
+  NextResponse.json(
+    { error: 'Service temporarily unavailable' },
+    { status: 503, headers: { 'Retry-After': '5' } },
+  )
 
-function isRecentlyUsed(userId: string, code: string): boolean {
-  const now = Date.now()
-  const userCodes = recentTotpCodes.get(userId)
-  if (!userCodes) return false
-  const expiry = userCodes.get(code)
-  if (expiry === undefined) return false
-  if (expiry < now) {
-    userCodes.delete(code)
-    return false
-  }
-  return true
-}
-
-function markUsed(userId: string, code: string): void {
-  const expiresAt = Date.now() + 90_000 // 90 seconds
-  if (!recentTotpCodes.has(userId)) {
-    recentTotpCodes.set(userId, new Map())
-  }
-  recentTotpCodes.get(userId)!.set(code, expiresAt)
-  // Schedule cleanup
-  setTimeout(() => {
-    recentTotpCodes.get(userId)?.delete(code)
-  }, 90_000)
-}
-
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const response401 = (message: string) => NextResponse.json({ error: message }, { status: 401 })
 
   // Check feature flag
@@ -110,6 +95,7 @@ export async function POST(request: NextRequest) {
 
   // Rate limit / lockout check by userId
   const lockout = await checkUserLockout(userId)
+  if (lockout.unavailable) return unavailable()
   if (!lockout.allowed) {
     const retryAfterMs = lockout.msBeforeNext
     return NextResponse.json(
@@ -132,7 +118,14 @@ export async function POST(request: NextRequest) {
   }
 
   // TOTP replay check (before verification to avoid timing oracle)
-  if (isRecentlyUsed(userId, totpCode)) {
+  let replayed: boolean
+  try {
+    replayed = await isTotpCodeUsed(userId, totpCode)
+  } catch (error) {
+    log.error({ err: error }, 'TOTP replay store error, failing closed')
+    return unavailable()
+  }
+  if (replayed) {
     const replayFailResult = await recordAuthFailure(userId)
     if (!replayFailResult.allowed) {
       await deletePendingSession(pendingId)
@@ -193,8 +186,15 @@ export async function POST(request: NextRequest) {
     return response401('Invalid TOTP code')
   }
 
-  // Code is valid — mark as used before creating session
-  markUsed(userId, totpCode)
+  // Code is valid — claim it atomically so concurrent requests cannot reuse it
+  let claimed: boolean
+  try {
+    claimed = await claimTotpCode(userId, totpCode)
+  } catch (error) {
+    log.error({ err: error }, 'TOTP replay store error, failing closed')
+    return unavailable()
+  }
+  if (!claimed) return response401('Code already used')
   await clearAuthFailures(userId)
 
   // ── Handle invitation if present (Branch A) ────────────────────────────────
@@ -210,14 +210,14 @@ export async function POST(request: NextRequest) {
       if (invitation) {
         const applyResult = await applyInvitationToUser(payload, invitation, userId)
         if (!applyResult.success) {
-          console.error('[YunoHost Complete] Failed to apply invitation:', applyResult.error)
+          log.error({ err: applyResult.error }, 'Failed to apply invitation')
           // Don't fail the login — user can still access the platform
         } else {
-          console.log('[YunoHost Complete] Invitation applied successfully')
+          log.info('Invitation applied successfully')
         }
       }
     } catch (error) {
-      console.error('[YunoHost Complete] Invitation application error:', error)
+      log.error({ err: error }, 'Invitation application error')
       // Don't fail the login
     }
   }
@@ -277,8 +277,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Admins go to the admin dashboard; all other roles land on the homepage
-  const redirectPath = userRole === 'admin' ? '/dashboard' : '/'
+  // Admins and sub-admins go to the admin dashboard; all other roles land on the homepage
+  const redirectPath = isSubAdminOrAbove({ role: userRole }) ? '/dashboard' : '/'
 
   // Return the redirect target; client will follow it
   const res = NextResponse.json({ redirect: redirectPath }, { status: 200 })
@@ -295,3 +295,5 @@ export async function POST(request: NextRequest) {
 
   return res
 }
+
+export const POST = withMetrics('/api/auth/yunohost/complete', handlePOST)

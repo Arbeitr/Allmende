@@ -1,22 +1,43 @@
 import { type NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 import { unzipSync, strFromU8 } from 'fflate'
-import { EXPORT_SCHEMA, EXPORT_VERSION, type BrandExportManifest } from '@/lib/brand-export'
-import { remapDoc, type AllIdMaps } from '@/lib/brand-import'
+import { EXPORT_SCHEMA, EXPORT_VERSION } from '@/lib/brand-export'
+import {
+  IMPORT_MAX_ENTRIES,
+  IMPORT_MAX_MANIFEST_BYTES,
+  IMPORT_MAX_UNCOMPRESSED_BYTES,
+  IMPORT_MAX_ZIP_BYTES,
+  manifestSchema,
+  restrictBrandFields,
+} from '@/lib/brand-import-validation'
+import {
+  normalizeLegacyIconography,
+  normalizeLegacyLayoutSystem,
+  remapDoc,
+  type AllIdMaps,
+} from '@/lib/brand-import'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('import')
+
+class ImportLimitError extends Error {}
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const payload = await getPayload({ config })
     const requestHeaders = await getHeaders()
 
     const { user } = await payload.auth({ headers: requestHeaders })
 
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSubAdminOrAbove(user)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -33,12 +54,48 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Unzip the archive
+    if (
+      brandName.length > 200 ||
+      !/^[a-z0-9][a-z0-9-]*$/.test(brandSlug) ||
+      brandSlug.length > 100
+    ) {
+      return Response.json(
+        { error: 'Invalid brand name or slug (slug: lowercase letters, digits and hyphens)' },
+        { status: 400 },
+      )
+    }
+
+    if (file.size > IMPORT_MAX_ZIP_BYTES) {
+      return Response.json(
+        { error: `ZIP exceeds the ${IMPORT_MAX_ZIP_BYTES / 1024 / 1024} MB limit` },
+        { status: 413 },
+      )
+    }
+
+    // Unzip the archive, enforcing entry-count and uncompressed-size limits before inflating
     const zipBuffer = new Uint8Array(await file.arrayBuffer())
     let zipEntries: ReturnType<typeof unzipSync>
+    let entryCount = 0
+    let totalSize = 0
     try {
-      zipEntries = unzipSync(zipBuffer)
-    } catch {
+      zipEntries = unzipSync(zipBuffer, {
+        filter: (entry) => {
+          entryCount++
+          totalSize += entry.originalSize
+          if (entryCount > IMPORT_MAX_ENTRIES) throw new ImportLimitError('Too many files in ZIP')
+          if (totalSize > IMPORT_MAX_UNCOMPRESSED_BYTES) {
+            throw new ImportLimitError('ZIP is too large when uncompressed')
+          }
+          if (entry.name === 'manifest.json' && entry.originalSize > IMPORT_MAX_MANIFEST_BYTES) {
+            throw new ImportLimitError('manifest.json is too large')
+          }
+          return true
+        },
+      })
+    } catch (err) {
+      if (err instanceof ImportLimitError) {
+        return Response.json({ error: err.message }, { status: 413 })
+      }
       return Response.json({ error: 'Invalid ZIP file' }, { status: 400 })
     }
 
@@ -48,19 +105,54 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: 'manifest.json not found in ZIP' }, { status: 400 })
     }
 
-    let manifest: BrandExportManifest
+    let rawManifest: unknown
     try {
-      manifest = JSON.parse(strFromU8(manifestEntry)) as BrandExportManifest
+      rawManifest = JSON.parse(strFromU8(manifestEntry))
     } catch {
       return Response.json({ error: 'Failed to parse manifest.json' }, { status: 400 })
     }
 
-    if (manifest.schema !== EXPORT_SCHEMA || manifest.version !== EXPORT_VERSION) {
+    const rawMeta = rawManifest as { schema?: unknown; version?: unknown } | null
+    if (rawMeta?.schema !== EXPORT_SCHEMA || rawMeta?.version !== EXPORT_VERSION) {
       return Response.json(
         {
-          error: `Incompatible export format. Expected schema="${EXPORT_SCHEMA}" version="${EXPORT_VERSION}", got schema="${manifest.schema}" version="${manifest.version}"`,
+          error: `Incompatible export format. Expected schema="${EXPORT_SCHEMA}" version="${EXPORT_VERSION}", got schema="${String(rawMeta?.schema)}" version="${String(rawMeta?.version)}"`,
         },
         { status: 400 },
+      )
+    }
+
+    const parsed = manifestSchema.safeParse(rawManifest)
+    if (!parsed.success) {
+      return Response.json(
+        {
+          error: 'Invalid manifest.json',
+          details: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 },
+      )
+    }
+    const manifest = parsed.data
+
+    // Everything created below runs with the caller's permissions
+    const asUser = { user, overrideAccess: false } as const
+    const created: { collection: string; id: number | string }[] = []
+    const failures: { collection: string; name: string; error: string }[] = []
+    const describeError = (err: unknown) => (err instanceof Error ? err.message : String(err))
+
+    // Import is all-or-nothing: remove everything created so far and report why
+    const abort = async () => {
+      for (const { collection, id } of [...created].reverse()) {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await payload.delete({ collection: collection as any, id, overrideAccess: true })
+        } catch (err) {
+          log.warn({ detail: err, collection, id }, 'Rollback failed for')
+        }
+      }
+      return Response.json(
+        { success: false, error: 'Import failed; no changes were kept', failures },
+        { status: 422 },
       )
     }
 
@@ -80,12 +172,16 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Phase 1: Upload media files ──────────────────────────────────────────
+    // File type is detected from content by the Media collection hook, not the manifest.
     let mediaCount = 0
     for (const mediaEntry of manifest.media) {
-      const zipPath = `media/${mediaEntry.filename}`
-      const fileData = zipEntries[zipPath]
+      const fileData = zipEntries[`media/${mediaEntry.filename}`]
       if (!fileData) {
-        console.warn(`[Brand Import] Media file missing in ZIP: ${zipPath}, skipping`)
+        failures.push({
+          collection: 'media',
+          name: mediaEntry.filename,
+          error: 'File missing in ZIP',
+        })
         continue
       }
 
@@ -98,24 +194,32 @@ export async function POST(request: NextRequest) {
           },
           file: {
             data: Buffer.from(fileData),
-            mimetype: mediaEntry.mimeType,
+            mimetype: 'application/octet-stream',
             name: mediaEntry.filename,
             size: fileData.byteLength,
           },
+          ...asUser,
         })
+        created.push({ collection: 'media', id: newMedia.id })
         allMaps.media.set(mediaEntry.id, String(newMedia.id))
         mediaCount++
       } catch (err) {
-        console.warn(`[Brand Import] Failed to upload media ${mediaEntry.filename}:`, err)
+        failures.push({
+          collection: 'media',
+          name: mediaEntry.filename,
+          error: describeError(err),
+        })
       }
     }
 
+    if (failures.length > 0) return await abort()
+
     // ── Phase 2: Create Brand ────────────────────────────────────────────────
     const cleanBrand = remapDoc(manifest.brand as unknown as Record<string, unknown>, allMaps)
-    // Override with admin-provided name/slug and strip members
+    // Override with admin-provided name/slug; only the importing non-admin becomes a member
     cleanBrand.name = brandName
     cleanBrand.slug = brandSlug
-    delete cleanBrand.members
+    const brandData = restrictBrandFields(cleanBrand, isSuperAdmin(user), user.id)
 
     // featuredMoodboard references a moodboard that doesn't exist yet (created in Phase 3).
     // Save the original ID and create the brand without it; patch after moodboards are imported.
@@ -127,14 +231,33 @@ export async function POST(request: NextRequest) {
             : rawFeaturedMoodboard,
         )
       : null
-    delete cleanBrand.featuredMoodboard
+    delete brandData.featuredMoodboard
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const newBrand = await payload.create({
-      collection: 'brands',
-      data: cleanBrand as any,
-    })
-    allMaps.brands.set(String(manifest.brand.id), String(newBrand.id))
+    let newBrand: { id: number; slug?: string | null }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      newBrand = await payload.create({
+        collection: 'brands',
+        data: brandData as any,
+        ...asUser,
+      })
+      created.push({ collection: 'brands', id: newBrand.id })
+      allMaps.brands.set(String(manifest.brand.id), String(newBrand.id))
+
+      // Media was uploaded before the brand existed; assign it so visibility follows the brand
+      if (allMaps.media.size > 0) {
+        await payload.update({
+          collection: 'media',
+          where: { id: { in: [...allMaps.media.values()].map(Number) } },
+          data: { brand: newBrand.id },
+          depth: 0,
+          ...asUser,
+        })
+      }
+    } catch (err) {
+      failures.push({ collection: 'brands', name: brandName, error: describeError(err) })
+      return await abort()
+    }
 
     // ── Phase 3: Create sub-collections in dependency order ──────────────────
     const stats: Record<string, number> = {
@@ -162,14 +285,21 @@ export async function POST(request: NextRequest) {
           clean.brand = newBrand.id
           const oldId = (doc as Record<string, unknown>).id as string
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const created = await payload.create({
+          const newDoc = await payload.create({
             collection: collectionSlug as any,
             data: clean as any,
+            ...asUser,
           })
-          allMaps[collectionSlug].set(oldId, String(created.id))
+          created.push({ collection: collectionSlug, id: newDoc.id })
+          allMaps[collectionSlug].set(oldId, String(newDoc.id))
           stats[statKey]++
         } catch (err) {
-          console.warn(`[Brand Import] Failed to create ${collectionSlug} doc:`, err)
+          const d = doc as Record<string, unknown>
+          failures.push({
+            collection: collectionSlug,
+            name: String(d.name ?? d.title ?? d.id ?? ''),
+            error: describeError(err),
+          })
         }
       }
     }
@@ -183,7 +313,9 @@ export async function POST(request: NextRequest) {
     await importCollection('logo-sets', manifest.collections.logoSets, 'logoSets')
     await importCollection(
       'iconography-guidelines',
-      manifest.collections.iconographyGuidelines,
+      manifest.collections.iconographyGuidelines.map((doc) =>
+        normalizeLegacyIconography(doc as unknown as Record<string, unknown>),
+      ),
       'iconographyGuidelines',
     )
     await importCollection(
@@ -191,7 +323,13 @@ export async function POST(request: NextRequest) {
       manifest.collections.imageryGuidelines,
       'imageryGuidelines',
     )
-    await importCollection('layout-systems', manifest.collections.layoutSystems, 'layoutSystems')
+    await importCollection(
+      'layout-systems',
+      manifest.collections.layoutSystems.map((doc) =>
+        normalizeLegacyLayoutSystem(doc as unknown as Record<string, unknown>),
+      ),
+      'layoutSystems',
+    )
     await importCollection('guidelines', manifest.collections.guidelines, 'guidelines')
     await importCollection('moodboards', manifest.collections.moodboards, 'moodboards')
 
@@ -205,9 +343,14 @@ export async function POST(request: NextRequest) {
             collection: 'brands',
             id: newBrand.id,
             data: { featuredMoodboard: newMoodboardId } as any,
+            ...asUser,
           })
         } catch (err) {
-          console.warn('[Brand Import] Failed to restore featuredMoodboard:', err)
+          failures.push({
+            collection: 'brands',
+            name: 'featuredMoodboard',
+            error: describeError(err),
+          })
         }
       }
     }
@@ -218,6 +361,8 @@ export async function POST(request: NextRequest) {
       'downloadableAssets',
     )
 
+    if (failures.length > 0) return await abort()
+
     return Response.json({
       success: true,
       brandId: String(newBrand.id),
@@ -225,8 +370,10 @@ export async function POST(request: NextRequest) {
       stats,
     })
   } catch (error) {
-    console.error('[Brand Import] Error:', error)
+    log.error({ err: error }, 'Error')
     const message = error instanceof Error ? error.message : String(error)
     return Response.json({ error: `Import failed: ${message}` }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/brands/import', handlePOST)

@@ -8,9 +8,9 @@ Brand Platform is a self-hosted brand management system for creating and distrib
 - **Brand Management**: Color palettes, typography specs, logo sets, imagery guidelines, layout systems
 - **Offline Support**: Service worker caching and background sync (PWA)
 - **Dual Authentication**: better-auth (frontend) + Payload (admin panel)
-- **YunoHost SSO**: OIDC login via Pocket-ID (`genericOAuth` plugin, `providerId: 'yunohost'`)
+- **OIDC SSO**: OIDC login via Pocket-ID or another OIDC provider (`genericOAuth` plugin, `providerId: 'yunohost'`)
 - **WordPress SSO**: JWT-based single sign-on with zero-trust audit trail
-- **Role-Based Access**: Admin, Creator, and Viewer roles
+- **Role-Based Access**: `admin` (Super-Admin), `sub-admin`, `creator`, `viewer` (+ transient `yunohost_setup`)
 - **Asset Management**: Downloadable design files (InDesign, Figma, etc.)
 - **User Creations**: Personal workspace for template customizations
 - **Team Invitations**: Admin-managed invitation flow with 7-day expiry tokens
@@ -33,7 +33,7 @@ graph TB
     App -.->|PWA| SW
   end
 
-  App <-->|"OIDC (genericOAuth)"| OIDC["Pocket-ID\nYunoHost SSO"]
+  App <-->|"OIDC (genericOAuth)"| OIDC["Pocket-ID\nOIDC SSO"]
   App -->|"JWT SSO"| WP["WordPress\nSSO plugin"]
 ```
 
@@ -41,22 +41,23 @@ graph TB
 
 ## Tech Stack
 
+Versions from `package.json`:
+
 | Category | Technologies |
 |----------|--------------|
-| **Framework** | Next.js 15 (App Router), React 19, TypeScript |
-| **CMS** | Payload CMS 3.x |
-| **Database** | PostgreSQL 16 |
-| **Auth** | better-auth (frontend), Payload auth (admin) |
-| **SSO** | YunoHost / Pocket-ID (OIDC), WordPress (JWT) |
-| **Canvas** | Fabric.js |
-| **UI** | Radix UI, Tailwind CSS v4, CVA |
+| **Framework** | Next.js 15.4 (App Router), React 19.2, TypeScript 5.7 |
+| **CMS** | Payload CMS 3.68 (`@payloadcms/db-postgres`, Lexical, `@payloadcms/plugin-search`) |
+| **Database** | PostgreSQL 16 (`postgres:16-alpine`) |
+| **Auth** | better-auth 1.4 (frontend), Payload auth (admin) |
+| **SSO** | OIDC (e.g. Pocket-ID), WordPress (JWT) |
+| **Canvas** | Fabric.js 6.9 |
+| **UI** | Radix UI, Tailwind CSS 4.1, CVA |
 | **Icons** | Tabler Icons |
-| **i18n** | next-intl (de/en) |
-| **Offline** | Service Workers, IndexedDB (idb), Serwist |
-| **State** | React Context, use-undo, fabric-history |
-| **Runtime** | Node.js 22, pnpm 10 |
+| **i18n** | next-intl 4.6 (de/en) |
+| **Offline** | Serwist 9.4, IndexedDB (idb 8) |
+| **Runtime** | Node.js (`^18.20.2 \|\| >=20.9.0`), pnpm 9/10 |
 | **Deployment** | Docker Compose, Caddy 2, Hetzner VPS |
-| **Testing** | Vitest (integration), Playwright (E2E) |
+| **Testing** | Vitest 3.2 (integration), Playwright 1.56 (E2E) |
 
 ## Getting Started
 
@@ -73,8 +74,9 @@ graph TB
    # Edit .env — set DATABASE_URI, PAYLOAD_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL
    ```
 
-3. **Start dev server** (Payload auto-runs schema migrations on first start)
+3. **Run migrations and start dev server** (the Postgres adapter uses `push: false`, so schema changes only arrive via `src/migrations/`)
    ```bash
+   pnpm payload migrate
    pnpm dev
    ```
 
@@ -85,7 +87,7 @@ graph TB
 
 5. **Log in** (after seeding)
    - URL: `http://localhost:3000/login`
-   - Email: `admin@example.com` / Password: `admin123` *(dev seed data only)*
+   - Email: `admin@example.com` / Password: printed once by `pnpm seed` (or the value of `SEED_ADMIN_PASSWORD`) *(dev seed data only)*
    - Payload admin: `http://localhost:3000/admin`
 
 ### Production Deployment
@@ -94,8 +96,9 @@ See [Deployment Guide](./deployment.md) for the full VPS setup. In short:
 
 ```bash
 cp .env.example .env
-# Fill in all required values including GITHUB_PAT, DOMAIN, secrets
-bash deploy/deploy-remote.sh root@<server-ip>
+# Fill in all required values including DOMAIN, secrets
+scp .env deploy/setup.sh root@<server-ip>:/root/
+ssh root@<server-ip> bash /root/setup.sh
 ```
 
 The script handles Docker install, SSH hardening, UFW, repo clone, image build, migrations, and TLS.
@@ -104,9 +107,11 @@ The script handles Docker install, SSH hardening, UFW, repo clone, image build, 
 
 | Role | Description | Permissions |
 |------|-------------|-------------|
-| `admin` | Platform administrators | Full access, user management |
-| `creator` | Content creators | Create/edit templates, brands |
-| `viewer` | Read-only users | View published content only |
+| `admin` | Super-Admin | Full access, user management, platform settings |
+| `sub-admin` | Sub-Admin | All brand content + `/dashboard` overview; no user/invitation/settings/SSO pages |
+| `creator` | Content creators | Create/edit templates and brand assets |
+| `viewer` | Read-only users (default) | View published content, own creations |
+| `yunohost_setup` | Transient SSO user | No data access until TOTP setup is complete |
 
 ## Documentation Index
 
@@ -127,6 +132,7 @@ The script handles Docker install, SSH hardening, UFW, repo clone, image build, 
 ### Administration
 8. [Development Guide](./development.md) — Workflow, best practices, testing, and debugging
 9. [Deployment](./deployment.md) — Production deployment on Hetzner VPS with Docker Compose + Caddy
-10. [Admin User Management](./admin-ui.md) — Frontend admin interface
+10. [Admin UI](./admin-ui.md) — `/admin` (Payload) vs `/dashboard` (frontend management)
 11. [WordPress SSO](./wordpress-sso.md) — Single sign-on integration
-12. [API Reference](./api-reference.md) — REST endpoints
+12. [WordPress Plugins](./wordpress-plugins.md) — SSO, dashboard widget, and user menu plugins (internals & security)
+13. [API Reference](./api-reference.md) — REST endpoints

@@ -29,7 +29,7 @@ interface User {
   id: string
   name: string
   email: string
-  role: 'admin' | 'creator' | 'viewer'
+  role: 'admin' | 'sub-admin' | 'creator' | 'viewer'
   emailVerified: boolean
   banned?: boolean
   createdAt: string
@@ -338,6 +338,7 @@ function RoleSelect({
       className="rounded-md border bg-background px-2 py-1 text-sm"
     >
       <option value="admin">{t('admin')}</option>
+      <option value="sub-admin">{t('subAdmin')}</option>
       <option value="creator">{t('creator')}</option>
       <option value="viewer">{t('viewer')}</option>
     </select>

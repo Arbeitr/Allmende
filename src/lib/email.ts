@@ -1,5 +1,9 @@
 import { Resend } from 'resend'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('email')
+
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || 'Brand Platform <noreply@brand-platform.com>'
@@ -9,7 +13,7 @@ const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || 'Brand Platform <noreply@
  */
 async function send(opts: { to: string | string[]; subject: string; html: string }): Promise<void> {
   if (!resend) {
-    console.warn('[Email] RESEND_API_KEY not set — skipping email:', opts.subject)
+    log.warn({ detail: opts.subject }, 'RESEND_API_KEY not set — skipping email')
     return
   }
 
@@ -21,7 +25,7 @@ async function send(opts: { to: string | string[]; subject: string; html: string
   })
 
   if (error) {
-    console.error('[Email] Failed to send:', error)
+    log.error({ err: error }, 'Failed to send')
     throw new Error(`Email send failed: ${error.message}`)
   }
 }
@@ -199,10 +203,10 @@ export async function sendInvitationEmail(
 }
 
 /**
- * Send YunoHost invitation email with 2-step setup instructions
+ * Send SSO (OIDC) invitation email with 2-step setup instructions
  *
- * Step 1: Set up PocketID account with passkey (required)
- * Step 2: Log in to Brand Platform via YunoHost SSO
+ * Step 1: Set up Pocket-ID account with passkey (required)
+ * Step 2: Log in to Brand Platform via OIDC single sign-on
  */
 export async function sendYunohostInvitationEmail(
   email: string,
@@ -218,29 +222,29 @@ export async function sendYunohostInvitationEmail(
 
   await send({
     to: email,
-    subject: "You're invited to Brand Platform (YunoHost)",
+    subject: "You're invited to Brand Platform (Single Sign-On)",
     html: `
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <h2>You've been invited!</h2>
         <p>Hi ${escapeHtml(firstName)},</p>
         <p><strong>${escapeHtml(inviterName)}</strong> has invited you to join Brand Platform.</p>
-        <p>Your account will use YunoHost authentication with passkeys (hardware keys or device biometrics).</p>
+        <p>Your account will use single sign-on with passkeys (hardware keys or device biometrics).</p>
 
         <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 28px 0;" />
 
-        <h3>Step 1: Set up your PocketID account</h3>
-        <p>First, activate your PocketID account and add a passkey:</p>
+        <h3>Step 1: Set up your Pocket-ID account</h3>
+        <p>First, activate your Pocket-ID account and add a passkey:</p>
         <p style="margin: 16px 0;">
           <a href="${escapeHtml(pocketIdSetupUrl)}" style="background: #000; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block;">
-            Set up PocketID Account
+            Set up Pocket-ID Account
           </a>
         </p>
         <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 12px; border-radius: 6px; margin: 16px 0;">
-          <strong>⚠️ Important:</strong> You must add a passkey in PocketID settings before proceeding.
+          <strong>⚠️ Important:</strong> You must add a passkey in Pocket-ID settings before proceeding.
           Without a passkey, you will be locked out of your account.
         </div>
         <p style="color: #666; font-size: 13px;">
-          After clicking the link above, you'll be logged into PocketID and redirected to settings.
+          After clicking the link above, you'll be logged into Pocket-ID and redirected to settings.
           Add a passkey using a hardware security key (YubiKey, etc.) or your device's biometric authentication.
         </p>
 

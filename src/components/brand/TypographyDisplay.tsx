@@ -1,3 +1,5 @@
+import { Heading } from '@/components/ui/heading'
+import { BrandFontFaces } from '@/components/brand/BrandFontFaces'
 import type { TypographySpec } from '@/payload-types'
 
 const WEIGHT_NAMES: Record<string, string> = {
@@ -45,11 +47,17 @@ function SpecimenGrid({ fontFamily, fontWeight }: { fontFamily: string; fontWeig
 interface TypographyDisplayProps {
   specs: TypographySpec[]
   specimenText: string
+  headingLevel?: number
 }
 
-export function TypographyDisplay({ specs, specimenText }: TypographyDisplayProps) {
+export function TypographyDisplay({
+  specs,
+  specimenText,
+  headingLevel = 2,
+}: TypographyDisplayProps) {
   return (
     <div>
+      <BrandFontFaces specs={specs} />
       {specs.map((spec) => (
         <section key={spec.id} className="border-t pt-12 pb-16">
           {/* Font loading — precedence hoists the <link> into <head> (React 19), fixing Firefox Android */}
@@ -61,12 +69,13 @@ export function TypographyDisplay({ specs, specimenText }: TypographyDisplayProp
           {/* Header: font name + category | Google Fonts source */}
           <div className="mb-2 flex items-start justify-between gap-6">
             <div>
-              <h2
+              <Heading
+                level={headingLevel}
                 className="text-5xl font-semibold leading-tight"
                 style={{ fontFamily: spec.fontFamily }}
               >
                 {spec.fontFamily}
-              </h2>
+              </Heading>
               <span className="mt-2 inline-block text-xs capitalize text-muted-foreground">
                 {spec.category}
               </span>

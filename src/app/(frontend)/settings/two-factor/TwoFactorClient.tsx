@@ -10,6 +10,7 @@ import {
   IconLoader2,
   IconCopy,
   IconCheck,
+  IconDownload,
   IconQrcode,
   IconInfoCircle,
   IconExternalLink,
@@ -137,7 +138,7 @@ export default function TwoFactorClient({
       setVerificationCode('')
       setSuccess(t('success.enabled'))
 
-      // If this is a YunoHost setup flow, finalize the account and re-authenticate
+      // If this is an OIDC SSO setup flow, finalize the account and re-authenticate
       if (setupRequired) {
         await completeYunohostSetup()
         await authClient.signIn.oauth2({
@@ -189,6 +190,19 @@ export default function TwoFactorClient({
     }
   }
 
+  const downloadBackupCodes = () => {
+    if (!setupData?.backupCodes) return
+    const date = new Date().toISOString().split('T')[0]
+    const content = `Brand Platform Backup Codes\nGenerated: ${date}\n\n${setupData.backupCodes.join('\n')}`
+    const blob = new Blob([content], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'brand-platform-backup-codes.txt'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   if (sessionPending || isLoading) {
     return (
       <div className="container mx-auto max-w-2xl py-12">
@@ -208,7 +222,7 @@ export default function TwoFactorClient({
           <div className="flex items-center gap-3">
             <IconShieldLock className="h-8 w-8 text-primary" />
             <div>
-              <CardTitle>{setupRequired ? t('yunohostSetup.title') : t('title')}</CardTitle>
+              <CardTitle as="h1">{setupRequired ? t('yunohostSetup.title') : t('title')}</CardTitle>
               <CardDescription>{t('description')}</CardDescription>
             </div>
           </div>
@@ -354,14 +368,20 @@ export default function TwoFactorClient({
                   <div className="rounded-lg border bg-muted p-4">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-sm font-medium">{t('setup.yourBackupCodes')}</span>
-                      <Button variant="ghost" size="sm" onClick={copyBackupCodes}>
-                        {copiedBackupCodes ? (
-                          <IconCheck className="mr-1 h-4 w-4" />
-                        ) : (
-                          <IconCopy className="mr-1 h-4 w-4" />
-                        )}
-                        {copiedBackupCodes ? t('copied') : t('copy')}
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button variant="ghost" size="sm" onClick={copyBackupCodes}>
+                          {copiedBackupCodes ? (
+                            <IconCheck className="mr-1 h-4 w-4" />
+                          ) : (
+                            <IconCopy className="mr-1 h-4 w-4" />
+                          )}
+                          {copiedBackupCodes ? t('copied') : t('copy')}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={downloadBackupCodes}>
+                          <IconDownload className="mr-1 h-4 w-4" />
+                          {t('download')}
+                        </Button>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       {setupData.backupCodes.map((code, i) => (
@@ -401,7 +421,7 @@ export default function TwoFactorClient({
             </div>
           )}
 
-          {/* Disable section — hidden during YunoHost setup flow */}
+          {/* Disable section — hidden during OIDC SSO setup flow */}
           {isEnabled && !setupRequired && (
             <div className="space-y-4 border-t pt-6">
               <h3 className="font-medium text-destructive">{t('disable.title')}</h3>

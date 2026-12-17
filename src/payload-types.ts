@@ -161,7 +161,10 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'creator' | 'viewer' | 'yunohost_setup';
+  /**
+   * Read-only. The role is owned by better-auth and synced here on every request. Change roles on the dashboard users page (/dashboard/users).
+   */
+  role: 'admin' | 'sub-admin' | 'creator' | 'viewer' | 'yunohost_setup';
   avatar?: (number | null) | Media;
   /**
    * ID from better-auth (auto-synced)
@@ -207,9 +210,10 @@ export interface Media {
     | null;
   description?: string | null;
   /**
-   * Associate this media with a brand (for storage quota tracking)
+   * Controls who can see this file (members of private brands only) and counts toward the brand storage quota. Filled automatically when the file is used in a brand document.
    */
   brand?: (number | null) | Brand;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -265,6 +269,10 @@ export interface Brand {
    * Controls who can see this brand in listings and via direct URL
    */
   accessLevel: 'public' | 'unlisted' | 'private';
+  /**
+   * Logged-in users who are not members (and not admins) will not see this brand in the portal or admin. The direct link keeps working.
+   */
+  unlistedMembersOnly?: boolean | null;
   /**
    * Hide specific brand pages from anonymous (non-logged-in) visitors
    */
@@ -843,6 +851,41 @@ export interface Brand {
    */
   featuredMoodboard?: (number | null) | Moodboard;
   /**
+   * Hero of the brand overview page (/brand/[slug]), not the start page at /.
+   */
+  hubHero?: {
+    /**
+     * Small line above the brand name. Falls back to "Welcome to".
+     */
+    eyebrow?: string | null;
+    /**
+     * Pick one of the brand colors. Leave empty to choose automatically. Text on it switches between black and white for contrast.
+     */
+    accentColor?: string | null;
+    /**
+     * Logo shown on the hub tile. Leave empty to choose automatically based on the accent color.
+     */
+    logoSet?: (number | null) | LogoSet;
+    /**
+     * Intro text next to the title. Falls back to description, then mission.
+     */
+    intro?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
+  /**
    * Override platform-level footer content for this brand. Text fields replace the platform value; custom links are appended after platform links.
    */
   footerSettings?: {
@@ -891,6 +934,7 @@ export interface Brand {
    * 0 or empty = unlimited
    */
   maxStorageMB?: number | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -941,6 +985,7 @@ export interface Moodboard {
         id?: string | null;
       }[]
     | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1063,6 +1108,7 @@ export interface ColorPalette {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1245,6 +1291,7 @@ export interface LogoSet {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1260,7 +1307,7 @@ export interface TypographySpec {
    * e.g., "Heading 1", "Body Text", "Caption"
    */
   name: string;
-  category: 'heading' | 'body' | 'display' | 'ui' | 'caption';
+  category: 'heading' | 'subheading' | 'body' | 'display' | 'ui' | 'caption';
   /**
    * e.g., "Inter", "Playfair Display"
    */
@@ -1363,6 +1410,7 @@ export interface TypographySpec {
   } | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1397,6 +1445,18 @@ export interface IconographyGuideline {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Falls ein externes Icon-Set verwendet wird
+   */
+  iconLibrary?: {
+    /**
+     * z.B. "Tabler Icons", "Heroicons", "Lucide"
+     */
+    name?: string | null;
+    url?: string | null;
+    version?: string | null;
+    license?: string | null;
+  };
   specifications?: {
     /**
      * Standard-Strichstärke für Outline-Icons
@@ -1473,39 +1533,30 @@ export interface IconographyGuideline {
     [k: string]: unknown;
   } | null;
   /**
-   * Beispiel-Icons zur Veranschaulichung des Stils
+   * Beispiel-Icons und Zugehörigkeitssymbole (lokale Gruppen, Events, Kampagnen, Partner)
    */
   examples?:
     | {
         name: string;
         file: number | Media;
-        category?: ('navigation' | 'action' | 'communication' | 'status' | 'social' | 'other') | null;
+        category?:
+          | (
+              | 'navigation'
+              | 'action'
+              | 'communication'
+              | 'status'
+              | 'social'
+              | 'other'
+              | 'local-group'
+              | 'event'
+              | 'campaign'
+              | 'partner'
+            )
+          | null;
+        usage?: string | null;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Richtige Verwendung von Icons
-   */
-  dos?:
-    | {
-        rule: string;
-        example?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Was bei Icons zu vermeiden ist
-   */
-  donts?:
-    | {
-        rule: string;
-        example?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Symbole zur Kennzeichnung lokaler Gruppen und Events
-   */
   affiliationSymbols?: {
     /**
      * Allgemeine Regeln für den Einsatz von Zugehörigkeitssymbolen
@@ -1526,18 +1577,6 @@ export interface IconographyGuideline {
       [k: string]: unknown;
     } | null;
     /**
-     * Verfügbare Zugehörigkeitssymbole
-     */
-    symbols?:
-      | {
-          name: string;
-          symbol: number | Media;
-          purpose?: ('local-group' | 'event' | 'campaign' | 'partner') | null;
-          usage?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    /**
      * Regeln für die Platzierung relativ zum Hauptlogo
      */
     placementRules?: {
@@ -1557,24 +1596,33 @@ export interface IconographyGuideline {
     } | null;
   };
   /**
-   * Falls ein externes Icon-Set verwendet wird
+   * Richtige Verwendung von Icons
    */
-  iconLibrary?: {
-    /**
-     * z.B. "Tabler Icons", "Heroicons", "Lucide"
-     */
-    name?: string | null;
-    url?: string | null;
-    version?: string | null;
-    license?: string | null;
-  };
+  dos?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Was bei Icons zu vermeiden ist
+   */
+  donts?:
+    | {
+        rule: string;
+        example?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Brand grid systems and layout principles
+ * Brand grid systems and layout principles for screen, print, social and more
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "layout-systems".
@@ -1582,7 +1630,7 @@ export interface IconographyGuideline {
 export interface LayoutSystem {
   id: number;
   /**
-   * z.B. "Web Grid", "Print Grid", "Mobile Layout"
+   * z.B. "Raster-System", "Print & Plakat", "Social Media"
    */
   name: string;
   /**
@@ -1603,47 +1651,119 @@ export interface LayoutSystem {
     };
     [k: string]: unknown;
   } | null;
-  gridSpecifications?: {
-    /**
-     * Anzahl der Spalten (z.B. 12 für Web)
-     */
-    columns?: number | null;
-    /**
-     * Abstand zwischen Spalten (z.B. "24px", "1.5rem")
-     */
-    gutterSize?: string | null;
-    /**
-     * Seitenrand (z.B. "48px", "5%")
-     */
-    marginSize?: string | null;
-    /**
-     * Maximale Inhaltsbreite (z.B. "1440px")
-     */
-    maxWidth?: string | null;
-    /**
-     * Bild zur Visualisierung des Grids
-     */
-    gridImage?: (number | null) | Media;
-  };
   /**
-   * Responsive Breakpoints für verschiedene Bildschirmgrößen
+   * Ein oder mehrere Raster für verschiedene Medien (Bildschirm, Print, Social Media, ...). Alle Maße in der gewählten Einheit.
    */
-  breakpoints?:
+  grids?:
     | {
         /**
-         * z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"
+         * z.B. "Desktop 12-Spalten", "A4 Hochformat", "Instagram Post"
          */
         name: string;
-        minWidth?: number | null;
-        maxWidth?: number | null;
-        columns?: number | null;
-        gutterSize?: string | null;
-        marginSize?: string | null;
+        medium: 'screen' | 'print' | 'social' | 'presentation' | 'signage' | 'packaging' | 'other';
+        width: number;
+        height: number;
+        unit: 'px' | 'mm' | 'pt' | 'in';
+        columns?: {
+          count?: number | null;
+          /**
+           * Abstand zwischen Spalten
+           */
+          gutter?: number | null;
+          /**
+           * Asymmetrische Spalten, z.B. "2 1 1" bei 3 Spalten. Leer = gleich breit.
+           */
+          ratio?: string | null;
+        };
+        /**
+         * Optional – für modulare Raster (z.B. Plakate, Social Posts)
+         */
+        rows?: {
+          count?: number | null;
+          gutter?: number | null;
+        };
+        /**
+         * Abstand zwischen Format-Rand (Beschnitt-Endformat) und Raster
+         */
+        margins?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        /**
+         * Beschnittzugabe pro Seite (außerhalb des Endformats)
+         */
+        bleed?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        /**
+         * Sicherheitsabstand pro Seite, innerhalb dessen wichtige Inhalte bleiben (z.B. UI-Überlagerungen bei Stories)
+         */
+        safeZone?: {
+          top?: number | null;
+          right?: number | null;
+          bottom?: number | null;
+          left?: number | null;
+        };
+        baseline?: {
+          increment?: number | null;
+          offset?: number | null;
+        };
+        /**
+         * Maximale Inhaltsbreite; bei breiteren Bildschirmen wird der Inhalt zentriert
+         */
+        maxContentWidth?: number | null;
+        /**
+         * Responsive Breakpoints (alle Werte in px)
+         */
+        breakpoints?:
+          | {
+              /**
+               * z.B. "Mobile", "Tablet", "Desktop", "Large Desktop"
+               */
+              name: string;
+              minWidth?: number | null;
+              maxWidth?: number | null;
+              columns?: number | null;
+              gutter?: number | null;
+              margin?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Benannte Bereiche auf dem Raster, z.B. "Logo-Zone" oder "Headline" (Position in Spalten/Zeilen)
+         */
+        zones?:
+          | {
+              name: string;
+              /**
+               * z.B. #e11d48
+               */
+              color?: string | null;
+              colStart?: number | null;
+              colSpan?: number | null;
+              /**
+               * Leer = volle Höhe
+               */
+              rowStart?: number | null;
+              rowSpan?: number | null;
+              note?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Hinweise zu diesem Raster, z.B. Druckdaten-Anforderungen
+         */
+        notes?: string | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * Konsistente Abstände für das Design
+   * Konsistente Abstände für das Design (Bildschirm, Print, Verpackung, ...)
    */
   spacingScale?:
     | {
@@ -1651,10 +1771,8 @@ export interface LayoutSystem {
          * z.B. "xs", "sm", "md", "lg", "xl", "2xl"
          */
         name: string;
-        /**
-         * z.B. "4px", "0.5rem"
-         */
-        value: string;
+        value: number;
+        unit: 'px' | 'mm' | 'pt' | 'rem';
         useCase?: string | null;
         id?: string | null;
       }[]
@@ -1721,12 +1839,26 @@ export interface LayoutSystem {
         name: string;
         image: number | Media;
         description?: string | null;
-        context?: ('website' | 'mobile' | 'print-a4' | 'print-a5' | 'presentation' | 'social' | 'email') | null;
+        context?:
+          | (
+              | 'website'
+              | 'mobile'
+              | 'print-a4'
+              | 'print-a5'
+              | 'presentation'
+              | 'social'
+              | 'email'
+              | 'print-other'
+              | 'signage'
+              | 'packaging'
+            )
+          | null;
         id?: string | null;
       }[]
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2094,6 +2226,7 @@ export interface ImageryGuideline {
     | null;
   brand?: (number | null) | Brand;
   isPrivate?: boolean | null;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2314,6 +2447,7 @@ export interface DownloadableAsset {
      */
     legalNotes?: string | null;
   };
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2599,6 +2733,7 @@ export interface Guideline {
   order?: number | null;
   showInNav?: boolean | null;
   brand?: (number | null) | Brand;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2657,7 +2792,7 @@ export interface SsoAuditLog {
    */
   oidcSub?: string | null;
   /**
-   * For YunoHost OIDC: the stage of the login flow
+   * For OIDC SSO: the stage of the login flow
    */
   stage?: ('oidc_validated' | 'totp_verified') | null;
   success: boolean;
@@ -2713,6 +2848,7 @@ export interface ComponentLibrary {
    * Preview image for the component library panel
    */
   thumbnail?: (number | null) | Media;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -2726,15 +2862,15 @@ export interface Invitation {
   id: number;
   email: string;
   /**
-   * Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.
+   * Check if user will authenticate via OIDC single sign-on (Pocket-ID) with passkeys. Name fields will be required.
    */
   isYunohostUser?: boolean | null;
   /**
-   * Required for YunoHost users (PocketID account creation)
+   * Required for SSO users (Pocket-ID account creation)
    */
   firstName?: string | null;
   /**
-   * Required for YunoHost users (PocketID account creation)
+   * Required for SSO users (Pocket-ID account creation)
    */
   lastName?: string | null;
   /**
@@ -2742,18 +2878,18 @@ export interface Invitation {
    */
   pocketIdUserId?: string | null;
   /**
-   * One-time access token for PocketID setup (cleared after acceptance)
-   */
-  pocketIdSetupToken?: string | null;
-  /**
    * Role the user will receive upon registration
    */
-  role: 'creator' | 'viewer';
+  role: 'sub-admin' | 'creator' | 'viewer';
   /**
    * Optional: auto-add user as member of this brand
    */
   brand?: (number | null) | Brand;
-  token: string;
+  /**
+   * SHA-256 of the invitation token (the raw token is only sent to the invitee)
+   */
+  tokenHash: string;
+  acceptedBy?: string | null;
   status: 'pending' | 'accepted' | 'revoked' | 'expired' | 'failed';
   expiresAt: string;
   invitedBy?: (number | null) | User;
@@ -3045,6 +3181,7 @@ export interface MediaSelect<T extends boolean = true> {
       };
   description?: T;
   brand?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -3099,6 +3236,7 @@ export interface BrandsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   accessLevel?: T;
+  unlistedMembersOnly?: T;
   pageVisibility?:
     | T
     | {
@@ -3252,6 +3390,14 @@ export interface BrandsSelect<T extends boolean = true> {
         itemCount?: T;
       };
   featuredMoodboard?: T;
+  hubHero?:
+    | T
+    | {
+        eyebrow?: T;
+        accentColor?: T;
+        logoSet?: T;
+        intro?: T;
+      };
   footerSettings?:
     | T
     | {
@@ -3268,6 +3414,7 @@ export interface BrandsSelect<T extends boolean = true> {
       };
   maxTemplates?: T;
   maxStorageMB?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3307,6 +3454,7 @@ export interface ColorPalettesSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3346,6 +3494,7 @@ export interface TypographySpecsSelect<T extends boolean = true> {
   usage?: T;
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3441,6 +3590,7 @@ export interface LogoSetsSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3452,6 +3602,14 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
   name?: T;
   style?: T;
   description?: T;
+  iconLibrary?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        version?: T;
+        license?: T;
+      };
   specifications?:
     | T
     | {
@@ -3477,7 +3635,14 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         name?: T;
         file?: T;
         category?: T;
+        usage?: T;
         id?: T;
+      };
+  affiliationSymbols?:
+    | T
+    | {
+        guidelines?: T;
+        placementRules?: T;
       };
   dos?:
     | T
@@ -3493,31 +3658,9 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
         example?: T;
         id?: T;
       };
-  affiliationSymbols?:
-    | T
-    | {
-        guidelines?: T;
-        symbols?:
-          | T
-          | {
-              name?: T;
-              symbol?: T;
-              purpose?: T;
-              usage?: T;
-              id?: T;
-            };
-        placementRules?: T;
-      };
-  iconLibrary?:
-    | T
-    | {
-        name?: T;
-        url?: T;
-        version?: T;
-        license?: T;
-      };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3528,24 +3671,82 @@ export interface IconographyGuidelinesSelect<T extends boolean = true> {
 export interface LayoutSystemsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
-  gridSpecifications?:
-    | T
-    | {
-        columns?: T;
-        gutterSize?: T;
-        marginSize?: T;
-        maxWidth?: T;
-        gridImage?: T;
-      };
-  breakpoints?:
+  grids?:
     | T
     | {
         name?: T;
-        minWidth?: T;
-        maxWidth?: T;
-        columns?: T;
-        gutterSize?: T;
-        marginSize?: T;
+        medium?: T;
+        width?: T;
+        height?: T;
+        unit?: T;
+        columns?:
+          | T
+          | {
+              count?: T;
+              gutter?: T;
+              ratio?: T;
+            };
+        rows?:
+          | T
+          | {
+              count?: T;
+              gutter?: T;
+            };
+        margins?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        bleed?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        safeZone?:
+          | T
+          | {
+              top?: T;
+              right?: T;
+              bottom?: T;
+              left?: T;
+            };
+        baseline?:
+          | T
+          | {
+              increment?: T;
+              offset?: T;
+            };
+        maxContentWidth?: T;
+        breakpoints?:
+          | T
+          | {
+              name?: T;
+              minWidth?: T;
+              maxWidth?: T;
+              columns?: T;
+              gutter?: T;
+              margin?: T;
+              id?: T;
+            };
+        zones?:
+          | T
+          | {
+              name?: T;
+              color?: T;
+              colStart?: T;
+              colSpan?: T;
+              rowStart?: T;
+              rowSpan?: T;
+              note?: T;
+              id?: T;
+            };
+        notes?: T;
         id?: T;
       };
   spacingScale?:
@@ -3553,6 +3754,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
     | {
         name?: T;
         value?: T;
+        unit?: T;
         useCase?: T;
         id?: T;
       };
@@ -3570,6 +3772,7 @@ export interface LayoutSystemsSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3676,6 +3879,7 @@ export interface ImageryGuidelinesSelect<T extends boolean = true> {
       };
   brand?: T;
   isPrivate?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3754,6 +3958,7 @@ export interface DownloadableAssetsSelect<T extends boolean = true> {
         restrictions?: T;
         legalNotes?: T;
       };
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3881,6 +4086,7 @@ export interface GuidelinesSelect<T extends boolean = true> {
   order?: T;
   showInNav?: T;
   brand?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3942,6 +4148,7 @@ export interface ComponentLibrariesSelect<T extends boolean = true> {
         id?: T;
       };
   thumbnail?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3955,10 +4162,10 @@ export interface InvitationsSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   pocketIdUserId?: T;
-  pocketIdSetupToken?: T;
   role?: T;
   brand?: T;
-  token?: T;
+  tokenHash?: T;
+  acceptedBy?: T;
   status?: T;
   expiresAt?: T;
   invitedBy?: T;
@@ -4003,6 +4210,7 @@ export interface MoodboardsSelect<T extends boolean = true> {
         size?: T;
         id?: T;
       };
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4078,7 +4286,7 @@ export interface PlatformSetting {
    */
   templateBuilderEnabled?: boolean | null;
   /**
-   * Enable the YunoHost SSO integration via Pocket-ID (OIDC). Requires YUNOHOST_OIDC_* environment variables to be configured.
+   * Enable single sign-on via an OIDC provider (e.g. Pocket-ID). Requires YUNOHOST_OIDC_* environment variables to be configured.
    */
   yunohostSsoEnabled?: boolean | null;
   /**
@@ -4165,6 +4373,17 @@ export interface PlatformSettingsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BrandColorInlineBlock".
+ */
+export interface BrandColorInlineBlock {
+  palette: number | ColorPalette;
+  colorId: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'brandColor';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

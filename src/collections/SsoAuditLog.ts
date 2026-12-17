@@ -1,4 +1,9 @@
 import type { CollectionConfig } from 'payload'
+import { isSuperAdmin } from '@/lib/access/roles'
+
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('SsoAuditLog')
 
 /**
  * SSO Audit Log Collection
@@ -20,16 +25,10 @@ export const SsoAuditLog: CollectionConfig = {
     group: 'System',
   },
   access: {
-    read: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: ({ req: { user } }) => isSuperAdmin(user),
     create: () => false,
     update: () => false,
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   hooks: {
     afterChange: [
@@ -54,7 +53,7 @@ export const SsoAuditLog: CollectionConfig = {
           })
         } catch {
           // Non-critical — don't fail the insert if cleanup fails
-          console.warn('[SsoAuditLog] Failed to purge old entries')
+          log.warn('Failed to purge old entries')
         }
       },
     ],
@@ -73,7 +72,7 @@ export const SsoAuditLog: CollectionConfig = {
       options: [
         { label: 'Backup Code', value: 'backup_code' },
         { label: 'Emergency Token', value: 'emergency_token' },
-        { label: 'YunoHost OIDC', value: 'yunohost_oidc' },
+        { label: 'OIDC SSO', value: 'yunohost_oidc' },
       ],
     },
     {
@@ -91,7 +90,7 @@ export const SsoAuditLog: CollectionConfig = {
         { label: 'TOTP Verified', value: 'totp_verified' },
       ],
       admin: {
-        description: 'For YunoHost OIDC: the stage of the login flow',
+        description: 'For OIDC SSO: the stage of the login flow',
       },
     },
     {

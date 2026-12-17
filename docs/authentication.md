@@ -1,6 +1,6 @@
 # Authentication
 
-Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin, Two-Factor Authentication, and YunoHost OIDC plugins.
+Brand Platform uses [better-auth](https://www.better-auth.com/) for authentication with Admin, Two-Factor Authentication, and OIDC SSO (generic OAuth) plugins.
 
 ## Configuration
 
@@ -309,6 +309,10 @@ await authClient.admin.impersonateUser({
 await authClient.admin.stopImpersonating()
 ```
 
+## Invite-only Registration
+
+Email/password sign-up (`POST /api/auth/sign-up/email`) is rejected server-side (`hooks.before` in `src/lib/auth.ts`) unless the body carries an `invitationToken` for a pending, unexpired, non-SSO invitation whose email matches the sign-up email. OIDC JIT provisioning and the admin plugin do not use this path. Emergency credentials are synced to WordPress only for verified users: after email verification (`emailVerification.afterEmailVerification`), after invitation acceptance (`/api/invitations/accept`), or immediately for already-verified (OIDC) users.
+
 ## Two-Factor Authentication
 
 ### Enable 2FA
@@ -367,9 +371,11 @@ Credentials managed at `/settings/emergency-access` and via `/api/auth/emergency
 
 See [WordPress SSO](wordpress-sso.md) for full details.
 
-## YunoHost SSO via Pocket-ID
+## OIDC SSO (e.g. Pocket-ID)
 
-YunoHost users authenticate through [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. A **mandatory TOTP verification step** is enforced after OIDC — holding a YunoHost account alone never creates a session.
+SSO users authenticate through an OIDC provider, typically [Pocket-ID](https://github.com/pocket-id/pocket-id), a self-hosted OIDC provider. A **mandatory TOTP verification step** is enforced after OIDC — holding an SSO account alone never creates a session.
+
+> Code identifiers for this feature (provider ID, routes, cookies, env vars, roles) keep the legacy `yunohost` prefix for compatibility.
 
 ### Pocket-ID OIDC Client Setup
 
@@ -401,15 +407,15 @@ To allow users to log in, add them (or their group) under **OIDC Clients → Bra
 
 ### Auto-Login via `?auto_yunohost=1`
 
-Appending `?auto_yunohost=1` to the login URL immediately triggers the YunoHost OIDC flow without showing the login form. This is used in two cases:
+Appending `?auto_yunohost=1` to the login URL immediately triggers the OIDC SSO flow without showing the login form. This is used in two cases:
 
-**YunoHost app portal** — when a user clicks the Brand Platform tile in their YunoHost dashboard, it opens:
+**YunoHost app portal** (if Pocket-ID is hosted on YunoHost) — when a user clicks the Brand Platform tile in their YunoHost dashboard, it opens:
 ```
 https://brand.paws-ev.de/login?auto_yunohost=1
 ```
 The login page detects the parameter and redirects directly to Pocket-ID SSO.
 
-**Invitation emails** — invitation links for YunoHost users are sent as:
+**Invitation emails** — invitation links for SSO users are sent as:
 ```
 https://brand.paws-ev.de/login?auto_yunohost=1&invitation=<token>
 ```
@@ -417,8 +423,8 @@ The OIDC flow completes, then the invitation token is consumed automatically.
 
 **Behaviour:**
 - If the user already has an active session → skips SSO and goes directly to the destination
-- If YunoHost SSO is disabled in Platform Settings or an SSO error is present in the URL → falls through to the normal login form
-- Trailing slash variant (`?auto_yunohost=1/`) is also handled (YunoHost portal appends a trailing slash)
+- If OIDC SSO is disabled in Platform Settings or an SSO error is present in the URL → falls through to the normal login form
+- Trailing slash variant (`?auto_yunohost=1/`) is also handled (the YunoHost app portal, if used, appends a trailing slash)
 
 ### `YUNOHOST_OIDC_DISCOVERY_URL` vs `POCKET_ID_URL`
 
@@ -433,7 +439,7 @@ Both typically point to the same host with different paths.
 
 ```mermaid
 flowchart TD
-  A["User clicks 'Continue with YunoHost'"]
+  A["User clicks 'Sign in with OIDC SSO'"]
   A --> OIDC["OIDC via Pocket-ID\n(PKCE, openid email profile)"]
   OIDC --> F["/api/auth/yunohost/finalize\n(recency check, rate limit, sign out OIDC)"]
   F --> Q{"twoFactorEnabled\n(DB lookup)"}
@@ -454,7 +460,7 @@ flowchart TD
 
 ### Branch B — First-time user (JIT provisioning)
 
-1. Finalize JIT-provisions user via better-auth account linking, sets `role = yunohost_setup`
+1. Finalize JIT-provisions user via better-auth account linking, sets `role = yunohost_setup` on the **better-auth** user (the source of truth, synced to Payload each request; failure aborts the login). Privileged accounts (admin/sub-admin/creator) without 2FA are rejected with `yunohost_error=2fa_required`
 2. Generates random setup password, links temporary credential account (needed for `twoFactor.enable`)
 3. Sets `__Host-yunohost_setup_pw` (5-min) and `__Host-yunohost_2fa_setup` (1-hour) cookies
 4. Redirects to `/settings/two-factor?setup_required=1`; middleware blocks all other routes while sentinel cookie is present
@@ -463,7 +469,7 @@ flowchart TD
 
 ### Pocket-ID REST API
 
-Used by `src/lib/pocketid-api.ts` to pre-create YunoHost user accounts before invitation acceptance.
+Used by `src/lib/pocketid-api.ts` to pre-create Pocket-ID (SSO) user accounts before invitation acceptance.
 
 ```typescript
 // Authentication: X-API-KEY header (not Bearer)
@@ -488,7 +494,7 @@ All three functions use exponential backoff (3 attempts, 100–400 ms) and throw
 
 ### `__Host-` Cookie Security
 
-All YunoHost flow cookies use the `__Host-` prefix, which browsers enforce by requiring `Secure` + `Path=/` + no `Domain` on **every** `Set-Cookie` operation — including deletions.
+All OIDC SSO flow cookies use the `__Host-` prefix, which browsers enforce by requiring `Secure` + `Path=/` + no `Domain` on **every** `Set-Cookie` operation — including deletions.
 
 > **`cookies.delete()` is broken for `__Host-` cookies.** Both `NextResponse.cookies.delete()` and `cookieStore.delete()` generate a `Set-Cookie` header without `Secure`, so browsers silently ignore the deletion.
 
@@ -537,15 +543,14 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 # WordPress SSO (optional)
 WORDPRESS_URL=http://wordpress.local
 WORDPRESS_SSO_SECRET=shared-secret-with-wordpress
-SSO_JWT_SECRET=jwt-signing-secret
 SSO_COOKIE_DOMAIN=.yourdomain.com
 
-# YunoHost SSO via Pocket-ID (optional — disables OIDC plugin if omitted)
+# OIDC SSO, e.g. Pocket-ID (optional — disables OIDC plugin if omitted)
 YUNOHOST_OIDC_DISCOVERY_URL=https://pocket-id.yourdomain.com/.well-known/openid-configuration
 YUNOHOST_OIDC_CLIENT_ID=brand-platform
 YUNOHOST_OIDC_CLIENT_SECRET=your-pocket-id-client-secret
 
-# Pocket-ID REST API (required for YunoHost invitations)
+# Pocket-ID REST API (required for SSO invitations)
 POCKET_ID_URL=https://pocket-id.yourdomain.com
 POCKET_ID_API_KEY=your-pocket-id-api-key  # Admin API key from Pocket-ID /settings/admin/api-keys
 ```

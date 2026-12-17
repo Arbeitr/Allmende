@@ -62,7 +62,10 @@ export class AccessibilityManager {
     if (!this.liveRegion || !this.isDragging) return
 
     // Only announce canvas guides (priority 0-1) and first object snap per drag
-    if (guide.priority === GuidePriority.CANVAS_CENTER || guide.priority === GuidePriority.CANVAS_EDGE) {
+    if (
+      guide.priority === GuidePriority.CANVAS_CENTER ||
+      guide.priority === GuidePriority.CANVAS_EDGE
+    ) {
       // Canvas snaps are always announced
     } else if (!this.hasAnnouncedThisDrag) {
       // First object snap is announced

@@ -6,16 +6,18 @@ import config from '@payload-config'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { countActivePendingSessions } from '@/lib/yunohost-pending-sessions'
 import { checkPocketIdHealth } from '@/lib/pocketid-api'
+import { isSuperAdmin } from '@/lib/access/roles'
 
+import { withMetrics } from '@/lib/metrics'
 export const dynamic = 'force-dynamic'
 
 /**
  * GET /api/yunohost-sso/status
  *
- * Returns aggregated YunoHost SSO status for the admin dashboard.
+ * Returns aggregated OIDC SSO status for the admin dashboard.
  * Admin-only endpoint.
  */
-export async function GET() {
+async function handleGET() {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { yunohostSsoEnabled } = resolveSettings(rawSettings)
@@ -32,7 +34,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  if ((session.user as { role?: string }).role !== 'admin') {
+  if (!isSuperAdmin(session.user as { role?: string })) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -65,3 +67,5 @@ export async function GET() {
     recentEvents: auditLog.docs,
   })
 }
+
+export const GET = withMetrics('/api/yunohost-sso/status', handleGET)

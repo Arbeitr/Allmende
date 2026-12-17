@@ -1,6 +1,30 @@
+{
+	servers {
+		# Only these proxies (e.g. Cloudflare ranges) may supply the real client IP via
+		# client_ip_headers. Without CADDY_TRUSTED_PROXIES no forwarded header is trusted.
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
 {$DOMAIN:localhost} {
+	# Metrics and dependency status: blocked except for allowlisted IPs
+	# Set OBSERVABILITY_ALLOWED_IPS (space-separated CIDRs, e.g. your Kuma/Prometheus host or VPN)
+	# to let an external monitor reach them; the bearer token is still required.
+	@internal {
+		path /api/metrics /api/health/dependencies
+		not remote_ip {$OBSERVABILITY_ALLOWED_IPS:127.0.0.1/32}
+	}
+	respond @internal 404
+
 	# Reverse proxy to Next.js app
-	reverse_proxy app:3000
+	# X-Real-IP is the only client IP header the app trusts for rate limiting;
+	# header_up overwrites any value supplied by the client.
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {client_ip}
+		# Correlates access logs, app logs and error reports
+		header_up X-Request-Id {http.request.uuid}
+	}
 
 	# Security headers
 	header {
@@ -22,9 +46,8 @@
 		# Permissions policy — disable unused browser features
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 
-		# Content Security Policy
-		# Allows self, inline styles (Tailwind/Radix), and data: URIs for images
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' {$WORDPRESS_URL:}; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+		# Content Security Policy: set by the app (src/middleware.ts, src/lib/csp.ts) with a per-request
+		# nonce, so it must not be set here. Per-response policies (sandboxed SVGs) are set by the routes.
 
 		# Remove server identification
 		-Server

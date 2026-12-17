@@ -84,24 +84,54 @@ ActivityLog
 
 | Collection | Slug | Purpose | Access Pattern |
 |------------|------|---------|----------------|
-| Users | `users` | Auth-enabled, roles (admin/creator/viewer) | Auth required |
-| Media | `media` | Uploads (images, files) | Visibility-based |
-| Brands | `brands` | Core brand identity | Access-level gated read (public/unlisted/private), admin write |
-| ColorPalettes | `color-palettes` | Brand colors | Public read, creator+ write |
-| TypographySpecs | `typography-specs` | Font configs | Public read, creator+ write |
-| LogoSets | `logo-sets` | Logo variants | Public read, creator+ write |
-| IconographyGuidelines | `iconography-guidelines` | Icon style specs | Public read, creator+ write |
-| ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | Public read, creator+ write |
-| LayoutSystems | `layout-systems` | Grid and layout specs | Public read, creator+ write |
-| Templates | `templates` | Marketing templates | Published=public, draft=owner |
-| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | Brand-scoped read, creator+ write |
-| Guidelines | `guidelines` | Brand usage docs | Visibility-based |
-| UserCreations | `user-creations` | User template instances | Owner-scoped |
-| ComponentLibraries | `component-libraries` | Reusable brand template components | Brand-scoped read, creator+ write |
-| SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read-only |
-| Invitations | `invitations` | Brand/platform member invitations | Admin write, admin/own-invites read |
-| ActivityLog | `activity-log` | Platform-wide audit trail | Admin read-only, system write |
-| Moodboards | `moodboards` | Curated visual reference boards | Brand-scoped read, creator+ write |
+| Users | `users` | Auth-enabled, roles (see below) | Super-admin only (CRUD); `access.admin` = sub-admin+ |
+| Media | `media` | Uploads (images, files) | `mediaRead` (inherits brand visibility) |
+| Brands | `brands` | Core brand identity | Access-level gated read (public/unlisted/private), sub-admin+ create/update |
+| ColorPalettes | `color-palettes` | Brand colors | `assetScopedRead`, standard write |
+| TypographySpecs | `typography-specs` | Font configs | `assetScopedRead`, standard write |
+| LogoSets | `logo-sets` | Logo variants | `assetScopedRead`, standard write |
+| IconographyGuidelines | `iconography-guidelines` | Icon style specs | `assetScopedRead`, standard write |
+| ImageryGuidelines | `imagery-guidelines` | Photography/illustration guidelines | `assetScopedRead`, standard write |
+| LayoutSystems | `layout-systems` | Grid and layout specs | `assetScopedRead`, standard write |
+| Templates | `templates` | Marketing templates | Auth required; published or own, within accessible/unbranded brands |
+| DownloadableAssets | `downloadable-assets` | Downloadable files (InDesign, etc.) | `assetScopedRead`, standard write |
+| Guidelines | `guidelines` | Brand usage docs | Visibility + brand-scoped (incl. unbranded) |
+| UserCreations | `user-creations` | User template instances | Owner-scoped (admin/sub-admin read all) |
+| ComponentLibraries | `component-libraries` | Reusable brand template components | Brand-scoped read, standard write |
+| SsoAuditLog | `sso-audit-log` | WordPress SSO emergency login audit | Admin read/delete, system write |
+| Invitations | `invitations` | Brand/platform member invitations | Super-admin write, admin/own-invites read |
+| ActivityLog | `activity-log` | Platform-wide audit trail | Admin read/delete, system write |
+| Moodboards | `moodboards` | Curated visual reference boards | `brandScopedRead`, standard write |
+
+**Global:** `PlatformSettings` (`platform-settings`, `src/globals/PlatformSettings.ts`) — admin-only read/update. Fields: `wordpressSsoEnabled`, `templateBuilderEnabled`, `yunohostSsoEnabled` (checkboxes), `featuredBrand` (→ brands), `platformName`, `platformLogo` (→ media), `footerSettings` group (`copyrightText`, `imprintContent` richText, `privacyPolicyUrl`, `footerLinks[]` with `label`/`url`).
+
+## Roles & Shared Patterns
+
+**Roles** (`Users.role`, default `viewer`): `admin` (Super-Admin), `sub-admin`, `creator`, `viewer`, `yunohost_setup` (transient SSO role pending TOTP — no data access). Helpers in `src/lib/access/roles.ts`: `isSuperAdmin`, `isSubAdminOrAbove`, `isCreatorOrAbove`. The Payload `role` field is read-only: better-auth owns roles and overwrites it per request, so change roles at `/dashboard/users`.
+
+**Standard write access** (brand content collections: Brands, ColorPalettes, TypographySpecs, LogoSets, Iconography/ImageryGuidelines, LayoutSystems, DownloadableAssets, Guidelines, Templates, ComponentLibraries, Moodboards):
+
+```typescript
+create: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+update: ({ req }) => ['admin', 'sub-admin', 'creator'].includes(req.user?.role || ''),
+delete: ({ req }) => {
+  if (!req.user) return false
+  if (req.user.role === 'admin') return true
+  if (['sub-admin', 'creator'].includes(req.user.role || '')) return { createdBy: { equals: req.user.id } }
+  return false
+},
+```
+(Brands uses `isSubAdminOrAbove` for create/update; Media uses `isCreatorOrAbove`.)
+
+**`createdBy`**: read-only relationship set in `beforeChange` (`if (operation === 'create' && req.user) data.createdBy = req.user.id`) on Brands, Media, Templates, UserCreations, ComponentLibraries, Moodboards, Guidelines, DownloadableAssets and all asset-guideline collections.
+
+**Shared hooks** (`src/lib/hooks/`, `src/lib/`):
+- `appendCopyOnDuplicate` — field-level `beforeDuplicate` on the name/title field (appends localized `(${req.t('general:copy')})`, e.g. "(Copy)"/"(Kopie)").
+- `cleanupOrphanedThumbnail(req, id, folder)` — Templates (`thumbnails`) and UserCreations (`creation-thumbnails`) in `afterChange` (thumbnail replaced) and `beforeDelete`.
+- `logActivity(req, {...})` (`src/lib/activity-log.ts`) — writes `activity-log` entries; called from Brands and Templates hooks.
+- Quotas (`src/lib/quotas.ts`): `checkTemplateQuota` (Templates `beforeChange` + compensating `afterChange` re-check that deletes the doc if over `brand.maxTemplates`), `checkStorageQuota` (Media `beforeChange`, brand `maxStorageMB`), `checkInvitationRateLimit` (Invitations `beforeChange`, `INVITATION_DAILY_LIMIT`, default 10).
+
+**Search** (`@payloadcms/plugin-search` in `payload.config.ts`): indexes `color-palettes` (10), `templates` (10), `logo-sets` (20), `typography-specs` (20), `guidelines` (30), `downloadable-assets` (30), `iconography-guidelines` (40), `imagery-guidelines` (40), `layout-systems` (40) — number = default priority. `searchOverrides` adds read-only `description`, `metadata` (json), `slug`, `brandSlug` (indexed); populated in `beforeSync`.
 
 ## Users
 
@@ -119,8 +149,13 @@ ActivityLog
     }],
   },
   admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'role', 'createdAt'] },
+  access: {
+    admin: ({ req }) => isSubAdminOrAbove(req.user), // admin panel login
+    read/create/update/delete: ({ req }) => isSuperAdmin(req.user),
+  },
   hooks: {
     beforeChange: [/* Sync email changes to WordPress */],
+    beforeDelete: [/* GDPR cascade: delete user-creations + templates, remove from brand members, null license.approver */],
     afterDelete: [/* Sync deletion to WordPress (skips if syncedFromBetterAuth context) */],
   },
   fields: [
@@ -130,7 +165,7 @@ ActivityLog
       type: 'select',
       required: true,
       defaultValue: 'viewer',
-      options: ['admin', 'creator', 'viewer'],
+      options: ['admin', 'sub-admin', 'creator', 'viewer', 'yunohost_setup'],
       access: { update: ({ req }) => req.user?.role === 'admin' },
     },
     { name: 'avatar', type: 'upload', relationTo: 'media' },
@@ -147,18 +182,20 @@ ActivityLog
   slug: 'brands',
   admin: { useAsTitle: 'name' },
   hooks: {
-    beforeChange: [/* Auto-generate slug from name */],
+    beforeChange: [/* createdBy + non-admin creator added to members + auto-generate slug */],
+    afterChange: [/* logActivity */],
+    afterDelete: [/* logActivity */],
   },
   access: {
     read: async ({ req }) => {
       // Admin: all brands
-      // Creator: public + unlisted + private brands they're a member of
-      // Viewer: public + unlisted only
+      // yunohost_setup: none
+      // Authenticated (any other role): public + member brands + unlisted (unless unlistedMembersOnly, default true)
       // Anonymous: public only
     },
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req }) => req.user?.role === 'admin',
-    delete: ({ req }) => req.user?.role === 'admin',
+    create: ({ req }) => isSubAdminOrAbove(req.user),
+    update: /* admin; sub-admin only brands they're a member of */,
+    delete: /* admin; sub-admin/creator own (createdBy) */,
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -170,7 +207,8 @@ ActivityLog
       defaultValue: 'public',
       options: ['public', 'unlisted', 'private'],  // Controls brand visibility
     },
-    { name: 'members', type: 'relationship', relationTo: 'users', hasMany: true },  // Users with access to private brands
+    { name: 'pageVisibility', type: 'group' },  // Per-section visibility toggles (creator+ update)
+    { name: 'members', type: 'relationship', relationTo: 'users', hasMany: true },  // Users with access to private brands (admin-only update)
     { name: 'tagline', type: 'text' },
     { name: 'description', type: 'textarea' },
     {
@@ -211,12 +249,7 @@ ActivityLog
 {
   slug: 'color-palettes',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -245,9 +278,13 @@ ActivityLog
       ],
     },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
+    { name: 'isPrivate', type: 'checkbox' },  // Hidden from viewers/anonymous (see assetScopedRead)
+    { name: 'createdBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },
   ],
 }
 ```
+
+`isPrivate` + `createdBy` exist on all `assetScopedRead` collections (ColorPalettes, TypographySpecs, LogoSets, IconographyGuidelines, ImageryGuidelines, LayoutSystems, DownloadableAssets).
 
 ## TypographySpecs
 
@@ -256,12 +293,7 @@ ActivityLog
 {
   slug: 'typography-specs',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -303,12 +335,7 @@ ActivityLog
 {
   slug: 'logo-sets',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     {
@@ -349,12 +376,7 @@ ActivityLog
 {
   slug: 'iconography-guidelines',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'style', type: 'select', options: ['outline', 'filled', 'duotone', 'mixed'] },
@@ -387,12 +409,7 @@ ActivityLog
 {
   slug: 'imagery-guidelines',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'overview', type: 'richText' },
@@ -421,36 +438,33 @@ ActivityLog
 {
   slug: 'layout-systems',
   admin: { useAsTitle: 'name', group: 'Assets' },
-  access: {
-    read: () => true,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
-  },
+  access: { read: assetScopedRead, /* + standard write access */ },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'description', type: 'richText' },
     {
-      name: 'gridSpecifications',
-      type: 'group',
-      fields: [
-        { name: 'columns', type: 'number' },
-        { name: 'gutterSize', type: 'number' },
-        { name: 'marginSize', type: 'number' },
-        { name: 'maxWidth', type: 'number' },
-        { name: 'gridImage', type: 'upload', relationTo: 'media' },
-      ],
-    },
-    {
-      name: 'breakpoints',
+      name: 'grids', // one or more medium-neutral grids (screen, print, social, ...)
       type: 'array',
       fields: [
-        { name: 'name', type: 'text' },
-        { name: 'minWidth', type: 'number' },
-        { name: 'maxWidth', type: 'number' },
-        { name: 'columnCount', type: 'number' },
+        { name: 'name', type: 'text', required: true },
+        { name: 'medium', type: 'select' }, // screen | print | social | presentation | signage | packaging | other
+        { name: 'width', type: 'number', required: true },
+        { name: 'height', type: 'number', required: true },
+        { name: 'unit', type: 'select' }, // px | mm | pt | in (one unit per grid)
+        { name: 'columns', type: 'group' }, // count, gutter, ratio ("2 1 1")
+        { name: 'rows', type: 'group' }, // count, gutter
+        { name: 'margins', type: 'group' }, // top/right/bottom/left
+        { name: 'bleed', type: 'group' }, // per side, print-like media only
+        { name: 'safeZone', type: 'group' }, // per side
+        { name: 'baseline', type: 'group' }, // increment, offset
+        { name: 'maxContentWidth', type: 'number' }, // screen only
+        { name: 'breakpoints', type: 'array' }, // screen only, values in px
+        { name: 'zones', type: 'array' }, // named areas by column/row span
+        { name: 'formatPresetPicker', type: 'ui' }, // fills width/height/unit/medium
+        { name: 'preview', type: 'ui' }, // live SVG preview (GridPreviewField)
       ],
     },
+    { name: 'spacingScale', type: 'array' }, // name, value (number), unit (px | mm | pt | rem)
     { name: 'brand', type: 'relationship', relationTo: 'brands' },
   ],
 }
@@ -480,33 +494,24 @@ See `template-system.instructions.md` for detailed structure.
   },
   access: {
     read: async ({ req }) => {
-      if (req.user?.role === 'admin') return true
-      if (req.user) {
-        // Brand-scoped: only templates in accessible brands
-        return {
-          or: [
-            { status: { equals: 'published' } },
-            { createdBy: { equals: req.user.id } },
-          ],
-        }
-      }
-      return false  // Unauthenticated: no access
+      if (isSubAdminOrAbove(req.user)) return true
+      if (!req.user) return false  // Unauthenticated: no access
+      // (published OR own) AND (brand in accessible brands OR no brand)
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    // + standard write access
   },
   hooks: {
-    beforeChange: [/* Sets createdBy = req.user.id on creation */],
-    afterChange: [/* Cleans up orphaned thumbnail media when thumbnail changes */],
-    beforeDelete: [/* Cleans up associated thumbnail media */],
+    beforeChange: [/* createdBy + checkTemplateQuota on create */],
+    afterChange: [/* Compensating quota re-check, logActivity, cleanupOrphanedThumbnail when thumbnail changes */],
+    afterDelete: [/* logActivity */],
+    beforeDelete: [/* cleanupOrphanedThumbnail */],
   },
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'description', type: 'textarea' },
     { name: 'thumbnail', type: 'upload', relationTo: 'media' },  // Conditional: shown if autoGeneratePreview === false
-    { name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true },
-    { name: 'regeneratePreview', type: 'ui' },    // Custom admin button (RegeneratePreviewButton component)
+    { name: 'autoGeneratePreview', type: 'checkbox', defaultValue: true },  // true → thumbnail rendered from canvas (BuilderContext / generate-preview API)
+    { name: 'regeneratePreview', type: 'ui' },    // RegeneratePreviewButton; shown when autoGeneratePreview !== false
     { name: 'category', type: 'select', required: true,
       options: ['social-media', 'print', 'presentation', 'email', 'web-banner', 'document', 'signage', 'other'] },
     { name: 'subcategory', type: 'text' },
@@ -531,11 +536,14 @@ See `template-system.instructions.md` for detailed structure.
 {
   slug: 'guidelines',
   access: {
-    read: ({ req }) => {
-      if (!req.user) return { visibility: { equals: 'public' } }
-      if (['admin', 'creator'].includes(req.user.role || '')) return true
-      return { visibility: { in: ['public', 'authenticated'] } }
+    read: async ({ req }) => {
+      // sub-admin+: all
+      // brandConstraint = brand in accessible brands OR no brand
+      // creator: brandConstraint
+      // other authenticated: visibility in [public, authenticated] AND brandConstraint
+      // anonymous: visibility = public AND brandConstraint
     },
+    // + standard write access
   },
   fields: [
     { name: 'title', type: 'text', required: true },
@@ -568,10 +576,8 @@ See `template-system.instructions.md` for detailed structure.
   slug: 'downloadable-assets',
   admin: { useAsTitle: 'name', group: 'Assets' },
   access: {
-    read: brandScopedRead,  // Uses brand-access.ts utility
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    read: assetScopedRead,  // brand-access.ts; respects isPrivate
+    // + standard write access
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -672,10 +678,11 @@ See `template-system.instructions.md` for detailed structure.
   access: {
     read: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (req.user.role === 'admin' || req.user.role === 'sub-admin') return true
       return { createdBy: { equals: req.user.id } }
     },
-    // Same owner-scoped pattern for update/delete
+    create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
+    // update/delete: admin → all, others → own (createdBy)
   },
   hooks: {
     beforeChange: [
@@ -694,7 +701,7 @@ See `template-system.instructions.md` for detailed structure.
     { name: 'template', type: 'relationship', relationTo: 'templates', required: true },
     { name: 'canvasData', type: 'json', required: true },
     { name: 'thumbnail', type: 'upload', relationTo: 'media' },
-    { name: 'status', type: 'select', options: ['draft', 'final', 'exported'] },
+    { name: 'status', type: 'select', options: ['draft', 'final', 'exported'] },  // enum: draft | final | exported
     {
       name: 'exports',
       type: 'array',
@@ -718,35 +725,32 @@ See `template-system.instructions.md` for detailed structure.
   admin: { group: 'Assets' },
   upload: {
     staticDir: 'media',
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip'],
-    imageSizes: [
-      { name: 'thumbnail', width: 300, height: 300 },
-    ],
+    mimeTypes: ['image/*', 'application/pdf', 'application/zip', 'application/postscript'],
+    imageSizes: [{ name: 'thumbnail', ... }],
   },
   access: {
-    read: ({ req }) => {
-      if (!req.user) return { visibility: { equals: 'public' } }
-      if (['admin'].includes(req.user.role || '')) return true
-      return { visibility: { in: ['public', 'authenticated'] } }
-    },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    read: mediaRead,  // brand-access.ts (no per-item visibility field)
+    create: ({ req }) => isCreatorOrAbove(req.user),
+    update: ({ req }) => isCreatorOrAbove(req.user),
+    delete: /* admin; sub-admin/creator own (createdBy) */,
+  },
+  hooks: {
+    // Filename randomization: uploaded file renamed to `${randomUUID()}${ext}` on create/update
+    beforeOperation: [/* args.req.file.name = randomUUID() + ext */],
+    beforeChange: [/* createdBy + checkStorageQuota(req, brandId, filesize) on create */],
   },
   fields: [
     { name: 'alt', type: 'text', required: true },
     { name: 'folder', type: 'text' },
     { name: 'tags', type: 'array', fields: [{ name: 'tag', type: 'text' }] },
-    {
-      name: 'visibility',
-      type: 'select',
-      defaultValue: 'authenticated',
-      options: ['public', 'authenticated', 'admin'],
-    },
     { name: 'description', type: 'textarea' },
+    { name: 'brand', type: 'relationship', relationTo: 'brands' },  // drives mediaRead + storage quota
+    { name: 'createdBy', type: 'relationship', relationTo: 'users' },
   ],
 }
 ```
+
+Files are served through `/api/media/file/[...filename]`, which enforces `mediaRead`.
 
 ## ComponentLibraries
 
@@ -756,10 +760,11 @@ See `template-system.instructions.md` for detailed structure.
   slug: 'component-libraries',
   admin: { useAsTitle: 'name', description: 'Reusable brand components for template building' },
   access: {
-    read: brandScopedRead,  // Uses brand-access.ts utility (see below)
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    read: async ({ req }) => {
+      // sub-admin+: all; authenticated: brand in accessible brands;
+      // anonymous: adds `_status: published` — but drafts/versions are NOT enabled on this collection
+    },
+    // + standard write access
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -788,7 +793,8 @@ See `template-system.instructions.md` for detailed structure.
 ```
 
 - **Purpose**: Stores reusable brand-scoped Fabric.js component groups for the template builder
-- **Access**: Brand-scoped read; creators/admins can create/update; admins can delete
+- **Access**: Brand-scoped read; standard write access (creator+, delete own)
+- **Versions/drafts**: not configured (no `versions` key); the anonymous `_status` read clause has no backing field
 - **canvasData**: Serialized Fabric.js Group (children array with type, position, style properties)
 - **overridableFields**: Defines which child object properties users can customize per component
 - **category**: Categorizes components in the ComponentsPanel (header, footer, card, button, social, custom)
@@ -800,21 +806,26 @@ Several collections use a shared access control utility from `src/lib/access/bra
 ```typescript
 // src/lib/access/brand-access.ts
 
-// Returns brand IDs the current user can access (cached per request in req.context)
+// Brand IDs the user can read (via Brands access, overrideAccess: false; cached in req.context)
+// yunohost_setup → [] (no data access until TOTP setup completes)
 getAccessibleBrandIds(req: PayloadRequest): Promise<number[]>
 
-// Access control: items whose brand is in accessible brands list
+// sub-admin+ → all; no accessible brands → false; else { brand: { in: brandIds } }
 brandScopedRead: Access
-// Admin → all items
-// Others → { brand: { in: brandIds } }
 
-// Variant that also allows items with no brand set
+// sub-admin+ → all; else { or: [{ brand: { exists: false } }, { brand: { in: brandIds } }] }
 brandScopedReadWithUnbranded: Access
-// Admin → all items
-// Others → { or: [{ brand: { exists: false } }, { brand: { in: brandIds } }] }
+
+// Like brandScopedRead, but viewers/anonymous additionally need isPrivate != true
+// (creators see private items)
+assetScopedRead: Access
+
+// Media: sub-admin+ → all; yunohost_setup → false;
+// authenticated → brandScopedReadWithUnbranded; anonymous → brand in public/unlisted brands only
+mediaRead: Access
 ```
 
-Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `TypographySpecs`, `LogoSets`, `IconographyGuidelines`, `ImageryGuidelines`, `LayoutSystems`
+Usage: `assetScopedRead` → ColorPalettes, TypographySpecs, LogoSets, IconographyGuidelines, ImageryGuidelines, LayoutSystems, DownloadableAssets. `brandScopedRead` → Moodboards. `mediaRead` → Media. Templates, Guidelines, ComponentLibraries inline `getAccessibleBrandIds`.
 
 ## SsoAuditLog
 
@@ -827,11 +838,11 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
     read: ({ req }) => req.user?.role === 'admin',
     create: () => false,  // Created programmatically only
     update: () => false,  // Read-only
-    delete: () => false,  // Read-only
+    delete: ({ req }) => req.user?.role === 'admin',
   },
   hooks: {
     afterChange: [
-      // Auto-purge entries older than 90 days on each new insert
+      // Purge entries older than AUDIT_LOG_RETENTION_DAYS (default 90) on each new insert
       // Non-critical: errors are logged but don't fail the insert
     ],
   },
@@ -861,34 +872,39 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
       if (req.user.role === 'admin') return true
       return { invitedBy: { equals: req.user.id } }  // Creators see their own invites
     },
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req }) => req.user?.role === 'admin',
-    delete: ({ req }) => req.user?.role === 'admin',
+    create: ({ req }) => isSuperAdmin(req.user),
+    update: ({ req }) => isSuperAdmin(req.user),
+    delete: ({ req }) => isSuperAdmin(req.user),
+  },
+  hooks: {
+    beforeChange: [/* checkInvitationRateLimit on create */],
   },
   fields: [
     { name: 'email', type: 'email', required: true },   // Invitee email address
+    { name: 'isYunohostUser', type: 'checkbox' },       // OIDC (Pocket-ID) invite; + firstName, lastName,
+    // pocketIdUserId
     {
       name: 'role',
       type: 'select',
       required: true,
       defaultValue: 'viewer',
-      options: ['creator', 'viewer'],
+      options: ['sub-admin', 'creator', 'viewer'],
     },
     { name: 'brand', type: 'relationship', relationTo: 'brands' },  // Optional brand access
     {
-      name: 'token',
+      name: 'tokenHash',
       type: 'text',
       required: true,
       unique: true,
       index: true,
-      admin: { readOnly: true },  // 64-char hex (crypto.randomBytes(32))
+      admin: { readOnly: true },  // SHA-256 of the 64-char hex token (raw token only emailed)
     },
     {
       name: 'status',
       type: 'select',
       required: true,
       defaultValue: 'pending',
-      options: ['pending', 'accepted', 'revoked', 'expired'],
+      options: ['pending', 'accepted', 'revoked', 'expired', 'failed'],
     },
     { name: 'expiresAt', type: 'date', required: true, admin: { readOnly: true } },  // 7 days from creation
     { name: 'invitedBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },
@@ -897,7 +913,7 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
 }
 ```
 
-**Status lifecycle:** `pending` → `accepted` (via `/api/invitations/accept`) | `revoked` (via `/api/invitations/[id]/revoke`) | `expired` (7-day expiry, validated on token check)
+**Status lifecycle:** `pending` → `accepted` (via `/api/invitations/accept`) | `revoked` (via `/api/invitations/[id]/revoke`) | `expired` (7-day expiry, validated on token check) | `failed` (provisioning failed; retry via `/api/invitations/[id]/retry`)
 
 **Daily limit**: Configurable via `INVITATION_DAILY_LIMIT` env var (default: 10 per user per day), enforced by `checkInvitationRateLimit()` in `src/lib/quotas.ts`.
 
@@ -915,6 +931,7 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
     update: () => false,
     delete: ({ req }) => req.user?.role === 'admin',
   },
+  // Entries written via logActivity() (src/lib/activity-log.ts)
   fields: [
     {
       name: 'action',
@@ -935,13 +952,17 @@ Used by: `DownloadableAssets`, `ComponentLibraries`, `ColorPalettes`, `Typograph
 
 ## Key Files
 
-All 17 collections in `src/collections/`:
+Collections in `src/collections/` (all registered in `src/payload.config.ts`):
 - `Users.ts`, `Media.ts`, `Brands.ts`
 - `ColorPalettes.ts`, `TypographySpecs.ts`, `LogoSets.ts`
 - `IconographyGuidelines.ts`, `ImageryGuidelines.ts`, `LayoutSystems.ts`
 - `Templates.ts`, `DownloadableAssets.ts`, `Guidelines.ts`
-- `UserCreations.ts`, `ComponentLibraries.ts`, `SsoAuditLog.ts`
-- `Invitations.ts`, `ActivityLog.ts`
+- `UserCreations.ts`, `ComponentLibraries.ts`, `Moodboards.ts`
+- `SsoAuditLog.ts`, `Invitations.ts`, `ActivityLog.ts`
+
+Globals: `src/globals/PlatformSettings.ts`
+
+Access helpers: `src/lib/access/roles.ts`, `src/lib/access/brand-access.ts`. Hooks: `src/lib/hooks/`, `src/lib/activity-log.ts`, `src/lib/quotas.ts`.
 
 Configuration: `src/payload.config.ts`
 

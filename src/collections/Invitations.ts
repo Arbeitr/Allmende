@@ -1,12 +1,13 @@
 import type { CollectionConfig } from 'payload'
-import crypto from 'crypto'
+import { generateInvitationToken } from '@/lib/invitation-token'
+import { isSuperAdmin } from '@/lib/access/roles'
 import { checkInvitationRateLimit } from '@/lib/quotas'
 
 /**
  * Invitations Collection
  *
  * Allows admins/creators to invite users to the platform via email.
- * Invitations have a unique token, expiry, and optional brand/role assignment.
+ * Invitations have a unique token (stored only as a SHA-256 hash), expiry, and optional brand/role assignment.
  *
  * Flow:
  * 1. Admin creates invitation (auto-generates token, sends email via Resend)
@@ -21,29 +22,17 @@ export const Invitations: CollectionConfig = {
     defaultColumns: ['email', 'role', 'status', 'invitedBy', 'createdAt'],
     group: 'System',
     description: 'User invitations to the platform',
+    hidden: ({ user }) => !isSuperAdmin(user as { role?: string }),
   },
   access: {
-    // Only admins can read all invitations; creators can see their own
     read: ({ req: { user } }) => {
       if (!user) return false
-      if (user.role === 'admin') return true
+      if (isSuperAdmin(user)) return true
       return { invitedBy: { equals: user.id } }
     },
-    // Only admins can invite
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    // Only admins can update (e.g. revoke)
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    // Only admins can delete
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    create: ({ req: { user } }) => isSuperAdmin(user),
+    update: ({ req: { user } }) => isSuperAdmin(user),
+    delete: ({ req: { user } }) => isSuperAdmin(user),
   },
   fields: [
     {
@@ -56,10 +45,10 @@ export const Invitations: CollectionConfig = {
       name: 'isYunohostUser',
       type: 'checkbox',
       defaultValue: false,
-      label: 'YunoHost User',
+      label: 'SSO User (OIDC)',
       admin: {
         description:
-          'Check if user will authenticate via YunoHost/PocketID with passkeys. Name fields will be required.',
+          'Check if user will authenticate via OIDC single sign-on (Pocket-ID) with passkeys. Name fields will be required.',
       },
     },
     {
@@ -68,11 +57,11 @@ export const Invitations: CollectionConfig = {
       label: 'First Name',
       admin: {
         condition: (data) => data.isYunohostUser === true,
-        description: 'Required for YunoHost users (PocketID account creation)',
+        description: 'Required for SSO users (Pocket-ID account creation)',
       },
       validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
-          return 'First name is required for YunoHost users'
+          return 'First name is required for SSO users'
         }
         return true
       },
@@ -83,11 +72,11 @@ export const Invitations: CollectionConfig = {
       label: 'Last Name',
       admin: {
         condition: (data) => data.isYunohostUser === true,
-        description: 'Required for YunoHost users (PocketID account creation)',
+        description: 'Required for SSO users (Pocket-ID account creation)',
       },
       validate: (value: unknown, { data }: { data: any }) => {
         if (data.isYunohostUser && !value) {
-          return 'Last name is required for YunoHost users'
+          return 'Last name is required for SSO users'
         }
         return true
       },
@@ -103,21 +92,12 @@ export const Invitations: CollectionConfig = {
       },
     },
     {
-      name: 'pocketIdSetupToken',
-      type: 'text',
-      label: 'PocketID Setup Token',
-      admin: {
-        readOnly: true,
-        position: 'sidebar',
-        description: 'One-time access token for PocketID setup (cleared after acceptance)',
-      },
-    },
-    {
       name: 'role',
       type: 'select',
       required: true,
       defaultValue: 'viewer',
       options: [
+        { label: 'Sub-Admin', value: 'sub-admin' },
         { label: 'Creator', value: 'creator' },
         { label: 'Viewer', value: 'viewer' },
       ],
@@ -136,11 +116,24 @@ export const Invitations: CollectionConfig = {
       },
     },
     {
-      name: 'token',
+      name: 'tokenHash',
       type: 'text',
       required: true,
       unique: true,
       index: true,
+      access: {
+        read: () => false,
+      },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'SHA-256 of the invitation token (the raw token is only sent to the invitee)',
+      },
+    },
+    {
+      name: 'acceptedBy',
+      type: 'text',
+      label: 'Accepted By (user id)',
       admin: {
         readOnly: true,
         position: 'sidebar',
@@ -207,8 +200,9 @@ export const Invitations: CollectionConfig = {
             await checkInvitationRateLimit(req, req.user.id as number)
           }
 
-          // Generate secure token
-          data.token = crypto.randomBytes(32).toString('hex')
+          // Routes that email the invitation set tokenHash themselves; otherwise the
+          // invitation gets an unguessable hash and needs a resend to become usable.
+          if (!data.tokenHash) data.tokenHash = generateInvitationToken().tokenHash
           // Set expiry to 7 days from now
           const expires = new Date()
           expires.setDate(expires.getDate() + 7)

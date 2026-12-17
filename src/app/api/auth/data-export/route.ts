@@ -3,13 +3,18 @@ import { headers as getHeaders } from 'next/headers'
 import { NextResponse } from 'next/server'
 import config from '@/payload.config'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('data-export')
+
 /**
  * GDPR Data Export Endpoint
  *
  * Returns all personal data associated with the authenticated user.
  * GDPR Art. 20 — Right to data portability.
  */
-export async function GET() {
+async function handleGET() {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -73,7 +78,9 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error('[GDPR Export] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/auth/data-export', handleGET)

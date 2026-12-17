@@ -1,6 +1,9 @@
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
+import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { BrandColorPicker as BrandColorPicker_cdff7677514d9f7713c38141b0b860c5 } from '../../../components/admin/BrandColorPicker'
+import { BrandColorBlockLabel as BrandColorBlockLabel_0229fb1ad77873458577e27f324b7994 } from '../../../components/admin/BrandColorBlockLabel'
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { UploadFeatureClient as UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -21,8 +24,11 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { HubAccentColorPicker as HubAccentColorPicker_30de290740ed1ed6cd2c028e9f1e60e2 } from '../../../components/admin/HubAccentColorPicker'
 import { BrandExportButton as BrandExportButton_639c91b1b55ce2a8119ee73ea004ba4a } from '../../../components/admin/BrandExportButton'
 import { BrandImportLink as BrandImportLink_84dd8a1d50148507d7db065a05293ee1 } from '../../../components/admin/BrandImportLink'
+import { GridFormatPresetField as GridFormatPresetField_6f2edb49b611c7aded1ec8ba2d9eab33 } from '../../../components/admin/GridFormatPresetField'
+import { GridPreviewField as GridPreviewField_59242fdae4151beaa7d628f7e702e367 } from '../../../components/admin/GridPreviewField'
 import { RegeneratePreviewButton as RegeneratePreviewButton_03cbbcfa237bdc26f45b9c2fbe1283ab } from '../../../components/admin/RegeneratePreviewButton'
 import { TemplateBuilder as TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57 } from '../../../components/admin/TemplateBuilder'
 import { MoodboardColorPicker as MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2 } from '../../../components/admin/MoodboardColorPicker'
@@ -33,6 +39,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
+  "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/BrandColorPicker#BrandColorPicker": BrandColorPicker_cdff7677514d9f7713c38141b0b860c5,
+  "/components/admin/BrandColorBlockLabel#BrandColorBlockLabel": BrandColorBlockLabel_0229fb1ad77873458577e27f324b7994,
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#UploadFeatureClient": UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
@@ -53,8 +62,11 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/HubAccentColorPicker#HubAccentColorPicker": HubAccentColorPicker_30de290740ed1ed6cd2c028e9f1e60e2,
   "/components/admin/BrandExportButton#BrandExportButton": BrandExportButton_639c91b1b55ce2a8119ee73ea004ba4a,
   "/components/admin/BrandImportLink#BrandImportLink": BrandImportLink_84dd8a1d50148507d7db065a05293ee1,
+  "/components/admin/GridFormatPresetField#GridFormatPresetField": GridFormatPresetField_6f2edb49b611c7aded1ec8ba2d9eab33,
+  "/components/admin/GridPreviewField#GridPreviewField": GridPreviewField_59242fdae4151beaa7d628f7e702e367,
   "/components/admin/RegeneratePreviewButton#RegeneratePreviewButton": RegeneratePreviewButton_03cbbcfa237bdc26f45b9c2fbe1283ab,
   "/components/admin/TemplateBuilder#TemplateBuilder": TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57,
   "/components/admin/MoodboardColorPicker#MoodboardColorPicker": MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2,

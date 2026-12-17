@@ -1,4 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
+import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 
 export const UserCreations: CollectionConfig = {
@@ -9,21 +12,27 @@ export const UserCreations: CollectionConfig = {
     description: 'User-generated content from templates',
   },
   access: {
-    read: ({ req }) => {
+    read: async ({ req }) => {
       if (!req.user) return false
-      // Users can only see their own creations, admins can see all
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
+      // Sub-admins moderate creations based on templates of accessible brands
+      if (isSubAdminOrAbove(req.user)) {
+        const brandIds = await getAccessibleBrandIds(req)
+        const own: Where = { createdBy: { equals: req.user.id } }
+        if (brandIds.length === 0) return own
+        return { or: [own, { 'template.brand': { in: brandIds } }] } as Where
+      }
       return { createdBy: { equals: req.user.id } }
     },
     create: ({ req }) => !!req.user && req.user.role !== 'yunohost_setup',
     update: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
       return { createdBy: { equals: req.user.id } }
     },
     delete: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
       return { createdBy: { equals: req.user.id } }
     },
   },
@@ -32,6 +41,7 @@ export const UserCreations: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Creation Name',
       admin: {
         description: 'Name for this creation',
@@ -104,6 +114,9 @@ export const UserCreations: CollectionConfig = {
       relationTo: 'users',
       required: true,
       label: 'Created By',
+      access: {
+        update: () => false,
+      },
       admin: {
         readOnly: true,
       },

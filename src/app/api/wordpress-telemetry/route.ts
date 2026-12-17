@@ -19,7 +19,6 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import * as crypto from 'crypto'
 import {
   checkTelemetryRateLimit,
   checkTelemetryRateLimitByUrl,
@@ -27,6 +26,13 @@ import {
   getRateLimitHeaders,
 } from '@/lib/rate-limiter'
 import { sendAdminAlertEmail } from '@/lib/email'
+import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
+
+import { createLogger, hashIdentifier } from '@/lib/logger'
+import { securityEvent } from '@/lib/security-events'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('wordpress-telemetry')
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -57,7 +63,7 @@ const FAILED_ATTEMPTS_THRESHOLD = 3
  * Receives emergency login telemetry from WordPress.
  * UNTRUSTED: Logged and analyzed, but never used to modify auth state.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const ip = getClientIP(request)
 
   // Rate limit telemetry submissions
@@ -95,22 +101,21 @@ export async function POST(request: Request) {
   }
 
   // Verify signature
-  const secret = process.env.WORDPRESS_SSO_SECRET
-  if (!secret) {
-    console.error('[Telemetry] WORDPRESS_SSO_SECRET not configured')
+  if (getWordPressVerificationSecrets().length === 0) {
+    log.error('WORDPRESS_SSO_SECRET not configured')
     return NextResponse.json({ error: 'SSO not configured' }, { status: 500 })
   }
 
   // Signature is computed over wordpress_url:timestamp
-  const expectedSignature = crypto
-    .createHmac('sha256', secret)
-    .update(`${payload.wordpress_url}:${timestamp}`)
-    .digest('hex')
-
   if (
-    !crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSignature, 'hex'))
+    typeof payload.wordpress_url !== 'string' ||
+    !verifyWordPressSignature(`${payload.wordpress_url}:${timestamp}`, signature)
   ) {
-    console.warn(`[Telemetry] Invalid signature from IP ${ip}`)
+    securityEvent('telemetry_signature_invalid', {
+      severity: 'critical',
+      message: 'Invalid WordPress telemetry signature',
+      details: { ip },
+    })
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
@@ -133,9 +138,7 @@ export async function POST(request: Request) {
       const payloadUrl = new URL(payload.wordpress_url)
       const configuredUrl = new URL(configuredWordPressUrl)
       if (payloadUrl.origin !== configuredUrl.origin) {
-        console.warn(
-          `[Telemetry] URL mismatch: ${payload.wordpress_url} vs ${configuredWordPressUrl}`,
-        )
+        log.warn({ received: payload.wordpress_url }, 'WordPress URL mismatch')
         return NextResponse.json({ error: 'WordPress URL mismatch' }, { status: 403 })
       }
     } catch {
@@ -188,7 +191,7 @@ async function processEvents(
         },
       })
     } catch (err) {
-      console.error(`[Telemetry] Failed to persist audit log for ${event.email}:`, err)
+      log.error({ err, user: hashIdentifier(event.email) }, 'Failed to persist audit log')
     }
   }
 
@@ -201,14 +204,17 @@ async function processEvents(
     eventsByEmail.set(event.email, existing)
 
     // Log each event
-    console.log(
-      `[Telemetry] Emergency ${event.method} ${event.success ? 'SUCCESS' : 'FAILURE'} ` +
-        `for ${event.email} from ${event.ip_address} at ${new Date(event.timestamp).toISOString()}`,
+    log.info(
+      {
+        event: 'telemetry.emergency_login',
+        method: event.method,
+        success: event.success,
+        user: hashIdentifier(event.email),
+        failureReason: event.success ? undefined : event.failure_reason,
+        occurredAt: new Date(event.timestamp).toISOString(),
+      },
+      'Emergency login reported by WordPress',
     )
-
-    if (!event.success && event.failure_reason) {
-      console.log(`[Telemetry] Failure reason: ${event.failure_reason}`)
-    }
   }
 
   // Analyze patterns and take advisory actions
@@ -230,7 +236,11 @@ async function processEvents(
 
     // Alert on multiple failures (suspicious activity)
     if (failedAttempts >= FAILED_ATTEMPTS_THRESHOLD) {
-      console.warn(`[Telemetry] ${failedAttempts} failed emergency login attempts for ${email}`)
+      securityEvent('suspicious_emergency_activity', {
+        severity: 'warning',
+        subject: email,
+        details: { failedAttempts },
+      })
 
       await sendAdminAlert({
         type: 'suspicious_activity',
@@ -264,8 +274,10 @@ async function sendAdminAlert(alert: {
   sourceIP: string
 }): Promise<void> {
   // Always log the alert
-  console.warn(`[ADMIN ALERT] ${alert.type}: ${alert.message}`)
-  console.warn(`[ADMIN ALERT] Source IP: ${alert.sourceIP}`)
+  log.warn(
+    { event: 'admin_alert', alertType: alert.type, user: hashIdentifier(alert.email) },
+    'Admin alert',
+  )
 
   // Send email to admin users
   try {
@@ -289,7 +301,7 @@ async function sendAdminAlert(alert: {
     }
   } catch (emailError) {
     // Fire-and-forget — don't fail telemetry processing if email fails
-    console.error('[ADMIN ALERT] Failed to send email alert:', emailError)
+    log.error({ err: emailError }, 'Failed to send admin alert email')
   }
 }
 
@@ -309,3 +321,5 @@ export async function OPTIONS() {
     },
   })
 }
+
+export const POST = withMetrics('/api/wordpress-telemetry', handlePOST)

@@ -1,13 +1,18 @@
 import './load-env'
+import { randomBytes } from 'node:crypto'
 import { getPayload } from 'payload'
 import { Pool } from 'pg'
 import config from '../src/payload.config'
 import { auth } from '../src/lib/auth'
+import { assertSeedAllowed } from './seed-guard'
+
+const ADMIN_EMAIL = 'admin@example.com'
 
 /**
- * Create admin user using better-auth's API
+ * Create the admin user via better-auth, or reset its password if SEED_ADMIN_PASSWORD is set.
+ * Returns the password that was set, or null if an existing admin was left unchanged.
  */
-async function createAdminUser() {
+async function createAdminUser(): Promise<string | null> {
   console.log('Checking admin user in better-auth...')
 
   const pool = new Pool({
@@ -15,90 +20,92 @@ async function createAdminUser() {
   })
 
   try {
-    // Check if admin user already exists
-    const existingUser = await pool.query('SELECT id FROM "user" WHERE email = $1', [
-      'admin@example.com',
-    ])
-
-    const ADMIN_EMAIL = 'admin@example.com'
-    const ADMIN_PASSWORD = 'AdminSeed2024x'
+    const existingUser = await pool.query('SELECT id FROM "user" WHERE email = $1', [ADMIN_EMAIL])
+    const explicitPassword = process.env.SEED_ADMIN_PASSWORD || null
 
     if (existingUser.rows.length === 0) {
+      const password = explicitPassword ?? randomBytes(18).toString('base64url')
       // Use better-auth's API to create the user with proper password hashing
       const result = await auth.api.signUpEmail({
         body: {
           email: ADMIN_EMAIL,
-          password: ADMIN_PASSWORD,
+          password,
           name: 'Admin User',
         },
       })
 
-      if (result.user) {
-        // Update the user's role to admin and verify email (seed users skip email verification)
-        await pool.query('UPDATE "user" SET role = $1, "emailVerified" = true WHERE email = $2', [
-          'admin',
-          ADMIN_EMAIL,
-        ])
-        console.log(`✅ Admin user created: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`)
-      } else {
+      if (!result.user) {
         console.error('❌ Failed to create admin user')
+        return null
       }
-    } else {
-      // Reset password so re-running seed always restores access
-      const { rows: userRows } = await pool.query('SELECT id FROM "user" WHERE email = $1', [
+      // Update the user's role to admin and verify email (seed users skip email verification)
+      await pool.query('UPDATE "user" SET role = $1, "emailVerified" = true WHERE email = $2', [
+        'admin',
         ADMIN_EMAIL,
       ])
-      const ctx = await auth.$context
-      const hash = await ctx.password.hash(ADMIN_PASSWORD)
-      await pool.query(
-        'UPDATE account SET password = $1 WHERE "userId" = $2 AND "providerId" = $3',
-        [hash, userRows[0].id, 'credential'],
-      )
-      console.log(`ℹ️  Admin user exists — password reset to: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`)
+      console.log(`✅ Admin user created: ${ADMIN_EMAIL}`)
+      return password
     }
 
-    // Ensure 2FA is disabled for the default admin user
-    const adminUser = await pool.query('SELECT id FROM "user" WHERE email = $1', [
-      'admin@example.com',
-    ])
-    if (adminUser.rows.length > 0) {
-      const adminId = adminUser.rows[0].id
-      await pool.query('DELETE FROM "twoFactor" WHERE "userId" = $1', [adminId])
-      await pool.query('UPDATE "user" SET "twoFactorEnabled" = false WHERE id = $1', [adminId])
+    if (!explicitPassword) {
+      console.log(
+        `ℹ️  Admin user exists — password unchanged. Set SEED_ADMIN_PASSWORD to reset it.`,
+      )
+      return null
     }
+
+    const adminId = existingUser.rows[0].id
+    const ctx = await auth.$context
+    const hash = await ctx.password.hash(explicitPassword)
+    await pool.query('UPDATE account SET password = $1 WHERE "userId" = $2 AND "providerId" = $3', [
+      hash,
+      adminId,
+      'credential',
+    ])
+    // A reset is meant to restore access, so drop 2FA as well
+    await pool.query('DELETE FROM "twoFactor" WHERE "userId" = $1', [adminId])
+    await pool.query('UPDATE "user" SET "twoFactorEnabled" = false WHERE id = $1', [adminId])
+    console.log(`ℹ️  Admin user exists — password reset from SEED_ADMIN_PASSWORD, 2FA disabled`)
+    return explicitPassword
   } finally {
     await pool.end()
   }
 }
 
 async function seed() {
+  assertSeedAllowed('seed')
   console.log('🌱 Starting seed...')
 
   const payload = await getPayload({ config: await config })
 
-  // Always try to create/reset admin user first (even if other data exists)
-  await createAdminUser()
+  const adminPassword = await createAdminUser()
 
-  // Also reset Payload /admin password
-  const { docs: adminDocs } = await payload.find({
-    collection: 'users',
-    where: { email: { equals: 'admin@example.com' } },
-    limit: 1,
-  })
-  if (adminDocs.length > 0) {
-    await payload.update({
+  // Keep the Payload /admin password in sync with the one just set
+  if (adminPassword) {
+    const { docs: adminDocs } = await payload.find({
       collection: 'users',
-      id: adminDocs[0].id,
-      data: { password: 'AdminSeed2024x' },
+      where: { email: { equals: ADMIN_EMAIL } },
+      limit: 1,
     })
+    if (adminDocs.length > 0) {
+      await payload.update({
+        collection: 'users',
+        id: adminDocs[0].id,
+        data: { password: adminPassword },
+      })
+    }
   }
+
+  const loginHint = adminPassword
+    ? `Login with: ${ADMIN_EMAIL} / ${adminPassword}  (shown once — store it now)`
+    : `Login with: ${ADMIN_EMAIL} (existing password)`
 
   // Check if data already exists
   const existingPalettes = await payload.find({ collection: 'color-palettes', limit: 1 })
   if (existingPalettes.docs.length > 0) {
     console.log('⚠️  Seed data already exists. Skipping content creation.')
     console.log('')
-    console.log('Login with: admin@example.com / AdminSeed2024x')
+    console.log(loginHint)
     process.exit(0)
   }
 
@@ -754,8 +761,8 @@ async function seed() {
   console.log('  - 4 Typography Specs')
   console.log('  - 4 Guidelines')
   console.log('  - 2 Templates')
-  console.log('  - 1 Admin User (admin@example.com / admin123)')
   console.log('')
+  console.log(loginHint)
   console.log('You can now browse the platform at http://localhost:3000')
 
   process.exit(0)

@@ -15,7 +15,7 @@ export const authClient = createAuthClient({
     twoFactorClient(),
 
     // Generic OAuth client plugin
-    // Enables: authClient.signIn.oauth2() for YunoHost SSO
+    // Enables: authClient.signIn.oauth2() for OIDC SSO
     genericOAuthClient(),
   ],
 })

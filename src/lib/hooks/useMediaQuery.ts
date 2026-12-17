@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react'
  */
 export function useMediaQuery(query: string | number): boolean {
   const mediaQuery = typeof query === 'number' ? `(min-width: ${query}px)` : query
-  
+
   const [matches, setMatches] = useState<boolean>(() => {
     // Default to true on server to avoid hydration mismatch
     // The actual value will be set on client mount
@@ -21,7 +21,7 @@ export function useMediaQuery(query: string | number): boolean {
 
   useEffect(() => {
     const mediaQueryList = window.matchMedia(mediaQuery)
-    
+
     // Set initial value
     setMatches(mediaQueryList.matches)
 

@@ -4,12 +4,16 @@
  * Shared logic for applying invitations to users.
  * Reused across 3 flows:
  * 1. Email/password registration (accept route)
- * 2. YunoHost Branch A (existing users with 2FA, complete route)
- * 3. YunoHost Branch B (JIT-provisioned users, complete-yunohost-setup)
+ * 2. OIDC SSO Branch A (existing users with 2FA, complete route)
+ * 3. OIDC SSO Branch B (JIT-provisioned users, complete-yunohost-setup)
  */
 
 import type { Payload } from 'payload'
 import { Pool } from 'pg'
+
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('invitation-helpers')
 
 let _pool: Pool | null = null
 function getPool(): Pool {
@@ -37,6 +41,7 @@ export async function applyInvitationToUser(
   },
   userId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  let claimedInvitation = false
   try {
     // Validate invitation status
     if (invitation.status !== 'pending') {
@@ -56,9 +61,21 @@ export async function applyInvitationToUser(
 
     const role = invitation.role || 'viewer'
     const email = invitation.email
+    const pool = getPool()
+
+    // 0. Atomically claim the invitation so concurrent requests cannot both apply it
+    const claimed = await pool.query(
+      `UPDATE "invitations" SET "status" = 'accepted', "accepted_at" = now(), "accepted_by" = $2
+       WHERE "id" = $1 AND "email" = $3 AND "status" = 'pending' AND "expires_at" > now()
+       RETURNING "id"`,
+      [invitation.id, userId, email],
+    )
+    if (claimed.rowCount === 0) {
+      return { success: false, error: 'Invitation is not pending' }
+    }
+    claimedInvitation = true
 
     // 1. Update better-auth user: set role + mark email as verified
-    const pool = getPool()
     await pool.query('UPDATE "user" SET "role" = $1, "emailVerified" = true WHERE "id" = $2', [
       role,
       userId,
@@ -109,42 +126,16 @@ export async function applyInvitationToUser(
           })
         }
       } catch (brandError) {
-        console.error('[InvitationHelper] Failed to add user to brand:', brandError)
+        log.error({ err: brandError }, 'Failed to add user to brand')
         // Don't fail the apply — brand membership is a bonus, not critical
       }
     }
 
-    // 4. Clear PocketID tokens if this was a YunoHost invitation
-    const updateData: {
-      status: 'accepted'
-      acceptedAt: string
-      pocketIdUserId?: null
-      pocketIdSetupToken?: null
-    } = {
-      status: 'accepted',
-      acceptedAt: new Date().toISOString(),
-    }
-
-    // Clear PocketID tokens for data retention
-    try {
-      const fullInvitation = await payload.findByID({
-        collection: 'invitations',
-        id: invitation.id,
-        depth: 0,
-      })
-      if (fullInvitation.pocketIdUserId || fullInvitation.pocketIdSetupToken) {
-        updateData.pocketIdUserId = null
-        updateData.pocketIdSetupToken = null
-      }
-    } catch {
-      // If we can't fetch the full invitation, continue without clearing tokens
-    }
-
-    // 5. Mark invitation as accepted
+    // 4. Clear the PocketID user reference for data retention (status was set by the claim)
     await payload.update({
       collection: 'invitations',
       id: invitation.id,
-      data: updateData,
+      data: { pocketIdUserId: null },
       overrideAccess: true,
     })
 
@@ -165,7 +156,16 @@ export async function applyInvitationToUser(
 
     return { success: true }
   } catch (error) {
-    console.error('[InvitationHelper] Apply invitation error:', error)
+    log.error({ err: error }, 'Apply invitation error')
+    if (claimedInvitation) {
+      // Release the claim so the invitee can retry
+      await getPool()
+        .query(
+          `UPDATE "invitations" SET "status" = 'pending', "accepted_at" = NULL, "accepted_by" = NULL WHERE "id" = $1`,
+          [invitation.id],
+        )
+        .catch(() => undefined)
+    }
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',

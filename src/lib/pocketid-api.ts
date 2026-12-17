@@ -1,8 +1,11 @@
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('pocketid-api')
 /**
  * PocketID API Client
  *
  * Wrapper for PocketID REST API with exponential backoff retry logic.
- * Used for automated user provisioning in YunoHost invitation flow.
+ * Used for automated user provisioning in the OIDC SSO invitation flow.
  *
  * API Reference: https://docs.pocketid.app/api
  */
@@ -48,7 +51,7 @@ export async function createPocketIdUser(
   const apiKey = process.env.POCKET_ID_API_KEY
 
   if (!pocketIdUrl || !apiKey) {
-    console.error('[PocketID] Missing POCKET_ID_URL or POCKET_ID_API_KEY environment variables')
+    log.error('Missing POCKET_ID_URL or POCKET_ID_API_KEY environment variables')
     return {
       success: false,
       error: 'PocketID not configured',
@@ -76,10 +79,14 @@ export async function createPocketIdUser(
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error(
-          `[PocketID] User creation failed (attempt ${attempt + 1}/${RETRY_CONFIG.maxAttempts}):`,
-          response.status,
-          errorText,
+        log.error(
+          {
+            attempt: attempt + 1,
+            maxAttempts: RETRY_CONFIG.maxAttempts,
+            status: response.status,
+            errorText,
+          },
+          'User creation failed',
         )
 
         // Don't retry on client errors (400-499), except rate limit (429)
@@ -93,7 +100,7 @@ export async function createPocketIdUser(
         // Retry on server errors (500+) or rate limit
         if (attempt < RETRY_CONFIG.maxAttempts - 1) {
           const delay = getRetryDelay(attempt)
-          console.log(`[PocketID] Retrying in ${delay}ms...`)
+          log.info({ delay }, 'Retrying')
           await sleep(delay)
           continue
         }
@@ -105,17 +112,17 @@ export async function createPocketIdUser(
       }
 
       const data = await response.json()
-      console.log(`[PocketID] User created successfully:`, data.id)
+      log.info({ pocketIdUserId: data.id }, 'User created successfully')
       return { userId: data.id }
     } catch (error) {
-      console.error(
-        `[PocketID] Network error (attempt ${attempt + 1}/${RETRY_CONFIG.maxAttempts}):`,
-        error,
+      log.error(
+        { err: error, attempt: attempt + 1, maxAttempts: RETRY_CONFIG.maxAttempts },
+        'Network error',
       )
 
       if (attempt < RETRY_CONFIG.maxAttempts - 1) {
         const delay = getRetryDelay(attempt)
-        console.log(`[PocketID] Retrying in ${delay}ms...`)
+        log.info({ delay }, 'Retrying')
         await sleep(delay)
         continue
       }
@@ -153,7 +160,7 @@ export async function generateOneTimeAccessToken(
   const apiKey = process.env.POCKET_ID_API_KEY
 
   if (!pocketIdUrl || !apiKey) {
-    console.error('[PocketID] Missing POCKET_ID_URL or POCKET_ID_API_KEY environment variables')
+    log.error('Missing POCKET_ID_URL or POCKET_ID_API_KEY environment variables')
     return {
       success: false,
       error: 'PocketID not configured',
@@ -175,10 +182,14 @@ export async function generateOneTimeAccessToken(
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error(
-          `[PocketID] Token generation failed (attempt ${attempt + 1}/${RETRY_CONFIG.maxAttempts}):`,
-          response.status,
-          errorText,
+        log.error(
+          {
+            attempt: attempt + 1,
+            maxAttempts: RETRY_CONFIG.maxAttempts,
+            status: response.status,
+            errorText,
+          },
+          'Token generation failed',
         )
 
         // Don't retry on client errors (400-499), except rate limit (429)
@@ -192,7 +203,7 @@ export async function generateOneTimeAccessToken(
         // Retry on server errors (500+) or rate limit
         if (attempt < RETRY_CONFIG.maxAttempts - 1) {
           const delay = getRetryDelay(attempt)
-          console.log(`[PocketID] Retrying in ${delay}ms...`)
+          log.info({ delay }, 'Retrying')
           await sleep(delay)
           continue
         }
@@ -204,17 +215,17 @@ export async function generateOneTimeAccessToken(
       }
 
       const data = await response.json()
-      console.log(`[PocketID] One-time token generated for user ${userId}`)
+      log.info({ userId }, 'One-time token generated for')
       return { token: data.token }
     } catch (error) {
-      console.error(
-        `[PocketID] Network error (attempt ${attempt + 1}/${RETRY_CONFIG.maxAttempts}):`,
-        error,
+      log.error(
+        { err: error, attempt: attempt + 1, maxAttempts: RETRY_CONFIG.maxAttempts },
+        'Network error',
       )
 
       if (attempt < RETRY_CONFIG.maxAttempts - 1) {
         const delay = getRetryDelay(attempt)
-        console.log(`[PocketID] Retrying in ${delay}ms...`)
+        log.info({ delay }, 'Retrying')
         await sleep(delay)
         continue
       }
@@ -257,7 +268,7 @@ export async function checkPocketIdHealth(): Promise<boolean> {
 
     return response.ok
   } catch (error) {
-    console.error('[PocketID] Health check failed:', error)
+    log.error({ err: error }, 'Health check failed')
     return false
   }
 }

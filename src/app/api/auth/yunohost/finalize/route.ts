@@ -1,3 +1,4 @@
+import { hashInvitationToken } from '@/lib/invitation-token'
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
@@ -9,13 +10,19 @@ import { createPendingSession } from '@/lib/yunohost-pending-sessions'
 import { getClientIP, checkYunohostFinalizeRateLimit } from '@/lib/rate-limiter'
 import crypto from 'crypto'
 
+import { createLogger } from '@/lib/logger'
+import { securityEvent } from '@/lib/security-events'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('finalize')
+
 /**
  * GET /api/auth/yunohost/finalize
  *
  * Called by better-auth's generic-oauth callback after successful OIDC validation.
  * This is the `callbackURL` set in the Server Action that initiates OIDC.
  *
- * Security invariant: even with a valid YunoHost account, users must present
+ * Security invariant: even with a valid OIDC provider account, users must present
  * their TOTP device to access Brand Platform.
  *
  * Flow:
@@ -33,7 +40,7 @@ import crypto from 'crypto'
  *   4. Set __Host-yunohost_2fa_setup sentinel cookie (1h)
  *   5. Redirect to /settings/two-factor?setup_required=1
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   // Use the public app URL for all redirects. BETTER_AUTH_URL must be set to
   // the public-facing domain (e.g. https://platform.qupils.queerdev.de) in
   // production. Falling back to request.url only works when Next.js can
@@ -44,7 +51,8 @@ export async function GET(request: NextRequest) {
   const ip = getClientIP(request)
   const rateLimitResult = await checkYunohostFinalizeRateLimit(ip)
   if (!rateLimitResult.allowed) {
-    return NextResponse.redirect(new URL('/login?yunohost_error=rate_limited', appBase))
+    const reason = rateLimitResult.unavailable ? 'sso_failed' : 'rate_limited'
+    return NextResponse.redirect(new URL(`/login?yunohost_error=${reason}`, appBase))
   }
 
   // Check feature flag
@@ -95,7 +103,10 @@ export async function GET(request: NextRequest) {
       const invitationResult = await payload.find({
         collection: 'invitations',
         where: {
-          and: [{ token: { equals: invitationToken } }, { status: { equals: 'pending' } }],
+          and: [
+            { tokenHash: { equals: hashInvitationToken(invitationToken) } },
+            { status: { equals: 'pending' } },
+          ],
         },
         limit: 1,
         depth: 0,
@@ -106,9 +117,11 @@ export async function GET(request: NextRequest) {
 
         // Security: verify email matches invitation
         if (invitation.email !== userEmail) {
-          console.error('[YunoHost Finalize] Email mismatch:', {
-            oidcEmail: userEmail,
-            invitationEmail: invitation.email,
+          securityEvent('sso_failure', {
+            severity: 'warning',
+            subject: userEmail,
+            message: 'OIDC email does not match invitation email',
+            details: { reason: 'invitation_email_mismatch' },
           })
           // Clear cookie and continue without invitation context
           const errorResponse = NextResponse.redirect(
@@ -126,7 +139,7 @@ export async function GET(request: NextRequest) {
 
         // Check expiry
         if (new Date(invitation.expiresAt) < new Date()) {
-          console.log('[YunoHost Finalize] Invitation expired, clearing cookie')
+          log.info('Invitation expired, clearing cookie')
           // Mark as expired and clear cookie
           await payload.update({
             collection: 'invitations',
@@ -156,15 +169,12 @@ export async function GET(request: NextRequest) {
               : (invitation.brand as number)
             : undefined
 
-        console.log('[YunoHost Finalize] Valid invitation found:', {
-          invitationId,
-          brandId: invitationBrandId,
-        })
+        log.info({ invitationId, brandId: invitationBrandId }, 'Valid invitation found')
       } else {
-        console.log('[YunoHost Finalize] Invalid invitation token, clearing cookie')
+        log.info('Invalid invitation token, clearing cookie')
       }
     } catch (error) {
-      console.error('[YunoHost Finalize] Invitation validation error:', error)
+      log.error({ err: error }, 'Invitation validation error')
       // Continue without invitation context
     }
   }
@@ -233,14 +243,23 @@ export async function GET(request: NextRequest) {
     return response
   } else {
     // ── Branch B: JIT provisioned user, needs to set up 2FA ─────────────────
-    // Set role to yunohost_setup to block all data access until TOTP is configured
+    // Privileged accounts must not be demoted; they enable 2FA via password login instead.
+    const currentRole = (dbUser as { role?: string } | null)?.role
+    if (currentRole && !['viewer', 'yunohost_setup'].includes(currentRole)) {
+      await authCtx.internalAdapter.deleteSession(session.session.token)
+      return NextResponse.redirect(new URL('/login?yunohost_error=2fa_required', appBase))
+    }
+
+    // Block all data access until TOTP is configured. better-auth is the source of truth
+    // for roles (payload-auth-strategy syncs it into Payload on every request), so the
+    // restricted role must be set there or it is reverted on the next request.
     try {
+      await authCtx.internalAdapter.updateUser(userId, { role: 'yunohost_setup' })
       const payloadUsers = await payload.find({
         collection: 'users',
         where: { email: { equals: userEmail } },
         limit: 1,
       })
-
       if (payloadUsers.docs.length > 0) {
         await payload.update({
           collection: 'users',
@@ -248,9 +267,11 @@ export async function GET(request: NextRequest) {
           data: { role: 'yunohost_setup' },
         })
       }
-    } catch {
-      // Non-fatal: role update failure means data access is not fully restricted
-      // but the 2FA setup flow still proceeds
+    } catch (error) {
+      // Fail closed: without the restricted role the session would have full data access
+      log.error({ err: error }, 'Failed to restrict Branch B user')
+      await authCtx.internalAdapter.deleteSession(session.session.token)
+      return NextResponse.redirect(new URL('/login?yunohost_error=sso_failed', appBase))
     }
 
     // Generate a one-time setup password so the client can call twoFactor.enable
@@ -338,3 +359,5 @@ export async function GET(request: NextRequest) {
     return response
   }
 }
+
+export const GET = withMetrics('/api/auth/yunohost/finalize', handleGET)

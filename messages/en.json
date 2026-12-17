@@ -42,7 +42,7 @@
     "checkingAuth": "Checking authentication...",
     "redirectingToWordpress": "Redirecting you to WordPress...",
     "pleaseWait": "Please wait while we securely sign you in.",
-    "yunohostConnecting": "Connecting to YunoHost SSO...",
+    "yunohostConnecting": "Connecting to OIDC SSO...",
     "redirectFailed": "Redirect failed",
     "redirectError": "An error occurred while redirecting to WordPress.",
     "retry": "Try again",
@@ -55,15 +55,16 @@
       "twoFactorRequired": "Two-factor authentication must be enabled for WordPress SSO. Please set it up in your security settings first.",
       "connectionFailed": "Failed to connect to authentication service. Please try again.",
       "generic": "An error occurred. Please try again.",
-      "yunohost_disabled": "YunoHost SSO is currently disabled.",
+      "yunohost_disabled": "Single sign-on is currently disabled.",
       "yunohost_session_missing": "Authentication session not found. Please try again.",
       "yunohost_session_expired": "Authentication session expired. Please try again.",
       "yunohost_rate_limited": "Too many requests. Please wait a moment before trying again.",
-      "yunohost_sso_failed": "YunoHost authentication failed. Please try again.",
-      "yunohostGeneric": "An error occurred during YunoHost SSO. Please try again."
+      "yunohost_2fa_required": "Two-factor authentication must be enabled before using SSO. Please set it up with your password login first.",
+      "yunohost_sso_failed": "SSO authentication failed. Please try again.",
+      "yunohostGeneric": "An error occurred during single sign-on. Please try again."
     },
     "orContinueWith": "or continue with",
-    "yunohostSso": "Sign in with YunoHost",
+    "yunohostSso": "Sign in with OIDC SSO",
     "twoFactor": {
       "title": "Two-Factor Authentication",
       "description": "Enter the code from your authenticator app",
@@ -75,7 +76,7 @@
     }
   },
   "yunohostTwoFactor": {
-    "title": "YunoHost Authentication",
+    "title": "SSO Authentication",
     "description": "Enter the 6-digit code from your authenticator app to complete sign-in.",
     "codeLabel": "Authentication code",
     "codeHint": "Enter the 6-digit code from your authenticator app",
@@ -239,7 +240,10 @@
       "fonts": "fonts",
       "sets": "sets",
       "moodboardsDescription": "Visual mood and inspiration boards",
-      "featuredMoodboard": "Featured Moodboard"
+      "featuredMoodboard": "Featured Moodboard",
+      "welcomeTo": "Welcome to",
+      "brandGuidelines": "Brand guidelines",
+      "contact": "Contact"
     },
     "moodboards": {
       "title": "Moodboards",
@@ -275,6 +279,14 @@
         "contrastColor": "Contrast",
         "colorRatio": "Usage ratio"
       }
+    },
+    "brandColorChip": {
+      "unknown": "Unknown color",
+      "copyHex": "Copy {hex}",
+      "copied": "Copied!",
+      "copiedToast": "Copied {hex}",
+      "palette": "Palette",
+      "viewGuideline": "View in color guidelines"
     }
   },
   "assets": {
@@ -472,16 +484,16 @@
     "padding": "Padding",
     "sizingScale": "Sizing Scale",
     "colorGuidelines": "Color Guidelines",
-    "examples": "Usage Examples",
-    "affiliationSymbols": "Affiliation Symbols",
-    "affiliationDescription": "Symbols to identify local groups, events, and initiatives",
-    "symbol": "Symbol",
-    "purpose": "Purpose",
+    "iconsAndSymbols": "Icons & Affiliation Symbols",
+    "guidelines": "Guidelines",
+    "library": "Icon Library",
+    "all": "All",
+    "download": "Download",
     "usage": "Usage",
+    "usageRules": "Usage Guidelines",
     "placementRules": "Placement Rules",
     "dos": "Dos",
     "donts": "Don'ts",
-    "library": "Icon Library",
     "viewLibrary": "View All Icons",
     "categories": {
       "navigation": "Navigation",
@@ -489,28 +501,57 @@
       "status": "Status",
       "social": "Social Media",
       "communication": "Communication",
-      "file": "Files",
-      "media": "Media",
-      "other": "Other"
-    },
-    "purposes": {
+      "other": "Other",
       "localGroup": "Local Group",
       "event": "Event",
-      "initiative": "Initiative",
-      "partner": "Partner",
-      "chapter": "Chapter",
-      "other": "Other"
+      "campaign": "Campaign",
+      "partner": "Partner"
     },
     "empty": "No iconography guidelines defined yet."
   },
   "layouts": {
     "title": "Layout System",
     "description": "Grid systems, spacing, and layout principles",
+    "grids": "Grids",
     "gridSpecs": "Grid Specifications",
+    "format": "Format",
     "columns": "Columns",
+    "columnRatio": "Column ratio",
+    "rows": "Rows",
     "gutter": "Gutter",
     "margin": "Margin",
+    "bleed": "Bleed",
+    "safeZone": "Safe zone",
+    "baseline": "Baseline grid",
     "maxWidth": "Max Width",
+    "showLayers": "Show",
+    "layers": {
+      "margins": "Margins",
+      "columns": "Columns",
+      "rows": "Rows",
+      "bleed": "Bleed",
+      "safeZone": "Safe zone",
+      "baseline": "Baseline",
+      "zones": "Zones",
+      "labels": "Measurements"
+    },
+    "previewWidth": "Preview width",
+    "activeBreakpoint": "Active breakpoint",
+    "resetWidth": "Reset",
+    "noBreakpoint": "No breakpoint",
+    "zones": "Zones",
+    "zoneColumns": "Columns {range}",
+    "zoneRows": "rows {range}",
+    "notes": "Notes",
+    "mediums": {
+      "screen": "Screen",
+      "print": "Print",
+      "social": "Social media",
+      "presentation": "Presentation",
+      "signage": "Signage",
+      "packaging": "Packaging",
+      "other": "Other"
+    },
     "breakpoints": "Breakpoints",
     "breakpoint": "Breakpoint",
     "minWidth": "Min Width",
@@ -522,11 +563,17 @@
     "examples": "Layout Examples",
     "contexts": {
       "web": "Web",
+      "website": "Website",
       "mobile": "Mobile App",
       "print": "Print",
+      "printA4": "Print - A4",
+      "printA5": "Print - A5",
+      "printOther": "Print - Other",
       "presentation": "Presentation",
       "social": "Social Media",
       "email": "Email",
+      "signage": "Signage / Large Format",
+      "packaging": "Packaging",
       "other": "Other"
     },
     "empty": "No layout system guidelines defined yet."
@@ -558,8 +605,8 @@
     "contentManagementDesc": "Manage brands, templates, and media",
     "wordpressSso": "WordPress SSO",
     "wordpressSsoDesc": "Manage WordPress SSO settings",
-    "yunohostSso": "YunoHost SSO",
-    "yunohostSsoDesc": "Manage YunoHost SSO settings",
+    "yunohostSso": "OIDC SSO",
+    "yunohostSsoDesc": "Manage OIDC single sign-on settings",
     "settingsCardTitle": "Settings & Features",
     "settingsCardDesc": "Enable or disable platform features",
     "settings": {
@@ -573,15 +620,15 @@
       "features": {
         "wordpressSso": {
           "label": "WordPress SSO",
-          "description": "Allow users to authenticate via WordPress single sign-on"
+          "description": "Allow users to sign in to WordPress with their Brand Platform account via the Brand Platform SSO plugin (not native WordPress SSO)"
         },
         "templateBuilder": {
           "label": "Template Builder",
           "description": "Enable the visual template builder and My Creations section"
         },
         "yunohostSso": {
-          "label": "YunoHost SSO",
-          "description": "Allow users to authenticate via YunoHost single sign-on"
+          "label": "OIDC SSO",
+          "description": "Allow users to authenticate via OIDC single sign-on (e.g. Pocket-ID)"
         }
       }
     },
@@ -597,6 +644,15 @@
         "latency": "Latency",
         "pluginVersion": "Plugin Version",
         "wpVersion": "WordPress Version",
+        "phpVersion": "PHP Version",
+        "phpSecurity": {
+          "patched": "Patched",
+          "vulnerable": "Vulnerable",
+          "eol": "End of life",
+          "unverified": "Distro build – verify",
+          "unknown": "Unknown"
+        },
+        "phpSecurityNotice": "This PHP version is affected by CVE-2026-109618 / CVE-2026-109619 (remote code execution). Upgrade to PHP 8.2.35, 8.3.36, 8.4.27 or 8.5.12 or newer. Self-hosted servers: run the command below. Managed hosting: ask your provider.",
         "errorLabel": "Error"
       },
       "config": {
@@ -634,15 +690,26 @@
         "failure": "Failed"
       },
       "featureDisabledTitle": "WordPress SSO Disabled",
-      "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page."
+      "featureDisabledDescription": "WordPress SSO is currently disabled. Enable it in Settings & Features to access this page.",
+      "revoke": {
+        "title": "Revoke Backup Codes",
+        "description": "Invalidate WordPress emergency backup codes, e.g. after a suspected leak. Users can generate new codes in their settings.",
+        "emailPlaceholder": "user@example.com",
+        "revokeUser": "Revoke for user",
+        "revokeAll": "Revoke for all users",
+        "allUsers": "all users",
+        "confirm": "Revoke all WordPress backup codes for {target}?",
+        "success": "Backup codes revoked ({count} users).",
+        "failed": "Revocation failed for {count} user(s)."
+      }
     },
     "yunohostSsoPage": {
       "backToDashboard": "Back to Dashboard",
-      "fetchError": "Failed to load YunoHost SSO status",
+      "fetchError": "Failed to load OIDC SSO status",
       "retry": "Retry",
       "config": {
         "title": "OIDC Configuration",
-        "description": "Status of YunoHost OIDC environment variables",
+        "description": "Status of OIDC environment variables",
         "discoveryUrl": "Discovery URL",
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
@@ -656,7 +723,7 @@
       },
       "audit": {
         "title": "Audit Log",
-        "description": "Recent YunoHost SSO authentication events",
+        "description": "Recent OIDC SSO authentication events",
         "empty": "No events recorded yet",
         "email": "Email",
         "stage": "Stage",
@@ -671,8 +738,8 @@
         "totp_verified": "TOTP Verified",
         "unknown": "Unknown"
       },
-      "featureDisabledTitle": "YunoHost SSO Disabled",
-      "featureDisabledDescription": "YunoHost SSO is currently disabled. Enable it in Settings & Features to access this page."
+      "featureDisabledTitle": "OIDC SSO Disabled",
+      "featureDisabledDescription": "OIDC SSO is currently disabled. Enable it in Settings & Features to access this page."
     },
     "usersPage": {
       "backToDashboard": "Back to Dashboard",
@@ -701,7 +768,8 @@
       "unbanError": "Failed to unban user",
       "deleteError": "Failed to delete user",
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Creator",
         "viewer": "Viewer"
       },
@@ -750,20 +818,20 @@
       "emailPlaceholder": "user@example.com",
       "optional": "optional",
       "noBrand": "No brand",
-      "yunohostUser": "YunoHost user",
-      "yunohostUserDescription": "User will authenticate via YunoHost SSO with passkeys. First and last name are required for PocketID account creation.",
+      "yunohostUser": "SSO user",
+      "yunohostUserDescription": "User will authenticate via OIDC single sign-on with passkeys. First and last name are required for Pocket-ID account creation.",
       "firstName": "First Name",
       "firstNamePlaceholder": "John",
       "lastName": "Last Name",
       "lastNamePlaceholder": "Doe",
-      "nameRequired": "First and last name are required for YunoHost users.",
+      "nameRequired": "First and last name are required for SSO users.",
       "emailRequired": "Email is required.",
       "sendInvitation": "Send Invitation",
       "creating": "Sending...",
       "createSuccess": "Invitation sent successfully.",
       "createError": "Failed to send invitation: {error}",
       "types": {
-        "yunohost": "YunoHost",
+        "yunohost": "SSO",
         "email": "Email/Password"
       },
       "statuses": {
@@ -774,7 +842,8 @@
         "failed": "Failed"
       },
       "roles": {
-        "admin": "Admin",
+        "admin": "Super-Admin",
+        "subAdmin": "Sub-Admin",
         "creator": "Creator",
         "viewer": "Viewer"
       }
@@ -961,6 +1030,9 @@
         "confirmDelete": "Delete this layer?",
         "visibility": "Toggle visibility",
         "lock": "Toggle lock",
+        "duplicate": "Duplicate",
+        "reorder": "Drag to reorder",
+        "toggleGroup": "Expand or collapse group",
         "dragToDelete": "Drag here to delete",
         "releaseToDelete": "Release to delete"
       },
@@ -1073,7 +1145,12 @@
         "saved": "All changes saved",
         "unsavedChanges": "Unsaved changes",
         "constraints": "Constraints",
-        "constraintsTooltip": "Show element editability and constraint indicators"
+        "constraintsTooltip": "Show element editability and constraint indicators",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomLevel": "Zoom level",
+        "fit": "Fit",
+        "fitTooltip": "Fit canvas to window"
       },
       "shortcuts": {
         "title": "Keyboard Shortcuts",
@@ -1107,6 +1184,7 @@
     "description": "Add an extra layer of security to your account",
     "copy": "Copy",
     "copied": "Copied",
+    "download": "Download",
     "status": {
       "enabled": "2FA Enabled",
       "enabledDesc": "Your account is protected with two-factor authentication",
@@ -1137,7 +1215,7 @@
     },
     "yunohostSetup": {
       "title": "Set Up Two-Factor Authentication",
-      "banner": "Your YunoHost account requires two-factor authentication. Scan the QR code to continue.",
+      "banner": "Your SSO account requires two-factor authentication. Scan the QR code to continue.",
       "pocketIdReminder": "Before signing in, you must register a passkey in Pocket-ID.",
       "pocketIdButton": "Open Pocket-ID"
     },
@@ -1176,11 +1254,11 @@
     "connect": "Connect",
     "disconnect": "Disconnect",
     "yunohost": {
-      "label": "YunoHost",
-      "description": "Sign in with your YunoHost account"
+      "label": "Single Sign-On (OIDC)",
+      "description": "Sign in with your SSO account"
     },
     "errors": {
-      "connectFailed": "Failed to initiate YunoHost connection. Please try again.",
+      "connectFailed": "Failed to initiate SSO connection. Please try again.",
       "disconnectFailed": "Failed to disconnect account. Please try again."
     }
   },

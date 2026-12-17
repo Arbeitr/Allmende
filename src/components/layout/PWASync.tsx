@@ -6,9 +6,10 @@ import {
   registerServiceWorker,
   refreshSessionCache,
   getCachedSession,
+  clearDataOnUserChange,
 } from '@/lib/offline'
 import { useOnlineStatus } from './OfflineIndicator'
-import { authClient } from '@/lib/auth-client'
+import { authClient, useSession } from '@/lib/auth-client'
 
 /**
  * PWA Sync Component
@@ -22,6 +23,7 @@ import { authClient } from '@/lib/auth-client'
  */
 export function PWASync() {
   const isOnline = useOnlineStatus()
+  const { data: session } = useSession()
   const hasInitialized = useRef(false)
   const wasPreviouslyOffline = useRef(false)
 
@@ -38,6 +40,12 @@ export function PWASync() {
       syncAllCachedBrands().catch(console.error)
     }
   }, [])
+
+  // Drop the previous user's cached data when a different account signs in
+  const userId = session?.user?.id
+  useEffect(() => {
+    if (userId) clearDataOnUserChange(userId).catch(console.error)
+  }, [userId])
 
   // Sync when coming back online
   useEffect(() => {

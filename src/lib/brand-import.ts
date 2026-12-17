@@ -84,6 +84,111 @@ export function remapValue(value: unknown, allMaps: AllIdMaps): unknown {
 }
 
 /**
+ * Moves pre-#65 `affiliationSymbols.symbols` from older exports into `examples`.
+ */
+export function normalizeLegacyIconography(doc: Record<string, unknown>): Record<string, unknown> {
+  const group = doc.affiliationSymbols as Record<string, unknown> | null | undefined
+  const symbols = group?.symbols
+  if (!group || !Array.isArray(symbols)) return doc
+
+  const restGroup = { ...group }
+  delete restGroup.symbols
+  const examples = Array.isArray(doc.examples) ? doc.examples : []
+  const migrated = (symbols as Record<string, unknown>[]).map((s) => ({
+    name: s.name,
+    file: s.symbol,
+    category: s.purpose ?? null,
+    usage: s.usage ?? null,
+  }))
+
+  return { ...doc, examples: [...examples, ...migrated], affiliationSymbols: restGroup }
+}
+
+/**
+ * Parses a legacy free-text length ("24px", "1.5rem", "8") into a number + unit.
+ * Percentages and other expressions have no fixed-unit equivalent and return null.
+ */
+export function parseLegacyLength(
+  text: unknown,
+): { value: number; unit: 'px' | 'mm' | 'pt' | 'rem' } | null {
+  if (typeof text === 'number' && Number.isFinite(text)) return { value: text, unit: 'px' }
+  if (typeof text !== 'string') return null
+  const match = /^\s*(-?\d*\.?\d+)\s*(px|mm|pt|rem|em)?\s*$/i.exec(text)
+  if (!match) return null
+  const unit = (match[2] ?? 'px').toLowerCase()
+  return {
+    value: Number(match[1]),
+    unit: unit === 'em' ? 'rem' : (unit as 'px' | 'mm' | 'pt' | 'rem'),
+  }
+}
+
+const toPx = (text: unknown): number | undefined => {
+  const parsed = parseLegacyLength(text)
+  if (!parsed) return undefined
+  return parsed.unit === 'rem' ? parsed.value * 16 : parsed.value
+}
+
+/**
+ * Converts pre-#66 layout systems (single web grid, top-level breakpoints,
+ * text spacing values) from older exports into the `grids` structure.
+ */
+export function normalizeLegacyLayoutSystem(doc: Record<string, unknown>): Record<string, unknown> {
+  const specs = doc.gridSpecifications as Record<string, unknown> | null | undefined
+  const legacyBreakpoints = Array.isArray(doc.breakpoints)
+    ? (doc.breakpoints as Record<string, unknown>[])
+    : []
+  const spacing = Array.isArray(doc.spacingScale)
+    ? (doc.spacingScale as Record<string, unknown>[])
+    : null
+
+  const hasLegacyGrid =
+    !!specs &&
+    (specs.columns != null ||
+      specs.gutterSize != null ||
+      specs.marginSize != null ||
+      specs.maxWidth != null)
+  const needsGrid = !Array.isArray(doc.grids) && (hasLegacyGrid || legacyBreakpoints.length > 0)
+
+  const result: Record<string, unknown> = { ...doc }
+  delete result.gridSpecifications
+  delete result.breakpoints
+
+  if (needsGrid) {
+    const margin = toPx(specs?.marginSize)
+    result.grids = [
+      {
+        name: 'Web Grid',
+        medium: 'screen',
+        width: 1440,
+        height: 900,
+        unit: 'px',
+        columns: { count: specs?.columns ?? null, gutter: toPx(specs?.gutterSize) },
+        margins: margin === undefined ? undefined : { left: margin, right: margin },
+        maxContentWidth: toPx(specs?.maxWidth),
+        breakpoints: legacyBreakpoints.map((bp) => ({
+          name: bp.name,
+          minWidth: bp.minWidth,
+          maxWidth: bp.maxWidth,
+          columns: bp.columns,
+          gutter: toPx(bp.gutterSize),
+          margin: toPx(bp.marginSize),
+        })),
+      },
+    ]
+  }
+
+  if (spacing) {
+    result.spacingScale = spacing.map((token) => {
+      if (typeof token.value === 'number') return token
+      const parsed = parseLegacyLength(token.value)
+      return { ...token, value: parsed?.value ?? null, unit: parsed?.unit ?? 'px' }
+    })
+  }
+
+  return result
+}
+
+/**
  * Like remapValue but always treats the top-level value as a document —
  * strips reserved keys and recurses into fields without collapsing to an ID.
  * Use this for the Brand document itself (which carries an `id` that must not

@@ -1,5 +1,5 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from 'clsx'
+import { twMerge } from 'tailwind-merge'
 import { throttle as throttleFn, debounce as debounceFn } from 'throttle-debounce'
 
 export function cn(...inputs: ClassValue[]) {

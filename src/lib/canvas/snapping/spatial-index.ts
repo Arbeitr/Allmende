@@ -51,7 +51,7 @@ export class SpatialIndex {
     const bounds = obj.getBoundingRect()
     const centerX = bounds.left + bounds.width / 2
     const centerY = bounds.top + bounds.height / 2
-    const cacheKey = `${Math.round(centerX)},${Math.round(centerY)}`
+    const cacheKey = `${Math.round(centerX)},${Math.round(centerY)},${radius}`
 
     // Check cache
     const cached = this.cache.get(cacheKey)
@@ -102,7 +102,7 @@ export class SpatialIndex {
     this.cache.clear()
     DEBUG.log('spatial', 'Cleared spatial index and cache')
   }
-  
+
   /**
    * Get cache statistics for debugging
    */
@@ -117,8 +117,17 @@ export class SpatialIndex {
   /**
    * Rebuild the spatial index with new objects
    */
-  rebuild(objects: FabricObject[]): void {
-    this.tree.clear()
+  rebuild(objects: FabricObject[], width?: number, height?: number): void {
+    if (width && height) {
+      this.tree = new Quadtree({
+        width: Math.max(width, 1),
+        height: Math.max(height, 1),
+        maxObjects: 8,
+        maxLevels: 5,
+      })
+    } else {
+      this.tree.clear()
+    }
     this.cache.clear() // Immediately invalidate cache on rebuild
     objects.forEach((obj) => this.insert(obj))
   }

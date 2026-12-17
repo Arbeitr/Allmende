@@ -2,16 +2,16 @@
 
 ## Authentication System Design
 
-Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin, WordPress SSO, and YunoHost SSO via Pocket-ID (OIDC).
+Brand Platform uses **better-auth** as the single source of truth for user authentication, with bridge systems for Payload CMS admin, WordPress SSO, and OIDC single sign-on (e.g. Pocket-ID).
 
 ```mermaid
 graph TD
   BA["better-auth<br/>(Single Source of Truth)<br/>user / session / account<br/>verification / twoFactor"]
 
   BA --> FE["Frontend<br/>localhost:3000<br/>useSession() direct<br/>2FA (TOTP + backup codes)"]
-  BA --> PA["Payload Admin<br/>/admin<br/>Bridge API → cookie<br/>Admin only"]
+  BA --> PA["Payload Admin<br/>/admin<br/>Custom better-auth strategy<br/>Admin + Sub-Admin"]
   BA --> WP["WordPress<br/>wordpress.local<br/>JWT Token → WP session<br/>Emergency access"]
-  BA --> YH["YunoHost / Pocket-ID<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
+  BA --> YH["OIDC SSO (e.g. Pocket-ID)<br/>OIDC (genericOAuth)<br/>PKCE + TOTP gate<br/>JIT provisioning"]
 ```
 
 ## Data Flow
@@ -44,12 +44,21 @@ sequenceDiagram
   participant Payload as Payload CMS
   participant DB as PostgreSQL
 
-  User->>Admin: Navigate to /admin
-  Admin->>Bridge: Check better-auth session
-  Bridge->>DB: Sync user to Payload users collection
-  Bridge->>Payload: Generate Payload JWT cookie
+  User->>Bridge: GET /api/auth/payload-bridge
+  Bridge->>Bridge: Feature flag (wordpressSsoEnabled) + IP rate limit
+  Bridge->>Bridge: better-auth session check (none → /login?redirect=/admin)
+  Bridge->>Bridge: Role check (admin / sub-admin, else /?error=unauthorized)
+  Bridge->>DB: Create/update user in Payload users collection
+  Bridge-->>User: Redirect to /admin
+  User->>Admin: Request /admin (better-auth session cookie)
+  Admin->>Payload: Custom 'better-auth' strategy (Users.ts → authenticateWithBetterAuth)
+  Payload->>DB: Validate better-auth session, resolve Payload user
   Payload-->>User: Admin panel loads ✅
 ```
+
+No separate Payload JWT cookie is issued: every admin request is authenticated by the custom strategy in `src/collections/Users.ts`, which validates the better-auth session (`src/lib/payload-auth-strategy.ts`). Panel access requires `isSubAdminOrAbove`.
+
+The bridge does not depend on any PlatformSettings feature flag (it works with `wordpressSsoEnabled` off) and preserves the `sub-admin` role in Payload `users`.
 
 ### 3. WordPress SSO
 
@@ -65,7 +74,7 @@ sequenceDiagram
   WP->>BP: Signed challenge (HMAC-SHA256) + redirect
   BP->>BP: Validate signature + timestamp (5-min window)
   BP->>BA: Check user session (redirect to login if needed)
-  BP->>BP: Check 2FA requirement (admin/creator roles)
+  BP->>BP: Check 2FA requirement (admin / sub-admin / editor roles)
   BP->>BP: Generate signed response JWT (60-sec expiry)
   BP->>WPcb: Redirect with JWT
   WPcb->>WPcb: Validate JWT
@@ -90,9 +99,9 @@ flowchart TD
   SESSION --> TELEMETRY["Sends telemetry to\n/api/wordpress-telemetry\n(when BP comes back online)"]
 ```
 
-### 5. YunoHost SSO via Pocket-ID (OIDC)
+### 5. OIDC SSO (e.g. Pocket-ID)
 
-Pocket-ID is a self-hosted OIDC provider that runs on the YunoHost infrastructure. Brand Platform uses better-auth's `genericOAuth` plugin (PKCE-enabled) to authenticate YunoHost users. A mandatory TOTP gate is applied **after** OIDC validation — possession of a YunoHost account alone is never sufficient.
+Single sign-on uses a generic OIDC provider, typically Pocket-ID (a self-hosted OIDC provider, which may optionally be hosted on YunoHost). Brand Platform uses better-auth's `genericOAuth` plugin (PKCE-enabled) to authenticate SSO users. A mandatory TOTP gate is applied **after** OIDC validation — possession of an SSO account alone is never sufficient.
 
 #### Branch A — Returning user (2FA already configured)
 
@@ -106,10 +115,10 @@ sequenceDiagram
   participant Complete as /api/auth/yunohost/complete
   participant DB as PostgreSQL
 
-  User->>BP: Click "Continue with YunoHost"
+  User->>BP: Click "Sign in with OIDC SSO"
   BP->>PID: OIDC Authorization (PKCE, openid email profile)
-  PID-->>User: YunoHost login UI
-  User->>PID: Authenticate (YunoHost credentials)
+  PID-->>User: OIDC provider login UI
+  User->>PID: Authenticate (SSO account credentials)
   PID->>Finalize: Redirect with auth code
   Finalize->>Finalize: Validate recency (≤60 sec session age)
   Finalize->>Finalize: Rate limit check (20 req/60s per IP)
@@ -124,7 +133,7 @@ sequenceDiagram
   Complete->>Complete: Validate pending session cookie (UUID format)
   Complete->>DB: Lookup pending session (expires_at > now)
   Complete->>Complete: Rate limit / lockout check (by userId)
-  Complete->>Complete: TOTP replay check (90-sec in-memory window)
+  Complete->>Complete: TOTP replay check (90-sec window, Postgres)
   Complete->>DB: Fetch encrypted TOTP secret from twoFactor table
   Complete->>Complete: symmetricDecrypt(secret, BETTER_AUTH_SECRET)
   Complete->>Complete: Verify TOTP (±1 period window)
@@ -132,10 +141,10 @@ sequenceDiagram
   Complete->>Complete: Sign session cookie (HMAC-SHA256)
   Complete->>DB: DELETE pending session
   Complete->>Complete: Write SsoAuditLog (stage: totp_verified)
-  Complete-->>User: Set session cookie + redirect to /dashboard
+  Complete-->>User: Set session cookie + redirect (/dashboard for admin/sub-admin, / otherwise)
 ```
 
-#### Branch B — First-time YunoHost user (JIT provisioning, no 2FA yet)
+#### Branch B — First-time SSO user (JIT provisioning, no 2FA yet)
 
 ```mermaid
 sequenceDiagram
@@ -165,10 +174,10 @@ sequenceDiagram
   Action->>DB: Destroy temporary session
   Action->>Action: Clear setup cookies (__Host-yunohost_setup_pw, __Host-yunohost_2fa_setup,
   Action->>Action:   __Host-yunohost_pending, __Host-yunohost_invitation — all via .set() maxAge=0)
-  Action-->>User: Redirect to YunoHost OIDC login (Branch A flow)
+  Action-->>User: Redirect to OIDC SSO login (Branch A flow)
 ```
 
-#### YunoHost Invitation Flow (Branch B with Pre-Provisioned PocketID Account)
+#### SSO Invitation Flow (Branch B with Pre-Provisioned PocketID Account)
 
 When a user is invited via the admin dashboard with `isYunohostUser: true`, their PocketID account is pre-created before they first log in:
 
@@ -187,11 +196,11 @@ sequenceDiagram
   PID-->>API: 201 {id: pocketIdUserId}
   API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
   PID-->>API: 200 {token: setupToken}
-  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation
+  API->>API: Store pocketIdUserId in invitation (setup token only emailed)
   API->>API: Send invitation email with /login?invitation=<token>
   Invitee->>Login: Open invitation link
   Login->>Login: setInvitationCookie() — validates token, sets __Host-yunohost_invitation (2-min)
-  Invitee->>Login: Click "Continue with YunoHost"
+  Invitee->>Login: Click "Sign in with OIDC SSO"
   Login->>PID: OIDC Authorization (redirects to Pocket-ID)
   PID-->>Invitee: Pre-filled login via one-time setup token
   PID->>Finalize: Redirect with auth code
@@ -200,7 +209,7 @@ sequenceDiagram
   Finalize->>Finalize: (continues as Branch B — first-time user)
 ```
 
-If PocketID user creation fails (network error, API key invalid), the invitation is still created with status `pending` and `pocketIdUserId: null`. A **Retry** button in the admin dashboard calls `POST /api/invitations/:id/retry`, which re-attempts PocketID provisioning with exponential backoff.
+If PocketID user creation fails (network error, API key invalid) after the built-in retries (3 attempts, exponential backoff in `src/lib/pocketid-api.ts`), the invitation is saved with status `failed`. A **Retry** button in the admin dashboard calls `POST /api/invitations/:id/retry`, which re-attempts PocketID provisioning and moves the invitation back to `pending` on success.
 
 #### Security Invariants
 
@@ -209,7 +218,7 @@ If PocketID user creation fails (network error, API key invalid), the invitation
 | OIDC session destroyed immediately | `auth.api.signOut()` in finalize before any branch |
 | 2FA always required | No session created without TOTP verification |
 | Pending session expires | 5-minute TTL in `yunohost_pending_sessions` table |
-| Replay prevention | 90-second in-memory per-user code cache |
+| Replay prevention | 90-second per-user code store in Postgres (`yunohost_used_totp`), fails closed |
 | `yunohost_setup` role lockout | All collections reject this role until TOTP is configured |
 | Recency check | Session must be ≤60 seconds old in finalize |
 | Account linking | `trustedProviders: ['yunohost']` allows OIDC to attach to existing credential accounts |
@@ -227,7 +236,7 @@ CREATE TABLE "user" (
   email TEXT UNIQUE NOT NULL,
   emailVerified BOOLEAN DEFAULT FALSE,
   image TEXT,
-  role TEXT DEFAULT 'viewer',        -- admin, creator, viewer
+  role TEXT DEFAULT 'viewer',        -- admin, sub-admin, creator, viewer, yunohost_setup
   banned BOOLEAN DEFAULT FALSE,
   banReason TEXT,
   banExpires TIMESTAMP,
@@ -297,13 +306,13 @@ The Payload `users` collection is synced from better-auth for admin panel access
   auth: true,
   fields: [
     { name: 'name', type: 'text' },
-    { name: 'role', type: 'select', options: ['admin', 'creator', 'viewer', 'yunohost_setup'] },
+    { name: 'role', type: 'select', options: ['admin', 'sub-admin', 'creator', 'viewer', 'yunohost_setup'] },
     { name: 'betterAuthId', type: 'text', unique: true }, // Links to better-auth
   ]
 }
 ```
 
-### YunoHost Pending Sessions Table (Raw PostgreSQL)
+### SSO Pending Sessions Table (Raw PostgreSQL)
 
 Not a Payload collection — managed directly via `pg.Pool` in `src/lib/yunohost-pending-sessions.ts`:
 
@@ -325,12 +334,13 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 
 | better-auth | Payload | WordPress | Capabilities |
 |-------------|---------|-----------|--------------|
-| `admin` | `admin` | `administrator` | Full access, user management, settings |
+| `admin` | `admin` | `administrator` | Super-Admin: full access, user management, platform settings; bypasses brand checks |
+| `sub-admin` | `sub-admin` | `editor` | Payload admin panel access; brand-scoped management (member brands only) |
 | `creator` | `creator` | `editor` | Create/edit templates, brands, assets |
 | `viewer` | `viewer` | `subscriber` | View published content only |
 | `yunohost_setup` | `yunohost_setup` | _(never reaches WP)_ | Temporary — no data access; only 2FA setup allowed |
 
-`yunohost_setup` is a transient role assigned to JIT-provisioned YunoHost users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
+`yunohost_setup` is a transient role assigned to JIT-provisioned SSO users during their mandatory first-login 2FA enrollment. It is upgraded to `viewer` by `completeYunohostSetup()` after TOTP is configured.
 
 ## Security Considerations
 
@@ -339,19 +349,19 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 3. **JWT for SSO**: Single-use tokens with 60-second expiry
 4. **Password Hashing**: scrypt algorithm (Node.js native)
 5. **Role Enforcement**: Server-side checks on all protected routes
-6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/creator on SSO operations
+6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/sub-admin on WordPress SSO
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
-9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); YunoHost OIDC logins tracked with `oidcSub` + `stage` fields
+9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); OIDC SSO logins tracked with `oidcSub` + `stage` fields
 10. **Challenge-Response SSO**: HMAC-SHA256 signed challenges with 5-minute validity window
 11. **`__Host-` Cookie Security**: All cookies with `__Host-` prefix require `Secure` on every `Set-Cookie` operation including deletion. `NextResponse.cookies.delete()` and `cookieStore.delete()` omit `Secure`, so browsers silently ignore them. Always use `.set('__Host-name', '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })` to expire these cookies.
-12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections (colors, typography, logos, etc.) use `brandScopedRead` from `src/lib/access/brand-access.ts`
-12. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
-13. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
-14. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup (no cron job required)
-15. **YunoHost OIDC Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second in-memory replay prevention
-16. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
-17. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
+12. **Brand-Scoped Access**: Brands use `accessLevel` (public/unlisted/private) + `members` array; brand sub-collections use the helpers in `src/lib/access/brand-access.ts` (see [Brand Data Model](#brand-data-model))
+13. **Rate Limiting**: Per-endpoint rate limiters (auth, telemetry, emergency credentials, yunohost-finalize) via `rate-limiter-flexible` in `src/lib/rate-limiter.ts`
+14. **Quotas**: Per-brand template count and storage limits enforced in `src/lib/quotas.ts`; invitation daily limit (`INVITATION_DAILY_LIMIT`) per admin user
+15. **Activity Log**: All significant write operations recorded in `ActivityLog` collection; 180-day retention with probabilistic cleanup on insert (no cron job required)
+16. **OIDC SSO Gate**: OIDC session is revoked immediately after validation; no session survives without TOTP verification; `yunohost_setup` role blocks all data access during first-time 2FA enrollment; TOTP codes have 90-second Postgres-backed replay prevention
+17. **Media Filenames**: UUID v4 generated at upload time via `beforeOperation` hook; replaces original filename entirely to prevent sequential-ID enumeration of adjacent files
+18. **Media File Serving**: Payload's native `/api/media/file/*` endpoint has no access control by default (`filesRequireAuthentication` is false). A custom route at `src/app/api/media/file/[...filename]/route.ts` intercepts all requests first, authenticates the caller, and re-validates via `payload.findByID({ overrideAccess: false })` (which runs `mediaRead`) before streaming file bytes. Anonymous users are restricted to files explicitly associated with a `public` or `unlisted` brand; unbranded files require authentication.
 
 ---
 
@@ -366,12 +376,16 @@ sequenceDiagram
   participant DB as PostgreSQL
 
   C->>R: GET /api/media/file/{filename}
+  R->>R: Reject path traversal (../, absolute paths)
   R->>FS: existsSync(media/{filename})
   alt file not on disk
     R-->>C: 404 Not Found
   end
   R->>P: payload.auth({ headers })
   P-->>R: user | null
+  opt no Payload user
+    R->>R: Fallback: better-auth getSession() → resolve Payload user
+  end
   R->>P: find where filename OR sizes.*.filename = {filename}<br/>(overrideAccess: true — locate doc regardless of visibility)
   P->>DB: SELECT media WHERE ...
   DB-->>P: mediaDoc | empty
@@ -385,8 +399,12 @@ sequenceDiagram
   end
   R->>FS: readFile(media/{filename})
   FS-->>R: Buffer
-  R-->>C: 200 + Content-Type + Cache-Control: private
+  R-->>C: 200 + Content-Type + Cache-Control: private, max-age=3600
 ```
+
+Files are stored on local disk (`staticDir: 'media'`); no external storage adapter is configured.
+
+**Resizing**: Next's built-in `/_next/image` optimizer is disabled because its internal fetch carries no cookies (private-brand media would 403) and it caches publicly. A custom loader (`src/lib/image-loader.ts`) instead requests `/api/media/file/{filename}?w=&q=75`; after the access check above, the route resizes PNG/JPEG/WebP with sharp and caches the variant at `.cache/media-variants/{filename}/{w}-75.{ext}` (`src/lib/media-variants.ts`). Filenames are UUIDs, so variants never go stale; the access check runs on every request, including cache hits. The cache is bounded by a probabilistic sweep (30-day expiry + `MEDIA_VARIANT_CACHE_MAX_MB`), the Media `afterDelete` hook, and `pnpm gc:media-variants`. In production it lives on the host at `/srv/brand-platform-cache`.
 
 ---
 
@@ -407,7 +425,12 @@ flowchart LR
   AR --> Browser
 ```
 
-**Middleware** (`src/middleware.ts`) rewrites the URL to include `?brand={slug}` if the user has a brand cookie set — without redirecting.
+**Middleware** (`src/middleware.ts`):
+- Rewrites the URL to include `?brand={slug}` if the user has a brand cookie set — without redirecting (skipped on `/brand`, which shows the full listing).
+- `?clearBrand` deletes the brand cookie and redirects.
+- While the `__Host-yunohost_2fa_setup` cookie is present, only `/settings/two-factor`, `/api/auth` and `/api/better-auth` are reachable.
+
+i18n and auth redirects are not handled in middleware (see `src/i18n/request.ts` and the individual pages/routes).
 
 ---
 
@@ -426,12 +449,26 @@ graph TD
   B --> G[Guidelines]
   B --> CL[ComponentLibraries]
   B --> DA[DownloadableAssets]
+  B --> MB[Moodboards]
+  B --> M[Media]
 
   B --> T[Templates]
   T --> UC[UserCreations]
 ```
 
-Brand sub-collections use `brandScopedRead` access control from `src/lib/access/brand-access.ts`, which resolves `getAccessibleBrandIds(user)` for query constraints.
+Read access per collection (helpers in `src/lib/access/brand-access.ts`, all resolving `getAccessibleBrandIds(req)` and caching in `req.context`):
+
+| Read access | Collections |
+|---|---|
+| `assetScopedRead` (also hides `isPrivate` items from viewers/anonymous) | ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets, IconographyGuidelines, ImageryGuidelines, LayoutSystems |
+| `brandScopedRead` | ComponentLibraries, Moodboards |
+| `brandScopedReadWithUnbranded` (also allows brandless items) | Guidelines |
+| `mediaRead` | Media |
+| Custom: published visible to all, unpublished to creator+/members | Templates |
+| Custom: admin all, sub-admin own + member brands' templates, others own only | UserCreations |
+| Admin only | Invitations, ActivityLog, SsoAuditLog |
+
+Writes use `brandScopedWriteAccess` paired with the `enforceBrandMembership` `beforeChange` hook.
 
 ---
 
@@ -450,9 +487,9 @@ sequenceDiagram
   participant Invitee
 
   Admin->>API: POST /api/invitations {email, role, brand, isYunohostUser: false}
-  API->>Quotas: Check daily limit (INVITATION_DAILY_LIMIT)
-  Quotas-->>API: OK / 429
-  API->>API: Generate 64-char hex token, expiresAt = now+7d
+  API->>Quotas: Invitations beforeChange hook → check daily limit (INVITATION_DAILY_LIMIT)
+  Quotas-->>API: OK / error
+  API->>API: Generate 64-char hex token (store SHA-256 only), expiresAt = now+7d
   API->>Email: Send invitation email with /register?token=<hex>
   Email-->>Invitee: Registration link
   Invitee->>API: GET /api/invitations/validate?token=<hex>
@@ -461,12 +498,14 @@ sequenceDiagram
   API->>API: status = accepted, acceptedAt = now
   API-->>Invitee: {success: true}
 
-  note over Admin,API: Admin can revoke at any time
+  note over Admin,API: Admin can resend or revoke at any time
+  Admin->>API: POST /api/invitations/:id/resend
+  API->>API: New token + expiry, email re-sent
   Admin->>API: POST /api/invitations/:id/revoke
   API->>API: status = revoked
 ```
 
-### YunoHost Invitation (PocketID Pre-Provisioning)
+### SSO Invitation (PocketID Pre-Provisioning)
 
 When `isYunohostUser: true`, the admin must also supply `firstName` and `lastName`. The platform pre-creates the user's PocketID account so they can authenticate via OIDC immediately.
 
@@ -485,15 +524,15 @@ sequenceDiagram
   PID-->>API: 201 {id: pocketIdUserId}
   API->>PID: POST /api/users/:id/one-time-access-token {ttl: 900}
   PID-->>API: 200 {token: setupToken}
-  API->>API: Store pocketIdUserId + pocketIdSetupToken in invitation record
+  API->>API: Store pocketIdUserId in invitation record (setup token only emailed)
   API->>Email: Send invitation email with /login?invitation=<token>
-  Email-->>Invitee: YunoHost setup link
+  Email-->>Invitee: SSO setup link
   Invitee->>Login: Click link → setInvitationCookie() stores token in __Host-yunohost_invitation
-  Invitee->>Login: Click "Continue with YunoHost" → OIDC flow → Branch B
-  Note over Invitee,Login: See YunoHost Invitation Flow diagram in §5 YunoHost SSO
+  Invitee->>Login: Click "Sign in with OIDC SSO" → OIDC flow → Branch B
+  Note over Invitee,Login: See SSO Invitation Flow diagram in §5 OIDC SSO
 ```
 
-If PocketID provisioning fails, the invitation is saved with `status: pending` and `pocketIdUserId: null`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls with exponential backoff.
+If PocketID provisioning fails, the invitation is saved with `status: failed`. The admin can re-trigger provisioning via **Retry** (`POST /api/invitations/:id/retry`), which runs the same PocketID API calls (with exponential backoff) and resets the status to `pending` on success.
 
 ---
 
@@ -505,7 +544,7 @@ graph LR
     IP["IP Limiter\n10 req / 60 sec"]
     USER["User Lockout\n5 failures → 15 min lockout"]
     TEL["Telemetry Limiter\n60 req / 60 sec (per IP + per URL)"]
-    YHF["YunoHost Finalize\n20 req / 60 sec (per IP)"]
+    YHF["OIDC SSO Finalize\n20 req / 60 sec (per IP)"]
   end
 
   subgraph "Quotas (src/lib/quotas.ts)"
@@ -520,7 +559,7 @@ graph LR
   YHRoutes["/api/auth/yunohost/finalize"] --> YHF
   TemplateHook["Templates beforeChange hook"] --> QT
   MediaHook["Media beforeChange hook"] --> QS
-  InviteRoute["POST /api/invitations"] --> QI
+  InviteHook["Invitations beforeChange hook"] --> QI
 ```
 
 ---
@@ -532,10 +571,12 @@ flowchart TD
   HOOKS["Payload afterChange / afterLogin hooks\n(across all collections)"]
   HOOKS --> AL["ActivityLog collection\n(action, collection, documentId, user, ipAddress)"]
   AL --> ADMIN["Admin reads via\n/dashboard or Payload admin panel"]
-  AL --> CLEANUP["Probabilistic cleanup on read\n(expires entries older than ACTIVITY_LOG_RETENTION_DAYS = 180)"]
+  AL --> CLEANUP["Probabilistic cleanup on ~2% of inserts\n(separate transaction; deletes entries older than ACTIVITY_LOG_RETENTION_DAYS = 180)"]
 ```
 
-Entries are written for: `create`, `update`, `delete`, `login`, `logout`, `password_reset`, `invitation_sent`.
+Action values: `create`, `update`, `delete`, `publish`, `login`, `invitation_sent`, `invitation_accepted`, `invitation_failed`, `invitation_retry_failed`, `invitation_retry_success`.
+
+`SsoAuditLog` (emergency logins + OIDC SSO, fields `method`, `oidcSub`, `stage`, `success`) uses the same cleanup pattern with `AUDIT_LOG_RETENTION_DAYS` (default 90).
 
 ---
 
@@ -547,25 +588,29 @@ A singleton `PlatformSettings` global (`src/globals/PlatformSettings.ts`) stores
 |------|---------|----------------------|
 | `wordpressSsoEnabled` | `true` | All WordPress SSO API endpoints return 403; WP SSO dashboard card hidden |
 | `templateBuilderEnabled` | `true` | Template Builder and My Creations routes redirect to home page |
-| `yunohostSsoEnabled` | `false` | YunoHost OIDC login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
+| `yunohostSsoEnabled` | `false` | OIDC SSO login disabled; requires `YUNOHOST_OIDC_*` env vars when enabled |
+
+Non-flag fields (whitelabel/branding):
+
+| Field | Purpose |
+|------|---------|
+| `featuredBrand` | Brand highlighted on the start page |
+| `platformName` | Display name (empty → "Brand Platform") |
+| `platformLogo` | Upload relation to Media |
+| `footerSettings` | Group: `copyrightText`, `imprintContent`, `privacyPolicyUrl`, `footerLinks` |
 
 ```typescript
-// Read in a server component or API route
-import { getPayload } from 'payload'
-import config from '@payload-config'
+// Read in a server component or API route (cached; system-level read, not user-scoped)
+import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
-const payload = await getPayload({ config })
-const settings = await payload.findGlobal({
-  slug: 'platform-settings',
-  overrideAccess: false, // respects admin-only access
-})
+const { templateBuilderEnabled } = resolveSettings(await getPlatformSettings())
 
-if (!settings.templateBuilderEnabled) {
+if (!templateBuilderEnabled) {
   redirect('/')
 }
 ```
 
-The `PlatformSettingsProvider` component (`src/components/PlatformSettingsProvider.tsx`) wraps the root layout, making settings available to server components without per-request round-trips.
+`getPlatformSettings()` wraps `findGlobal` in `unstable_cache` (tag `platform-settings`, busted via `revalidatePlatformSettings()`); `resolveSettings()` applies safe defaults when the global hasn't been saved yet. The client-side `PlatformSettingsProvider` (`src/components/PlatformSettingsProvider.tsx`) receives the resolved settings from the root layout and exposes them via `usePlatformSettings()`.
 
 ---
 
@@ -580,14 +625,14 @@ Controls whether the brand itself is accessible at all.
 | Value | Who can access |
 |---|---|
 | `public` | Everyone, including anonymous |
-| `unlisted` | Everyone via direct URL (not listed in brand directory) |
+| `unlisted` | Authenticated users via access control unless `unlistedMembersOnly` hides it from non-members; anonymous users and viewers via direct URL only (`getBrandBySlug` fallback in `src/lib/utils/get-brand-by-slug.ts`). Not listed in brand directory or REST API for anonymous users |
 | `private` | Only `members` array + admins; anonymous → 404 |
 
 ### Layer 2 — Item `isPrivate` flag
 
 Four asset collections (ColorPalettes, TypographySpecs, LogoSets, DownloadableAssets) have an `isPrivate: boolean` checkbox. When set, the item is hidden from non-internal users even on public brands.
 
-Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `creator` or `admin`.
+Enforced by `assetScopedRead` in `src/lib/access/brand-access.ts`. Internal = `isCreatorOrAbove` (`admin`, `sub-admin`, `creator`).
 
 ### Layer 3 — Brand `pageVisibility` flags
 
@@ -623,6 +668,7 @@ flowchart TD
 | Role | Sees `isPrivate: true` items | Sees `pageVisibility`-gated pages |
 |---|---|---|
 | `admin` | ✅ | ✅ |
+| `sub-admin` | ✅ | ✅ |
 | `creator` | ✅ | ✅ |
 | `viewer` | ❌ | ✅ (authenticated) |
 | anonymous | ❌ | ❌ (→ `/login`) |
@@ -630,4 +676,16 @@ flowchart TD
 ### Defense-in-Depth
 
 All brand portal Server Components pass `user` + `overrideAccess: false` to every `payload.find()` call, **plus** an explicit `isPrivate: { not_equals: true }` WHERE clause when the user is not internal. This means collection-level access control and page-level filtering both independently enforce the same policy — a misconfiguration in one layer does not expose data.
+
+---
+
+## Other Subsystems
+
+| Subsystem | Key paths | Details |
+|---|---|---|
+| Search | `@payloadcms/plugin-search` in `src/payload.config.ts` (color-palettes, templates, logo-sets, typography-specs, guidelines, downloadable-assets, iconography-guidelines, imagery-guidelines, layout-systems) | [api-reference.md](api-reference.md) |
+| Offline / PWA | Serwist (`src/app/sw.ts`), IndexedDB in `src/lib/offline/`, `/api/offline-bundle` | [offline-mode.md](offline-mode.md) |
+| Template builder | Fabric.js canvas, `/api/v1/templates/[id]/publish`, `/api/v1/templates/[id]/generate-preview` | [template-system.md](template-system.md) |
+| Brand export / import | `src/lib/brand-export.ts`, `src/lib/brand-import.ts`, `/api/brands/[id]/export` + `import` (ZIP) | [api-reference.md](api-reference.md) |
+| User data export | `/api/auth/data-export` | [api-reference.md](api-reference.md) |
 

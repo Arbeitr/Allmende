@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 import { z } from 'zod'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('id')
 
 const UpdateTemplateSchema = z.object({
   name: z.string().min(1).optional(),
@@ -20,7 +26,7 @@ interface RouteParams {
 }
 
 // GET /api/v1/templates/[id] - Get a template by ID
-export async function GET(request: NextRequest, { params }: RouteParams) {
+async function handleGET(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -37,6 +43,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       depth: 2,
+      populate: { users: { name: true } },
       user,
       overrideAccess: false,
     })
@@ -47,13 +54,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json(template)
   } catch (error) {
-    console.error('Error fetching template:', error)
+    log.error({ err: error }, 'Error fetching template')
     return NextResponse.json({ error: 'Failed to fetch template' }, { status: 500 })
   }
 }
 
 // PATCH /api/v1/templates/[id] - Update a template
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
+async function handlePATCH(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -66,8 +73,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Check role - allow admin and creator roles
-    if (!user.role || !['admin', 'creator'].includes(user.role)) {
+    // Check role - allow admin, sub-admin, and creator roles
+    if (!isCreatorOrAbove(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -77,13 +84,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       id,
       depth: 0,
       select: { createdBy: true },
+      user,
+      overrideAccess: false,
+      disableErrors: true,
     })
 
     if (!existingTemplate) {
       return NextResponse.json({ error: 'Template not found' }, { status: 404 })
     }
 
-    if (user.role !== 'admin' && existingTemplate.createdBy !== user.id) {
+    if (!isSubAdminOrAbove(user) && existingTemplate.createdBy !== user.id) {
       return NextResponse.json(
         { error: 'Forbidden - You can only edit your own templates' },
         { status: 403 },
@@ -118,17 +128,23 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       collection: 'templates',
       id,
       data: updateData,
+      depth: 0,
+      user,
+      overrideAccess: false,
     })
 
     return NextResponse.json(template)
   } catch (error) {
-    console.error('Error updating template:', error)
+    if ((error as { status?: number })?.status === 403) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    log.error({ err: error }, 'Error updating template')
     return NextResponse.json({ error: 'Failed to update template' }, { status: 500 })
   }
 }
 
 // DELETE /api/v1/templates/[id] - Delete a template
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
+async function handleDELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -142,7 +158,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     // Check role - only admins can delete
-    if (!user.role || user.role !== 'admin') {
+    if (!isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -153,7 +169,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting template:', error)
+    log.error({ err: error }, 'Error deleting template')
     return NextResponse.json({ error: 'Failed to delete template' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/v1/templates/[id]', handleGET)
+export const PATCH = withMetrics('/api/v1/templates/[id]', handlePATCH)
+export const DELETE = withMetrics('/api/v1/templates/[id]', handleDELETE)

@@ -1,5 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { assetScopedRead } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import {
+  assetScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 
 export const ColorPalettes: CollectionConfig = {
   slug: 'color-palettes',
@@ -11,15 +17,23 @@ export const ColorPalettes: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess(),
+  },
+  hooks: {
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Palette Name',
       admin: {
         description: 'e.g., "Primary Colors", "Secondary Colors", "Neutral Tones"',
@@ -235,8 +249,15 @@ export const ColorPalettes: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

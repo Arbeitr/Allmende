@@ -1,5 +1,11 @@
 import type { CollectionConfig, Where } from 'payload'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { cleanupOrphanedThumbnail } from '@/lib/hooks/cleanupThumbnail'
 import { logActivity } from '@/lib/activity-log'
 import { checkTemplateQuota } from '@/lib/quotas'
@@ -27,8 +33,7 @@ export const Templates: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      // Admin can see all
-      if (req.user?.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = {
@@ -37,6 +42,9 @@ export const Templates: CollectionConfig = {
 
       // Unauthenticated users cannot see templates
       if (!req.user) return false
+
+      // Sub-admins moderate all statuses, but only within accessible brands
+      if (isSubAdminOrAbove(req.user)) return brandConstraint
 
       // Authenticated users see published or their own, brand-scoped
       return {
@@ -48,15 +56,14 @@ export const Templates: CollectionConfig = {
         ],
       } as Where
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Template Name',
     },
     {
@@ -389,6 +396,7 @@ export const Templates: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
         if (operation === 'create') {
           if (req.user) {

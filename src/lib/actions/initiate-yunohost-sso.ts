@@ -15,7 +15,7 @@ type CookieOpts = {
 }
 
 /**
- * Server Action: Initiate YunoHost SSO login
+ * Server Action: Initiate OIDC SSO login
  *
  * Security note: The callbackURL is hardcoded server-side to prevent open
  * redirect attacks. better-auth does NOT validate callbackURL against an
@@ -68,5 +68,5 @@ export async function initiateYunohostSSO(): Promise<void> {
     if (body.redirect && body.url) redirect(body.url)
   }
 
-  throw new Error('Failed to initiate YunoHost SSO: no redirect URL returned')
+  throw new Error('Failed to initiate OIDC SSO: no redirect URL returned')
 }

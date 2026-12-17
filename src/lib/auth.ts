@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { admin, twoFactor, genericOAuth } from 'better-auth/plugins'
 import { Pool } from 'pg'
+import { hashInvitationToken } from './invitation-token'
 import { syncDeleteToWordPress, syncSessionInvalidationToWordPress } from './wordpress-sync'
 import { generateEmergencyCredentials, formatBackupCodesForDisplay } from './emergency-tokens'
 import { syncEmergencyCredentialsToWordPress } from './wordpress-sync'
@@ -10,6 +11,10 @@ import {
   sendPasswordResetEmail,
   sendEmergencyCredentialsEmail,
 } from './email'
+
+import { createLogger, hashIdentifier } from '@/lib/logger'
+
+const log = createLogger('auth')
 
 export const auth = betterAuth({
   database: new Pool({
@@ -35,6 +40,13 @@ export const auth = betterAuth({
     },
   },
 
+  // Emergency credentials are only pushed to WordPress once the address is verified
+  emailVerification: {
+    async afterEmailVerification(user) {
+      await generateAndSyncEmergencyCredentials(user.id, user.email)
+    },
+  },
+
   // Session configuration
   session: {
     // Session expires in 7 days
@@ -48,7 +60,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Account linking — allow YunoHost OAuth to attach to an existing credential account
+  // Account linking — allow OIDC SSO to attach to an existing credential account
   // with the same email address. Without this, better-auth returns /?error=unauthorized
   // when the Pocket-ID email matches an already-registered credential user.
   account: {
@@ -120,7 +132,7 @@ export const auth = betterAuth({
               })
             }
           } catch (error) {
-            console.error('[better-auth] Failed to delete Payload user:', error)
+            log.error({ err: error }, 'Failed to delete Payload user')
             // Don't block better-auth deletion if Payload sync fails
           }
 
@@ -130,7 +142,8 @@ export const auth = betterAuth({
       },
       create: {
         after: async (user) => {
-          // Generate emergency credentials for new users and sync to WordPress
+          // Unverified sign-ups are synced after email verification or invitation acceptance
+          if (!user.emailVerified) return
           await generateAndSyncEmergencyCredentials(user.id, user.email)
         },
       },
@@ -165,7 +178,7 @@ export const auth = betterAuth({
       skipVerificationOnEnable: false,
     }),
 
-    // YunoHost SSO via Pocket-ID (OIDC)
+    // OIDC SSO (e.g. Pocket-ID); "yunohost" identifiers are legacy names for this generic provider
     // Only registered when env vars are present
     ...(process.env.YUNOHOST_OIDC_DISCOVERY_URL
       ? [
@@ -178,7 +191,7 @@ export const auth = betterAuth({
                 clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
                 pkce: true,
                 scopes: ['openid', 'email', 'profile'],
-                // Allow JIT provisioning for new YunoHost users
+                // Allow JIT provisioning for new SSO users
                 disableImplicitSignUp: false,
                 mapProfileToUser: (profile: Record<string, unknown>) => {
                   if (!profile.email) {
@@ -186,7 +199,7 @@ export const auth = betterAuth({
                       message: 'OIDC profile missing email claim',
                     })
                   }
-                  // Pocket-ID manages users at the YunoHost infrastructure level.
+                  // Users are managed by the OIDC provider.
                   // All authenticated users are trusted — treat email as verified.
                   return { emailVerified: true }
                 },
@@ -217,6 +230,11 @@ export const auth = betterAuth({
   // Hooks for intercepting auth events
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // The platform is invite-only: email sign-up requires a valid pending invitation
+      if (ctx.path === '/sign-up/email') {
+        await assertValidSignUpInvitation(ctx.body?.invitationToken, ctx.body?.email)
+      }
+
       // Validate password complexity on sign-up, password change, and password reset
       const passwordPaths = ['/sign-up/email', '/change-password', '/reset-password/verify']
 
@@ -257,7 +275,10 @@ export const auth = betterAuth({
       // and regenerate emergency credentials
       const user = ctx.context?.session?.user
       if (user?.email) {
-        console.log(`[Auth] Password changed for ${user.email}, invalidating WordPress sessions`)
+        log.info(
+          { user: hashIdentifier(user.email) },
+          'Password changed for , invalidating WordPress sessions',
+        )
 
         // Invalidate WordPress sessions
         await syncSessionInvalidationToWordPress(user.email)
@@ -268,6 +289,39 @@ export const auth = betterAuth({
     }),
   },
 })
+
+async function assertValidSignUpInvitation(token: unknown, email: unknown): Promise<void> {
+  const denied = () =>
+    new APIError('FORBIDDEN', { message: 'Registration requires a valid invitation' })
+
+  if (typeof token !== 'string' || token.length !== 64 || typeof email !== 'string') throw denied()
+
+  const { getPayload } = await import('payload')
+  const config = await import('@payload-config')
+  const payload = await getPayload({ config: config.default })
+
+  const result = await payload.find({
+    collection: 'invitations',
+    where: {
+      and: [
+        { tokenHash: { equals: hashInvitationToken(token) } },
+        { status: { equals: 'pending' } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+  })
+  const invitation = result.docs[0]
+
+  if (
+    !invitation ||
+    invitation.isYunohostUser ||
+    new Date(invitation.expiresAt) < new Date() ||
+    invitation.email.trim().toLowerCase() !== email.trim().toLowerCase()
+  ) {
+    throw denied()
+  }
+}
 
 /**
  * Generate emergency credentials and sync to WordPress
@@ -291,9 +345,10 @@ async function generateAndSyncEmergencyCredentials(_userId: string, email: strin
 
     // Log the generated credentials (in production, send via secure email)
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`[Auth] Generated emergency credentials for ${email}`)
-      console.log(
-        `[Auth] Backup codes:\n${formatBackupCodesForDisplay(credentials.backupCodes.codes)}`,
+      log.info({ user: hashIdentifier(email) }, 'Generated emergency credentials')
+      log.info(
+        { codes: formatBackupCodesForDisplay(credentials.backupCodes.codes) },
+        'Backup codes:\n',
       )
     }
 
@@ -301,10 +356,16 @@ async function generateAndSyncEmergencyCredentials(_userId: string, email: strin
     try {
       await sendEmergencyCredentialsEmail(email, '', credentials.backupCodes.codes)
     } catch (emailError) {
-      console.error(`[Auth] Failed to email emergency credentials to ${email}:`, emailError)
+      log.error(
+        { err: emailError, user: hashIdentifier(email) },
+        'Failed to email emergency credentials to',
+      )
     }
   } catch (error) {
-    console.error(`[Auth] Failed to generate emergency credentials for ${email}:`, error)
+    log.error(
+      { err: error, user: hashIdentifier(email) },
+      'Failed to generate emergency credentials for',
+    )
   }
 }
 

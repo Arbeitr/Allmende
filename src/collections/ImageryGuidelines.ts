@@ -1,5 +1,12 @@
 import type { CollectionConfig } from 'payload'
-import { assetScopedRead } from '@/lib/access/brand-access'
+import {
+  assetScopedRead,
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+} from '@/lib/access/brand-access'
+import { isCreatorOrAbove } from '@/lib/access/roles'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
 
 export const ImageryGuidelines: CollectionConfig = {
   slug: 'imagery-guidelines',
@@ -10,9 +17,17 @@ export const ImageryGuidelines: CollectionConfig = {
   },
   access: {
     read: assetScopedRead,
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess(),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
@@ -20,6 +35,7 @@ export const ImageryGuidelines: CollectionConfig = {
       type: 'text',
       required: true,
       label: 'Guidelines Name',
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       admin: {
         description: 'z.B. "Bildsprache", "Photography Guidelines"',
       },
@@ -415,8 +431,15 @@ export const ImageryGuidelines: CollectionConfig = {
         position: 'sidebar',
       },
       access: {
-        update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
+        update: ({ req }) => isCreatorOrAbove(req.user),
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

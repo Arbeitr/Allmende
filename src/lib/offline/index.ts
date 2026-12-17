@@ -1,6 +1,6 @@
 /**
  * Offline functionality exports
- * 
+ *
  * This module provides offline-first capabilities for the Brand Platform PWA:
  * - Brand content caching with LRU eviction (max 3 brands)
  * - Encrypted session storage with 24-hour validity
@@ -31,6 +31,9 @@ export {
   refreshSessionCache,
   type CachedSession,
 } from './session-cache'
+
+// Cleanup on logout / user change
+export { clearUserData, clearDataOnUserChange } from './clear-user-data'
 
 // Sync manager
 export {

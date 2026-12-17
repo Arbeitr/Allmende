@@ -24,7 +24,7 @@ class BP_Dashboard_Data_Collector {
      *
      * @return array{reachable:bool, latency_ms:int|null, plugin_version:string|null,
      *               wp_version:string|null, sso_users_count:int|null,
-     *               remaining_backup_codes:int|null, active_emergency_tokens:int|null,
+     *               remaining_backup_codes:int|null,
      *               emergency_access_enabled:bool|null, telemetry_enabled:bool|null,
      *               user_deletion_enabled:bool|null, soft_delete:bool|null,
      *               error:string|null}
@@ -71,9 +71,9 @@ class BP_Dashboard_Data_Collector {
         return array(
             'platform_url'           => $this->get_platform_url(),
             'sso_secret_configured'  => !empty($secret),
-            'soft_delete'            => $this->get_bool_setting('BRAND_PLATFORM_SSO_SOFT_DELETE', 'brand_platform_sso_soft_delete', false),
-            'telemetry_enabled'      => $this->get_bool_setting('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', 'brand_platform_sso_telemetry_enabled', true),
-            'user_deletion_enabled'  => $this->get_bool_setting('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', 'brand_platform_sso_enable_user_deletion', false),
+            'soft_delete'            => $this->get_bool_setting('BRAND_PLATFORM_SSO_SOFT_DELETE', 'brand_platform_soft_delete', false),
+            'telemetry_enabled'      => $this->get_bool_setting('BRAND_PLATFORM_SSO_TELEMETRY_ENABLED', 'brand_platform_telemetry_enabled', true),
+            'user_deletion_enabled'  => $this->get_bool_setting('BRAND_PLATFORM_SSO_ENABLE_USER_DELETION', 'brand_platform_enable_user_deletion', false),
             'backup_code_count'      => defined('BRAND_PLATFORM_SSO_BACKUP_CODE_COUNT')
                 ? intval(BRAND_PLATFORM_SSO_BACKUP_CODE_COUNT)
                 : intval(get_option('brand_platform_sso_backup_code_count', 10)),
@@ -109,8 +109,8 @@ class BP_Dashboard_Data_Collector {
         $now_ms = time() * 1000;
 
         $emergency_access = $this->get_bool_setting(
-            'BRAND_PLATFORM_SSO_ENABLE_EMERGENCY_ACCESS',
-            'brand_platform_sso_emergency_access',
+            'BRAND_PLATFORM_SSO_EMERGENCY_ACCESS',
+            'brand_platform_emergency_access',
             true
         );
 

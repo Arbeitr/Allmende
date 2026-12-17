@@ -296,6 +296,11 @@ function DpiPresetSelector({
 
 // --- Export functions ---
 
+// The canvas element is sized to the on-screen zoom; undo that so output matches template size
+function zoomIndependentMultiplier(canvas: FabricCanvas, multiplier: number) {
+  return multiplier / (canvas.getZoom() || 1)
+}
+
 function exportRaster(
   canvas: FabricCanvas,
   fileName: string,
@@ -306,7 +311,7 @@ function exportRaster(
   const dataUrl = canvas.toDataURL({
     format,
     quality: format === 'jpeg' ? jpegQuality / 100 : 1,
-    multiplier,
+    multiplier: zoomIndependentMultiplier(canvas, multiplier),
   })
 
   const ext = format === 'jpeg' ? 'jpg' : format
@@ -342,7 +347,7 @@ async function exportPDF(
   const dataUrl = canvas.toDataURL({
     format: 'png',
     quality: 1,
-    multiplier,
+    multiplier: zoomIndependentMultiplier(canvas, multiplier),
   })
 
   pdf.addImage(dataUrl, 'PNG', 0, 0, widthMm, heightMm)

@@ -1,38 +1,40 @@
 'use client'
 
+import { isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { useSession } from '@/lib/auth-client'
 import { useTranslations } from 'next-intl'
-import { redirect } from 'next/navigation'
+import { redirect, usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
-/**
- * Dashboard Layout with Role Guard
- *
- * This layout wraps all /dashboard/* routes and ensures only users
- * with the "admin" role can access them.
- *
- * Non-authenticated users are redirected to /login
- * Non-admin users are redirected to / with an error
- *
- * Note: /admin is reserved for Payload CMS admin panel
- */
+// Sub-pages restricted to super-admin only
+const SUPER_ADMIN_ONLY_PATHS = [
+  '/dashboard/users',
+  '/dashboard/invitations',
+  '/dashboard/settings',
+  '/dashboard/wordpress-sso',
+  '/dashboard/yunohost-sso',
+]
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession()
   const t = useTranslations('dashboard')
+  const pathname = usePathname()
 
   useEffect(() => {
     if (!isPending) {
       if (!session?.user) {
-        // Not logged in - redirect to login
         redirect('/login?redirect=/dashboard')
-      } else if (session.user.role !== 'admin') {
-        // Logged in but not admin - redirect home
+      } else if (!isSubAdminOrAbove(session.user)) {
         redirect('/')
+      } else if (
+        !isSuperAdmin(session.user) &&
+        SUPER_ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p))
+      ) {
+        redirect('/dashboard')
       }
     }
-  }, [session, isPending])
+  }, [session, isPending, pathname])
 
-  // Show loading state while checking session
   if (isPending) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -44,8 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     )
   }
 
-  // Don't render until we confirm user is admin
-  if (!session?.user || session.user.role !== 'admin') {
+  if (!session?.user || !isSubAdminOrAbove(session.user)) {
     return null
   }
 

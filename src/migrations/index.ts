@@ -20,6 +20,17 @@ import * as migration_20260707_213728 from './20260707_213728';
 import * as migration_20260708_113047 from './20260708_113047';
 import * as migration_20260804_223842 from './20260804_223842';
 import * as migration_20260805_101514 from './20260805_101514';
+import * as migration_20260808_005557 from './20260808_005557';
+import * as migration_20260808_123842 from './20260808_123842';
+import * as migration_20260809_153119 from './20260809_153119';
+import * as migration_20261024_000934 from './20261024_000934';
+import * as migration_20261024_162417 from './20261024_162417';
+import * as migration_20261024_193632_layout_grids from './20261024_193632_layout_grids';
+import * as migration_20261107_172437 from './20261107_172437';
+import * as migration_20261212_005200_hub_accent_logo from './20261212_005200_hub_accent_logo';
+import * as migration_20261212_020000_invitation_token_hash from './20261212_020000_invitation_token_hash';
+import * as migration_20261213_190000_brands_unlisted_members_only from './20261213_190000_brands_unlisted_members_only';
+import * as migration_20261214_000000_shared_rate_limits from './20261214_000000_shared_rate_limits';
 
 export const migrations = [
   {
@@ -130,6 +141,61 @@ export const migrations = [
   {
     up: migration_20260805_101514.up,
     down: migration_20260805_101514.down,
-    name: '20260805_101514'
+    name: '20260805_101514',
+  },
+  {
+    up: migration_20260808_005557.up,
+    down: migration_20260808_005557.down,
+    name: '20260808_005557',
+  },
+  {
+    up: migration_20260808_123842.up,
+    down: migration_20260808_123842.down,
+    name: '20260808_123842',
+  },
+  {
+    up: migration_20260809_153119.up,
+    down: migration_20260809_153119.down,
+    name: '20260809_153119',
+  },
+  {
+    up: migration_20261024_000934.up,
+    down: migration_20261024_000934.down,
+    name: '20261024_000934',
+  },
+  {
+    up: migration_20261024_162417.up,
+    down: migration_20261024_162417.down,
+    name: '20261024_162417',
+  },
+  {
+    up: migration_20261024_193632_layout_grids.up,
+    down: migration_20261024_193632_layout_grids.down,
+    name: '20261024_193632_layout_grids',
+  },
+  {
+    up: migration_20261107_172437.up,
+    down: migration_20261107_172437.down,
+    name: '20261107_172437',
+  },
+  {
+    up: migration_20261212_005200_hub_accent_logo.up,
+    down: migration_20261212_005200_hub_accent_logo.down,
+    name: '20261212_005200_hub_accent_logo'
+  },
+  {
+    up: migration_20261212_020000_invitation_token_hash.up,
+    down: migration_20261212_020000_invitation_token_hash.down,
+    name: '20261212_020000_invitation_token_hash',
+  },
+  {
+    up: migration_20261213_190000_brands_unlisted_members_only.up,
+    down: migration_20261213_190000_brands_unlisted_members_only.down,
+    name: '20261213_190000_brands_unlisted_members_only',
+  },
+  {
+    up: migration_20261214_000000_shared_rate_limits.up,
+    down: migration_20261214_000000_shared_rate_limits.down,
+    name: '20261214_000000_shared_rate_limits',
   },
 ];

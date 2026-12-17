@@ -1,79 +1,106 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { RichText } from '@/components/RichText'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { IconCheck, IconX, IconExternalLink } from '@tabler/icons-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { headingTag, type HeadingTag } from '@/components/ui/heading'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { IconCheck, IconX, IconExternalLink, IconDownload } from '@tabler/icons-react'
+import { extractPlainText } from '@/lib/utils/extract-plain-text'
 import type { IconographyGuideline, Media } from '@/payload-types'
+
+// An untouched Lexical editor still serializes to an empty root, so truthiness isn't enough
+const hasRichText = (content: unknown) => extractPlainText(content).length > 0
+
+type IconExample = NonNullable<IconographyGuideline['examples']>[number]
+type IconCategory = NonNullable<IconExample['category']>
+
+const CATEGORY_ORDER: IconCategory[] = [
+  'navigation',
+  'action',
+  'communication',
+  'status',
+  'social',
+  'other',
+  'local-group',
+  'event',
+  'campaign',
+  'partner',
+]
 
 interface IconographyDisplayProps {
   guidelines: IconographyGuideline[]
+  headingLevel?: number
 }
 
-export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
+export function IconographyDisplay({ guidelines, headingLevel = 2 }: IconographyDisplayProps) {
+  if (guidelines.length === 0) return null
+
+  // A brand can have several sets (e.g. a duplicated guideline); show all of them
+  const nested = guidelines.length > 1
+
+  return (
+    <div className="space-y-16">
+      {guidelines.map((guideline) => (
+        <div
+          key={guideline.id}
+          className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
+        >
+          <IconographySet guideline={guideline} nested={nested} headingLevel={headingLevel} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function IconographySet({
+  guideline,
+  nested,
+  headingLevel,
+}: {
+  guideline: IconographyGuideline
+  nested: boolean
+  headingLevel: number
+}) {
   const t = useTranslations('iconography')
 
-  // Combine all guidelines into one view (usually there's only one per brand)
-  const guideline = guidelines[0]
+  // With several sets the set name is the top heading, so inner headings drop one level
+  const SetHeading = headingTag(headingLevel)
+  const sectionLevel = nested ? headingLevel + 1 : headingLevel
+  const SectionHeading = headingTag(sectionLevel)
+  const SubHeading = headingTag(sectionLevel + 1)
+  const sectionClass = nested ? 'text-lg font-semibold' : 'text-xl font-semibold'
 
-  // Group examples by category for tabs
-  const examplesByCategory = useMemo(() => {
-    if (!guideline?.examples) return {}
-    return guideline.examples.reduce(
-      (acc, example) => {
-        const category = example.category || 'other'
-        if (!acc[category]) acc[category] = []
-        acc[category].push(example)
-        return acc
-      },
-      {} as Record<string, typeof guideline.examples>,
-    )
-  }, [guideline?.examples])
-
-  const exampleCategories = Object.keys(examplesByCategory)
-
-  // Group affiliation symbols by purpose for tabs
-  const symbolsByPurpose = useMemo(() => {
-    if (!guideline?.affiliationSymbols?.symbols) return {}
-    return guideline.affiliationSymbols.symbols.reduce(
-      (acc, symbol) => {
-        const purpose = symbol.purpose || 'other'
-        if (!acc[purpose]) acc[purpose] = []
-        acc[purpose].push(symbol)
-        return acc
-      },
-      {} as Record<string, typeof guideline.affiliationSymbols.symbols>,
-    )
-  }, [guideline?.affiliationSymbols?.symbols])
-
-  if (!guideline) return null
-
+  const specs = guideline.specifications
+  const hasOptical = hasRichText(specs?.opticalAlignment)
   const hasSpecs =
-    guideline.specifications?.strokeWidth ||
-    guideline.specifications?.cornerRadius ||
-    guideline.specifications?.gridSize ||
-    guideline.specifications?.padding ||
-    guideline.specifications?.opticalAlignment
+    specs?.strokeWidth || specs?.cornerRadius || specs?.gridSize || specs?.padding || hasOptical
 
   const hasSizingScale = guideline.sizingScale && guideline.sizingScale.length > 0
 
-  const hasColorGuidelines = !!guideline.colorGuidelines
+  const hasColorGuidelines = hasRichText(guideline.colorGuidelines)
+  const hasUsageGuidelines = hasRichText(guideline.affiliationSymbols?.guidelines)
+  const hasPlacementRules = hasRichText(guideline.affiliationSymbols?.placementRules)
+
+  const hasGuidelines =
+    hasSpecs || hasSizingScale || hasColorGuidelines || hasUsageGuidelines || hasPlacementRules
 
   const hasExamples = guideline.examples && guideline.examples.length > 0
-
-  const hasAffiliationSymbols =
-    guideline.affiliationSymbols?.guidelines ||
-    (guideline.affiliationSymbols?.symbols && guideline.affiliationSymbols.symbols.length > 0) ||
-    guideline.affiliationSymbols?.placementRules
 
   const hasDos = guideline.dos && guideline.dos.length > 0
   const hasDonts = guideline.donts && guideline.donts.length > 0
 
   const hasLibrary = guideline.iconLibrary?.name || guideline.iconLibrary?.url
-
-  const symbolPurposes = Object.keys(symbolsByPurpose)
 
   const styleLabels: Record<string, string> = {
     outline: 'Outline / Stroke',
@@ -82,28 +109,27 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
     mixed: 'Mixed',
   }
 
-  const categoryLabels: Record<string, string> = {
+  const categoryLabels: Record<IconCategory, string> = {
     navigation: t('categories.navigation'),
     action: t('categories.action'),
     communication: t('categories.communication'),
     status: t('categories.status'),
     social: t('categories.social'),
     other: t('categories.other'),
-  }
-
-  const purposeLabels: Record<string, string> = {
-    'local-group': t('purposes.localGroup'),
-    event: t('purposes.event'),
-    campaign: t('purposes.campaign'),
-    partner: t('purposes.partner'),
+    'local-group': t('categories.localGroup'),
+    event: t('categories.event'),
+    campaign: t('categories.campaign'),
+    partner: t('categories.partner'),
   }
 
   return (
-    <div className="space-y-16">
-      {/* Style & Description */}
-      <section>
-        <div className="flex items-center gap-3 mb-4">
-          <h2 className="text-xl font-semibold">{guideline.name}</h2>
+    <div className="space-y-12">
+      {/* Intro: set name, style and description */}
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <SetHeading className={nested ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>
+            {guideline.name}
+          </SetHeading>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
             {styleLabels[guideline.style] || guideline.style}
           </span>
@@ -113,289 +139,363 @@ export function IconographyDisplay({ guidelines }: IconographyDisplayProps) {
             <RichText content={guideline.description} />
           </div>
         )}
-      </section>
+      </header>
 
-      {/* Technical Specifications */}
-      {hasSpecs && (
+      {/* Icons & affiliation symbols in one gallery */}
+      {hasExamples && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('specifications')}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {guideline.specifications?.gridSize && (
-              <SpecCard label={t('gridSize')} value={`${guideline.specifications.gridSize}px`} />
-            )}
-            {guideline.specifications?.strokeWidth && (
-              <SpecCard
-                label={t('strokeWidth')}
-                value={`${guideline.specifications.strokeWidth}px`}
-              />
-            )}
-            {guideline.specifications?.cornerRadius && (
-              <SpecCard
-                label={t('cornerRadius')}
-                value={`${guideline.specifications.cornerRadius}px`}
-              />
-            )}
-            {guideline.specifications?.padding && (
-              <SpecCard label={t('padding')} value={`${guideline.specifications.padding}px`} />
-            )}
-          </div>
-          {guideline.specifications?.opticalAlignment && (
-            <div className="mt-6 prose prose-neutral dark:prose-invert max-w-none">
-              <RichText content={guideline.specifications.opticalAlignment} />
-            </div>
-          )}
+          <SectionHeading className={`${sectionClass} mb-4`}>{t('iconsAndSymbols')}</SectionHeading>
+          <IconGallery examples={guideline.examples || []} categoryLabels={categoryLabels} />
         </section>
       )}
 
-      {/* Sizing Scale */}
-      {hasSizingScale && (
+      {/* Guidelines: specs, sizes, color, usage, placement */}
+      {hasGuidelines && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">{t('sizingScale')}</h2>
-          <div className="flex flex-wrap items-end gap-6">
-            {guideline.sizingScale?.map((size, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-2">
-                <div
-                  className="flex items-center justify-center rounded-lg border bg-muted"
-                  style={{ width: size.size, height: size.size }}
-                >
-                  <div
-                    className="rounded bg-foreground/20"
-                    style={{ width: size.size * 0.6, height: size.size * 0.6 }}
-                  />
-                </div>
-                <div className="text-center">
-                  <div className="font-mono text-sm">{size.size}px</div>
-                  <div className="text-xs text-muted-foreground">{size.name}</div>
-                  {size.strokeWidth && (
-                    <div className="text-xs text-muted-foreground">
-                      stroke: {size.strokeWidth}px
+          <SectionHeading className={`${sectionClass} mb-6`}>{t('guidelines')}</SectionHeading>
+          <div className="space-y-8">
+            {(hasSpecs || hasSizingScale) && (
+              <div className="space-y-4">
+                <SubHeading className="text-base font-medium">{t('specifications')}</SubHeading>
+                {hasSpecs && (
+                  <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+                    {specs?.gridSize && (
+                      <SpecCard label={t('gridSize')} value={`${specs.gridSize}px`} />
+                    )}
+                    {specs?.strokeWidth && (
+                      <SpecCard label={t('strokeWidth')} value={`${specs.strokeWidth}px`} />
+                    )}
+                    {specs?.cornerRadius && (
+                      <SpecCard label={t('cornerRadius')} value={`${specs.cornerRadius}px`} />
+                    )}
+                    {specs?.padding && (
+                      <SpecCard label={t('padding')} value={`${specs.padding}px`} />
+                    )}
+                  </div>
+                )}
+                {hasOptical && (
+                  <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
+                    <RichText content={specs!.opticalAlignment!} />
+                  </div>
+                )}
+                {hasSizingScale && (
+                  <div>
+                    <div className="text-sm text-muted-foreground mb-3">{t('sizingScale')}</div>
+                    <div className="flex flex-wrap items-end gap-6">
+                      {guideline.sizingScale?.map((size, idx) => (
+                        <div key={idx} className="flex flex-col items-center gap-2">
+                          <div
+                            className="flex items-center justify-center rounded-lg border bg-muted"
+                            style={{ width: size.size, height: size.size }}
+                          >
+                            <div
+                              className="rounded bg-foreground/20"
+                              style={{ width: size.size * 0.6, height: size.size * 0.6 }}
+                            />
+                          </div>
+                          <div className="text-center">
+                            <div className="font-mono text-sm">{size.size}px</div>
+                            <div className="text-xs text-muted-foreground">{size.name}</div>
+                            {size.strokeWidth && (
+                              <div className="text-xs text-muted-foreground">
+                                stroke: {size.strokeWidth}px
+                              </div>
+                            )}
+                          </div>
+                          {size.useCase && (
+                            <div className="text-xs text-center text-muted-foreground max-w-20">
+                              {size.useCase}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  )}
-                </div>
-                {size.useCase && (
-                  <div className="text-xs text-center text-muted-foreground max-w-20">
-                    {size.useCase}
                   </div>
                 )}
               </div>
-            ))}
+            )}
+            {hasColorGuidelines && (
+              <ProseBlock
+                heading={SubHeading}
+                title={t('colorGuidelines')}
+                content={guideline.colorGuidelines!}
+              />
+            )}
+            {hasUsageGuidelines && (
+              <ProseBlock
+                heading={SubHeading}
+                title={t('usageRules')}
+                content={guideline.affiliationSymbols!.guidelines!}
+              />
+            )}
+            {hasPlacementRules && (
+              <ProseBlock
+                heading={SubHeading}
+                title={t('placementRules')}
+                content={guideline.affiliationSymbols!.placementRules!}
+              />
+            )}
           </div>
-        </section>
-      )}
-
-      {/* Color Guidelines */}
-      {hasColorGuidelines && (
-        <section>
-          <h2 className="text-xl font-semibold mb-4">{t('colorGuidelines')}</h2>
-          <div className="prose prose-neutral dark:prose-invert max-w-none">
-            <RichText content={guideline.colorGuidelines!} />
-          </div>
-        </section>
-      )}
-
-      {/* Example Icons with Tabs by Category */}
-      {hasExamples && (
-        <section>
-          <h2 className="text-xl font-semibold mb-6">{t('examples')}</h2>
-          {exampleCategories.length > 1 ? (
-            <IconExampleTabs
-              categories={exampleCategories}
-              examplesByCategory={examplesByCategory}
-              categoryLabels={categoryLabels}
-            />
-          ) : (
-            <IconGrid examples={guideline.examples || []} />
-          )}
-        </section>
-      )}
-
-      {/* Affiliation Symbols with Tabs by Purpose */}
-      {hasAffiliationSymbols && (
-        <section>
-          <h2 className="text-xl font-semibold mb-6">{t('affiliationSymbols')}</h2>
-          {guideline.affiliationSymbols?.guidelines && (
-            <div className="prose prose-neutral dark:prose-invert max-w-none mb-6">
-              <RichText content={guideline.affiliationSymbols.guidelines} />
-            </div>
-          )}
-          {symbolPurposes.length > 1 ? (
-            <AffiliationSymbolTabs
-              purposes={symbolPurposes}
-              symbolsByPurpose={symbolsByPurpose}
-              purposeLabels={purposeLabels}
-            />
-          ) : symbolPurposes.length === 1 ? (
-            <SymbolGrid symbols={symbolsByPurpose[symbolPurposes[0]] || []} />
-          ) : null}
-          {guideline.affiliationSymbols?.placementRules && (
-            <div className="mt-6">
-              <h3 className="text-lg font-medium mb-3">{t('placementRules')}</h3>
-              <div className="prose prose-neutral dark:prose-invert max-w-none">
-                <RichText content={guideline.affiliationSymbols.placementRules} />
-              </div>
-            </div>
-          )}
         </section>
       )}
 
       {/* Dos and Don'ts */}
       {(hasDos || hasDonts) && (
         <section>
-          <h2 className="text-xl font-semibold mb-6">
+          <SectionHeading className={`${sectionClass} mb-6`}>
             {t('dos')} & {t('donts')}
-          </h2>
+          </SectionHeading>
           <div className="grid gap-8 lg:grid-cols-2">
             {hasDos && (
-              <div>
-                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400">
-                  <IconCheck className="h-5 w-5" />
-                  {t('dos')}
-                </h3>
-                <ul className="space-y-3">
-                  {guideline.dos?.map((item, idx) => {
-                    const media = item.example as Media | undefined
-                    return (
-                      <li
-                        key={idx}
-                        className="rounded-lg border border-green-200 dark:border-green-800 p-4 bg-green-50 dark:bg-green-950/30"
-                      >
-                        <p className="font-medium">{item.rule}</p>
-                        {media?.url && (
-                          <div className="relative mt-3 aspect-video bg-white dark:bg-muted rounded overflow-hidden">
-                            <Image
-                              src={media.url}
-                              alt={item.rule}
-                              fill
-                              className="object-contain p-2"
-                            />
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
+              <RuleList
+                heading={SubHeading}
+                variant="do"
+                label={t('dos')}
+                items={guideline.dos || []}
+              />
             )}
             {hasDonts && (
-              <div>
-                <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400">
-                  <IconX className="h-5 w-5" />
-                  {t('donts')}
-                </h3>
-                <ul className="space-y-3">
-                  {guideline.donts?.map((item, idx) => {
-                    const media = item.example as Media | undefined
-                    return (
-                      <li
-                        key={idx}
-                        className="rounded-lg border border-red-200 dark:border-red-800 p-4 bg-red-50 dark:bg-red-950/30"
-                      >
-                        <p className="font-medium">{item.rule}</p>
-                        {media?.url && (
-                          <div className="relative mt-3 aspect-video bg-white dark:bg-muted rounded overflow-hidden">
-                            <Image
-                              src={media.url}
-                              alt={item.rule}
-                              fill
-                              className="object-contain p-2"
-                            />
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
+              <RuleList
+                heading={SubHeading}
+                variant="dont"
+                label={t('donts')}
+                items={guideline.donts || []}
+              />
             )}
           </div>
         </section>
       )}
 
-      {/* Icon Library Info */}
+      {/* Icon library source, kept apart from the brand's own guidelines */}
       {hasLibrary && (
         <section>
-          <h2 className="text-xl font-semibold mb-4">{t('library')}</h2>
-          <div className="rounded-lg border bg-card p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-medium">{guideline.iconLibrary?.name}</h3>
-                {guideline.iconLibrary?.version && (
-                  <p className="text-sm text-muted-foreground">
-                    Version {guideline.iconLibrary.version}
-                  </p>
-                )}
-                {guideline.iconLibrary?.license && (
-                  <p className="text-sm text-muted-foreground">
-                    License: {guideline.iconLibrary.license}
-                  </p>
-                )}
-              </div>
-              {guideline.iconLibrary?.url && (
-                <a
-                  href={guideline.iconLibrary.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-primary hover:underline"
-                >
-                  {t('viewLibrary')}
-                  <IconExternalLink className="h-4 w-4" />
-                </a>
+          <SectionHeading className={`${sectionClass} mb-4`}>{t('library')}</SectionHeading>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card px-5 py-4">
+            <div>
+              <div className="font-medium">{guideline.iconLibrary?.name}</div>
+              {(guideline.iconLibrary?.version || guideline.iconLibrary?.license) && (
+                <div className="text-sm text-muted-foreground">
+                  {[
+                    guideline.iconLibrary?.version && `v${guideline.iconLibrary.version}`,
+                    guideline.iconLibrary?.license,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
               )}
             </div>
+            {guideline.iconLibrary?.url && (
+              <a
+                href={guideline.iconLibrary.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+              >
+                {t('viewLibrary')}
+                <IconExternalLink className="h-4 w-4" />
+              </a>
+            )}
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+function ProseBlock({
+  heading: Heading,
+  title,
+  content,
+}: {
+  heading: HeadingTag
+  title: string
+  content: unknown
+}) {
+  return (
+    <div>
+      <Heading className="text-base font-medium mb-3">{title}</Heading>
+      <div className="prose prose-neutral dark:prose-invert max-w-none">
+        <RichText content={content as Parameters<typeof RichText>[0]['content']} />
+      </div>
+    </div>
+  )
+}
+
+function RuleList({
+  heading: Heading,
+  variant,
+  label,
+  items,
+}: {
+  heading: HeadingTag
+  variant: 'do' | 'dont'
+  label: string
+  items: NonNullable<IconographyGuideline['dos']>
+}) {
+  const isDo = variant === 'do'
+  const Icon = isDo ? IconCheck : IconX
+
+  return (
+    <div>
+      <Heading
+        className={`mb-3 flex items-center gap-1.5 text-sm font-medium ${
+          isDo ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+        }`}
+      >
+        <Icon className="h-4 w-4" />
+        {label}
+      </Heading>
+      <ul className="space-y-2">
+        {items.map((item, idx) => {
+          const media = item.example as Media | null | undefined
+          return (
+            <li
+              key={item.id || idx}
+              className={`flex items-center gap-3 rounded-md border p-2 ${
+                isDo
+                  ? 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30'
+                  : 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30'
+              }`}
+            >
+              {media?.url && (
+                <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-white dark:bg-muted">
+                  <Image src={media.url} alt={item.rule} fill className="object-contain p-1.5" />
+                </div>
+              )}
+              <p className="text-sm">{item.rule}</p>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
 
 function SpecCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 font-mono text-2xl font-semibold">{value}</div>
+    <div className="rounded-md border bg-card px-3 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="font-mono text-base font-semibold">{value}</div>
     </div>
   )
 }
 
-function IconExampleTabs({
-  categories,
-  examplesByCategory,
+function IconGallery({
+  examples,
   categoryLabels,
 }: {
-  categories: string[]
-  examplesByCategory: Record<string, IconographyGuideline['examples']>
-  categoryLabels: Record<string, string>
+  examples: IconExample[]
+  categoryLabels: Record<IconCategory, string>
 }) {
-  const [activeTab, setActiveTab] = useState(categories[0])
+  const t = useTranslations('iconography')
+  const [selected, setSelected] = useState<IconExample | null>(null)
+
+  const categories = CATEGORY_ORDER.filter((category) =>
+    examples.some((example) => (example.category || 'other') === category),
+  )
+
+  const grid = (items: IconExample[], showCategory: boolean) => (
+    <IconGrid
+      examples={items}
+      categoryLabels={categoryLabels}
+      showCategory={showCategory}
+      onSelect={setSelected}
+    />
+  )
+
+  const selectedMedia = selected?.file as Media | undefined
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <TabsList>
-        {categories.map((category) => (
-          <TabsTrigger key={category} value={category}>
-            {categoryLabels[category] || category}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {categories.map((category) => (
-        <TabsContent key={category} value={category}>
-          <IconGrid examples={examplesByCategory[category] || []} />
-        </TabsContent>
-      ))}
-    </Tabs>
+    <>
+      {categories.length > 1 ? (
+        <Tabs defaultValue="all">
+          <TabsList className="flex-wrap h-auto">
+            <TabsTrigger value="all">{t('all')}</TabsTrigger>
+            {categories.map((category) => (
+              <TabsTrigger key={category} value={category}>
+                {categoryLabels[category]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="all">{grid(examples, true)}</TabsContent>
+          {categories.map((category) => (
+            <TabsContent key={category} value={category}>
+              {grid(
+                examples.filter((example) => (example.category || 'other') === category),
+                false,
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      ) : (
+        grid(examples, false)
+      )}
+
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent>
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selected.name}</DialogTitle>
+                <DialogDescription>
+                  {categoryLabels[selected.category || 'other']}
+                </DialogDescription>
+              </DialogHeader>
+              {selectedMedia?.url && (
+                <div className="relative aspect-square w-full rounded-lg border bg-muted">
+                  <Image
+                    src={selectedMedia.url}
+                    alt={selected.name}
+                    fill
+                    className="object-contain p-8"
+                  />
+                </div>
+              )}
+              {selected.usage && (
+                <div>
+                  <div className="text-sm font-medium">{t('usage')}</div>
+                  <p className="mt-1 text-sm text-muted-foreground whitespace-pre-line">
+                    {selected.usage}
+                  </p>
+                </div>
+              )}
+              {selectedMedia?.url && (
+                <Button asChild>
+                  <a href={selectedMedia.url} download={selectedMedia.filename || true}>
+                    <IconDownload className="h-4 w-4" />
+                    {t('download')}
+                  </a>
+                </Button>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
-function IconGrid({ examples }: { examples: NonNullable<IconographyGuideline['examples']> }) {
+function IconGrid({
+  examples,
+  categoryLabels,
+  showCategory,
+  onSelect,
+}: {
+  examples: IconExample[]
+  categoryLabels: Record<IconCategory, string>
+  showCategory: boolean
+  onSelect: (example: IconExample) => void
+}) {
   return (
-    <div className="grid gap-4 grid-cols-4 sm:grid-cols-6 lg:grid-cols-8">
+    <div className="grid gap-4 grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
       {examples.map((example, idx) => {
         const media = example.file as Media
         return (
-          <div
-            key={idx}
-            className="flex flex-col items-center gap-2 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+          <button
+            type="button"
+            key={example.id || idx}
+            onClick={() => onSelect(example)}
+            className="flex flex-col items-center gap-2 rounded-lg border p-3 hover:bg-muted/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={example.name}
           >
             {media?.url && (
@@ -406,66 +506,15 @@ function IconGrid({ examples }: { examples: NonNullable<IconographyGuideline['ex
             <span className="text-xs text-center text-muted-foreground truncate w-full">
               {example.name}
             </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function AffiliationSymbolTabs({
-  purposes,
-  symbolsByPurpose,
-  purposeLabels,
-}: {
-  purposes: string[]
-  symbolsByPurpose: Record<
-    string,
-    NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']
-  >
-  purposeLabels: Record<string, string>
-}) {
-  const [activeTab, setActiveTab] = useState(purposes[0])
-
-  return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <TabsList>
-        {purposes.map((purpose) => (
-          <TabsTrigger key={purpose} value={purpose}>
-            {purposeLabels[purpose] || purpose}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {purposes.map((purpose) => (
-        <TabsContent key={purpose} value={purpose}>
-          <SymbolGrid symbols={symbolsByPurpose[purpose] || []} />
-        </TabsContent>
-      ))}
-    </Tabs>
-  )
-}
-
-function SymbolGrid({
-  symbols,
-}: {
-  symbols: NonNullable<NonNullable<IconographyGuideline['affiliationSymbols']>['symbols']>
-}) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {symbols.map((symbol, idx) => {
-        const media = symbol.symbol as Media
-        return (
-          <div key={idx} className="rounded-lg border overflow-hidden">
-            {media?.url && (
-              <div className="relative aspect-square bg-muted p-4">
-                <Image src={media.url} alt={symbol.name} fill className="object-contain p-4" />
-              </div>
+            {showCategory && (
+              <Badge
+                variant="secondary"
+                className="max-w-full truncate px-1.5 py-0 text-[10px] font-normal"
+              >
+                {categoryLabels[example.category || 'other']}
+              </Badge>
             )}
-            <div className="p-4">
-              <h4 className="font-medium">{symbol.name}</h4>
-              {symbol.usage && <p className="mt-1 text-sm text-muted-foreground">{symbol.usage}</p>}
-            </div>
-          </div>
+          </button>
         )
       })}
     </div>

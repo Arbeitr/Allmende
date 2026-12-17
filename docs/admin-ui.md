@@ -1,32 +1,48 @@
-# Admin User Management UI
+# Admin UI
 
-A frontend admin interface for managing users at `/admin/users`.
+The platform has two separate admin surfaces:
 
-## Features
+| URL | What it is | Auth | Who |
+|-----|-----------|------|-----|
+| `/admin` | **Payload CMS admin panel** (`src/app/(payload)/`) — edit collections (brands, assets, templates, media, …) and the `PlatformSettings` global | Payload session (via `/api/auth/payload-bridge`) | `admin`, `sub-admin` (`Users.access.admin` = `isSubAdminOrAbove`) |
+| `/dashboard` | **Frontend management pages** (`src/app/(frontend)/dashboard/`) — better-auth user management, invitations, feature flags, SSO monitoring | better-auth session | `admin`, `sub-admin` (sub-admin sees the overview only) |
 
-- **User List**: Paginated table with search and filtering
-- **Create User**: Admin can create users with specific roles
-- **Edit User**: Update name, email
-- **Role Management**: Change user roles inline
-- **Ban/Unban**: Temporarily or permanently ban users
-- **Delete User**: Permanently remove users
+## Dashboard Routes
+
+| Route | Purpose | Access |
+|-------|---------|--------|
+| `/dashboard` | Overview cards linking to the pages below and to `/admin` | `admin`, `sub-admin` |
+| `/dashboard/users` | better-auth user management | `admin` |
+| `/dashboard/invitations` | Invitation management | `admin` |
+| `/dashboard/settings` | Feature flags (`wordpressSsoEnabled`, `templateBuilderEnabled`, `yunohostSsoEnabled`) via `updatePlatformSettings` server action | `admin` |
+| `/dashboard/wordpress-sso` | WordPress SSO status & monitoring | `admin` |
+| `/dashboard/yunohost-sso` | OIDC SSO status & monitoring | `admin` |
+
+## User Management (`/dashboard/users`)
+
+- **User List**: Paginated table with search (`authClient.admin.listUsers`)
+- **Role Management**: Change user roles (`setRole`)
+- **Ban/Unban**: Temporarily or permanently ban users (`banUser` / `unbanUser`)
+- **Delete User**: Permanently remove users (`removeUser`)
 
 ## Access Control
 
-Only users with `role: "admin"` can access `/admin/*` routes.
+`src/app/(frontend)/dashboard/layout.tsx` is a client component that checks the better-auth session:
 
 ```typescript
-// src/app/(frontend)/admin/layout.tsx
-export default async function AdminLayout({ children }) {
-  const session = await auth.api.getSession({ headers: await headers() })
-  
-  if (!session?.user || session.user.role !== 'admin') {
-    redirect('/')
-  }
-  
-  return <AdminShell>{children}</AdminShell>
-}
+const SUPER_ADMIN_ONLY_PATHS = [
+  '/dashboard/users',
+  '/dashboard/invitations',
+  '/dashboard/settings',
+  '/dashboard/wordpress-sso',
+  '/dashboard/yunohost-sso',
+]
+// no session            → /login?redirect=/dashboard
+// not admin/sub-admin   → /
+// sub-admin on a SUPER_ADMIN_ONLY_PATH → /dashboard
 ```
+
+The backing API routes enforce roles server-side independently (see [API Reference](./api-reference.md)).
 
 ## UI Components
 
@@ -37,7 +53,7 @@ export default async function AdminLayout({ children }) {
 | Avatar | User initials or image | No |
 | Name | Display name | Yes |
 | Email | Email address | Yes |
-| Role | Badge (Admin/Creator/Viewer) | Yes |
+| Role | Badge (Super-Admin/Sub-Admin/Creator/Viewer) | Yes |
 | Status | Active/Banned | Yes |
 | Created | Registration date | Yes |
 | Actions | Dropdown menu | No |
@@ -54,9 +70,7 @@ const roleBadgeColors = {
 
 ### Actions Dropdown
 
-- **Edit** - Opens edit dialog
 - **Set Role** - Submenu with role options
-- **Reset Password** - Send password reset email
 - **Ban User** - Opens ban dialog with reason/expiry
 - **Unban User** - (shown if user is banned)
 - **Delete User** - Confirmation dialog
@@ -65,17 +79,13 @@ const roleBadgeColors = {
 
 ```
 src/app/(frontend)/dashboard/
-├── layout.tsx              # Admin role guard, sidebar
-├── page.tsx                # Dashboard overview
-├── users/
-│   ├── page.tsx            # Server component, auth check
-│   └── UsersTable.tsx      # Client component, data table
-├── invitations/
-│   └── page.tsx            # Invitation management (admin)
-├── wordpress-sso/
-│   └── page.tsx            # WordPress SSO status & monitoring
-└── yunohost-sso/
-    └── page.tsx            # YunoHost SSO status & monitoring (admin)
+├── layout.tsx              # Client-side role guard (admin / sub-admin)
+├── page.tsx                # Overview cards
+├── users/page.tsx          # User management (admin)
+├── invitations/page.tsx    # Invitation management (admin)
+├── settings/page.tsx       # Feature flags (admin)
+├── wordpress-sso/page.tsx  # WordPress SSO status & monitoring (admin)
+└── yunohost-sso/page.tsx   # OIDC SSO status & monitoring (admin)
 ```
 
 ## API Usage
@@ -105,27 +115,6 @@ const fetchUsers = async (page = 1, search = '') => {
   })
   setUsers(data?.users || [])
   setTotal(data?.total || 0)
-}
-```
-
-### Creating User
-
-```typescript
-const handleCreateUser = async (formData: FormData) => {
-  const { data, error } = await authClient.admin.createUser({
-    name: formData.get('name'),
-    email: formData.get('email'),
-    password: formData.get('password'),
-    role: formData.get('role'),
-  })
-  
-  if (error) {
-    toast.error(error.message)
-    return
-  }
-  
-  toast.success('User created')
-  fetchUsers()
 }
 ```
 
@@ -183,45 +172,6 @@ const handleBanUser = async (userId: string, reason: string, days?: number) => {
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Create User Dialog
-```
-┌─────────────────────────────────────┐
-│  Create New User                    │
-├─────────────────────────────────────┤
-│                                     │
-│  Name                               │
-│  ┌─────────────────────────────┐    │
-│  │ John Doe                    │    │
-│  └─────────────────────────────┘    │
-│                                     │
-│  Email                              │
-│  ┌─────────────────────────────┐    │
-│  │ john@example.com            │    │
-│  └─────────────────────────────┘    │
-│                                     │
-│  Password                           │
-│  ┌─────────────────────────────┐    │
-│  │ ••••••••••••                │    │
-│  └─────────────────────────────┘    │
-│                                     │
-│  Role                               │
-│  ┌─────────────────────────────┐    │
-│  │ Creator                   ▼ │    │
-│  └─────────────────────────────┘    │
-│                                     │
-│         [Cancel]  [Create User]     │
-└─────────────────────────────────────┘
-```
-
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| `n` | Open create user dialog |
-| `/` | Focus search input |
-| `Escape` | Close dialogs |
-| `←` `→` | Navigate pages |
-
 ## WordPress SSO Dashboard
 
 **Location**: `/dashboard/wordpress-sso` (admin only)
@@ -233,15 +183,17 @@ Displays aggregated SSO status from `/api/wordpress-sso/status`:
 - Recent audit log events
 - Configuration summary
 
-## YunoHost SSO Dashboard
+## OIDC SSO Dashboard
 
 **Location**: `/dashboard/yunohost-sso` (admin only)
 
-Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSettings`. Shows the current state of the YunoHost OIDC integration:
-- OIDC provider reachability (Pocket-ID discovery URL)
+Visible only when the `yunohostSsoEnabled` feature flag is active in `PlatformSettings` (the API returns 403 otherwise). Shows data from `GET /api/yunohost-sso/status`:
+- OIDC config presence flags (discovery URL, client ID, client secret — booleans only)
+- Pocket-ID REST API health (`checkPocketIdHealth`)
 - Number of active `yunohost_pending_sessions`
-- Recent `SsoAuditLog` entries filtered by `ssoProvider: 'yunohost'`
-- JIT-provisioned user count and any pending invitations with `isYunohostUser: true`
+- Last 20 `SsoAuditLog` entries with `method: 'yunohost_oidc'`
+
+See [Authentication → OIDC SSO](./authentication.md#oidc-sso-eg-pocket-id) for setup.
 
 ## Two-Factor Authentication Settings
 
@@ -267,12 +219,13 @@ Users can:
 
 Admin-only page for managing team member invitations. The page lists all invitations with their current status and allows admins to:
 
-- **Create invitation** — enter an email address, optional role (`creator` or `viewer`), and optional brand assignment. Triggers an email via Resend with a 7-day registration link.
+- **Create invitation** — enter an email address, optional role (`sub-admin`, `creator` or `viewer`), and optional brand assignment (brands loaded from `/api/brands/list`). Triggers an email via Resend with a 7-day registration link. With **SSO User (OIDC)** checked, first/last name are required and a Pocket-ID account is pre-provisioned.
 - **Resend invitation** — refreshes the expiry window and resends the email.
 - **Revoke invitation** — marks a pending invitation as `revoked` (audit record kept).
+- **Retry** — for SSO invitations in `failed` status, re-attempts Pocket-ID provisioning (`POST /api/invitations/:id/retry`).
 
-The invitation token is a 64-character hex value embedded in a registration URL: `/register?token=<token>`.
+The invitation token is a 64-character hex value embedded in a registration URL: `/register?token=<token>` (SSO invitations: `/login?auto_yunohost=1&invitation=<token>`).
 
-**Status lifecycle:** `pending` → `accepted` | `revoked` | `expired`
+**Status lifecycle:** `pending` → `accepted` | `revoked` | `expired` | `failed` (SSO provisioning failed)
 
 Daily limit: `INVITATION_DAILY_LIMIT` invitations per admin user per day (default: 10).

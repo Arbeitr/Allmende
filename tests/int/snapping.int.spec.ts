@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { SnapCalculator } from '@/lib/canvas/snapping/snap-calculator'
 import { GuideDetector } from '@/lib/canvas/snapping/guide-detector'
 import { SpatialIndex } from '@/lib/canvas/snapping/spatial-index'
+import { SnapManager } from '@/lib/canvas/snapping'
 import { SNAP_ZONES, zoomScaled } from '@/lib/canvas/snapping/constants'
 import type { AlignmentGuide, SnapConfig } from '@/lib/canvas/snapping/types'
 import { GuidePriority } from '@/lib/canvas/snapping/types'
@@ -410,5 +411,66 @@ describe('Guide ID stability', () => {
     guides.forEach((g) => {
       expect(g.id).not.toMatch(/obj-\d+-\d+-\d+-\d+/)
     })
+  })
+})
+
+// ─── Regressions: zoomed canvas + non-left/top origins ──────────────
+describe('SnapManager (zoomed canvas)', () => {
+  // The builder sizes the canvas element to template * zoom
+  function mockCanvas(templateW: number, templateH: number, zoom: number, objects: any[] = []) {
+    return {
+      getWidth: () => templateW * zoom,
+      getHeight: () => templateH * zoom,
+      getZoom: () => zoom,
+      getObjects: () => objects,
+    } as any
+  }
+
+  it('places canvas guides in template coordinates, not screen pixels', () => {
+    const manager = new SnapManager(mockCanvas(1080, 1920, 0.32), defaultConfig)
+    const obj = mockObj(540 - 100 + 3, 960 - 50 + 3, 200, 100) // 3px off true center
+
+    const guides = manager.detectGuides(obj, 0.32)
+    const vertical = guides.find((g) => g.type === 'vertical' && g.snapEdge === 'centerX')
+    const horizontal = guides.find((g) => g.type === 'horizontal' && g.snapEdge === 'centerY')
+
+    expect(vertical?.position).toBe(540)
+    expect(vertical?.end).toBe(1920)
+    expect(horizontal?.position).toBe(960)
+  })
+
+  it('does not report a false center at the scaled canvas size', () => {
+    const manager = new SnapManager(mockCanvas(1080, 1080, 0.57), defaultConfig)
+    const scaledCenter = (1080 * 0.57) / 2 // ≈ 308, where the old bug put the center
+    const obj = mockObj(scaledCenter - 50, scaledCenter - 50, 100, 100)
+
+    const guides = manager.detectGuides(obj, 0.57)
+    expect(guides.filter((g) => g.guideType === 'canvas')).toHaveLength(0)
+  })
+
+  it('ignores members of a moving multi-selection as snap targets', () => {
+    const a = mockObj(100, 100, 50, 50)
+    const b = mockObj(300, 100, 50, 50)
+    const manager = new SnapManager(mockCanvas(1080, 1080, 1, [a, b]), {
+      ...defaultConfig,
+      snapToCanvas: false,
+    })
+    manager.rebuildIndex()
+
+    const selection = { ...mockObj(100, 100, 250, 50), getObjects: () => [a, b] }
+    expect(manager.detectGuides(selection, 1)).toHaveLength(0)
+  })
+})
+
+describe('SnapCalculator (bbox delta)', () => {
+  it('moves by the bbox delta when left/top differ from the bbox (rotation, center origin)', () => {
+    const calc = new SnapCalculator(defaultConfig)
+    // Center-origin object: left/top is its center, bbox starts 50px earlier
+    const obj = { ...mockObj(47, 100, 100, 40), left: 97, top: 120 }
+    const guide = makeGuide({ type: 'vertical', position: 50, distance: 3, snapEdge: 'left' })
+
+    const result = calc.calculateSnapPosition(obj, [guide])
+    expect(result!.position.left).toBe(100) // shifted by +3 like the bbox
+    expect(result!.position.top).toBe(120) // untouched axis
   })
 })

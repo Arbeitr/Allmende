@@ -2,6 +2,7 @@ import { useRef, useCallback, useState, useEffect } from 'react'
 import type React from 'react'
 import type { Canvas as FabricCanvas } from 'fabric'
 import { CanvasHistoryManager } from '../canvas-history'
+import { BUILDER_SERIALIZED_PROPS } from '../canvas/serialization'
 
 export interface UseCanvasHistoryOptions {
   maxStates?: number
@@ -39,18 +40,8 @@ export function useCanvasHistory(
   const [isRestoring, setIsRestoring] = useState(false)
   // Synchronous guard — prevents race conditions from rapid undo/redo calls
   const isRestoringRef = useRef(false)
-  const initCalledRef = useRef(false)
-
-  // Initialize history manager
-  useEffect(() => {
-    if (!managerRef.current) {
-      managerRef.current = new CanvasHistoryManager(options)
-    }
-    return () => {
-      managerRef.current?.dispose()
-      managerRef.current = null
-    }
-  }, [options.maxStates, options.captureDelay])
+  const elementConfigsRef = useRef(elementConfigs)
+  elementConfigsRef.current = elementConfigs
 
   // Update can undo/redo flags
   const updateFlags = useCallback(() => {
@@ -61,11 +52,21 @@ export function useCanvasHistory(
     }
   }, [])
 
-  // Initialize history with current state (guarded against duplicate calls)
+  // Initialize history manager
+  useEffect(() => {
+    if (!managerRef.current) {
+      managerRef.current = new CanvasHistoryManager({ ...options, onChange: updateFlags })
+    }
+    return () => {
+      managerRef.current?.dispose()
+      managerRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options.maxStates, options.captureDelay, updateFlags])
+
+  // Reset history to the given state (call once the canvas content has finished loading)
   const initHistory = useCallback(
     (canvasData: any, configs: Record<string, any>) => {
-      if (initCalledRef.current) return
-      initCalledRef.current = true
       managerRef.current?.init(canvasData, configs)
       updateFlags()
     },
@@ -77,11 +78,11 @@ export function useCanvasHistory(
     (operationName?: string, immediate = false) => {
       if (!canvas || !managerRef.current || isRestoringRef.current) return
 
-      const canvasData = canvas.toObject(['name'])
-      managerRef.current.capture(canvasData, elementConfigs, operationName, immediate)
+      const canvasData = canvas.toObject(BUILDER_SERIALIZED_PROPS)
+      managerRef.current.capture(canvasData, elementConfigsRef.current, operationName, immediate)
       updateFlags()
     },
-    [canvas, elementConfigs, updateFlags],
+    [canvas, updateFlags],
   )
 
   // Mark drag operations for smart batching

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { LayoutSystemDisplay } from '@/components/brand/LayoutSystemDisplay'
@@ -35,7 +36,7 @@ export default async function LayoutsPage({ params }: { params: Promise<{ slug: 
   if (!brand) notFound()
 
   const { user } = await payload.auth({ headers })
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

@@ -22,15 +22,19 @@ src/app/
 │   │   │   └── route.ts          # WordPress SSO challenge flow
 │   │   └── yunohost/
 │   │       ├── complete/
-│   │       │   └── route.ts      # YunoHost TOTP verification + session creation
+│   │       │   └── route.ts      # OIDC SSO TOTP verification + session creation
 │   │       └── finalize/
-│   │           └── route.ts      # YunoHost OIDC callback (branch routing)
+│   │           └── route.ts      # OIDC SSO callback (branch routing)
 │   ├── brands/
 │   │   ├── list/
 │   │   │   └── route.ts          # List brands for admin dropdowns
+│   │   ├── import/
+│   │   │   └── route.ts          # Import brand from ZIP (brand-import.ts)
 │   │   └── [id]/
-│   │       └── assets/
-│   │           └── route.ts      # Aggregated brand assets (colors, typography, logos)
+│   │       ├── assets/
+│   │       │   └── route.ts      # Aggregated brand assets (colors, typography, logos)
+│   │       └── export/
+│   │           └── route.ts      # Export brand as ZIP (brand-export.ts)
 │   ├── health/
 │   │   └── route.ts              # Health check (for WordPress SSO plugin)
 │   ├── invitations/
@@ -42,6 +46,8 @@ src/app/
 │   │   └── [id]/
 │   │       ├── resend/
 │   │       │   └── route.ts      # Resend invitation email + refresh expiry
+│   │       ├── retry/
+│   │       │   └── route.ts      # Retry failed Pocket-ID provisioning
 │   │       └── revoke/
 │   │           └── route.ts      # Revoke invitation (sets status: revoked)
 │   ├── media/
@@ -50,6 +56,8 @@ src/app/
 │   │           └── route.ts      # Access-controlled media file serving (intercepts Payload default)
 │   ├── offline-bundle/
 │   │   └── route.ts              # PWA offline brand data bundle
+│   ├── platform-logo/
+│   │   └── route.ts              # Serves PlatformSettings.platformLogo file
 │   ├── user-creations/
 │   │   └── route.ts              # User creations CRUD
 │   ├── v1/
@@ -68,7 +76,7 @@ src/app/
 │   │   └── route.ts              # Emergency login telemetry receiver
 │   └── yunohost-sso/
 │       └── status/
-│           └── route.ts          # YunoHost SSO monitoring dashboard (admin)
+│           └── route.ts          # OIDC SSO monitoring dashboard (admin)
 └── (payload)/
     └── api/
         └── [...slug]/
@@ -77,34 +85,44 @@ src/app/
 
 ## Route Summary
 
+"Session" = `payload.auth()` (Payload JWT or better-auth cookie via the `better-auth` strategy) unless noted as better-auth (`auth.api.getSession`). "Flag" = route returns 403 when the PlatformSettings feature flag is off.
+
 | Route | Methods | Auth | Purpose |
 |-------|---------|------|---------|
-| `/api/auth/[...all]` | GET, POST | Built-in | All better-auth operations |
+| `/api/auth/[...all]` | GET, POST | Built-in | better-auth passthrough (`toNextJsHandler(auth)`): email/password, session, 2FA, OAuth2/OIDC callback, admin plugin endpoints |
 | `/api/auth/data-export` | GET | Session | GDPR data portability export |
-| `/api/auth/emergency-credentials` | POST | Session | Generate emergency tokens + backup codes |
-| `/api/auth/payload-bridge` | GET | Session | Bridge better-auth → Payload admin |
-| `/api/auth/wordpress-token` | POST | HMAC | WordPress emergency token exchange |
-| `/api/auth/wp-challenge` | POST | HMAC | WordPress SSO challenge flow |
-| `/api/auth/yunohost/finalize` | GET | OIDC callback | YunoHost OIDC callback; branch routing (pending session or JIT setup) |
-| `/api/auth/yunohost/complete` | POST | Pending cookie | TOTP verification; creates proper session (Branch A) |
-| `/api/brands/list` | GET | Admin | List brands for admin dropdowns |
+| `/api/auth/emergency-credentials` | POST | better-auth session, `wordpressSsoEnabled`, rate-limited | Regenerate WordPress backup codes |
+| `/api/auth/payload-bridge` | GET | better-auth session, admin/sub-admin, `wordpressSsoEnabled` | Sync user into Payload, redirect to `/admin` (unauth → `/login?redirect=/admin`) |
+| `/api/auth/wordpress-token` | POST | better-auth session (2FA for creator+), `wordpressSsoEnabled` | Issue 60-s HS256 JWT for WordPress login |
+| `/api/auth/wordpress-token` | GET | None, dev only (404 in prod) | Config status probe |
+| `/api/auth/wp-challenge` | GET | HMAC-signed challenge, `wordpressSsoEnabled` | Validate WP challenge; redirect back or to login |
+| `/api/auth/wp-challenge` | POST | HMAC challenge + better-auth session, rate-limited | Return signed response token |
+| `/api/auth/yunohost/finalize` | GET | Fresh OIDC session (≤60 s), IP rate limit, `yunohostSsoEnabled` | OIDC callback; Branch A (pending session → `/auth/yunohost/2fa`) or B (JIT → `yunohost_setup`) |
+| `/api/auth/yunohost/complete` | POST | `__Host-yunohost_pending` cookie + TOTP, `yunohostSsoEnabled` | Verify TOTP, create session (Branch A) |
+| `/api/brands/list` | GET | admin/sub-admin | List brands for admin dropdowns |
+| `/api/brands/import` | POST | admin/sub-admin | Import brand ZIP |
 | `/api/brands/[id]/assets` | GET | Session | Aggregated brand assets (parallel queries) |
+| `/api/brands/[id]/export` | GET | admin/sub-admin | Export brand + media as ZIP |
 | `/api/health` | GET, OPTIONS | None | Health check for WordPress plugin (CORS enabled) |
-| `/api/invitations` | GET, POST | Admin | List and create invitations |
-| `/api/invitations/validate` | GET | None | Pre-validate invitation token |
-| `/api/invitations/accept` | POST | None | Accept invitation after registration |
-| `/api/invitations/[id]/resend` | POST | Admin | Resend invitation + refresh 7-day expiry |
-| `/api/invitations/[id]/revoke` | POST | Admin | Revoke invitation |
-| `/api/media/file/[...filename]` | GET | Brand-scoped | Access-controlled file serving; enforces `mediaRead` before streaming bytes from disk |
-| `/api/offline-bundle` | GET | None | PWA offline brand data bundle |
-| `/api/user-creations` | GET, POST | Session | User creations CRUD |
-| `/api/v1/templates` | POST | admin/creator | RESTful template creation |
+| `/api/invitations` | GET, POST | Super-admin | List and create invitations (optionally Pocket-ID user) |
+| `/api/invitations/validate` | GET | None (token), IP rate-limited | Pre-validate invitation token (looked up by SHA-256 hash) |
+| `/api/invitations/accept` | POST | None (token + email match), IP rate-limited | Atomically claim + apply invitation for the newly registered user (bound by user id) |
+| `/api/invitations/[id]/resend` | POST | Super-admin | Resend invitation + refresh 7-day expiry |
+| `/api/invitations/[id]/retry` | POST | Super-admin | Retry Pocket-ID provisioning for `failed` SSO invitations |
+| `/api/invitations/[id]/revoke` | POST | Super-admin | Revoke `pending`/`failed` invitation |
+| `/api/media/file/[...filename]` | GET | `mediaRead` (Payload or better-auth session; anonymous allowed for public/unlisted brands) | Access-controlled file serving |
+| `/api/offline-bundle` | GET | Optional (queries run with `overrideAccess: false`) | PWA offline brand data bundle (rate-limited, 60 s per-user cache) |
+| `/api/platform-logo` | GET | None (intentionally public) | Stream PlatformSettings logo |
+| `/api/user-creations` | GET, POST | Session (both rate-limited; POST capped at 5 MB, per-user quota) | List own / create user creations |
+| `/api/v1/templates` | POST | admin/sub-admin/creator | Create template |
 | `/api/v1/templates/[id]` | GET | Session | Template by ID |
-| `/api/v1/templates/[id]/publish` | POST | admin/creator | Publish draft template |
-| `/api/v1/templates/[id]/generate-preview` | POST | admin/creator | Generate template preview image |
-| `/api/wordpress-sso/status` | GET | Admin | WordPress SSO monitoring dashboard data |
-| `/api/wordpress-telemetry` | POST | HMAC | Emergency login audit telemetry |
-| `/api/yunohost-sso/status` | GET | Admin | YunoHost SSO monitoring (config flags, pending sessions, recent audit events) |
+| `/api/v1/templates/[id]` | PATCH | admin/sub-admin, or creator on own template | Update template |
+| `/api/v1/templates/[id]` | DELETE | Super-admin | Delete template |
+| `/api/v1/templates/[id]/publish` | POST | admin/sub-admin/creator | Publish draft template |
+| `/api/v1/templates/[id]/generate-preview` | POST | admin/sub-admin/creator | Stub: returns 501 (previews are generated client-side) |
+| `/api/wordpress-sso/status` | GET | better-auth session, super-admin, `wordpressSsoEnabled` | WordPress SSO monitoring dashboard data |
+| `/api/wordpress-telemetry` | POST, OPTIONS | HMAC | Emergency login audit telemetry (CORS for `WORDPRESS_URL`) |
+| `/api/yunohost-sso/status` | GET | better-auth session, super-admin, `yunohostSsoEnabled` | OIDC SSO monitoring (config flags, pending sessions, recent audit events) |
 
 ## Authentication Check Pattern
 
@@ -224,7 +242,7 @@ export async function GET(request: Request) {
 ## Dynamic Route Segments
 
 ```typescript
-// src/app/api/templates/[id]/route.ts
+// src/app/api/v1/templates/[id]/route.ts (simplified)
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -305,11 +323,12 @@ This handles all better-auth routes:
 - `POST /api/auth/sign-up/email` - Email/password signup
 - `POST /api/auth/sign-out` - Logout
 - `GET /api/auth/session` - Get current session
-- `POST /api/auth/2fa/*` - 2FA operations (enable, disable, verify)
+- `POST /api/auth/two-factor/*` - 2FA operations (enable, disable, verify)
 - `POST /api/auth/change-password` - Change password
 - `POST /api/auth/reset-password` - Password reset
 - `POST /api/auth/forget-password` - Forgot password flow
-- Admin operations: `list-users`, `create-user`, `set-role`, `ban-user`, etc.
+- `GET /api/auth/oauth2/callback/yunohost` - genericOAuth (OIDC) callback → `callbackURL` `/api/auth/yunohost/finalize`
+- `/api/auth/admin/*` (admin plugin, `adminRoles: ['admin']`): `list-users`, `create-user`, `set-role`, `ban-user`, `remove-user`, etc.
 
 ## Health Check
 
@@ -359,32 +378,33 @@ This handles all better-auth routes:
 ## V1 Templates API
 
 ```typescript
-// POST /api/v1/templates — Admin/creator roles only
+// POST /api/v1/templates — admin/sub-admin/creator
 // Body: { name, description, category, brandId, format, formatType, tags, canvasData }
 // Creates new template with status=draft
 
 // GET /api/v1/templates/[id] — Authenticated
-// Returns template by ID with depth=2
+// PATCH /api/v1/templates/[id] — admin/sub-admin, or creator on own template (zod-validated body)
+// DELETE /api/v1/templates/[id] — super-admin only
 
-// POST /api/v1/templates/[id]/publish — Admin/creator roles only
+// POST /api/v1/templates/[id]/publish — admin/sub-admin/creator
 // Publishes draft template (validates required fields, updates status to 'published')
 
-// POST /api/v1/templates/[id]/generate-preview — Admin/creator roles only
-// Generates PNG preview thumbnail, stores in Media collection
+// POST /api/v1/templates/[id]/generate-preview — admin/sub-admin/creator
+// Not implemented server-side: returns 501; previews are generated client-side by the builder
 ```
 
 ## Emergency Credentials
 
 ```typescript
-// POST /api/auth/emergency-credentials — Authenticated (better-auth session)
-// Generates emergency access credentials for WordPress SSO fallback
+// POST /api/auth/emergency-credentials — better-auth session, wordpressSsoEnabled, rate-limited
+// Regenerates WordPress emergency backup codes (no emergency JWT any more)
 // Response: {
-//   emergencyToken: string,    // 30-day HS256-signed JWT
-//   backupCodes: string[],     // 10 one-time codes (PBKDF2 hashed for storage)
-//   expiresAt: string,         // Token expiration ISO date
-//   downloadText: string,      // Formatted text for download
+//   success: true,
+//   backupCodes: string[],          // WORDPRESS_SSO_BACKUP_CODE_COUNT (default 10), PBKDF2-hashed for WP
+//   backupCodesFormatted: string,
+//   backupCodesDownload: string,    // Text file content
 // }
-// Side effects: Syncs hashed credentials to WordPress via wordpress-sync.ts
+// Side effects: Syncs hashes to WordPress via wordpress-sync.ts (invalidates old codes)
 ```
 
 ## Brand Assets Aggregation

@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { signIn, useSession, twoFactor, authClient } from '@/lib/auth-client'
 import { setInvitationCookie } from '@/lib/actions/set-invitation-cookie'
+import { getSafeRedirect } from '@/lib/utils/safe-redirect'
 
 type RedirectState = 'checking' | 'redirecting' | 'error' | 'none'
 
@@ -28,7 +29,7 @@ interface LoginClientProps {
 export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/'
+  const redirect = getSafeRedirect(searchParams.get('redirect'))
   const isWordPressRedirect = redirect === 'wordpress'
 
   const { data: session, isPending: isSessionLoading } = useSession()
@@ -45,12 +46,12 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
   const [isAutoRedirecting, setIsAutoRedirecting] = useState(false)
   const t = useTranslations('loginPage')
 
-  // Check for YunoHost SSO error in URL query
+  // Check for OIDC SSO error in URL query
   const yunohostError = searchParams.get('yunohost_error')
   // Use .has() so trailing slashes appended by YunoHost redirect app (?auto_yunohost=1/)
   // don't break the strict === '1' check.
   const autoYunohost = searchParams.has('auto_yunohost')
-  // Check for invitation token in URL (for YunoHost invitations)
+  // Check for invitation token in URL (for SSO invitations)
   const invitationToken = searchParams.get('invitation')
 
   // Function to handle WordPress token generation and redirect
@@ -95,8 +96,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     }
   }, [session, isSessionLoading, isWordPressRedirect, handleWordPressRedirect])
 
-  // Auto-trigger YunoHost SSO when ?auto_yunohost=1 (e.g. clicked from YunoHost app portal)
-  // Also handles ?invitation=TOKEN for YunoHost invitations
+  // Auto-trigger OIDC SSO when ?auto_yunohost=1 (e.g. clicked from the YunoHost app portal)
+  // Also handles ?invitation=TOKEN for SSO invitations
   useEffect(() => {
     if (!autoYunohost || isSessionLoading) return
 
@@ -231,7 +232,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     }
   }
 
-  // Show spinner while auto-triggering YunoHost SSO
+  // Show spinner while auto-triggering OIDC SSO
   if (isAutoRedirecting) {
     return (
       <div className="container flex min-h-[80vh] items-center justify-center">
@@ -241,7 +242,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <IconLogin className="h-8 w-8 text-primary" />
             </div>
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
-            <h2 className="mb-2 text-xl font-semibold">{t('yunohostConnecting')}</h2>
+            <h1 className="mb-2 text-xl font-semibold">{t('yunohostConnecting')}</h1>
             <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
           </CardContent>
         </Card>
@@ -259,11 +260,11 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <IconBrandWordpress className="h-8 w-8 text-primary" />
             </div>
             <IconLoader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
-            <h2 className="mb-2 text-xl font-semibold">
+            <h1 className="mb-2 text-xl font-semibold">
               {wordpressRedirectState === 'checking'
                 ? t('checkingAuth')
                 : t('redirectingToWordpress')}
-            </h2>
+            </h1>
             <p className="text-center text-sm text-muted-foreground">{t('pleaseWait')}</p>
           </CardContent>
         </Card>
@@ -280,7 +281,7 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
               <IconBrandWordpress className="h-8 w-8 text-destructive" />
             </div>
-            <h2 className="mb-2 text-xl font-semibold">{t('redirectFailed')}</h2>
+            <h1 className="mb-2 text-xl font-semibold">{t('redirectFailed')}</h1>
             <p className="mb-6 text-center text-sm text-muted-foreground">
               {error ? t(`errors.${error}`) : t('redirectError')}
             </p>
@@ -321,12 +322,16 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                 <IconShieldLock className="h-6 w-6 text-primary" />
               </div>
-              <CardTitle className="text-2xl">{t('twoFactor.title')}</CardTitle>
+              <CardTitle as="h1" className="text-2xl">
+                {t('twoFactor.title')}
+              </CardTitle>
               <CardDescription>{t('twoFactor.description')}</CardDescription>
             </>
           ) : (
             <>
-              <CardTitle className="text-2xl">{t('title')}</CardTitle>
+              <CardTitle as="h1" className="text-2xl">
+                {t('title')}
+              </CardTitle>
               <CardDescription>
                 {isWordPressRedirect ? t('descriptionWordpress') : t('description')}
               </CardDescription>

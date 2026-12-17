@@ -1,5 +1,12 @@
 import type { CollectionConfig, Where } from 'payload'
-import { getAccessibleBrandIds } from '@/lib/access/brand-access'
+import { appendCopyOnDuplicate } from '@/lib/hooks/appendCopyOnDuplicate'
+import { syncMediaBrand } from '@/lib/hooks/syncMediaBrand'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  getAccessibleBrandIds,
+} from '@/lib/access/brand-access'
+import { isSuperAdmin } from '@/lib/access/roles'
 
 export const ComponentLibraries: CollectionConfig = {
   slug: 'component-libraries',
@@ -10,7 +17,7 @@ export const ComponentLibraries: CollectionConfig = {
   },
   access: {
     read: async ({ req }) => {
-      if (req.user?.role === 'admin') return true
+      if (isSuperAdmin(req.user)) return true
 
       const brandIds = await getAccessibleBrandIds(req)
       const brandConstraint: Where = { brand: { in: brandIds } }
@@ -21,15 +28,24 @@ export const ComponentLibraries: CollectionConfig = {
         and: [{ _status: { equals: 'published' } }, brandConstraint],
       } as Where
     },
-    create: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    update: ({ req }) => ['admin', 'creator'].includes(req.user?.role || ''),
-    delete: ({ req }) => req.user?.role === 'admin',
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
+  },
+  hooks: {
+    afterChange: [syncMediaBrand],
+    beforeChange: [
+      enforceBrandMembership,
+      async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
+        return data
+      },
+    ],
   },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
+      hooks: { beforeDuplicate: [appendCopyOnDuplicate] },
       label: 'Component Name',
     },
     {
@@ -110,6 +126,13 @@ export const ComponentLibraries: CollectionConfig = {
       admin: {
         description: 'Preview image for the component library panel',
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
 }

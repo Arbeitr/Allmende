@@ -2,7 +2,17 @@ import type { CollectionConfig } from 'payload'
 import { randomUUID } from 'crypto'
 import path from 'path'
 import { checkStorageQuota } from '@/lib/quotas'
-import { mediaRead } from '@/lib/access/brand-access'
+import {
+  brandScopedWriteAccess,
+  enforceBrandMembership,
+  mediaRead,
+} from '@/lib/access/brand-access'
+import { deleteVariantsFor } from '@/lib/media-variants'
+import {
+  ALLOWED_UPLOAD_MIME_TYPES,
+  validateAndSanitizeUpload,
+  type UploadFile,
+} from '@/lib/upload-validation'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -12,39 +22,24 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: mediaRead,
-    // Allow authenticated users to upload media
-    create: ({ req: { user } }) => {
-      // Admin and creator can upload
-      if (user?.role && ['admin', 'creator'].includes(user.role)) {
-        return true
-      }
-      return false
-    },
-    // Allow users to update their own uploads (admin can update all)
-    update: ({ req: { user } }) => {
-      if (user?.role === 'admin') return true
-      // For non-admins, we'd ideally check ownership, but Media doesn't track that
-      // For now, allow creators to update media
-      if (user?.role === 'creator') {
-        return true
-      }
-      return false
-    },
-    // Only admin can delete
-    delete: ({ req: { user } }) => user?.role === 'admin',
+    ...brandScopedWriteAccess({ allowUnbranded: true }),
   },
   hooks: {
     beforeOperation: [
       async ({ args, operation }) => {
         if ((operation === 'create' || operation === 'update') && args.req?.file) {
           const ext = path.extname(args.req.file.name)
+          // Validate on the original name (extension must match the real content)
+          await validateAndSanitizeUpload(args.req.file as UploadFile)
           args.req.file.name = `${randomUUID()}${ext}`
         }
         return args
       },
     ],
     beforeChange: [
+      enforceBrandMembership,
       async ({ req, data, operation }) => {
+        if (operation === 'create' && req.user) data.createdBy = req.user.id
         if (operation === 'create') {
           const brandId = data?.brand as number | undefined
           const filesize = (req.file?.size ?? data?.filesize ?? 0) as number
@@ -53,6 +48,20 @@ export const Media: CollectionConfig = {
           }
         }
         return data
+      },
+    ],
+    afterDelete: [
+      async ({ doc, req }) => {
+        try {
+          await deleteVariantsFor([
+            doc.filename,
+            doc.sizes?.thumbnail?.filename,
+            doc.sizes?.card?.filename,
+            doc.sizes?.hero?.filename,
+          ])
+        } catch (error) {
+          req.payload.logger.warn(`[Media] Failed to remove cached variants: ${error}`)
+        }
       },
     ],
   },
@@ -97,13 +106,21 @@ export const Media: CollectionConfig = {
       label: 'Brand',
       admin: {
         position: 'sidebar',
-        description: 'Associate this media with a brand (for storage quota tracking)',
+        description:
+          'Controls who can see this file (members of private brands only) and counts toward the brand storage quota. Filled automatically when the file is used in a brand document.',
       },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Created By',
+      admin: { readOnly: true },
     },
   ],
   upload: {
     staticDir: 'media',
-    mimeTypes: ['image/*', 'application/pdf', 'application/zip', 'application/postscript'],
+    mimeTypes: ALLOWED_UPLOAD_MIME_TYPES,
     imageSizes: [
       {
         name: 'thumbnail',

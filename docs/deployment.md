@@ -16,12 +16,12 @@ This guide covers deploying Brand Platform to a self-managed VPS using Docker Co
 
 ```mermaid
 flowchart TD
-  A["Fill in .env"] --> B["bash deploy/deploy-remote.sh root@ip"]
-  B --> C["scp .env + setup.sh to server"]
-  C --> D["setup.sh runs as root"]
+  A["Fill in .env"] --> B["scp .env + setup.sh to server"]
+  B --> C["Run setup.sh as root"]
+  C --> D["Generate deploy key · add to GitHub"]
   D --> E["Phase A: System hardening\nDocker · swap · deploy user · SSH · UFW · fail2ban"]
   E --> F["Phase B: App deployment\ngit clone → build → docker compose up"]
-  F --> G["Poll /api/health until 200"]
+  F --> G["Poll /api/health/ready until 200"]
   G --> H["Migrations\nPayload + better-auth"]
   H --> I["Print manual steps\nRemoves .env + setup.sh from root home"]
 ```
@@ -30,8 +30,8 @@ flowchart TD
 
 - Domain A record pointing to the server IP (**Cloudflare proxy disabled**, gray cloud — required for TLS)
 - SSH key added to Hetzner during server creation
-- GitHub fine-grained PAT with **Contents: read-only** scope
-- `.env` filled in — including `GITHUB_REPO_URL`, `GITHUB_PAT`, and optionally `GIT_BRANCH` (default: `main`)
+- Admin access to the GitHub repo (to add a read-only Deploy Key)
+- `.env` filled in — including `GITHUB_REPO_URL` and optionally `GIT_BRANCH` (default: `main`)
 
 ## First Deploy
 
@@ -39,16 +39,17 @@ flowchart TD
 
 ```bash
 cp .env.example .env
-# Edit .env — set all required values (DOMAIN, passwords, secrets, GITHUB_PAT, etc.)
+# Edit .env — set all required values (DOMAIN, passwords, secrets, etc.)
 ```
 
-### 2. One command
+### 2. Copy files and run setup
 
 ```bash
-bash deploy/deploy-remote.sh root@<server-ip>
+scp .env deploy/setup.sh root@<server-ip>:/root/
+ssh root@<server-ip> bash /root/setup.sh
 ```
 
-This copies `.env` and `deploy/setup.sh` to the server and runs the full setup remotely (~5–8 min). Output is streamed to your terminal.
+Setup takes ~5–8 min. At the clone step it generates a read-only SSH deploy key (`/root/.ssh/brand-platform_deploy`), prints the public key and waits. Add it at `https://github.com/<owner>/<repo>/settings/keys/new` **without** write access, then press Enter. GitHub's SSH host key is pinned from `api.github.com/meta` (no trust-on-first-use).
 
 **What it does automatically:**
 - Installs Docker (official repo), UFW, fail2ban, unattended-upgrades
@@ -63,6 +64,10 @@ This copies `.env` and `deploy/setup.sh` to the server and runs the full setup r
 - Runs all Payload + better-auth migrations
 - Removes sensitive files from root home
 - Prints remaining manual steps
+
+> ⚠ Setup disables root SSH login and only allows the `deploy` user, whose `authorized_keys` are copied from `/root/.ssh/authorized_keys`. Make sure your public key is in that file first, otherwise only the provider's web console will get you back in.
+
+Afterwards, continue with [After deploy completes](#3-after-deploy-completes). Updates work as described in [Updates](#updates) (`sudo bash /srv/brand-platform/deploy/setup.sh --update`).
 
 ### 3. After deploy completes
 
@@ -93,23 +98,49 @@ Then log in at `https://your-domain.com/login`.
 > ssh deploy@<server-ip> "cd /srv/brand-platform && docker compose logs caddy | grep obtained"
 > ```
 
-## Updates
+### Client IP and rate limiting
 
-**From your local machine** (also copies the latest `setup.sh` from your working tree first):
+The app rate-limits by the `X-Real-IP` header only; `X-Forwarded-For` is ignored because clients can spoof it. The [Caddyfile](../Caddyfile) sets `X-Real-IP` to Caddy's resolved `{client_ip}` (overwriting any client-supplied value). The app must therefore only be reachable through Caddy (it binds to `127.0.0.1`).
 
-```bash
-bash deploy/deploy-remote.sh deploy@<server-ip> --update
+Trust for upstream proxies is configured **in Caddy**, not in the app. With Cloudflare proxied (orange cloud), set the Cloudflare ranges (https://www.cloudflare.com/ips/) in `.env` so Caddy reads `CF-Connecting-IP`:
+
+```env
+CADDY_TRUSTED_PROXIES=173.245.48.0/20 103.21.244.0/22 ...   # space-separated, all Cloudflare IPv4 + IPv6 ranges
 ```
 
-**Directly on the server** (if you're already SSH'd in):
+Without it Caddy trusts only private ranges, so behind Cloudflare all users would share Cloudflare edge IPs. Verify with `curl -H 'X-Forwarded-For: 1.2.3.4' https://your-domain/api/health` that spoofed headers do not change the rate-limit IP.
+
+## Updates
+
+SSH into the server and run:
 
 ```bash
 sudo bash /srv/brand-platform/deploy/setup.sh --update
 ```
 
-Both do the same thing: pull latest code, rebuild images with `--no-cache`, take a database backup, restart services, wait for health, run migrations, prune old images. The local wrapper just ensures any changes you've made to `setup.sh` itself are pushed to the server before running.
+This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, validates `.env` by booting the new image once (aborting before anything is stopped if validation fails), runs migrations against the running database, then recreates the services, waits for health and prunes old images.
+
+**Migrating from a PAT:** the first `--update` on an older server generates the deploy key, prints the public key if GitHub doesn't know it yet (add it as a read-only Deploy Key and re-run), switches `origin` to SSH and removes the PAT rule from `/root/.gitconfig`. Afterwards delete `GITHUB_PAT` from `/srv/brand-platform/.env` and revoke the token on GitHub.
+
+**Rotating the key:** delete `/root/.ssh/brand-platform_deploy*`, remove the old Deploy Key on GitHub, and run `--update` again.
 
 > **Note**: Root SSH is disabled after first setup. Updates always use the `deploy` user.
+
+### PHP security updates (WordPress / YunoHost hosts)
+
+```bash
+sudo bash ~/setup.sh --php   # on the PHP host, after copying deploy/setup.sh there
+```
+
+No `.env` needed. On the target host this:
+
+- adds `ppa:ondrej/php` on Ubuntu (Debian/YunoHost keeps its Sury repo) and upgrades all installed PHP packages
+- on the WordPress host (`/etc/nginx/sites-available/wordpress`), migrates to PHP 8.4: installs matching `php8.4-*` extensions, switches the nginx socket (backup: `wordpress.bak-php<old>`), stops and disables the old `php*-fpm` (packages kept for rollback)
+- fails if an active PHP-FPM is end-of-life (< 8.2) or below the fixed release for CVE-2026-109618/109619 (8.2.35, 8.3.36, 8.4.27, 8.5.12) — rerun once the repository ships the fix
+
+The command is idempotent. YunoHost PHP is patched on its current branch only.
+
+**Rollback (WordPress):** `cp /etc/nginx/sites-available/wordpress.bak-php8.3 /etc/nginx/sites-available/wordpress && systemctl enable --now php8.3-fpm && systemctl reload nginx`
 
 ## Verifying the Stack
 
@@ -120,17 +151,56 @@ cd /srv/brand-platform
 docker compose ps                         # All containers running
 docker compose logs caddy | grep obtained  # TLS cert issued
 curl https://your-domain.com/api/health   # Returns {"status":"ok"}
+curl https://your-domain.com/api/health/ready  # Returns {"status":"ok","db":"ok",...}
 ```
+
+## Observability
+
+| Concern | Where |
+|---------|-------|
+| Logs | Structured JSON (pino) on stdout of every container: `docker compose logs -f app \| jq`. Level via `LOG_LEVEL`. Personal data (emails, tokens, cookies, IPs) is redacted; user identifiers appear only as keyed hashes (`user`, `src/lib/logger.ts`). Use `createLogger('module')` in server code (ESLint `no-console`). |
+| Request ids | Caddy sets `X-Request-Id`; use `getRequestLogger(request, 'module')` to bind it to log lines. |
+| Errors | Reports to any Sentry-compatible tracker (e.g. your existing GlitchTip) when `GLITCHTIP_DSN` is set. Events are sent by a small fetch-based reporter (`src/lib/error-tracking.ts`, no SDK) and scrubbed there: no user, cookies, headers, bodies, query strings, breadcrumbs or server name; emails in messages are masked. Log error messages/stacks mask emails too. |
+| Metrics | `GET /api/metrics` (Prometheus format, `Authorization: Bearer $METRICS_TOKEN`; 404 if no token set). Caddy only serves `/api/metrics` and `/api/health/dependencies` to IPs in `OBSERVABILITY_ALLOWED_IPS` (space-separated CIDRs, default loopback only), so add your Kuma/Prometheus host or VPN range to `.env`: HTTP counters/latency (`withMetrics`), `brand_platform_db_up`, `rate_limit_hits_total`, `security_events_total`, Node defaults. |
+| Security events | `securityEvent()` (`src/lib/security-events.ts`) logs `event: security.*`, increments a counter and, for `critical` severity, reports to GlitchTip and emails admins (Resend, 15 min cooldown per event/subject). |
+| Status page | Point your existing Uptime Kuma at the platform. `status/provision-monitors.py` (header explains usage) creates monitors for the app, `/api/health/dependencies` (DB + Payload queries + WordPress + Pocket-ID), keyword checks on `/`, `/login` and `/brand`, WordPress, Pocket-ID and Resend plus a status page. Use generic monitor names if the page is public. |
+
+Optional: `deploy/observability/docker-compose.yml` is a standalone Uptime Kuma + GlitchTip stack for hosts that don't have them yet. It is not part of the platform stack; run it elsewhere behind your own reverse proxy.
+
+When the monitor runs on another host, point `status/provision-monitors.py` at the public URLs, set `OBSERVABILITY_ALLOWED_IPS` and use `https://<DOMAIN>/api/health/dependencies` instead of the internal `app:3000` URL.
+
+## Content Security Policy
+
+The app enforces a nonce-based CSP from `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `CSP violation` (`event: csp.violation`) by `/api/csp-report`.
+
+Nonces make pages dynamically rendered. WordPress is unaffected (the policy only applies to platform pages; `connect-src` keeps `WORDPRESS_URL`).
+
+## Single-Instance Constraints
+
+The platform is designed to run as **exactly one app container**. Several parts keep state on the local disk or in process memory:
+
+| State | Where | Effect with more than one instance |
+|-------|-------|------------------------------------|
+| Uploaded media | Local disk, `/srv/brand-platform-media` → `/app/media` | Files uploaded on one instance are missing on the others |
+| Resized image variants | Local disk, `/srv/brand-platform-cache` → `/app/.cache/media-variants` | Cache is per instance (no correctness issue, only duplicate work) |
+
+Rate limits, auth lockouts and TOTP replay protection are stored in Postgres (`rate_limiter`, `yunohost_used_totp`), so they are shared between instances and survive restarts. Auth, lockout and SSO-finalize checks fail closed: if the store errors, the request is denied (HTTP 503). Telemetry limits fail open.
+
+Pending SSO sessions are stored in Postgres (`yunohost_pending_sessions`) and work across instances.
+
+**Before scaling out**, move media to shared object storage (e.g. a Payload S3 storage adapter), and put the instances behind a load balancer.
 
 ## Maintenance
 
 ### View logs
 
 ```bash
-docker compose logs -f app       # App logs (live)
+docker compose logs -f app       # App logs (live, JSON)
 docker compose logs -f caddy     # Caddy/TLS logs
 docker compose logs -f postgres  # Database logs
 ```
+
+Container logs are rotated (`json-file`, 10 MB × 3 files per service). Containers have memory/CPU limits that can be overridden in `.env` (`APP_MEM_LIMIT`, `APP_CPUS`, `POSTGRES_MEM_LIMIT`, `POSTGRES_CPUS`, `CADDY_MEM_LIMIT`, `CADDY_CPUS`). The app runs under `tini` with an exec-form `CMD`, so `docker compose stop` shuts Node down gracefully (30 s grace period). Image tags for `postgres` and `caddy` are pinned in `docker-compose.yml`; bump them deliberately (PostgreSQL major upgrades need a dump/restore).
 
 ### Database backup
 
@@ -139,7 +209,7 @@ cd /srv/brand-platform
 docker compose exec postgres pg_dump -U payload brand_platform > backup-$(date +%Y%m%d).sql
 ```
 
-Automatic backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql`.
+Automatic gzip-compressed backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql.gz`. A failed or empty backup aborts the update; set `SKIP_BACKUP=1` to override. Only the newest `BACKUP_KEEP` (default 5) are kept.
 
 ### Restore backup
 
@@ -170,10 +240,11 @@ Common causes: missing env vars, database not ready, canvas native deps missing.
 
 ### Health check failing
 
-The healthcheck uses `http://127.0.0.1:3000/api/health`. If it fails, check:
+The healthcheck uses `http://127.0.0.1:3000/api/health/ready`, which also checks the database. A 503 means the app is up but cannot reach Postgres. Check:
 
 ```bash
-docker compose exec app wget -qO- http://127.0.0.1:3000/api/health
+docker compose exec app wget -qO- http://127.0.0.1:3000/api/health/ready
+docker compose ps postgres
 ```
 
 ### better-auth tables missing
@@ -187,20 +258,19 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 ### Git clone failed
 
-The most common causes are an expired/invalid PAT or a wrong repo URL.
+The most common causes are a missing Deploy Key on GitHub or a wrong repo URL.
 
 ```bash
 # On the server, verify the values in .env
-grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' /srv/brand-platform/.env 2>/dev/null || grep -E 'GITHUB_REPO_URL|GITHUB_PAT|GIT_BRANCH' ~/.env
+grep -E 'GITHUB_REPO_URL|GIT_BRANCH' /srv/brand-platform/.env 2>/dev/null || grep -E 'GITHUB_REPO_URL|GIT_BRANCH' ~/.env
 
-# Test the PAT manually
-git ls-remote https://oauth2:<your-pat>@github.com/<owner>/<repo>.git HEAD
+# Show the public key to add as a read-only Deploy Key, and test access
+sudo cat /root/.ssh/brand-platform_deploy.pub
+sudo GIT_SSH_COMMAND="ssh -i /root/.ssh/brand-platform_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/brand-platform_known_hosts" \
+  git ls-remote git@github.com:<owner>/<repo>.git HEAD
 ```
 
-Once corrected, re-run setup:
-```bash
-bash deploy/deploy-remote.sh root@<server-ip>
-```
+Once corrected, re-run `bash /root/setup.sh` (first install) or `sudo bash /srv/brand-platform/deploy/setup.sh --update`.
 
 ### Docker build failed (pnpm engine error)
 
@@ -235,18 +305,18 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 ### Update rollback
 
-Before every update, `setup.sh` creates a backup at `/srv/backup-pre-update-<timestamp>.sql`.
+Before every update, `setup.sh` creates a gzip backup at `/srv/backup-pre-update-<timestamp>.sql.gz` (aborts the update if it fails; `SKIP_BACKUP=1` opts out, `BACKUP_KEEP` sets retention, default 5).
 
 ```bash
 # List available backups
-ls -lh /srv/backup-pre-update-*.sql
+ls -lh /srv/backup-pre-update-*.sql.gz
 
 # Stop the app and restore
 cd /srv/brand-platform
 docker compose down
 docker compose up -d postgres
 sleep 5
-docker compose exec -T postgres psql -U payload brand_platform < /srv/backup-pre-update-<timestamp>.sql
+docker compose exec -T postgres psql -U payload brand_platform < <(gunzip -c /srv/backup-pre-update-<timestamp>.sql.gz)
 docker compose up -d
 ```
 

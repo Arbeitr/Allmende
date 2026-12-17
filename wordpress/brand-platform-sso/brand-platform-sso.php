@@ -3,9 +3,10 @@
  * Plugin Name: Brand Platform SSO
  * Plugin URI: https://github.com/your-org/brand-platform
  * Description: Single Sign-On Integration mit Brand Platform über better-auth
- * Version: 2.5.6
+ * Version: 2.6.0
  * Author: Brand Platform Team
  * License: GPL v2 or later
+ * Requires PHP: 8.2
  * 
  * Installation:
  * 1. Copy this folder to wp-content/plugins/brand-platform-sso/
@@ -16,6 +17,16 @@
  * define('BRAND_PLATFORM_SSO_SECRET', 'your-shared-secret-here');
  * define('BRAND_PLATFORM_URL', 'http://localhost:3000');
  * 
+ * New in v2.6.0:
+ * - Fix: Emergency telemetry is signed over the wordpress_url that is sent (was rejected by the platform)
+ * - Push endpoints accept ?sig=&ts= query parameters (X-SSO-* headers remain as fallback)
+ * - sub-admin maps to the WordPress editor role
+ * - Optional BRAND_PLATFORM_SSO_SECRET_PREVIOUS for secret rotation
+ * - Pushing an empty backup code list revokes all backup codes of a user
+ *
+ * New in v2.5.7:
+ * - Requires PHP 8.2+ (PHP 7.x/8.1 are EOL and affected by CVE-2026-109618/109619)
+ *
  * New in v2.5.4:
  * - Fix: Health check endpoint changed from GET to POST so Varnish/LiteSpeed Cache
  *   never serves a cached response and custom headers (X-SSO-Signature, X-SSO-Timestamp)
@@ -100,7 +111,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('BRAND_PLATFORM_SSO_VERSION', '2.5.6');
+define('BRAND_PLATFORM_SSO_VERSION', '2.6.0');
 define('BRAND_PLATFORM_SSO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
 
@@ -108,6 +119,7 @@ define('BRAND_PLATFORM_SSO_DB_VERSION', '2.0.0');
  * Configuration Constants (define in wp-config.php):
  * 
  * BRAND_PLATFORM_SSO_SECRET              - Shared secret for JWT/signature verification (required)
+ * BRAND_PLATFORM_SSO_SECRET_PREVIOUS   - Previous secret, accepted for verification during secret rotation (optional)
  * BRAND_PLATFORM_URL                     - Brand Platform URL (required)
  * BRAND_PLATFORM_SSO_ENABLE_USER_DELETION - Enable/disable user deletion feature (optional, default: false)
  * BRAND_PLATFORM_SSO_FALLBACK_USER_ID    - User ID to reassign content to on deletion (optional, defaults to first admin)
@@ -321,6 +333,8 @@ class Brand_Platform_SSO {
         if (isset($body['backup_code_hashes']) && is_array($body['backup_code_hashes'])) {
             $sanitized_hashes = array_map('sanitize_text_field', $body['backup_code_hashes']);
             update_user_meta($user->ID, '_backup_code_hashes', $sanitized_hashes);
+            // An empty list revokes all backup codes
+            update_user_meta($user->ID, '_remaining_backup_codes', count($sanitized_hashes));
         }
         if (isset($body['backup_code_salt'])) {
             update_user_meta($user->ID, '_backup_code_salt', sanitize_text_field($body['backup_code_salt']));
@@ -1061,6 +1075,34 @@ class Brand_Platform_SSO {
             : get_option('brand_platform_sso_secret', '');
     }
     
+    /**
+     * Get secrets accepted for verifying inbound signatures.
+     * 
+     * The current secret comes first; BRAND_PLATFORM_SSO_SECRET_PREVIOUS (optional)
+     * is accepted during a secret rotation window.
+     * 
+     * @return string[]
+     */
+    private function get_sso_verification_secrets() {
+        $secrets = array($this->get_sso_secret());
+        if (defined('BRAND_PLATFORM_SSO_SECRET_PREVIOUS') && BRAND_PLATFORM_SSO_SECRET_PREVIOUS) {
+            $secrets[] = BRAND_PLATFORM_SSO_SECRET_PREVIOUS;
+        }
+        return array_values(array_filter($secrets));
+    }
+    
+    /**
+     * Check an HMAC-SHA256 signature against all accepted secrets.
+     */
+    private function signature_matches($message, $signature) {
+        foreach ($this->get_sso_verification_secrets() as $secret) {
+            if (hash_equals(hash_hmac('sha256', $message, $secret), (string) $signature)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
     // =========================================================================
     // Health Check
     // =========================================================================
@@ -1299,7 +1341,9 @@ class Brand_Platform_SSO {
         }
         
         $timestamp = time() * 1000;
-        $signature = hash_hmac('sha256', $platform_url . ':' . $timestamp, $secret);
+        // Platform verifies HMAC over the wordpress_url sent in the body
+        $wordpress_url = home_url();
+        $signature = hash_hmac('sha256', $wordpress_url . ':' . $timestamp, $secret);
         
         $response = wp_remote_post(
             trailingslashit($platform_url) . 'api/wordpress-telemetry',
@@ -1312,7 +1356,7 @@ class Brand_Platform_SSO {
                 ),
                 'body' => wp_json_encode(array(
                     'events' => $events,
-                    'wordpress_url' => home_url(),
+                    'wordpress_url' => $wordpress_url,
                 )),
             )
         );
@@ -1403,12 +1447,7 @@ class Brand_Platform_SSO {
             );
         }
         
-        // Get secret
-        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
-            ? BRAND_PLATFORM_SSO_SECRET 
-            : get_option('brand_platform_sso_secret', '');
-        
-        if (empty($secret)) {
+        if (empty($this->get_sso_verification_secrets())) {
             return new WP_Error(
                 'config_error',
                 'SSO secret not configured',
@@ -1417,9 +1456,7 @@ class Brand_Platform_SSO {
         }
         
         // Verify signature: HMAC-SHA256(health:timestamp, secret)
-        $expected_signature = hash_hmac('sha256', 'health:' . $timestamp, $secret);
-        
-        if (!hash_equals($expected_signature, $signature)) {
+        if (!$this->signature_matches('health:' . $timestamp, $signature)) {
             return new WP_Error(
                 'invalid_signature',
                 'Invalid signature',
@@ -1477,13 +1514,19 @@ class Brand_Platform_SSO {
     // =========================================================================
     
     public function verify_sso_signature($request) {
-        $signature = $request->get_header('X-SSO-Signature');
-        $timestamp = $request->get_header('X-SSO-Timestamp');
+        // Prefer query parameters: LiteSpeed/FastCGI hosts strip custom X- headers.
+        // Headers remain supported for older platform versions.
+        $signature = $request->get_param('sig');
+        $timestamp = $request->get_param('ts');
+        if (empty($signature) || empty($timestamp)) {
+            $signature = $request->get_header('X-SSO-Signature');
+            $timestamp = $request->get_header('X-SSO-Timestamp');
+        }
         
         if (empty($signature) || empty($timestamp)) {
             return new WP_Error(
                 'missing_signature',
-                'Missing signature or timestamp headers',
+                'Missing signature or timestamp',
                 array('status' => 401)
             );
         }
@@ -1501,12 +1544,7 @@ class Brand_Platform_SSO {
             );
         }
         
-        // Get secret
-        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
-            ? BRAND_PLATFORM_SSO_SECRET 
-            : get_option('brand_platform_sso_secret', '');
-        
-        if (empty($secret)) {
+        if (empty($this->get_sso_verification_secrets())) {
             return new WP_Error(
                 'config_error',
                 'SSO secret not configured',
@@ -1527,9 +1565,7 @@ class Brand_Platform_SSO {
         }
         
         // Verify signature: HMAC-SHA256(email:timestamp, secret)
-        $expected_signature = hash_hmac('sha256', $email . ':' . $timestamp, $secret);
-        
-        if (!hash_equals($expected_signature, $signature)) {
+        if (!$this->signature_matches($email . ':' . $timestamp, $signature)) {
             return new WP_Error(
                 'invalid_signature',
                 'Invalid signature',
@@ -1857,11 +1893,9 @@ class Brand_Platform_SSO {
      * Validate JWT token from Brand Platform
      */
     private function validate_token($token) {
-        $secret = defined('BRAND_PLATFORM_SSO_SECRET') 
-            ? BRAND_PLATFORM_SSO_SECRET 
-            : get_option('brand_platform_sso_secret', '');
+        $secrets = $this->get_sso_verification_secrets();
         
-        if (empty($secret)) {
+        if (empty($secrets)) {
             return new WP_Error('config_error', 'SSO-Geheimnis nicht konfiguriert');
         }
         
@@ -1873,16 +1907,17 @@ class Brand_Platform_SSO {
         
         list($header_b64, $payload_b64, $signature_b64) = $parts;
         
-        // Verify signature
-        $expected_signature = hash_hmac(
-            'sha256',
-            $header_b64 . '.' . $payload_b64,
-            $secret,
-            true
-        );
-        $expected_signature_b64 = $this->base64url_encode($expected_signature);
+        // Verify signature (current or previous secret during rotation)
+        $valid = false;
+        foreach ($secrets as $secret) {
+            $expected_signature = hash_hmac('sha256', $header_b64 . '.' . $payload_b64, $secret, true);
+            if (hash_equals($this->base64url_encode($expected_signature), $signature_b64)) {
+                $valid = true;
+                break;
+            }
+        }
         
-        if (!hash_equals($expected_signature_b64, $signature_b64)) {
+        if (!$valid) {
             return new WP_Error('invalid_signature', 'Ungültige Token-Signatur');
         }
         
@@ -1997,6 +2032,7 @@ class Brand_Platform_SSO {
             'subscriber' => 'subscriber',
             // Fallback for direct role names
             'admin' => 'administrator',
+            'sub-admin' => 'editor',
             'creator' => 'editor',
             'viewer' => 'subscriber',
         );

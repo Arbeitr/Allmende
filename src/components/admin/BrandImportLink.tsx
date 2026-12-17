@@ -1,6 +1,10 @@
 import Link from 'next/link'
+import type { ServerProps } from 'payload'
+import { isSubAdminOrAbove } from '@/lib/access/roles'
 
-export function BrandImportLink() {
+export function BrandImportLink({ user }: Partial<ServerProps>) {
+  if (!isSubAdminOrAbove(user)) return null
+
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 0 1rem' }}>
       <Link

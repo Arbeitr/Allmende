@@ -53,9 +53,8 @@ Redirect  ───────────────────────�
 Add to `.env`:
 ```env
 # Generate with: openssl rand -hex 32
-SSO_JWT_SECRET=your-256-bit-secret-key-here
-WORDPRESS_URL=http://wordpress.local
-WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here  # Same as SSO_JWT_SECRET
+WORDPRESS_URL=http://wordpress.local  # production: HTTPS on a public host
+WORDPRESS_SSO_SECRET=your-256-bit-secret-key-here
 
 # Optional: Use soft delete (deactivate) instead of hard delete
 WORDPRESS_SSO_SOFT_DELETE=false
@@ -125,6 +124,7 @@ define('BRAND_PLATFORM_SSO_ALLOW_LOCAL_USERS', false);
 | Brand Platform | WordPress Role | WordPress Capabilities |
 |----------------|----------------|------------------------|
 | `admin` | `administrator` | Full site access |
+| `sub-admin` | `editor` | Publish/edit posts, manage categories |
 | `creator` | `editor` | Publish/edit posts, manage categories |
 | `viewer` | `subscriber` | Read content, manage own profile |
 
@@ -210,6 +210,24 @@ WordPress sends emergency login telemetry to Brand Platform hourly:
 
 ⚠️ **Important:** This telemetry is **advisory only** and cannot modify authentication state in Brand Platform. It's used for audit logging in the `SsoAuditLog` collection (90-day TTL, admin read-only) and security alerts.
 
+### Revoking Backup Codes
+
+Super-admins can invalidate WordPress backup codes at `/dashboard/wordpress-sso` ("Revoke Backup Codes"), per user or for all users. This pushes an empty hash list to WordPress (`POST /api/wordpress-sso/revoke-backup-codes` with `{ "email": "..." }` or `{ "all": true }`); users generate new codes in their settings. Each revocation is written to the activity log.
+
+### Secret Rotation
+
+`WORDPRESS_SSO_SECRET` signs challenges, telemetry, JWTs and REST pushes. Both sides accept an optional previous secret for verification, so rotation needs no downtime:
+
+1. Generate a new secret (`openssl rand -hex 32`).
+2. On the platform set `WORDPRESS_SSO_SECRET=<new>` and `WORDPRESS_SSO_SECRET_PREVIOUS=<old>`; on WordPress set `BRAND_PLATFORM_SSO_SECRET=<new>` and `BRAND_PLATFORM_SSO_SECRET_PREVIOUS=<old>` (plugin ≥ 2.6.0). Order does not matter: each side signs with its current secret and accepts both.
+3. Restart the platform and verify the health check at `/dashboard/wordpress-sso` and a test login.
+4. After a few minutes (≥ the 5-minute signature window) remove both `*_PREVIOUS` settings.
+5. Rotate backup codes if the old secret may have leaked.
+
+### Alerts
+
+Telemetry (successful emergency logins, 3+ failures per user) sends an email to all super-admins via Resend (`sendAdminAlertEmail`). Telemetry is signed over `<wordpress_url>:<timestamp>`.
+
 ### Token Rotation
 
 Emergency tokens are automatically rotated when:
@@ -289,6 +307,8 @@ fetch('/api/auth/wordpress-token', {
 ## WordPress Plugin
 
 ### Installation
+
+Requires PHP 8.2+ (8.4 recommended). The WP-SSO dashboard flags PHP versions affected by CVE-2026-109618/109619; self-hosted servers are patched with `sudo bash setup.sh --php` (run on the host) (see [deployment.md](deployment.md)).
 
 1. Copy `wordpress/brand-platform-sso/` to `wp-content/plugins/`
 2. Activate "Brand Platform SSO" in WordPress admin
@@ -450,7 +470,9 @@ Or configure via **Settings → Brand Platform SSO** in WordPress admin:
 DELETE /wp-json/brand-platform-sso/v1/delete-user
 ```
 
-**Headers:**
+**Authentication:** the signature is sent as `?sig=<hmac>&ts=<ms>` query parameters (LiteSpeed/FastCGI hosts such as Hostinger strip custom `X-` headers). The platform also sends `X-SSO-Signature`/`X-SSO-Timestamp`, and plugins accept both (query first).
+
+**Headers (legacy fallback):**
 | Header | Description |
 |--------|-------------|
 | `X-SSO-Signature` | HMAC-SHA256 signature of `email:timestamp` |
@@ -645,7 +667,7 @@ const handleLogout = async () => {
 
 ### Token Validation Failed
 
-1. **Check secrets match**: `SSO_JWT_SECRET` must be identical in both systems
+1. **Check secrets match**: `WORDPRESS_SSO_SECRET` must equal `BRAND_PLATFORM_SSO_SECRET` in WordPress
 2. **Check clock sync**: Servers must have synchronized time (NTP)
 3. **Check HTTPS**: In production, tokens rejected over HTTP
 

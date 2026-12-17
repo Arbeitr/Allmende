@@ -30,7 +30,16 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { useBuilder } from './BuilderContext'
-import { Rect, Circle, Line, IText, FabricImage, loadSVGFromURL, Group } from 'fabric'
+import {
+  Rect,
+  Circle,
+  Line,
+  IText,
+  FabricImage,
+  loadSVGFromURL,
+  Group,
+  type FabricObject,
+} from 'fabric'
 import type { LogoSet, ColorPalette, TypographySpec } from '@/payload-types'
 
 interface BuilderToolbarProps {
@@ -57,6 +66,35 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
   // Generate unique ID
   const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
+  const getTemplateSize = () => ({
+    width: ((canvas as any)?._templateWidth as number) || 800,
+    height: ((canvas as any)?._templateHeight as number) || 600,
+  })
+
+  // Default sizes scale with the template's shorter side so elements are usable on any format
+  const baseSize = () => {
+    const { width, height } = getTemplateSize()
+    return Math.min(width, height)
+  }
+
+  // Center in the template, cascading so consecutive additions don't stack exactly
+  const placeInCenter = (obj: FabricObject) => {
+    if (!canvas) return
+    const { width, height } = getTemplateSize()
+    const offset = (canvas.getObjects().length % 5) * Math.round(baseSize() * 0.03)
+    obj.set({
+      left: (width - obj.getScaledWidth()) / 2 + offset,
+      top: (height - obj.getScaledHeight()) / 2 + offset,
+    })
+    obj.setCoords()
+  }
+
+  const fitWithin = (obj: FabricObject, maxSize: number) => {
+    const w = obj.width || 0
+    const h = obj.height || 0
+    if (w > maxSize || h > maxSize) obj.scale(maxSize / Math.max(w, h))
+  }
+
   // Get primary color from palette
   const getPrimaryColor = () => {
     if (colorPalettes.length > 0) {
@@ -82,13 +120,12 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
     const id = generateId()
     const text = new IText('Double-click to edit', {
-      left: 100,
-      top: 100,
-      fontSize: 24,
+      fontSize: Math.max(12, Math.round(baseSize() * 0.05)),
       fontFamily: getFontFamily(),
       fill: '#000000',
       name: id,
     } as any)
+    placeInCenter(text)
 
     canvas.add(text)
     canvas.setActiveObject(text)
@@ -106,15 +143,14 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
     const id = generateId()
     const rect = new Rect({
-      left: 100,
-      top: 100,
-      width: 200,
-      height: 150,
+      width: Math.round(baseSize() * 0.4),
+      height: Math.round(baseSize() * 0.3),
       fill: getPrimaryColor(),
       stroke: '#000000',
       strokeWidth: 0,
       name: id,
     } as any)
+    placeInCenter(rect)
 
     canvas.add(rect)
     canvas.setActiveObject(rect)
@@ -132,14 +168,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
     const id = generateId()
     const circle = new Circle({
-      left: 100,
-      top: 100,
-      radius: 75,
+      radius: Math.round(baseSize() * 0.15),
       fill: getPrimaryColor(),
       stroke: '#000000',
       strokeWidth: 0,
       name: id,
     } as any)
+    placeInCenter(circle)
 
     canvas.add(circle)
     canvas.setActiveObject(circle)
@@ -156,11 +191,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     if (!canvas) return
 
     const id = generateId()
-    const line = new Line([50, 100, 250, 100], {
+    const length = Math.round(baseSize() * 0.4)
+    const line = new Line([0, 0, length, 0], {
       stroke: '#000000',
-      strokeWidth: 2,
+      strokeWidth: Math.max(2, Math.round(baseSize() * 0.004)),
       name: id,
     } as any)
+    placeInCenter(line)
 
     canvas.add(line)
     canvas.setActiveObject(line)
@@ -193,19 +230,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
           const img = await FabricImage.fromURL(dataUrl)
           ;(img as any).name = id
 
-          // Scale down if too large
-          const maxSize = 400
-          if (img.width && img.height) {
-            if (img.width > maxSize || img.height > maxSize) {
-              const scale = maxSize / Math.max(img.width, img.height)
-              img.scale(scale)
-            }
-          }
-
-          img.set({
-            left: 100,
-            top: 100,
-          })
+          fitWithin(img, Math.round(baseSize() * 0.5))
+          placeInCenter(img)
 
           canvas.add(img)
           canvas.setActiveObject(img)
@@ -256,19 +282,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
             logoObject.name = id
 
-            // Scale down if too large
-            const maxSize = 200
-            const width = logoObject.width || 100
-            const height = logoObject.height || 100
-            if (width > maxSize || height > maxSize) {
-              const scale = maxSize / Math.max(width, height)
-              logoObject.scale(scale)
-            }
-
-            logoObject.set({
-              left: 100,
-              top: 100,
-            })
+            fitWithin(logoObject, Math.round(baseSize() * 0.25))
+            placeInCenter(logoObject)
 
             canvas.add(logoObject)
             canvas.setActiveObject(logoObject)
@@ -294,19 +309,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
       const img = await FabricImage.fromURL(logoUrl, { crossOrigin: 'anonymous' })
       ;(img as any).name = id
 
-      // Scale down if too large
-      const maxSize = 200
-      if (img.width && img.height) {
-        if (img.width > maxSize || img.height > maxSize) {
-          const scale = maxSize / Math.max(img.width, img.height)
-          img.scale(scale)
-        }
-      }
-
-      img.set({
-        left: 100,
-        top: 100,
-      })
+      fitWithin(img, Math.round(baseSize() * 0.25))
+      placeInCenter(img)
 
       canvas.add(img)
       canvas.setActiveObject(img)
@@ -343,13 +347,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
               logoObject = new Group(validObjects)
             }
             logoObject.name = id
-            const maxSize = 200
-            const width = logoObject.width || 100
-            const height = logoObject.height || 100
-            if (width > maxSize || height > maxSize) {
-              logoObject.scale(maxSize / Math.max(width, height))
-            }
-            logoObject.set({ left: 100, top: 100 })
+            fitWithin(logoObject, Math.round(baseSize() * 0.25))
+            placeInCenter(logoObject)
             canvas.add(logoObject)
             canvas.setActiveObject(logoObject)
             canvas.renderAll()
@@ -366,11 +365,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
       const img = await FabricImage.fromURL(logoUrl, { crossOrigin: 'anonymous' })
       ;(img as any).name = id
-      const maxSize = 200
-      if (img.width && img.height && (img.width > maxSize || img.height > maxSize)) {
-        img.scale(maxSize / Math.max(img.width, img.height))
-      }
-      img.set({ left: 100, top: 100 })
+      fitWithin(img, Math.round(baseSize() * 0.25))
+      placeInCenter(img)
       canvas.add(img)
       canvas.setActiveObject(img)
       canvas.renderAll()
@@ -425,6 +421,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
     activeObject.setCoords()
     canvas.renderAll()
+    // Routes through the standard modification path (history + unsaved flag)
+    canvas.fire('object:modified', { target: activeObject })
   }
 
   return (
@@ -440,7 +438,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                 className="h-8 w-8"
                 onClick={undo}
                 disabled={!canUndo}
-                aria-label="Undo last action"
+                aria-label={t('undo')}
                 aria-keyshortcuts="Control+Z"
               >
                 <IconArrowBackUp className="h-4 w-4" />
@@ -460,7 +458,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                 className="h-8 w-8"
                 onClick={redo}
                 disabled={!canRedo}
-                aria-label="Redo last undone action"
+                aria-label={t('redo')}
                 aria-keyshortcuts="Control+Shift+Z Control+Y"
               >
                 <IconArrowForwardUp className="h-4 w-4" />
@@ -479,7 +477,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
         <div className="flex items-center gap-0.5">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddText}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddText}
+                aria-label={t('addText')}
+              >
                 <IconTypography className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -488,7 +492,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddRectangle}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddRectangle}
+                aria-label={t('addRectangle')}
+              >
                 <IconRectangle className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -497,7 +507,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddCircle}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddCircle}
+                aria-label={t('addCircle')}
+              >
                 <IconCircle className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -506,7 +522,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddLine}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddLine}
+                aria-label={t('addLine')}
+              >
                 <IconLine className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -515,7 +537,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleAddImage}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddImage}
+                aria-label={t('addImage')}
+              >
                 <IconPhoto className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -531,7 +559,12 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
               <Tooltip>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={t('addLogo')}
+                    >
                       <IconBrandTrello className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -577,6 +610,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('left')}
+                    aria-label={t('alignLeft')}
                   >
                     <IconAlignLeft className="h-4 w-4" />
                   </Button>
@@ -591,6 +625,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('center')}
+                    aria-label={t('alignCenter')}
                   >
                     <IconAlignCenter className="h-4 w-4" />
                   </Button>
@@ -605,6 +640,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('right')}
+                    aria-label={t('alignRight')}
                   >
                     <IconAlignRight className="h-4 w-4" />
                   </Button>
@@ -619,6 +655,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('top')}
+                    aria-label={t('alignTop')}
                   >
                     <IconAlignBoxLeftTop className="h-4 w-4" />
                   </Button>
@@ -633,6 +670,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('middle')}
+                    aria-label={t('alignMiddle')}
                   >
                     <IconAlignBoxTopCenter className="h-4 w-4" />
                   </Button>
@@ -647,6 +685,7 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => alignSelected('bottom')}
+                    aria-label={t('alignBottom')}
                   >
                     <IconAlignBoxBottomCenter className="h-4 w-4" />
                   </Button>

@@ -5,12 +5,19 @@ import config from '@payload-config'
 import { z } from 'zod'
 import { sendInvitationEmail, sendYunohostInvitationEmail } from '@/lib/email'
 import { checkInvitationRateLimit } from '@/lib/quotas'
+import { generateInvitationToken } from '@/lib/invitation-token'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
+import { isSuperAdmin } from '@/lib/access/roles'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('invitations')
 
 const CreateInvitationSchema = z
   .object({
     email: z.string().email('Valid email required'),
-    role: z.enum(['creator', 'viewer']).optional().default('viewer'),
+    role: z.enum(['sub-admin', 'creator', 'viewer']).optional().default('viewer'),
     brand: z.number().optional(),
     isYunohostUser: z.boolean().optional().default(false),
     firstName: z.string().optional(),
@@ -25,20 +32,20 @@ const CreateInvitationSchema = z
       return true
     },
     {
-      message: 'First name and last name are required for YunoHost users',
+      message: 'First name and last name are required for SSO users',
     },
   )
 
 /**
  * GET /api/invitations — List invitations (admin only)
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -58,7 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(result)
   } catch (error) {
-    console.error('[Invitations] List error:', error)
+    log.error({ err: error }, 'List error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -66,13 +73,13 @@ export async function GET(request: Request) {
 /**
  * POST /api/invitations — Create and send an invitation (admin only)
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
 
     const { user } = await payload.auth({ headers })
-    if (!user || user.role !== 'admin') {
+    if (!user || !isSuperAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -123,7 +130,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: (quotaError as Error).message }, { status: 429 })
     }
 
-    // For YunoHost users: create PocketID user + generate one-time token
+    // For SSO users: create PocketID user + generate one-time token
     let pocketIdUserId: string | undefined
     let pocketIdSetupToken: string | undefined
     let invitationStatus: 'pending' | 'failed' = 'pending'
@@ -139,7 +146,7 @@ export async function POST(request: Request) {
           pocketIdSetupToken = tokenResult.token
         } else {
           // Token generation failed, but user was created
-          console.error('[Invitations] PocketID token generation failed:', tokenResult.error)
+          log.error({ err: tokenResult.error }, 'PocketID token generation failed')
           invitationStatus = 'failed'
 
           // Log to activity log
@@ -159,7 +166,7 @@ export async function POST(request: Request) {
         }
       } else {
         // User creation failed
-        console.error('[Invitations] PocketID user creation failed:', userResult.error)
+        log.error({ err: userResult.error }, 'PocketID user creation failed')
         invitationStatus = 'failed'
 
         // Log to activity log
@@ -179,7 +186,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Create invitation (token + expiry auto-generated in beforeChange hook)
+    // Create invitation (expiry auto-generated in beforeChange hook; only the token hash is stored)
+    const { token: inviteToken, tokenHash } = generateInvitationToken()
     const invitation = await payload.create({
       collection: 'invitations',
       data: {
@@ -187,6 +195,7 @@ export async function POST(request: Request) {
         role,
         invitedBy: user.id,
         status: invitationStatus,
+        tokenHash,
         ...(brand ? { brand } : {}),
         ...(isYunohostUser
           ? {
@@ -194,7 +203,6 @@ export async function POST(request: Request) {
               firstName,
               lastName,
               pocketIdUserId,
-              pocketIdSetupToken,
             }
           : {}),
       },
@@ -207,7 +215,7 @@ export async function POST(request: Request) {
 
       try {
         if (isYunohostUser && pocketIdSetupToken) {
-          // YunoHost track: 2-step email with passkey warning
+          // SSO track: 2-step email with passkey warning
           const pocketIdUrl = process.env.POCKET_ID_URL || ''
           await sendYunohostInvitationEmail(
             email,
@@ -215,16 +223,16 @@ export async function POST(request: Request) {
             pocketIdUrl,
             pocketIdSetupToken,
             baseUrl,
-            invitation.token as string,
+            inviteToken,
             user.name || user.email,
           )
         } else {
           // External track: standard registration email
-          const inviteUrl = `${baseUrl}/register?token=${invitation.token}`
+          const inviteUrl = `${baseUrl}/register?token=${inviteToken}`
           await sendInvitationEmail(email, inviteUrl, user.name || user.email)
         }
       } catch (emailError) {
-        console.error('[Invitations] Failed to send email:', emailError)
+        log.error({ err: emailError }, 'Failed to send email')
         // Don't fail the creation — invitation exists, email can be resent
       }
     }
@@ -252,7 +260,10 @@ export async function POST(request: Request) {
       expiresAt: invitation.expiresAt,
     })
   } catch (error) {
-    console.error('[Invitations] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/invitations', handleGET)
+export const POST = withMetrics('/api/invitations', handlePOST)

@@ -10,6 +10,7 @@ export interface HistoryState {
 export interface HistoryManagerOptions {
   maxStates?: number
   captureDelay?: number
+  onChange?: () => void
 }
 
 /**
@@ -23,17 +24,40 @@ export class CanvasHistoryManager {
   private maxStates: number
   private captureDelay: number
   private captureTimer: NodeJS.Timeout | null = null
+  private pendingCapture: (() => void) | null = null
   private isDragging = false
+  private onChange?: () => void
 
   constructor(options: HistoryManagerOptions = {}) {
     this.maxStates = options.maxStates ?? 50
     this.captureDelay = options.captureDelay ?? 500
+    this.onChange = options.onChange
+  }
+
+  setOnChange(onChange: (() => void) | undefined) {
+    this.onChange = onChange
+  }
+
+  /**
+   * Commit a pending debounced capture immediately (no-op if none pending)
+   */
+  flushPending() {
+    if (this.captureTimer) {
+      clearTimeout(this.captureTimer)
+      this.captureTimer = null
+    }
+    const pending = this.pendingCapture
+    this.pendingCapture = null
+    pending?.()
   }
 
   /**
    * Initialize with current canvas state
    */
   init(canvasData: any, elementConfigs: Record<string, any>) {
+    if (this.captureTimer) clearTimeout(this.captureTimer)
+    this.captureTimer = null
+    this.pendingCapture = null
     this.present = {
       canvasData: structuredClone(canvasData),
       elementConfigs: structuredClone(elementConfigs),
@@ -41,6 +65,7 @@ export class CanvasHistoryManager {
     }
     this.past = []
     this.future = []
+    this.onChange?.()
   }
 
   /**
@@ -68,11 +93,12 @@ export class CanvasHistoryManager {
     operationName?: string,
     immediate = false,
   ) {
-    // Clear any pending capture
+    // A newer snapshot supersedes any pending one
     if (this.captureTimer) {
       clearTimeout(this.captureTimer)
       this.captureTimer = null
     }
+    this.pendingCapture = null
 
     const doCapture = () => {
       if (this.present) {
@@ -92,16 +118,19 @@ export class CanvasHistoryManager {
 
       // Clear future (can't redo after new action)
       this.future = []
+      this.onChange?.()
     }
 
     // Immediate capture for discrete actions (add/remove)
     if (immediate) {
       doCapture()
     } else {
-      // Debounced capture for continuous actions (drag/modify)
+      // Debounced capture for continuous actions (property inputs, sliders)
+      this.pendingCapture = doCapture
       this.captureTimer = setTimeout(() => {
-        doCapture()
         this.captureTimer = null
+        this.pendingCapture = null
+        doCapture()
       }, this.captureDelay)
     }
   }
@@ -111,6 +140,7 @@ export class CanvasHistoryManager {
    * @returns State to restore, or null if can't undo
    */
   undo(): HistoryState | null {
+    this.flushPending()
     if (this.past.length === 0 || !this.present) {
       return null
     }
@@ -130,6 +160,7 @@ export class CanvasHistoryManager {
    * @returns State to restore, or null if can't redo
    */
   redo(): HistoryState | null {
+    this.flushPending()
     if (this.future.length === 0) {
       return null
     }
@@ -150,7 +181,7 @@ export class CanvasHistoryManager {
    * Check if undo is available
    */
   canUndo(): boolean {
-    return this.past.length > 0
+    return this.past.length > 0 || (this.pendingCapture !== null && this.present !== null)
   }
 
   /**
@@ -191,6 +222,7 @@ export class CanvasHistoryManager {
       clearTimeout(this.captureTimer)
       this.captureTimer = null
     }
+    this.pendingCapture = null
   }
 
   /**

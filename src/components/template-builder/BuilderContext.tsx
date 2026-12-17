@@ -15,6 +15,7 @@ import type { Canvas as FabricCanvas, FabricObject } from 'fabric'
 import type { Template, ColorPalette, TypographySpec } from '@/payload-types'
 import { debounce, getDeviceMemory } from '@/lib/utils'
 import { useCanvasHistory } from '@/lib/hooks/useCanvasHistory'
+import { BUILDER_SERIALIZED_PROPS } from '@/lib/canvas/serialization'
 import { toast } from 'sonner'
 
 // Element configuration for editable/locked elements
@@ -58,7 +59,7 @@ interface BuilderContextValue {
 
   // Objects list (for layers panel)
   objects: ObjectInfo[]
-  refreshObjects: () => void
+  refreshObjects: (target?: FabricCanvas) => void
 
   // Element configurations
   elementConfigs: Record<string, ElementConfig>
@@ -70,9 +71,12 @@ interface BuilderContextValue {
   updateBackgroundColor: (color: string | null) => void
   syncBackgroundColor: (color: string | null) => void
 
-  // Zoom
+  // Zoom (100 = fit to viewport)
   zoom: number
   setZoom: Dispatch<SetStateAction<number>>
+  /** Actual rendered scale in percent of template size */
+  displayZoom: number
+  setDisplayZoom: (value: number) => void
 
   // Undo/Redo
   undo: () => void
@@ -80,6 +84,8 @@ interface BuilderContextValue {
   canUndo: boolean
   canRedo: boolean
   captureHistory: (label?: string, immediate?: boolean) => void
+  /** Call once initial canvas content has finished loading; starts history + dirty tracking */
+  markCanvasLoaded: (loadedCanvas: FabricCanvas) => void
 
   // Smart snapping
   snapEnabled: boolean
@@ -148,6 +154,7 @@ export function BuilderProvider({
   const [elementConfigs, setElementConfigs] = useState<Record<string, ElementConfig>>({})
   const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
   const [zoom, setZoom] = useState(100)
+  const [displayZoom, setDisplayZoom] = useState(100)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
@@ -162,6 +169,10 @@ export function BuilderProvider({
   const [showConstraints, setShowConstraints] = useState(false)
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null)
+  // Canvas whose initial content has finished loading; events before that are not user edits
+  const loadedCanvasRef = useRef<FabricCanvas | null>(null)
+  const elementConfigsRef = useRef(elementConfigs)
+  elementConfigsRef.current = elementConfigs
 
   // Initialize element configs from template
   useEffect(() => {
@@ -225,8 +236,7 @@ export function BuilderProvider({
 
     autoSaveTimerRef.current = setTimeout(() => {
       try {
-        // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
-        const canvasJSON = canvas.toObject(['name'])
+        const canvasJSON = canvas.toObject(BUILDER_SERIALIZED_PROPS)
 
         localStorage.setItem(
           `template-builder-${template.id}`,
@@ -261,8 +271,7 @@ export function BuilderProvider({
     const handleBlur = () => {
       if (hasUnsavedChanges && canvas) {
         try {
-          // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
-          const canvasJSON = canvas.toObject(['name'])
+          const canvasJSON = canvas.toObject(BUILDER_SERIALIZED_PROPS)
 
           localStorage.setItem(
             `template-builder-${template.id}`,
@@ -283,37 +292,41 @@ export function BuilderProvider({
     return () => window.removeEventListener('blur', handleBlur)
   }, [hasUnsavedChanges, canvas, elementConfigs, template.id])
 
-  const refreshObjects = useCallback(() => {
-    if (!canvas) return
+  const refreshObjects = useCallback(
+    (target?: FabricCanvas) => {
+      const source = target ?? canvas
+      if (!source) return
 
-    const mapObject = (obj: FabricObject, index: number): ObjectInfo => {
-      const info: ObjectInfo = {
-        id: (obj as any).name || `object-${index}`,
-        name: (obj as any).name || `${obj.type}-${index}`,
-        type: obj.type || 'unknown',
-        visible: obj.visible !== false,
-        locked: obj.selectable === false,
-      }
-      // Include children for group objects
-      if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
-        const children = (obj as any)._objects as FabricObject[]
-        if (children?.length) {
-          info.children = children.map((child, i) => mapObject(child, i))
+      const mapObject = (obj: FabricObject, index: number): ObjectInfo => {
+        const info: ObjectInfo = {
+          id: (obj as any).name || `object-${index}`,
+          name: (obj as any).name || `${obj.type}-${index}`,
+          type: obj.type || 'unknown',
+          visible: obj.visible !== false,
+          locked: obj.selectable === false,
         }
+        // Include children for group objects
+        if ('_objects' in obj && Array.isArray((obj as any)._objects)) {
+          const children = (obj as any)._objects as FabricObject[]
+          if (children?.length) {
+            info.children = children.map((child, i) => mapObject(child, i))
+          }
+        }
+        return info
       }
-      return info
-    }
 
-    const canvasObjects = canvas.getObjects()
-    const objectsList = canvasObjects.map((obj, index) => mapObject(obj, index))
+      const canvasObjects = source.getObjects()
+      const objectsList = canvasObjects.map((obj, index) => mapObject(obj, index))
 
-    setObjects(objectsList)
-  }, [canvas])
+      setObjects(objectsList)
+    },
+    [canvas],
+  )
 
   // Undo/Redo with new history manager (must come after refreshObjects is defined)
   const {
-    undo,
-    redo,
+    undo: undoHistory,
+    redo: redoHistory,
     canUndo,
     canRedo,
     captureHistory,
@@ -322,6 +335,28 @@ export function BuilderProvider({
     endDrag,
     isRestoringRef,
   } = useCanvasHistory(canvas, elementConfigs, setElementConfigs, refreshObjects)
+
+  const undo = useCallback(async () => {
+    if (!canUndo) return
+    await undoHistory()
+    setHasUnsavedChanges(true)
+  }, [canUndo, undoHistory])
+
+  const redo = useCallback(async () => {
+    if (!canRedo) return
+    await redoHistory()
+    setHasUnsavedChanges(true)
+  }, [canRedo, redoHistory])
+
+  const markCanvasLoaded = useCallback(
+    (loadedCanvas: FabricCanvas) => {
+      loadedCanvasRef.current = loadedCanvas
+      initHistory(loadedCanvas.toObject(BUILDER_SERIALIZED_PROPS), elementConfigsRef.current)
+      // Context state may not point at this canvas yet when loading resolves quickly
+      refreshObjects(loadedCanvas)
+    },
+    [initHistory, refreshObjects],
+  )
 
   const selectedObject =
     canvas?.getObjects().find((obj) => (obj as any).name === selectedObjectId) || null
@@ -363,18 +398,17 @@ export function BuilderProvider({
     templateId: string | number,
     format?: { width?: number | null; height?: number | null } | null,
   ) => {
-    // Calculate scale to create a reasonably sized thumbnail
-    const maxDimension = 600 // Max thumbnail dimension
-    const canvasWidth = format?.width || sourceCanvas.width || 800
-    const canvasHeight = format?.height || sourceCanvas.height || 600
-    const scale = Math.min(maxDimension / canvasWidth, maxDimension / canvasHeight, 0.5)
+    // Long side ~800px keeps ~360px-wide cards sharp on 2x displays
+    const maxDimension = 800
+    const canvasWidth = format?.width || 800
+    const canvasHeight = format?.height || 600
+    const scale = Math.min(maxDimension / canvasWidth, maxDimension / canvasHeight, 1)
 
-    // Export the actual canvas as PNG at reduced scale
-    // This works client-side because fonts and images are already loaded
+    // Divide by zoom: the canvas element is sized to the on-screen zoom level
     const dataUrl = sourceCanvas.toDataURL({
       format: 'png',
       quality: 0.8,
-      multiplier: scale,
+      multiplier: scale / (sourceCanvas.getZoom() || 1),
     })
 
     // Convert data URL to Blob with correct MIME type
@@ -390,6 +424,7 @@ export function BuilderProvider({
     // Create FormData for upload
     // Payload expects file metadata as JSON in the _payload field
     const formData = new FormData()
+    const brandId = typeof template.brand === 'object' ? template.brand?.id : template.brand
     formData.append('file', blob, `template-${templateId}-preview.png`)
     formData.append(
       '_payload',
@@ -397,6 +432,7 @@ export function BuilderProvider({
         alt: `Preview thumbnail for template ${templateId}`,
         folder: 'thumbnails',
         visibility: 'public',
+        ...(brandId ? { brand: brandId } : {}),
       }),
     )
 
@@ -436,17 +472,30 @@ export function BuilderProvider({
 
     setIsSaving(true)
     try {
-      // Use toObject() to include 'name' property - toJSON() in Fabric.js 6.x doesn't accept parameters
-      const canvasJSON = canvas.toObject(['name'])
+      const canvasJSON = canvas.toObject(BUILDER_SERIALIZED_PROPS)
 
       // Convert element configs to template format.
       // Filter to only include configs for objects that still exist on the canvas
       // to prevent stale configs from drifted deletes being saved.
-      const canvasObjectIds = new Set(
-        canvas
-          .getObjects()
-          .map((o) => (o as any).name)
-          .filter(Boolean),
+      const objectTypes = new Map<string, string>()
+      const collectTypes = (objs: FabricObject[]) => {
+        for (const o of objs) {
+          const name = (o as any).name
+          if (name) objectTypes.set(name, (o.type || '').toLowerCase())
+          if ('_objects' in o && Array.isArray((o as any)._objects))
+            collectTypes((o as any)._objects)
+        }
+      }
+      collectTypes(canvas.getObjects())
+      const toElementType = (fabricType: string | undefined) => {
+        if (fabricType === 'textbox' || fabricType === 'i-text' || fabricType === 'text')
+          return 'text'
+        if (fabricType === 'image') return 'image'
+        if (fabricType === 'group') return 'group'
+        return 'shape'
+      }
+      const existingLabels = new Map(
+        (template.editableElements || []).map((e) => [e.elementId, e.label] as const),
       )
 
       const editableElements: Array<{
@@ -476,14 +525,14 @@ export function BuilderProvider({
 
       Object.entries(elementConfigs).forEach(([id, config]) => {
         // Skip configs for objects that no longer exist on canvas (drift guard)
-        if (!canvasObjectIds.has(id)) return
+        if (!objectTypes.has(id)) return
 
         if (config.type === 'editable') {
           const permissions = config.permissions || []
           editableElements.push({
             elementId: id,
-            elementType: 'text', // Default - would be better to get from canvas object
-            label: id,
+            elementType: toElementType(objectTypes.get(id)),
+            label: existingLabels.get(id) || id,
             permissions: {
               canEditContent: permissions.includes('editText'),
               canMove: permissions.includes('move'),
@@ -651,9 +700,10 @@ export function BuilderProvider({
         canvas.renderAll()
         refreshObjects()
         setHasUnsavedChanges(true)
+        captureHistory('Reorder', true)
       }
     },
-    [canvas, refreshObjects],
+    [canvas, refreshObjects, captureHistory],
   )
 
   const sendBackward = useCallback(
@@ -665,9 +715,10 @@ export function BuilderProvider({
         canvas.renderAll()
         refreshObjects()
         setHasUnsavedChanges(true)
+        captureHistory('Reorder', true)
       }
     },
-    [canvas, refreshObjects],
+    [canvas, refreshObjects, captureHistory],
   )
 
   const bringToFront = useCallback(
@@ -679,9 +730,10 @@ export function BuilderProvider({
         canvas.renderAll()
         refreshObjects()
         setHasUnsavedChanges(true)
+        captureHistory('Reorder', true)
       }
     },
-    [canvas, refreshObjects],
+    [canvas, refreshObjects, captureHistory],
   )
 
   const sendToBack = useCallback(
@@ -693,28 +745,34 @@ export function BuilderProvider({
         canvas.renderAll()
         refreshObjects()
         setHasUnsavedChanges(true)
+        captureHistory('Reorder', true)
       }
     },
-    [canvas, refreshObjects],
+    [canvas, refreshObjects, captureHistory],
   )
 
   // Capture history on canvas modifications
   useEffect(() => {
     if (!canvas) return
 
+    const isUserEdit = () => loadedCanvasRef.current === canvas && !isRestoringRef.current
+
     const handleModification = () => {
-      captureHistory()
-      if (!isRestoringRef.current) setHasUnsavedChanges(true)
+      if (!isUserEdit()) return
+      captureHistory('Modified object', true)
+      setHasUnsavedChanges(true)
     }
 
     const handleAdded = () => {
-      captureHistory('Added object', true) // Immediate capture
-      if (!isRestoringRef.current) setHasUnsavedChanges(true)
+      if (!isUserEdit()) return
+      captureHistory('Added object', true)
+      setHasUnsavedChanges(true)
     }
 
     const handleRemoved = () => {
-      captureHistory('Removed object', true) // Immediate capture
-      if (!isRestoringRef.current) setHasUnsavedChanges(true)
+      if (!isUserEdit()) return
+      captureHistory('Removed object', true)
+      setHasUnsavedChanges(true)
     }
 
     canvas.on('object:added', handleAdded)
@@ -726,19 +784,7 @@ export function BuilderProvider({
       canvas.off('object:modified', handleModification)
       canvas.off('object:removed', handleRemoved)
     }
-  }, [canvas, captureHistory])
-
-  // Initialize history when canvas loads
-  useEffect(() => {
-    if (!canvas) return
-
-    const initializeHistory = async () => {
-      const canvasData = canvas.toObject(['name'])
-      initHistory(canvasData, elementConfigs)
-    }
-
-    initializeHistory()
-  }, [canvas, initHistory])
+  }, [canvas, captureHistory, isRestoringRef])
 
   const value: BuilderContextValue = {
     canvas,
@@ -756,11 +802,14 @@ export function BuilderProvider({
     syncBackgroundColor,
     zoom,
     setZoom,
+    displayZoom,
+    setDisplayZoom,
     undo,
     redo,
     canUndo,
     canRedo,
     captureHistory,
+    markCanvasLoaded,
     snapEnabled,
     setSnapEnabled,
     snapThreshold,

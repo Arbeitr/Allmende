@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server'
 import config from '@/payload.config'
 import { BrandDetailLayout } from '@/components/brand/BrandDetailLayout'
 import { ColorPaletteDisplay } from '@/components/brand/ColorPaletteDisplay'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { getBrandBySlug } from '@/lib/utils/get-brand-by-slug'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -33,7 +34,7 @@ export default async function ColorsPage({ params }: { params: Promise<{ slug: s
   const brand = await getBrandBySlug({ slug, payload, headers })
   if (!brand) notFound()
 
-  const isInternalUser = user?.role === 'creator' || user?.role === 'admin'
+  const isInternalUser = isCreatorOrAbove(user)
   const noPrivateFilter: Where = {
     or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }],
   }

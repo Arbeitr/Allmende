@@ -6,7 +6,7 @@ import { useTranslations, useFormatter } from 'next-intl'
 import { IconEdit, IconTrash, IconDownload, IconClock } from '@tabler/icons-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import type { UserCreation, Template, Media } from '@/payload-types'
+import type { UserCreation } from '@/payload-types'
 
 interface CreationsGridProps {
   creations: UserCreation[]
@@ -23,8 +23,8 @@ export function CreationsGrid({ creations }: CreationsGridProps) {
 }
 
 function CreationCard({ creation }: { creation: UserCreation }) {
-  const thumbnail = creation.thumbnail as Media | null
-  const template = creation.template as Template | null
+  const thumbnail = typeof creation.thumbnail === 'object' ? creation.thumbnail : null
+  const template = typeof creation.template === 'object' ? creation.template : null
   const t = useTranslations('creations')
   const tc = useTranslations('common')
   const format = useFormatter()
@@ -43,7 +43,7 @@ function CreationCard({ creation }: { creation: UserCreation }) {
 
   const handleDelete = async () => {
     if (!confirm(t('confirmDelete'))) return
-    
+
     try {
       const response = await fetch(`/api/user-creations/${creation.id}`, {
         method: 'DELETE',
@@ -64,21 +64,25 @@ function CreationCard({ creation }: { creation: UserCreation }) {
             src={thumbnail.url}
             alt={creation.name}
             fill
-            className="object-cover transition-transform group-hover:scale-105"
+            // Optimizer fetches without the user's session; access-controlled media would 403
+            unoptimized
+            className="object-contain p-3 drop-shadow-sm transition-transform group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
             <span className="text-sm">{tc('noPreview')}</span>
           </div>
         )}
-        
+
         {/* Status badge */}
         {creation.status && (
-          <span className={`absolute left-2 top-2 rounded px-2 py-0.5 text-xs font-medium ${statusColors[creation.status]}`}>
+          <span
+            className={`absolute left-2 top-2 rounded px-2 py-0.5 text-xs font-medium ${statusColors[creation.status]}`}
+          >
             {statusLabels[creation.status]}
           </span>
         )}
-        
+
         {/* Hover overlay */}
         <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
           <Button size="sm" asChild>
@@ -92,7 +96,7 @@ function CreationCard({ creation }: { creation: UserCreation }) {
           </Button>
         </div>
       </div>
-      
+
       <CardContent className="p-4">
         <h3 className="font-medium line-clamp-1">{creation.name}</h3>
         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
@@ -104,12 +108,17 @@ function CreationCard({ creation }: { creation: UserCreation }) {
         </div>
         <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
           <IconClock className="h-3 w-3" />
-          <span>{tc('updated')} {format.dateTime(new Date(creation.updatedAt), { dateStyle: 'medium' })}</span>
+          <span>
+            {tc('updated')} {format.dateTime(new Date(creation.updatedAt), { dateStyle: 'medium' })}
+          </span>
         </div>
         {creation.exports && creation.exports.length > 0 && (
           <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
             <IconDownload className="h-3 w-3" />
-            <span>{creation.exports.length} {creation.exports.length !== 1 ? tc('exports') : tc('export')}</span>
+            <span>
+              {creation.exports.length}{' '}
+              {creation.exports.length !== 1 ? tc('exports') : tc('export')}
+            </span>
           </div>
         )}
       </CardContent>
