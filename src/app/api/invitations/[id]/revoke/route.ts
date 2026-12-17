@@ -4,6 +4,11 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('revoke')
+
 /**
  * POST /api/invitations/[id]/revoke — Revoke a pending or failed invitation (admin only)
  *
@@ -15,7 +20,7 @@ import { isSuperAdmin } from '@/lib/access/roles'
  * collaborative team management. Alternative (stricter): restrict to
  * invitation creator + super-admin by checking invitation.invitedBy === user.id
  */
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -57,7 +62,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[Invitations/Revoke] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/invitations/[id]/revoke', handlePOST)

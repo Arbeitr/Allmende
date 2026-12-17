@@ -1,5 +1,9 @@
 import { Resend } from 'resend'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('email')
+
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || 'Brand Platform <noreply@brand-platform.com>'
@@ -9,7 +13,7 @@ const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS || 'Brand Platform <noreply@
  */
 async function send(opts: { to: string | string[]; subject: string; html: string }): Promise<void> {
   if (!resend) {
-    console.warn('[Email] RESEND_API_KEY not set — skipping email:', opts.subject)
+    log.warn({ detail: opts.subject }, 'RESEND_API_KEY not set — skipping email')
     return
   }
 
@@ -21,7 +25,7 @@ async function send(opts: { to: string | string[]; subject: string; html: string
   })
 
   if (error) {
-    console.error('[Email] Failed to send:', error)
+    log.error({ err: error }, 'Failed to send')
     throw new Error(`Email send failed: ${error.message}`)
   }
 }

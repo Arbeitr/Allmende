@@ -9,6 +9,7 @@ import { isSuperAdmin } from '@/lib/access/roles'
 import { syncEmergencyCredentialsToWordPress } from '@/lib/wordpress-sync'
 import { getClientIP } from '@/lib/rate-limiter'
 
+import { withMetrics } from '@/lib/metrics'
 export const dynamic = 'force-dynamic'
 
 const bodySchema = z.union([
@@ -23,7 +24,7 @@ const bodySchema = z.union([
  * WordPress plugin. Body: `{ email }` for one user or `{ all: true }` for everyone.
  * Super-admin only.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const { wordpressSsoEnabled } = resolveSettings(await getPlatformSettings())
   if (!wordpressSsoEnabled) {
     return NextResponse.json({ error: 'Feature disabled' }, { status: 403 })
@@ -92,3 +93,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ success: failed.length === 0, revoked, failed })
 }
+
+export const POST = withMetrics('/api/wordpress-sso/revoke-backup-codes', handlePOST)

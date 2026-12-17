@@ -7,6 +7,11 @@ import path from 'path'
 import type { Media } from '@/payload-types'
 import { mediaSecurityHeaders } from '@/lib/media-security-headers'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('platform-logo')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -27,7 +32,7 @@ function getMimeType(filename: string): string {
 
 // Public — serves the platform logo without brand-scoped access control.
 // Access control is intentional: this is a global asset, not a brand-specific file.
-export async function GET() {
+async function handleGET() {
   try {
     const payload = await getPayload({ config })
 
@@ -73,7 +78,9 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error('[Platform Logo] Serving error:', error)
+    log.error({ err: error }, 'Serving error')
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/platform-logo', handleGET)

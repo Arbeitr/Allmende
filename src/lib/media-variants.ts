@@ -4,6 +4,10 @@ import path from 'path'
 import sharp from 'sharp'
 import { IMAGE_QUALITY, IMAGE_WIDTHS } from './image-widths.mjs'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('media-variants')
+
 export const RESIZABLE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 
 const MAX_INPUT_PIXELS = 50_000_000
@@ -106,7 +110,7 @@ export async function getVariant(opts: {
           await writeAtomic(cachePath, buffer)
           maybeSweep()
         } catch (error) {
-          console.warn('[Media Variants] Cache write failed:', (error as Error).message)
+          log.warn({ err: error }, 'Media variant cache write failed')
         }
         return buffer
       })
@@ -196,7 +200,7 @@ function maybeSweep(): void {
   if (sweeping || Math.random() >= SWEEP_PROBABILITY) return
   sweeping = true
   sweepVariantCache()
-    .catch((error) => console.warn('[Media Variants] Sweep failed:', (error as Error).message))
+    .catch((error) => log.warn({ err: error }, 'Media variant sweep failed'))
     .finally(() => {
       sweeping = false
     })

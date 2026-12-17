@@ -3,6 +3,11 @@ import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 
+import { createLogger } from '@/lib/logger'
+import { metrics } from '@/lib/metrics'
+
+const log = createLogger('ready')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -19,7 +24,7 @@ async function pingDatabase(): Promise<boolean> {
     await Promise.race([db.drizzle.execute(sql`select 1`), timeout])
     return true
   } catch (error) {
-    console.error('[health/ready] Database check failed:', error)
+    log.error({ err: error }, 'Database check failed')
     return false
   } finally {
     clearTimeout(timer)
@@ -29,6 +34,7 @@ async function pingDatabase(): Promise<boolean> {
 /** Readiness check including the database; /api/health stays a cheap liveness check. */
 export async function GET() {
   const dbOk = await pingDatabase()
+  metrics.dbUp.set(dbOk ? 1 : 0)
 
   return NextResponse.json(
     { status: dbOk ? 'ok' : 'error', db: dbOk ? 'ok' : 'unreachable', timestamp: Date.now() },

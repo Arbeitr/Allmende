@@ -6,6 +6,11 @@
 import { NextResponse } from 'next/server'
 import { getClientIP, createLimiter } from '@/lib/rate-limiter'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('csp-report')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -23,7 +28,7 @@ const FIELDS = [
   'disposition',
 ] as const
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     await limiter.consume(getClientIP(request))
   } catch {
@@ -42,7 +47,7 @@ export async function POST(request: Request) {
       const summary = Object.fromEntries(
         FIELDS.map((key) => [key, String(report[key] ?? '').slice(0, 300)]),
       )
-      console.warn('[CSP] violation', JSON.stringify(summary))
+      log.warn({ event: 'csp.violation', ...summary }, 'CSP violation')
     }
   } catch {
     return new NextResponse(null, { status: 400 })
@@ -50,3 +55,5 @@ export async function POST(request: Request) {
 
   return new NextResponse(null, { status: 204 })
 }
+
+export const POST = withMetrics('/api/csp-report', handlePOST)

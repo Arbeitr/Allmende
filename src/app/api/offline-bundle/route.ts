@@ -14,6 +14,11 @@ import type {
   Guideline,
 } from '@/payload-types'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('offline-bundle')
+
 export interface OfflineBrandBundle {
   brand: Brand
   colorPalettes: ColorPalette[]
@@ -113,7 +118,7 @@ const RESPONSE_HEADERS = { 'Cache-Control': 'private, max-age=3600', Vary: 'Cook
  * GET /api/offline-bundle?brand=<slug>
  * Returns a denormalized bundle of all brand-related data for offline caching
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const brandSlug = searchParams.get('brand')
@@ -129,7 +134,9 @@ export async function GET(request: Request) {
     try {
       await bundleLimiter.consume(limiterKey)
     } catch (rateLimit) {
-      const retryAfter = Math.ceil(((rateLimit as { msBeforeNext?: number }).msBeforeNext ?? 60000) / 1000)
+      const retryAfter = Math.ceil(
+        ((rateLimit as { msBeforeNext?: number }).msBeforeNext ?? 60000) / 1000,
+      )
       return NextResponse.json(
         { error: 'Too many requests. Please try again later.' },
         { status: 429, headers: { 'Retry-After': String(retryAfter) } },
@@ -266,7 +273,9 @@ export async function GET(request: Request) {
     setCachedBundle(cacheKey, bundle)
     return NextResponse.json(bundle, { headers: RESPONSE_HEADERS })
   } catch (error) {
-    console.error('Error generating offline bundle:', error)
+    log.error({ err: error }, 'Error generating offline bundle')
     return NextResponse.json({ error: 'Failed to generate offline bundle' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/offline-bundle', handleGET)

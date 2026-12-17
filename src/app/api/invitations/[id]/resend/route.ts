@@ -6,6 +6,11 @@ import { generateInvitationToken } from '@/lib/invitation-token'
 import { sendInvitationEmail } from '@/lib/email'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('resend')
+
 /**
  * POST /api/invitations/[id]/resend
  *
@@ -17,7 +22,7 @@ import { isSuperAdmin } from '@/lib/access/roles'
  * collaborative team management. Alternative (stricter): restrict to
  * invitation creator + super-admin by checking invitation.invitedBy === user.id
  */
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -79,7 +84,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     try {
       await sendInvitationEmail(invitation.email, inviteUrl, user.name || user.email)
     } catch (emailError) {
-      console.error('[Invitations/Resend] Failed to send email:', emailError)
+      log.error({ err: emailError }, 'Failed to send email')
       // Token was refreshed — return success even if email failed
     }
 
@@ -89,7 +94,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       expiresAt: expiresAt.toISOString(),
     })
   } catch (error) {
-    console.error('[Invitations/Resend] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/invitations/[id]/resend', handlePOST)

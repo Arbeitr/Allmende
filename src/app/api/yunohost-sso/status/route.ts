@@ -8,6 +8,7 @@ import { countActivePendingSessions } from '@/lib/yunohost-pending-sessions'
 import { checkPocketIdHealth } from '@/lib/pocketid-api'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { withMetrics } from '@/lib/metrics'
 export const dynamic = 'force-dynamic'
 
 /**
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic'
  * Returns aggregated OIDC SSO status for the admin dashboard.
  * Admin-only endpoint.
  */
-export async function GET() {
+async function handleGET() {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { yunohostSsoEnabled } = resolveSettings(rawSettings)
@@ -66,3 +67,5 @@ export async function GET() {
     recentEvents: auditLog.docs,
   })
 }
+
+export const GET = withMetrics('/api/yunohost-sso/status', handleGET)

@@ -9,6 +9,11 @@ import { generateInvitationToken } from '@/lib/invitation-token'
 import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-api'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('invitations')
+
 const CreateInvitationSchema = z
   .object({
     email: z.string().email('Valid email required'),
@@ -34,7 +39,7 @@ const CreateInvitationSchema = z
 /**
  * GET /api/invitations — List invitations (admin only)
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -60,7 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(result)
   } catch (error) {
-    console.error('[Invitations] List error:', error)
+    log.error({ err: error }, 'List error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -68,7 +73,7 @@ export async function GET(request: Request) {
 /**
  * POST /api/invitations — Create and send an invitation (admin only)
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -141,7 +146,7 @@ export async function POST(request: Request) {
           pocketIdSetupToken = tokenResult.token
         } else {
           // Token generation failed, but user was created
-          console.error('[Invitations] PocketID token generation failed:', tokenResult.error)
+          log.error({ err: tokenResult.error }, 'PocketID token generation failed')
           invitationStatus = 'failed'
 
           // Log to activity log
@@ -161,7 +166,7 @@ export async function POST(request: Request) {
         }
       } else {
         // User creation failed
-        console.error('[Invitations] PocketID user creation failed:', userResult.error)
+        log.error({ err: userResult.error }, 'PocketID user creation failed')
         invitationStatus = 'failed'
 
         // Log to activity log
@@ -227,7 +232,7 @@ export async function POST(request: Request) {
           await sendInvitationEmail(email, inviteUrl, user.name || user.email)
         }
       } catch (emailError) {
-        console.error('[Invitations] Failed to send email:', emailError)
+        log.error({ err: emailError }, 'Failed to send email')
         // Don't fail the creation — invitation exists, email can be resent
       }
     }
@@ -255,7 +260,10 @@ export async function POST(request: Request) {
       expiresAt: invitation.expiresAt,
     })
   } catch (error) {
-    console.error('[Invitations] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/invitations', handleGET)
+export const POST = withMetrics('/api/invitations', handlePOST)

@@ -33,6 +33,11 @@ import {
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('wp-challenge')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -55,7 +60,7 @@ interface ChallengePayload {
  * Entry point for WordPress SSO login.
  * Validates challenge from WordPress and redirects to login if needed.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -116,7 +121,7 @@ export async function GET(request: Request) {
  * Called after successful login to generate response token.
  * Frontend calls this after authentication completes.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -205,7 +210,7 @@ export async function POST(request: Request) {
       redirectUrl: redirectUrl.toString(),
     })
   } catch (error) {
-    console.error('[WP Challenge] Error processing challenge:', error)
+    log.error({ err: error }, 'Error processing challenge')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -301,7 +306,10 @@ async function generateResponseAndRedirect(
 
     return NextResponse.redirect(redirectUrl.toString())
   } catch (error) {
-    console.error('[WP Challenge] Error generating response:', error)
+    log.error({ err: error }, 'Error generating response')
     return NextResponse.json({ error: 'Failed to generate response token' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/auth/wp-challenge', handleGET)
+export const POST = withMetrics('/api/auth/wp-challenge', handlePOST)

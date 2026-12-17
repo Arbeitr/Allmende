@@ -5,6 +5,11 @@ import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 import { z } from 'zod'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('templates')
+
 const CreateTemplateSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().optional(),
@@ -50,7 +55,7 @@ const CreateTemplateSchema = z.object({
 })
 
 // POST /api/v1/templates - Create a new template
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const payload = await getPayload({ config })
     const requestHeaders = await getHeaders()
@@ -105,7 +110,9 @@ export async function POST(request: NextRequest) {
     if ((error as { status?: number })?.status === 403) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
-    console.error('Error creating template:', error)
+    log.error({ err: error }, 'Error creating template')
     return NextResponse.json({ error: 'Failed to create template' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/v1/templates', handlePOST)

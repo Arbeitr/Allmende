@@ -53,6 +53,24 @@ const eslintConfig = [
     },
   },
   {
+    // Server code logs through @/lib/logger (structured, redacted); client code is exempt
+    files: [
+      'src/app/api/**/*.ts',
+      'src/collections/**/*.ts',
+      'src/globals/**/*.ts',
+      'src/lib/**/*.ts',
+    ],
+    ignores: [
+      'src/lib/offline/**',
+      'src/lib/canvas/**',
+      'src/lib/hooks/**',
+      'src/lib/canvas-*.ts',
+      'src/lib/auth-client.ts',
+      'src/lib/env.ts',
+    ],
+    rules: { 'no-console': 'error' },
+  },
+  {
     ignores: ['.next/'],
   },
 ]

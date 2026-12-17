@@ -14,6 +14,11 @@ import {
   type MediaEntry,
 } from '@/lib/brand-export'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('export')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -21,7 +26,7 @@ interface RouteParams {
   params: Promise<{ id: string }>
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+async function handleGET(_request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -169,7 +174,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         const fileBuffer = await readFile(filePath)
         mediaFiles[`media/${mediaDoc.filename}`] = fileBuffer
       } catch {
-        console.warn(`[Brand Export] Media file not found, skipping: ${mediaDoc.filename}`)
+        log.warn({ filename: mediaDoc.filename }, 'Media file not found, skipping')
       }
     }
 
@@ -214,7 +219,9 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       },
     })
   } catch (error) {
-    console.error('[Brand Export] Error:', error)
+    log.error({ err: error }, 'Error')
     return Response.json({ error: 'Export failed' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/brands/[id]/export', handleGET)

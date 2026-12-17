@@ -3,9 +3,18 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { checkAuthRateLimitByIP, getClientIP, rateLimiterUnavailableResponse } from '@/lib/rate-limiter'
+import {
+  checkAuthRateLimitByIP,
+  getClientIP,
+  rateLimiterUnavailableResponse,
+} from '@/lib/rate-limiter'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 import { mapBridgeRole } from '@/lib/access/map-bridge-role'
+
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('payload-bridge')
 
 /**
  * Payload Admin Bridge Endpoint
@@ -30,7 +39,7 @@ import { mapBridgeRole } from '@/lib/access/map-bridge-role'
  * - Payload user synced from better-auth
  */
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     // Rate limit to prevent abuse
     const clientIP = getClientIP(request)
@@ -104,7 +113,9 @@ export async function GET(request: NextRequest) {
     // session server-side, so no explicit Payload session cookie is needed here.
     return NextResponse.redirect(new URL('/admin', request.url))
   } catch (error) {
-    console.error('Payload bridge error:', error)
+    log.error({ err: error }, 'Payload bridge error')
     return NextResponse.json({ error: 'Failed to bridge authentication' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/auth/payload-bridge', handleGET)

@@ -8,6 +8,7 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { assessPhpVersion, type PhpSecurityStatus } from '@/lib/utils/php-security'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { withMetrics } from '@/lib/metrics'
 export const dynamic = 'force-dynamic'
 
 /**
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic'
  * Returns aggregated WordPress SSO status for the admin dashboard.
  * Admin-only endpoint.
  */
-export async function GET() {
+async function handleGET() {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -212,3 +213,5 @@ async function checkWordPressHealth(
     }
   }
 }
+
+export const GET = withMetrics('/api/wordpress-sso/status', handleGET)

@@ -10,6 +10,12 @@ import { createPendingSession } from '@/lib/yunohost-pending-sessions'
 import { getClientIP, checkYunohostFinalizeRateLimit } from '@/lib/rate-limiter'
 import crypto from 'crypto'
 
+import { createLogger } from '@/lib/logger'
+import { securityEvent } from '@/lib/security-events'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('finalize')
+
 /**
  * GET /api/auth/yunohost/finalize
  *
@@ -34,7 +40,7 @@ import crypto from 'crypto'
  *   4. Set __Host-yunohost_2fa_setup sentinel cookie (1h)
  *   5. Redirect to /settings/two-factor?setup_required=1
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   // Use the public app URL for all redirects. BETTER_AUTH_URL must be set to
   // the public-facing domain (e.g. https://platform.qupils.queerdev.de) in
   // production. Falling back to request.url only works when Next.js can
@@ -97,7 +103,10 @@ export async function GET(request: NextRequest) {
       const invitationResult = await payload.find({
         collection: 'invitations',
         where: {
-          and: [{ tokenHash: { equals: hashInvitationToken(invitationToken) } }, { status: { equals: 'pending' } }],
+          and: [
+            { tokenHash: { equals: hashInvitationToken(invitationToken) } },
+            { status: { equals: 'pending' } },
+          ],
         },
         limit: 1,
         depth: 0,
@@ -108,9 +117,11 @@ export async function GET(request: NextRequest) {
 
         // Security: verify email matches invitation
         if (invitation.email !== userEmail) {
-          console.error('[OIDC Finalize] Email mismatch:', {
-            oidcEmail: userEmail,
-            invitationEmail: invitation.email,
+          securityEvent('sso_failure', {
+            severity: 'warning',
+            subject: userEmail,
+            message: 'OIDC email does not match invitation email',
+            details: { reason: 'invitation_email_mismatch' },
           })
           // Clear cookie and continue without invitation context
           const errorResponse = NextResponse.redirect(
@@ -128,7 +139,7 @@ export async function GET(request: NextRequest) {
 
         // Check expiry
         if (new Date(invitation.expiresAt) < new Date()) {
-          console.log('[OIDC Finalize] Invitation expired, clearing cookie')
+          log.info('Invitation expired, clearing cookie')
           // Mark as expired and clear cookie
           await payload.update({
             collection: 'invitations',
@@ -158,15 +169,12 @@ export async function GET(request: NextRequest) {
               : (invitation.brand as number)
             : undefined
 
-        console.log('[OIDC Finalize] Valid invitation found:', {
-          invitationId,
-          brandId: invitationBrandId,
-        })
+        log.info({ invitationId, brandId: invitationBrandId }, 'Valid invitation found')
       } else {
-        console.log('[OIDC Finalize] Invalid invitation token, clearing cookie')
+        log.info('Invalid invitation token, clearing cookie')
       }
     } catch (error) {
-      console.error('[OIDC Finalize] Invitation validation error:', error)
+      log.error({ err: error }, 'Invitation validation error')
       // Continue without invitation context
     }
   }
@@ -261,7 +269,7 @@ export async function GET(request: NextRequest) {
       }
     } catch (error) {
       // Fail closed: without the restricted role the session would have full data access
-      console.error('[OIDC Finalize] Failed to restrict Branch B user:', error)
+      log.error({ err: error }, 'Failed to restrict Branch B user')
       await authCtx.internalAdapter.deleteSession(session.session.token)
       return NextResponse.redirect(new URL('/login?yunohost_error=sso_failed', appBase))
     }
@@ -351,3 +359,5 @@ export async function GET(request: NextRequest) {
     return response
   }
 }
+
+export const GET = withMetrics('/api/auth/yunohost/finalize', handleGET)

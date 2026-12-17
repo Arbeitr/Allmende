@@ -3,12 +3,17 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('assets')
+
 interface RouteParams {
   params: Promise<{ id: string }>
 }
 
 // GET /api/brands/[id]/assets - Get all assets for a brand
-export async function GET(request: NextRequest, { params }: RouteParams) {
+async function handleGET(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -55,7 +60,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       logoSets: logoSets.docs,
     })
   } catch (error) {
-    console.error('Error fetching brand assets:', error)
+    log.error({ err: error }, 'Error fetching brand assets')
     return NextResponse.json({ error: 'Failed to fetch brand assets' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/brands/[id]/assets', handleGET)

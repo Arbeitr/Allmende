@@ -5,6 +5,11 @@ import config from '@/payload.config'
 import { z } from 'zod'
 import { createLimiter } from '@/lib/rate-limiter'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('user-creations')
+
 const CreateUserCreationSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   template: z.number({ message: 'Template ID is required' }),
@@ -29,7 +34,7 @@ const postUserCreationsLimiter = createLimiter({
 const MAX_BODY_BYTES = 5 * 1024 * 1024
 const MAX_CREATIONS_PER_USER = Number(process.env.USER_CREATIONS_MAX_PER_USER) || 500
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -98,7 +103,9 @@ export async function POST(request: Request) {
     })
     if (totalDocs >= MAX_CREATIONS_PER_USER) {
       return NextResponse.json(
-        { error: `Creation limit reached (${MAX_CREATIONS_PER_USER}). Delete old creations first.` },
+        {
+          error: `Creation limit reached (${MAX_CREATIONS_PER_USER}). Delete old creations first.`,
+        },
         { status: 403 },
       )
     }
@@ -120,12 +127,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ doc: creation })
   } catch (error) {
-    console.error('Error creating user creation:', error)
+    log.error({ err: error }, 'Error creating user creation')
     return NextResponse.json({ error: 'Failed to save' }, { status: 500 })
   }
 }
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -160,7 +167,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json(creations)
   } catch (error) {
-    console.error('Error fetching user creations:', error)
+    log.error({ err: error }, 'Error fetching user creations')
     return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/user-creations', handlePOST)
+export const GET = withMetrics('/api/user-creations', handleGET)

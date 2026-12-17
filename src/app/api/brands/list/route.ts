@@ -4,10 +4,15 @@ import { NextResponse } from 'next/server'
 import config from '@payload-config'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('list')
+
 /**
  * GET /api/brands/list — List all brands (admin only, used for invite form dropdown)
  */
-export async function GET() {
+async function handleGET() {
   try {
     const headers = await getHeaders()
     const payload = await getPayload({ config: await config })
@@ -28,7 +33,9 @@ export async function GET() {
 
     return NextResponse.json(brands.docs.map((b) => ({ id: b.id, name: b.name })))
   } catch (error) {
-    console.error('[Brands] List error:', error)
+    log.error({ err: error }, 'List error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/brands/list', handleGET)

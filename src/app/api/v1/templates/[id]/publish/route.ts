@@ -4,12 +4,17 @@ import config from '@payload-config'
 import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('publish')
+
 interface RouteParams {
   params: Promise<{ id: string }>
 }
 
 // POST /api/v1/templates/[id]/publish - Publish a template
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function handlePOST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -64,7 +69,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if ((error as { status?: number })?.status === 403) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
-    console.error('Error publishing template:', error)
+    log.error({ err: error }, 'Error publishing template')
     return NextResponse.json({ error: 'Failed to publish template' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/v1/templates/[id]/publish', handlePOST)

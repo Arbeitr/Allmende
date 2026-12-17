@@ -1,6 +1,10 @@
 import type { CollectionConfig } from 'payload'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('SsoAuditLog')
+
 /**
  * SSO Audit Log Collection
  *
@@ -49,7 +53,7 @@ export const SsoAuditLog: CollectionConfig = {
           })
         } catch {
           // Non-critical — don't fail the insert if cleanup fails
-          console.warn('[SsoAuditLog] Failed to purge old entries')
+          log.warn('Failed to purge old entries')
         }
       },
     ],

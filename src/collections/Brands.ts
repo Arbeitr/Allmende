@@ -4,6 +4,9 @@ import { syncMediaBrandFromSelf } from '@/lib/hooks/syncMediaBrand'
 import { logActivity } from '@/lib/activity-log'
 import { isCreatorOrAbove, isSubAdminOrAbove, isSuperAdmin } from '@/lib/access/roles'
 import { getMemberBrandIds } from '@/lib/access/brand-access'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('brands')
 
 /** Curated icon options for start page CTA buttons and quick links */
 const startPageIconOptions = [
@@ -241,7 +244,7 @@ export const Brands: CollectionConfig = {
             }),
           ])
         } catch (error) {
-          console.error(`[Brands] Failed to cascade-delete related data for brand ${id}:`, error)
+          log.error({ err: error, id }, 'Failed to cascade-delete related data for brand')
         }
 
         await logActivity(req, {

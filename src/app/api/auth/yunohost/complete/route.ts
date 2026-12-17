@@ -21,6 +21,11 @@ import { createOTP } from '@better-auth/utils/otp'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
 import { isSubAdminOrAbove } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('complete')
+
 /**
  * Sign a cookie value the same way better-call does:
  *   encodeURIComponent(value + '.' + base64(HMAC-SHA256(value, secret)))
@@ -64,7 +69,7 @@ const unavailable = () =>
     { status: 503, headers: { 'Retry-After': '5' } },
   )
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const response401 = (message: string) => NextResponse.json({ error: message }, { status: 401 })
 
   // Check feature flag
@@ -117,7 +122,7 @@ export async function POST(request: NextRequest) {
   try {
     replayed = await isTotpCodeUsed(userId, totpCode)
   } catch (error) {
-    console.error('[OIDC Complete] TOTP replay store error, failing closed:', error)
+    log.error({ err: error }, 'TOTP replay store error, failing closed')
     return unavailable()
   }
   if (replayed) {
@@ -186,7 +191,7 @@ export async function POST(request: NextRequest) {
   try {
     claimed = await claimTotpCode(userId, totpCode)
   } catch (error) {
-    console.error('[OIDC Complete] TOTP replay store error, failing closed:', error)
+    log.error({ err: error }, 'TOTP replay store error, failing closed')
     return unavailable()
   }
   if (!claimed) return response401('Code already used')
@@ -205,14 +210,14 @@ export async function POST(request: NextRequest) {
       if (invitation) {
         const applyResult = await applyInvitationToUser(payload, invitation, userId)
         if (!applyResult.success) {
-          console.error('[OIDC Complete] Failed to apply invitation:', applyResult.error)
+          log.error({ err: applyResult.error }, 'Failed to apply invitation')
           // Don't fail the login — user can still access the platform
         } else {
-          console.log('[OIDC Complete] Invitation applied successfully')
+          log.info('Invitation applied successfully')
         }
       }
     } catch (error) {
-      console.error('[OIDC Complete] Invitation application error:', error)
+      log.error({ err: error }, 'Invitation application error')
       // Don't fail the login
     }
   }
@@ -290,3 +295,5 @@ export async function POST(request: NextRequest) {
 
   return res
 }
+
+export const POST = withMetrics('/api/auth/yunohost/complete', handlePOST)

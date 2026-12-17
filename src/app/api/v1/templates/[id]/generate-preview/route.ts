@@ -4,6 +4,11 @@ import config from '@payload-config'
 import { isCreatorOrAbove } from '@/lib/access/roles'
 import { headers as getHeaders } from 'next/headers'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('generate-preview')
+
 interface RouteParams {
   params: Promise<{ id: string }>
 }
@@ -17,7 +22,7 @@ interface RouteParams {
  *
  * This endpoint is reserved for future implementation with a pure-JS canvas library.
  */
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function handlePOST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
     const payload = await getPayload({ config })
@@ -66,7 +71,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       { status: 501 }, // Not Implemented
     )
   } catch (error) {
-    console.error('Error in generate-preview:', error)
+    log.error({ err: error }, 'Error in generate-preview')
     return NextResponse.json(
       {
         error: 'Failed to process request',
@@ -76,3 +81,5 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     )
   }
 }
+
+export const POST = withMetrics('/api/v1/templates/[id]/generate-preview', handlePOST)

@@ -9,6 +9,11 @@ import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('filename')
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
@@ -38,7 +43,7 @@ function getMimeType(filename: string): string {
   return types[ext] ?? 'application/octet-stream'
 }
 
-export async function GET(request: NextRequest, { params }: RouteParams) {
+async function handleGET(request: NextRequest, { params }: RouteParams) {
   try {
     const { filename: segments } = await params
 
@@ -73,7 +78,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         })
         // better-auth owns the role (e.g. yunohost_setup); never trust a stale Payload copy
         user = found.docs[0]
-          ? ({ ...found.docs[0], role: betterAuthSession.user.role ?? found.docs[0].role } as typeof payloadUser)
+          ? ({
+              ...found.docs[0],
+              role: betterAuthSession.user.role ?? found.docs[0].role,
+            } as typeof payloadUser)
           : null
       }
     }
@@ -158,7 +166,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           },
         })
       } catch (error) {
-        console.warn('[Media File] Resize failed, serving original:', (error as Error).message)
+        log.warn({ err: error }, 'Resize failed, serving original')
       }
     }
 
@@ -174,7 +182,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       },
     })
   } catch (error) {
-    console.error('[Media File] Serving error:', error)
+    log.error({ err: error }, 'Serving error')
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+export const GET = withMetrics('/api/media/file/[...filename]', handleGET)

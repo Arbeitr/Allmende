@@ -7,6 +7,10 @@ import config from '@payload-config'
 import { getPendingSession, deletePendingSession } from '@/lib/yunohost-pending-sessions'
 import { applyInvitationToUser } from '@/lib/invitation-helpers'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('complete-yunohost-setup')
+
 /**
  * Server Action: Complete OIDC SSO JIT-provisioned user setup
  *
@@ -61,10 +65,10 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
         if (invitation) {
           const applyResult = await applyInvitationToUser(payload, invitation, userId)
           if (applyResult.success) {
-            console.log('[OIDC Setup] Invitation applied successfully')
+            log.info('Invitation applied successfully')
             invitationApplied = true
           } else {
-            console.error('[OIDC Setup] Failed to apply invitation:', applyResult.error)
+            log.error({ err: applyResult.error }, 'Failed to apply invitation')
             // Continue with role upgrade even if invitation fails
           }
         }
@@ -73,7 +77,7 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
       // Clean up pending session
       await deletePendingSession(pendingId)
     } catch (error) {
-      console.error('[OIDC Setup] Invitation handling error:', error)
+      log.error({ err: error }, 'Invitation handling error')
       // Continue with role upgrade
     }
   }

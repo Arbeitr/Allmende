@@ -11,6 +11,10 @@
 import type { Payload } from 'payload'
 import { Pool } from 'pg'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('invitation-helpers')
+
 let _pool: Pool | null = null
 function getPool(): Pool {
   if (!_pool) _pool = new Pool({ connectionString: process.env.DATABASE_URI })
@@ -122,7 +126,7 @@ export async function applyInvitationToUser(
           })
         }
       } catch (brandError) {
-        console.error('[InvitationHelper] Failed to add user to brand:', brandError)
+        log.error({ err: brandError }, 'Failed to add user to brand')
         // Don't fail the apply — brand membership is a bonus, not critical
       }
     }
@@ -152,7 +156,7 @@ export async function applyInvitationToUser(
 
     return { success: true }
   } catch (error) {
-    console.error('[InvitationHelper] Apply invitation error:', error)
+    log.error({ err: error }, 'Apply invitation error')
     if (claimedInvitation) {
       // Release the claim so the invitee can retry
       await getPool()

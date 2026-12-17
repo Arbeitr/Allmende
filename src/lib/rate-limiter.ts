@@ -21,6 +21,16 @@ import {
   type RateLimiterAbstract,
 } from 'rate-limiter-flexible'
 import { getPool } from '@/lib/db-pool'
+import { createLogger } from '@/lib/logger'
+import { metrics } from '@/lib/metrics'
+import { securityEvent } from '@/lib/security-events'
+
+const log = createLogger('rate-limiter')
+
+function recordRateLimitHit(limiter: string): void {
+  metrics.rateLimitHits.inc({ limiter })
+  securityEvent('rate_limit_exceeded', { severity: 'info', details: { limiter } })
+}
 
 // ============================================================================
 // Configuration
@@ -131,8 +141,15 @@ export interface RateLimitResult {
 }
 
 function denyUnavailable(scope: string, error: unknown): RateLimitResult {
-  console.error(`[RateLimiter] ${scope} store error, failing closed:`, error)
-  return { allowed: false, remainingPoints: 0, msBeforeNext: 5000, consumedPoints: 0, unavailable: true }
+  log.error({ err: error, scope }, 'Rate limiter store error, failing closed')
+  securityEvent('rate_limiter_unavailable', { severity: 'warning', details: { scope } })
+  return {
+    allowed: false,
+    remainingPoints: 0,
+    msBeforeNext: 5000,
+    consumedPoints: 0,
+    unavailable: true,
+  }
 }
 
 /**
@@ -152,6 +169,7 @@ export async function checkAuthRateLimitByIP(ip: string): Promise<RateLimitResul
     }
   } catch (error) {
     if (error instanceof RateLimiterRes) {
+      recordRateLimitHit('auth-ip')
       return {
         allowed: false,
         remainingPoints: 0,
@@ -182,6 +200,7 @@ export async function recordAuthFailure(identifier: string): Promise<RateLimitRe
     }
   } catch (error) {
     if (error instanceof RateLimiterRes) {
+      recordRateLimitHit('auth-failure')
       return {
         allowed: false,
         remainingPoints: 0,
@@ -256,6 +275,7 @@ export async function checkYunohostFinalizeRateLimit(ip: string): Promise<RateLi
     }
   } catch (error) {
     if (error instanceof RateLimiterRes) {
+      recordRateLimitHit('yunohost-finalize')
       return {
         allowed: false,
         remainingPoints: 0,
@@ -284,6 +304,7 @@ export async function checkTelemetryRateLimit(sourceIP: string): Promise<RateLim
     }
   } catch (error) {
     if (error instanceof RateLimiterRes) {
+      recordRateLimitHit('telemetry')
       return {
         allowed: false,
         remainingPoints: 0,
@@ -291,7 +312,7 @@ export async function checkTelemetryRateLimit(sourceIP: string): Promise<RateLim
         consumedPoints: error.consumedPoints,
       }
     }
-    console.error('[RateLimiter] telemetry store error, failing open:', error)
+    log.error({ err: error }, 'Telemetry rate limiter store error, failing open')
     return {
       allowed: true,
       remainingPoints: TELEMETRY_RATE_LIMIT,
@@ -329,6 +350,7 @@ export async function checkTelemetryRateLimitByUrl(wordpressUrl: string): Promis
     }
   } catch (error) {
     if (error instanceof RateLimiterRes) {
+      recordRateLimitHit('telemetry-url')
       return {
         allowed: false,
         remainingPoints: 0,
@@ -336,7 +358,7 @@ export async function checkTelemetryRateLimitByUrl(wordpressUrl: string): Promis
         consumedPoints: error.consumedPoints,
       }
     }
-    console.error('[RateLimiter] telemetry store error, failing open:', error)
+    log.error({ err: error }, 'Telemetry rate limiter store error, failing open')
     return {
       allowed: true,
       remainingPoints: TELEMETRY_RATE_LIMIT,
@@ -412,8 +434,8 @@ export function getClientIP(request: Request): string {
   }
 
   // Last resort — log a warning since this means rate limiting is degraded
-  console.warn(
-    '[RateLimiter] Could not determine client IP — all users will share one rate limit bucket. ' +
+  log.warn(
+    'Could not determine client IP — all users will share one rate limit bucket. ' +
       'Ensure your reverse proxy sets the x-real-ip header.',
   )
   return 'unknown'

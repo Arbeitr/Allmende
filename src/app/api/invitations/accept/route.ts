@@ -9,6 +9,11 @@ import { hashInvitationToken } from '@/lib/invitation-token'
 import { findOrCreatePayloadUser } from '@/lib/payload-auth-strategy'
 import { generateAndSyncEmergencyCredentials } from '@/lib/auth'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('accept')
+
 const AcceptInvitationSchema = z.object({
   token: z.string().length(64, 'Invalid token'),
   email: z.string().email('Invalid email'),
@@ -34,7 +39,7 @@ function getPool(): Pool {
  * - Adds user to invitation's brand members (if brand is set)
  * - Logs invitation_accepted activity
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const limited = await checkAuthRateLimits(request)
   if (limited) return limited
 
@@ -139,7 +144,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[Invitations] Accept error:', error)
+    log.error({ err: error }, 'Accept error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/invitations/accept', handlePOST)

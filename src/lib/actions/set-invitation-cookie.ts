@@ -12,6 +12,10 @@ import config from '@payload-config'
 import { hashInvitationToken } from '@/lib/invitation-token'
 import { checkAuthRateLimits } from '@/lib/rate-limiter'
 
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('set-invitation-cookie')
+
 export async function setInvitationCookie(
   token: string,
 ): Promise<{ success: boolean; error?: string }> {
@@ -19,7 +23,9 @@ export async function setInvitationCookie(
     return { success: false, error: 'Invalid token' }
   }
 
-  const limited = await checkAuthRateLimits(new Request('http://localhost', { headers: await headers() }))
+  const limited = await checkAuthRateLimits(
+    new Request('http://localhost', { headers: await headers() }),
+  )
   if (limited) return { success: false, error: 'Too many requests' }
 
   // Validate token exists and is pending
@@ -28,7 +34,10 @@ export async function setInvitationCookie(
     const result = await payload.find({
       collection: 'invitations',
       where: {
-        and: [{ tokenHash: { equals: hashInvitationToken(token) } }, { status: { equals: 'pending' } }],
+        and: [
+          { tokenHash: { equals: hashInvitationToken(token) } },
+          { status: { equals: 'pending' } },
+        ],
       },
       limit: 1,
       depth: 0,
@@ -68,7 +77,7 @@ export async function setInvitationCookie(
 
     return { success: true }
   } catch (error) {
-    console.error('[SetInvitationCookie] Error:', error)
+    log.error({ err: error }, 'Error')
     return { success: false, error: 'Internal error' }
   }
 }

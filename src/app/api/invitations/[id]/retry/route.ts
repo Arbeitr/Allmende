@@ -7,13 +7,18 @@ import { createPocketIdUser, generateOneTimeAccessToken } from '@/lib/pocketid-a
 import { sendYunohostInvitationEmail } from '@/lib/email'
 import { isSuperAdmin } from '@/lib/access/roles'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('retry')
+
 /**
  * POST /api/invitations/[id]/retry — Retry failed PocketID user creation
  *
  * Admin-only endpoint to retry PocketID API calls for failed invitations.
  * Used when PocketID API is temporarily unavailable or rate-limited.
  */
-export async function POST(
+async function handlePOST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
@@ -72,7 +77,7 @@ export async function POST(
 
     if (!('userId' in userResult)) {
       // User creation failed again
-      console.error('[Invitations Retry] PocketID user creation failed:', userResult.error)
+      log.error({ err: userResult.error }, 'PocketID user creation failed')
 
       // Log to activity log
       try {
@@ -106,7 +111,7 @@ export async function POST(
 
     if (!('token' in tokenResult)) {
       // Token generation failed
-      console.error('[Invitations Retry] PocketID token generation failed:', tokenResult.error)
+      log.error({ err: tokenResult.error }, 'PocketID token generation failed')
 
       // Log to activity log
       try {
@@ -165,7 +170,7 @@ export async function POST(
         user.name || user.email,
       )
     } catch (emailError) {
-      console.error('[Invitations Retry] Failed to send email:', emailError)
+      log.error({ err: emailError }, 'Failed to send email')
       // Don't fail the retry — invitation is now pending, email can be resent manually
     }
 
@@ -190,7 +195,9 @@ export async function POST(
       pocketIdUserId,
     })
   } catch (error) {
-    console.error('[Invitations Retry] Error:', error)
+    log.error({ err: error }, 'Error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/invitations/[id]/retry', handlePOST)

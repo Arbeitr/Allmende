@@ -11,6 +11,11 @@ import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-
 import { sendEmergencyCredentialsNotificationEmail } from '@/lib/email'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 
+import { createLogger, hashIdentifier } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('emergency-credentials')
+
 /**
  * Emergency Credentials API Endpoint
  *
@@ -31,7 +36,7 @@ import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
  * - backupCodesFormatted: Formatted codes for display
  * - backupCodesDownload: Text content for download file
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   // Feature flag guard
   const rawSettings = await getPlatformSettings()
   const { wordpressSsoEnabled } = resolveSettings(rawSettings)
@@ -73,11 +78,14 @@ export async function POST(request: NextRequest) {
       backupCodeSalt: backupCodes.salt,
     })
 
-    console.log(`[EmergencyCredentials] Generated new credentials for ${email}`)
+    log.info(
+      { event: 'emergency_credentials.generated', user: hashIdentifier(email) },
+      'Generated new emergency credentials',
+    )
 
     // Send notification-only email (codes are NOT included for security)
     sendEmergencyCredentialsNotificationEmail(email).catch((err) =>
-      console.error('[EmergencyCredentials] Failed to send notification email:', err),
+      log.error({ err }, 'Failed to send notification email'),
     )
 
     // Return credentials to user (shown once, never stored in plain text)
@@ -88,7 +96,9 @@ export async function POST(request: NextRequest) {
       backupCodesDownload: generateBackupCodesDownload(backupCodes.codes, email),
     })
   } catch (error) {
-    console.error('[EmergencyCredentials] Error generating credentials:', error)
+    log.error({ err: error }, 'Error generating credentials')
     return NextResponse.json({ error: 'Failed to generate credentials' }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/auth/emergency-credentials', handlePOST)

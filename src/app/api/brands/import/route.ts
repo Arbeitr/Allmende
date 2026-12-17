@@ -20,12 +20,17 @@ import {
   type AllIdMaps,
 } from '@/lib/brand-import'
 
+import { createLogger } from '@/lib/logger'
+
+import { withMetrics } from '@/lib/metrics'
+const log = createLogger('import')
+
 class ImportLimitError extends Error {}
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const payload = await getPayload({ config })
     const requestHeaders = await getHeaders()
@@ -142,7 +147,7 @@ export async function POST(request: NextRequest) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await payload.delete({ collection: collection as any, id, overrideAccess: true })
         } catch (err) {
-          console.warn(`[Brand Import] Rollback failed for ${collection} ${id}:`, err)
+          log.warn({ detail: err, collection, id }, 'Rollback failed for')
         }
       }
       return Response.json(
@@ -365,8 +370,10 @@ export async function POST(request: NextRequest) {
       stats,
     })
   } catch (error) {
-    console.error('[Brand Import] Error:', error)
+    log.error({ err: error }, 'Error')
     const message = error instanceof Error ? error.message : String(error)
     return Response.json({ error: `Import failed: ${message}` }, { status: 500 })
   }
 }
+
+export const POST = withMetrics('/api/brands/import', handlePOST)

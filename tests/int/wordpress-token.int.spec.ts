@@ -4,6 +4,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const getSession = vi.fn()
 const generateAndSyncEmergencyCredentials = vi.fn()
+const logError = vi.fn()
+
+vi.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: logError, info: vi.fn(), warn: vi.fn() }),
+  hashIdentifier: (v: string) => `hash-${v}`,
+  getRequestId: () => 'test-request-id',
+  runWithRequestId: (_id: string, fn: () => unknown) => fn(),
+}))
 
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('payload', () => ({
@@ -48,7 +56,6 @@ describe('POST /api/auth/wordpress-token', () => {
 
   it('returns 500 and logs once when WORDPRESS_URL is unset', async () => {
     vi.stubEnv('WORDPRESS_URL', '')
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const post = await loadPost()
 
     const first = await post()
@@ -57,7 +64,7 @@ describe('POST /api/auth/wordpress-token', () => {
     expect(first.status).toBe(500)
     expect(await first.json()).toEqual({ error: 'WordPress SSO not configured' })
     expect(second.status).toBe(500)
-    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(logError).toHaveBeenCalledTimes(1)
     expect(generateAndSyncEmergencyCredentials).not.toHaveBeenCalled()
   })
 

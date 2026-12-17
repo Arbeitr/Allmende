@@ -12,6 +12,10 @@ import {
   sendEmergencyCredentialsEmail,
 } from './email'
 
+import { createLogger, hashIdentifier } from '@/lib/logger'
+
+const log = createLogger('auth')
+
 export const auth = betterAuth({
   database: new Pool({
     connectionString: process.env.DATABASE_URI,
@@ -128,7 +132,7 @@ export const auth = betterAuth({
               })
             }
           } catch (error) {
-            console.error('[better-auth] Failed to delete Payload user:', error)
+            log.error({ err: error }, 'Failed to delete Payload user')
             // Don't block better-auth deletion if Payload sync fails
           }
 
@@ -271,7 +275,10 @@ export const auth = betterAuth({
       // and regenerate emergency credentials
       const user = ctx.context?.session?.user
       if (user?.email) {
-        console.log(`[Auth] Password changed for ${user.email}, invalidating WordPress sessions`)
+        log.info(
+          { user: hashIdentifier(user.email) },
+          'Password changed for , invalidating WordPress sessions',
+        )
 
         // Invalidate WordPress sessions
         await syncSessionInvalidationToWordPress(user.email)
@@ -338,9 +345,10 @@ async function generateAndSyncEmergencyCredentials(_userId: string, email: strin
 
     // Log the generated credentials (in production, send via secure email)
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`[Auth] Generated emergency credentials for ${email}`)
-      console.log(
-        `[Auth] Backup codes:\n${formatBackupCodesForDisplay(credentials.backupCodes.codes)}`,
+      log.info({ user: hashIdentifier(email) }, 'Generated emergency credentials')
+      log.info(
+        { codes: formatBackupCodesForDisplay(credentials.backupCodes.codes) },
+        'Backup codes:\n',
       )
     }
 
@@ -348,10 +356,16 @@ async function generateAndSyncEmergencyCredentials(_userId: string, email: strin
     try {
       await sendEmergencyCredentialsEmail(email, '', credentials.backupCodes.codes)
     } catch (emailError) {
-      console.error(`[Auth] Failed to email emergency credentials to ${email}:`, emailError)
+      log.error(
+        { err: emailError, user: hashIdentifier(email) },
+        'Failed to email emergency credentials to',
+      )
     }
   } catch (error) {
-    console.error(`[Auth] Failed to generate emergency credentials for ${email}:`, error)
+    log.error(
+      { err: error, user: hashIdentifier(email) },
+      'Failed to generate emergency credentials for',
+    )
   }
 }
 
