@@ -8,11 +8,22 @@
 }
 
 {$DOMAIN:localhost} {
+	# Metrics and dependency status: blocked except for allowlisted IPs
+	# Set OBSERVABILITY_ALLOWED_IPS (space-separated CIDRs, e.g. your Kuma/Prometheus host or VPN)
+	# to let an external monitor reach them; the bearer token is still required.
+	@internal {
+		path /api/metrics /api/health/dependencies
+		not remote_ip {$OBSERVABILITY_ALLOWED_IPS:127.0.0.1/32}
+	}
+	respond @internal 404
+
 	# Reverse proxy to Next.js app
 	# X-Real-IP is the only client IP header the app trusts for rate limiting;
 	# header_up overwrites any value supplied by the client.
 	reverse_proxy app:3000 {
 		header_up X-Real-IP {client_ip}
+		# Correlates access logs, app logs and error reports
+		header_up X-Request-Id {http.request.uuid}
 	}
 
 	# Security headers
