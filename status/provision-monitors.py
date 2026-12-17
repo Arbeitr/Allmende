@@ -73,16 +73,19 @@ def main():
         ids.append(result["monitorID"])
         print(f"created: {spec['name']}")
 
-    slug = "status"
-    if not any(p["slug"] == slug for p in api.get_status_pages()):
-        api.add_status_page(slug, "Brand Platform Status")
-    api.save_status_page(
-        slug,
-        title="Brand Platform Status",
-        publicGroupList=[{"name": "Services", "monitorList": [{"id": i} for i in ids]}],
-    )
+    try:
+        slug = "status"
+        if not any(p["slug"] == slug for p in api.get_status_pages()):
+            api.add_status_page(slug, "Brand Platform Status")
+        api.save_status_page(
+            slug,
+            title="Brand Platform Status",
+            publicGroupList=[{"name": "Services", "monitorList": [{"id": i} for i in ids]}],
+        )
+        print(f"status page: {KUMA_URL}/status/{slug}")
+    except Exception as exc:  # status-page API differs on newer Kuma versions
+        print(f"status page skipped ({type(exc).__name__}); create it in the Kuma UI")
     api.disconnect()
-    print(f"status page: {KUMA_URL}/status/{slug}")
 
 
 if __name__ == "__main__":
