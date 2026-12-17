@@ -59,6 +59,9 @@ def monitors():
 
 def main():
     api = UptimeKumaApi(KUMA_URL)
+    # Kuma 2.x requires `conditions`, which uptime-kuma-api 1.x doesn't send.
+    build = api._build_monitor_data
+    api._build_monitor_data = lambda **kw: {**build(**kw), "conditions": "[]"}
     api.login(os.environ["KUMA_USER"], os.environ["KUMA_PASSWORD"])
     existing = {m["name"]: m["id"] for m in api.get_monitors()}
     ids = []
