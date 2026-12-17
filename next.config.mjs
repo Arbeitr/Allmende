@@ -30,6 +30,8 @@ const nextConfig = {
   // Limit worker threads to 1 to prevent OOM on low-memory build servers
   experimental: {
     cpus: 1,
+    // Trades a little build time for a lower peak heap (4 GB build servers)
+    webpackMemoryOptimizations: true,
     // Payload Admin uses Server Actions for form submissions; raise the limit to
     // accommodate large media uploads (images, PDFs, ZIPs).
     serverActions: {

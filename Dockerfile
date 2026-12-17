@@ -49,14 +49,14 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 # Disable it to reduce overhead and avoid network calls during build.
 ENV NEXT_TELEMETRY_DISABLED 1
 
-# Cap Node heap at 1536 MB inside the container to avoid OOM on 4 GB servers.
-# The default in package.json (2048 MB) leaves too little headroom for the OS
-# and Docker daemon on small VMs. Call next directly: the "build" script sets
+# Cap Node heap at 2048 MB inside the container. 1536 MB is no longer enough for the
+# webpack compile (even with experimental.webpackMemoryOptimizations); 4 GB servers
+# rely on the 2 GB swapfile created by deploy/setup.sh for the OS and Docker headroom. Call next directly: the "build" script sets
 # NODE_OPTIONS via cross-env, which would override this cap.
 RUN --mount=type=cache,target=/app/.next/cache \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=1536" pnpm exec next build; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=2048" pnpm exec next build; \
   else echo "Lockfile not found." && exit 1; \
   fi
 
