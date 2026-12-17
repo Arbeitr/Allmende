@@ -154,9 +154,24 @@ curl https://your-domain.com/api/health   # Returns {"status":"ok"}
 curl https://your-domain.com/api/health/ready  # Returns {"status":"ok","db":"ok",...}
 ```
 
+## Observability
+
+| Concern | Where |
+|---------|-------|
+| Logs | Structured JSON (pino) on stdout of every container: `docker compose logs -f app \| jq`. Level via `LOG_LEVEL`. Personal data (emails, tokens, cookies, IPs) is redacted; user identifiers appear only as keyed hashes (`user`, `src/lib/logger.ts`). Use `createLogger('module')` in server code (ESLint `no-console`). |
+| Request ids | Caddy sets `X-Request-Id`; use `getRequestLogger(request, 'module')` to bind it to log lines. |
+| Errors | Reports to any Sentry-compatible tracker (e.g. your existing GlitchTip) when `GLITCHTIP_DSN` is set. Events are scrubbed in `src/instrumentation.ts`: no user, cookies, headers, bodies, query strings, breadcrumbs or server name; emails in messages are masked. Log error messages/stacks mask emails too. |
+| Metrics | `GET /api/metrics` (Prometheus format, `Authorization: Bearer $METRICS_TOKEN`; 404 if no token set). Caddy only serves `/api/metrics` and `/api/health/dependencies` to IPs in `OBSERVABILITY_ALLOWED_IPS` (space-separated CIDRs, default loopback only), so add your Kuma/Prometheus host or VPN range to `.env`: HTTP counters/latency (`withMetrics`), `brand_platform_db_up`, `rate_limit_hits_total`, `security_events_total`, Node defaults. |
+| Security events | `securityEvent()` (`src/lib/security-events.ts`) logs `event: security.*`, increments a counter and, for `critical` severity, reports to GlitchTip and emails admins (Resend, 15 min cooldown per event/subject). |
+| Status page | Point your existing Uptime Kuma at the platform. `status/provision-monitors.py` (header explains usage) creates monitors for the app, `/api/health/dependencies` (DB + WordPress + Pocket-ID), WordPress, Pocket-ID and Resend plus a status page. Use generic monitor names if the page is public. |
+
+Optional: `deploy/observability/docker-compose.yml` is a standalone Uptime Kuma + GlitchTip stack for hosts that don't have them yet. It is not part of the platform stack; run it elsewhere behind your own reverse proxy.
+
+When the monitor runs on another host, point `status/provision-monitors.py` at the public URLs, set `OBSERVABILITY_ALLOWED_IPS` and use `https://<DOMAIN>/api/health/dependencies` instead of the internal `app:3000` URL.
+
 ## Content Security Policy
 
-The app enforces a nonce-based CSP from `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `[CSP] violation` by `/api/csp-report`.
+The app enforces a nonce-based CSP from `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `CSP violation` (`event: csp.violation`) by `/api/csp-report`.
 
 Nonces make pages dynamically rendered. WordPress is unaffected (the policy only applies to platform pages; `connect-src` keeps `WORDPRESS_URL`).
 
@@ -180,7 +195,7 @@ Pending SSO sessions are stored in Postgres (`yunohost_pending_sessions`) and wo
 ### View logs
 
 ```bash
-docker compose logs -f app       # App logs (live)
+docker compose logs -f app       # App logs (live, JSON)
 docker compose logs -f caddy     # Caddy/TLS logs
 docker compose logs -f postgres  # Database logs
 ```

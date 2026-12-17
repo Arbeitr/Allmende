@@ -123,3 +123,14 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 `NODE_ENV` and `NEXT_PHASE` are set by Node/Next.js and need no configuration.
 
 > The OIDC SSO variables keep the legacy `YUNOHOST_` prefix for compatibility; the feature works with any OIDC provider.
+
+## Observability
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `LOG_LEVEL` | No | pino level (`info` default, `debug` in development) |
+| `LOG_HASH_SECRET` | No | Key for hashed user identifiers in logs (falls back to `PAYLOAD_SECRET`) |
+| `METRICS_TOKEN` | No | Bearer token for `/api/metrics` and `/api/health/dependencies`; both return 404 when unset |
+| `GLITCHTIP_DSN` | No | Project DSN; error reporting disabled when unset |
+| `OBSERVABILITY_ALLOWED_IPS` | No | Space-separated CIDRs allowed to reach `/api/metrics` and `/api/health/dependencies` via Caddy (default loopback) |
+
