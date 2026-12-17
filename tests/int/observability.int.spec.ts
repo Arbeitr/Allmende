@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { metrics, withMetrics } from '@/lib/metrics'
 import { REDACT_PATHS, getRequestId, hashIdentifier } from '@/lib/logger'
 import { hasObservabilityToken } from '@/lib/observability-auth'
-import { scrubEvent } from '@/instrumentation'
+import { captureError, scrubEvent } from '@/lib/error-tracking'
+
+const BASE = { event_id: 'e', timestamp: 't', level: 'error', platform: 'node' } as const
 
 describe('logger redaction', () => {
   it('redacts personal data in nested and top-level fields', () => {
@@ -66,7 +68,7 @@ describe('hasObservabilityToken', () => {
 describe('error tracking scrubbing', () => {
   it('drops user, cookies, headers and query strings', () => {
     const event = scrubEvent({
-      type: undefined,
+      ...BASE,
       user: { email: 'a@example.com' },
       request: {
         url: 'https://x.test/a?token=1',
@@ -129,13 +131,35 @@ describe('/api/metrics and /api/health/dependencies', () => {
 describe('error tracking email masking', () => {
   it('masks emails in exception messages and drops breadcrumbs and server name', () => {
     const event = scrubEvent({
-      type: undefined,
+      ...BASE,
       server_name: 'host',
       breadcrumbs: [{ message: 'GET /users/a@example.com' }],
-      exception: { values: [{ value: 'Failed for a@example.com' }] },
+      exception: { values: [{ type: 'Error', value: 'Failed for a@example.com' }] },
     })
     expect(event.exception?.values?.[0].value).toBe('Failed for [email]')
     expect(event.breadcrumbs).toBeUndefined()
     expect(event.server_name).toBeUndefined()
+  })
+})
+
+describe('captureError', () => {
+  it('posts a scrubbed event to the DSN project endpoint and is a no-op without a DSN', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    delete process.env.GLITCHTIP_DSN
+    captureError(new Error('x'))
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    process.env.GLITCHTIP_DSN = 'https://abc123@tracker.example.com/7'
+    captureError(new Error('failed for a@example.com'), { route: '/api/x' })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://tracker.example.com/api/7/store/')
+    expect((init.headers as Record<string, string>)['X-Sentry-Auth']).toContain('sentry_key=abc123')
+    expect(String(init.body)).toContain('failed for [email]')
+    expect(String(init.body)).not.toContain('a@example.com')
+
+    delete process.env.GLITCHTIP_DSN
+    vi.unstubAllGlobals()
   })
 })

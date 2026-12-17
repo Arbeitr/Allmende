@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { createLogger, hashIdentifier } from '@/lib/logger'
 import { metrics } from '@/lib/metrics'
 
@@ -81,11 +80,9 @@ export function securityEvent(type: SecurityEventType, ctx: SecurityEventContext
     )
 
     if (severity === 'critical') {
-      Sentry.captureMessage(`security.${type}`, {
-        level: 'error',
-        tags: { securityEvent: type },
-        extra: { subject: subjectHash, ...ctx.details },
-      })
+      void import('@/lib/error-tracking').then(({ captureSecurityMessage }) =>
+        captureSecurityMessage(type, { subject: subjectHash, ...ctx.details }),
+      )
       void alertAdmins(type, message, subjectHash)
     }
   } catch {

@@ -14,6 +14,8 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Keep heavy server-only observability packages out of the webpack bundle (low-memory builds)
+  serverExternalPackages: ['@sentry/node', 'pino', 'prom-client'],
   // ESLint and TypeScript checks are run in CI, not during Docker build.
   // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
   eslint: { ignoreDuringBuilds: true },
