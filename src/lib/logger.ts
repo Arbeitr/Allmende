@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHmac, randomUUID } from 'node:crypto'
 import pino, { type Logger } from 'pino'
+import { logShipperStream } from '@/lib/log-shipper'
 
 const REDACT_KEYS = [
   'email',
@@ -43,15 +44,25 @@ function serializeError(error: unknown) {
   return serialized
 }
 
-export const logger: Logger = pino({
-  serializers: { err: serializeError },
-  level: process.env.LOG_LEVEL || (isDev ? 'debug' : 'info'),
-  base: { service: 'brand-platform' },
-  mixin: () => requestContext.getStore() ?? {},
-  timestamp: pino.stdTimeFunctions.isoTime,
-  formatters: { level: (label) => ({ level: label }) },
-  redact: { paths: REDACT_PATHS, censor: '[redacted]' },
-})
+const shipLogs = process.env.NODE_ENV === 'production' && process.env.NEXT_RUNTIME === 'nodejs'
+
+export const logger: Logger = pino(
+  {
+    serializers: { err: serializeError },
+    level: process.env.LOG_LEVEL || (isDev ? 'debug' : 'info'),
+    base: { service: 'brand-platform' },
+    mixin: () => requestContext.getStore() ?? {},
+    timestamp: pino.stdTimeFunctions.isoTime,
+    formatters: { level: (label) => ({ level: label }) },
+    redact: { paths: REDACT_PATHS, censor: '[redacted]' },
+  },
+  shipLogs
+    ? pino.multistream([
+        { stream: process.stdout },
+        { level: 'warn', stream: logShipperStream },
+      ])
+    : undefined,
+)
 
 /** Child logger bound to a module name, e.g. `createLogger('invitations')`. */
 export function createLogger(module: string, bindings: Record<string, unknown> = {}): Logger {

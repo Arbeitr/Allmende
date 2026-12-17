@@ -131,6 +131,6 @@ All runtime variables below are validated at server start by `src/lib/env.ts` (z
 | `LOG_LEVEL` | No | pino level (`info` default, `debug` in development) |
 | `LOG_HASH_SECRET` | No | Key for hashed user identifiers in logs (falls back to `PAYLOAD_SECRET`) |
 | `METRICS_TOKEN` | No | Bearer token for `/api/metrics` and `/api/health/dependencies`; both return 404 when unset |
-| `GLITCHTIP_DSN` | No | Project DSN; error reporting disabled when unset |
+| `GLITCHTIP_DSN` | No | Project DSN; error reporting and log shipping disabled when unset. Warn/error log lines also appear in GlitchTip's Logs tab (`src/lib/log-shipper.ts`) |
 | `OBSERVABILITY_ALLOWED_IPS` | No | Space-separated CIDRs allowed to reach `/api/metrics` and `/api/health/dependencies` via Caddy (default loopback) |
 
