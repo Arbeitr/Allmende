@@ -609,17 +609,35 @@ run_update() {
 
   # Backup database before migrations (start postgres if it is stopped)
   info "Backing up database before update..."
-  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql"
-  if ! docker compose ps postgres 2>/dev/null | grep -q "running"; then
-    info "Postgres not running — starting it for the backup..."
-    docker compose up -d --wait postgres || warn "Could not start postgres"
-  fi
-  if docker compose ps postgres 2>/dev/null | grep -q "running"; then
-    docker compose exec -T postgres \
-      pg_dump -U "${POSTGRES_USER:-payload}" "${POSTGRES_DB:-brand_platform}" > "$BACKUP_FILE"
-    success "Database backed up to $BACKUP_FILE"
+  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql.gz"
+  postgres_running() {
+    [[ -n "$(docker compose ps --status running -q postgres 2>/dev/null)" ]]
+  }
+  if [[ "${SKIP_BACKUP:-0}" == "1" ]]; then
+    warn "SKIP_BACKUP=1 — skipping pre-update backup"
   else
-    warn "Postgres not running — skipping pre-update backup"
+    if ! postgres_running; then
+      info "Postgres not running — starting it for the backup..."
+      docker compose up -d --wait postgres || true
+    fi
+    postgres_running || die "Postgres is not running — cannot take pre-update backup (set SKIP_BACKUP=1 to override)"
+
+    BACKUP_TMP="${BACKUP_FILE}.partial"
+    if docker compose exec -T postgres \
+        pg_dump -U "${POSTGRES_USER:-payload}" "${POSTGRES_DB:-brand_platform}" \
+        | gzip > "$BACKUP_TMP" \
+      && [[ "${PIPESTATUS[0]}" -eq 0 ]] && gzip -t "$BACKUP_TMP" \
+      && [[ "$(gzip -dc "$BACKUP_TMP" | head -c 1 | wc -c)" -gt 0 ]]; then
+      mv "$BACKUP_TMP" "$BACKUP_FILE"
+      success "Database backed up to $BACKUP_FILE"
+    else
+      rm -f "$BACKUP_TMP"
+      die "Database backup failed — aborting update (set SKIP_BACKUP=1 to override)"
+    fi
+
+    # Keep only the newest BACKUP_KEEP pre-update backups
+    ls -1t /srv/backup-pre-update-*.sql* 2>/dev/null \
+      | tail -n +"$(( ${BACKUP_KEEP:-5} + 1 ))" | xargs -r rm -f --
   fi
 
   # Pull latest code over SSH (also migrates servers that still use a PAT)

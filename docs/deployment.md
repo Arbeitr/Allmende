@@ -209,7 +209,7 @@ cd /srv/brand-platform
 docker compose exec postgres pg_dump -U payload brand_platform > backup-$(date +%Y%m%d).sql
 ```
 
-Automatic backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql`.
+Automatic gzip-compressed backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql.gz`. A failed or empty backup aborts the update; set `SKIP_BACKUP=1` to override. Only the newest `BACKUP_KEEP` (default 5) are kept.
 
 ### Restore backup
 
@@ -305,18 +305,18 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 ### Update rollback
 
-Before every update, `setup.sh` creates a backup at `/srv/backup-pre-update-<timestamp>.sql`.
+Before every update, `setup.sh` creates a gzip backup at `/srv/backup-pre-update-<timestamp>.sql.gz` (aborts the update if it fails; `SKIP_BACKUP=1` opts out, `BACKUP_KEEP` sets retention, default 5).
 
 ```bash
 # List available backups
-ls -lh /srv/backup-pre-update-*.sql
+ls -lh /srv/backup-pre-update-*.sql.gz
 
 # Stop the app and restore
 cd /srv/brand-platform
 docker compose down
 docker compose up -d postgres
 sleep 5
-docker compose exec -T postgres psql -U payload brand_platform < /srv/backup-pre-update-<timestamp>.sql
+docker compose exec -T postgres psql -U payload brand_platform < <(gunzip -c /srv/backup-pre-update-<timestamp>.sql.gz)
 docker compose up -d
 ```
 
