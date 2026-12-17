@@ -14,8 +14,10 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  // Keep heavy server-only observability packages out of the webpack bundle (low-memory builds)
-  serverExternalPackages: ['@sentry/node', 'pino', 'prom-client'],
+  // Load these from node_modules instead of bundling them. jsdom (via isomorphic-dompurify) ships a
+  // worker-thread script that calls process.exit(0) after 5 s when bundled into the main server,
+  // which silently killed the production app.
+  serverExternalPackages: ['isomorphic-dompurify', 'jsdom', 'pino', 'prom-client'],
   // ESLint and TypeScript checks are run in CI, not during Docker build.
   // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
   eslint: { ignoreDuringBuilds: true },
