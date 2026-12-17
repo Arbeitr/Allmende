@@ -38,6 +38,23 @@ async function checkDatabase(): Promise<CheckResult> {
   }
 }
 
+// Runs real Payload queries (schema, adapter, collection config), not just a connection ping
+async function checkPayloadQuery(): Promise<CheckResult> {
+  try {
+    const payload = await getPayload({ config })
+    await withTimeout(
+      Promise.all([
+        payload.find({ collection: 'brands', limit: 1, depth: 0, pagination: false }),
+        payload.find({ collection: 'templates', limit: 1, depth: 0, pagination: false }),
+      ]),
+    )
+    return 'ok'
+  } catch (error) {
+    log.warn({ err: error }, 'Payload query check failed')
+    return 'error'
+  }
+}
+
 async function checkUrl(name: string, url: string | undefined): Promise<CheckResult> {
   if (!url) return 'not_configured'
   try {
@@ -57,19 +74,20 @@ function discoveryUrl(base: string | undefined): string | undefined {
 }
 
 /**
- * Dependency status for the status page (Uptime Kuma): database, WordPress and Pocket-ID.
+ * Dependency status for the status page (Uptime Kuma): database, Payload queries, WordPress and Pocket-ID.
  * Requires `Authorization: Bearer <METRICS_TOKEN>`; returns 503 if a configured dependency is down.
  */
 export async function GET(request: Request) {
   if (!process.env.METRICS_TOKEN) return new NextResponse(null, { status: 404 })
   if (!hasObservabilityToken(request)) return new NextResponse(null, { status: 401 })
 
-  const [database, wordpress, pocketId] = await Promise.all([
+  const [database, payloadQuery, wordpress, pocketId] = await Promise.all([
     checkDatabase(),
+    checkPayloadQuery(),
     checkUrl('wordpress', process.env.WORDPRESS_URL),
     checkUrl('pocket-id', discoveryUrl(process.env.POCKET_ID_URL)),
   ])
-  const checks = { database, wordpress, pocketId }
+  const checks = { database, payloadQuery, wordpress, pocketId }
   const healthy = Object.values(checks).every((result) => result !== 'error')
 
   return NextResponse.json(

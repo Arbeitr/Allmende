@@ -29,11 +29,26 @@ def http(name, url, **extra):
     return {"type": MonitorType.HTTP, "name": name, "url": url, "interval": 60, "maxretries": 2, **extra}
 
 
+def page(name, path):
+    # "</html>" proves the page rendered completely (no blank page or error shell) in any language
+    return {
+        "type": MonitorType.KEYWORD,
+        "name": name,
+        "url": f"https://{DOMAIN}{path}",
+        "keyword": "</html>",
+        "interval": 120,
+        "maxretries": 2,
+    }
+
+
 def monitors():
     yield http("Brand Platform (liveness)", f"https://{DOMAIN}/api/health")
     yield http("Brand Platform (readiness + DB)", f"https://{DOMAIN}/api/health/ready")
+    yield page("Page: home", "/")
+    yield page("Page: login", "/login")
+    yield page("Page: brand portal", "/brand")
     if TOKEN:
-        # Allowlisted endpoint (blocked by Caddy for other IPs): checks DB, WordPress and Pocket-ID reachability
+        # Allowlisted endpoint (blocked by Caddy for other IPs): checks DB, Payload queries, WordPress and Pocket-ID
         yield http(
             "Platform dependencies",
             DEPENDENCIES_URL,
