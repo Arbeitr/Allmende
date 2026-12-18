@@ -15,6 +15,8 @@
 
 set -uo pipefail
 
+# shellcheck disable=SC2010  # ls -t is needed for newest-first ordering
+
 echo "[migrate:check] Checking schema sync..."
 
 # Snapshot the newest migration file BEFORE running migrate:create so we can
