@@ -8,6 +8,9 @@ updates:
       # Major PostgreSQL upgrades require a dump/restore migration
       - dependency-name: postgres
         update-types: ['version-update:semver-major']
+      # Node majors are moved manually to an LTS line (e.g. Node >=25 dropped Corepack)
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker-compose
     directory: /
     schedule:
