@@ -15,7 +15,8 @@
 
 set -uo pipefail
 
-# shellcheck disable=SC2010  # ls -t is needed for newest-first ordering
+# ls -t is needed for newest-first ordering
+# shellcheck disable=SC2010
 
 echo "[migrate:check] Checking schema sync..."
 
