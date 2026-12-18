@@ -401,6 +401,10 @@ template.editableElements.forEach(({ elementId, permissions }) => {
 })
 ```
 
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`: lint, `tsc --noEmit`, integration tests, `pnpm migrate:check` (ephemeral Postgres; with `CI=true` it fails if the DB is unreachable), generated-file drift (`generate:types`/`generate:importmap` + `git diff --exit-code`), `pnpm audit`, `docker build`, ShellCheck, `php -l` and WordPress zip checksum verification. Mark these jobs as required status checks on `main` so `deploy/setup.sh --update` only pulls verified code. `.githooks/pre-commit` remains optional local feedback.
+
 ## Testing
 
 ### Integration Tests (Vitest)
