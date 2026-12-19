@@ -39,6 +39,13 @@ const nextConfig = {
       bodySizeLimit: '50mb',
     },
   },
+  // better-auth >=1.7 serves the generic OAuth callback at /callback/:id; keep the legacy
+  // /oauth2/callback/:id URL (registered at the OIDC provider) working.
+  async rewrites() {
+    return [
+      { source: '/api/auth/oauth2/callback/:id', destination: '/api/auth/callback/:id' },
+    ]
+  },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

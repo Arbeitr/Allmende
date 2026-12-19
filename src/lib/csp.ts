@@ -7,6 +7,10 @@ export interface CspOptions {
 
 export const CSP_REPORT_PATH = '/api/csp-report'
 
+// Payload's admin layout (ResolveThemeOnClient, >=3.9x) renders an inline theme script without a nonce.
+// Hash of that script; re-check it (console CSP error on /admin) when upgrading Payload.
+export const PAYLOAD_THEME_SCRIPT_HASH = "'sha256-eW4XVtkvWTCtmjlnNAPE5rZMcNdfXCcVtmT7b4zs/SM='"
+
 export function generateNonce(): string {
   return btoa(crypto.randomUUID())
 }
@@ -26,7 +30,7 @@ export function buildCsp({
   wordpressUrl,
   reportUri = CSP_REPORT_PATH,
 }: CspOptions): string {
-  const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"]
+  const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", PAYLOAD_THEME_SCRIPT_HASH]
   // React Refresh needs eval in dev only
   if (isDev) scriptSrc.push("'unsafe-eval'")
 

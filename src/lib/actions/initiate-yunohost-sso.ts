@@ -24,9 +24,9 @@ type CookieOpts = {
 export async function initiateYunohostSSO(): Promise<void> {
   const reqHeaders = await headers()
 
-  const res = await auth.api.signInWithOAuth2({
+  const res = await auth.api.signInSocial({
     body: {
-      providerId: 'yunohost',
+      provider: 'yunohost',
       callbackURL: '/api/auth/yunohost/finalize',
     },
     asResponse: true,
