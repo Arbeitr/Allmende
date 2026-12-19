@@ -2,9 +2,19 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
     ignore:
       # Majors are bumped manually
       - dependency-name: '*'
@@ -13,19 +23,42 @@ updates:
       payload:
         patterns: ['payload', '@payloadcms/*']
       react-next:
-        patterns: ['next', 'react', 'react-dom']
+        patterns: ['next', 'react', 'react-dom', '@types/react', '@types/react-dom']
+      testing:
+        patterns: ['vitest', '@vitest/*', '@playwright/*', 'playwright*', '@testing-library/*']
+      radix-ui:
+        patterns: ['@radix-ui/*']
       dev-dependencies:
         dependency-type: development
         update-types: ['minor', 'patch']
+      production-dependencies:
+        dependency-type: production
+        update-types: ['minor', 'patch']
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    labels: [dependencies, ci]
+    commit-message:
+      prefix: 'ci(deps)'
+    groups:
+      github-actions:
+        patterns: ['*']
   - package-ecosystem: docker
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: 'chore(docker)'
     ignore:
       # Major PostgreSQL upgrades require a dump/restore migration
       - dependency-name: postgres
@@ -35,8 +68,18 @@ updates:
         update-types: ['version-update:semver-major']
   - package-ecosystem: docker-compose
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: 'chore(docker)'
     ignore:
       - dependency-name: postgres
         update-types: ['version-update:semver-major']
+    groups:
+      compose-images:
+        patterns: ['*']
