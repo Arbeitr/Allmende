@@ -35,7 +35,7 @@ export const getPlatformSettings = unstable_cache(fetchPlatformSettings, [CACHE_
  * Bust the platform-settings cache. Call this after any update.
  */
 export function revalidatePlatformSettings() {
-  revalidateTag(CACHE_TAG)
+  revalidateTag(CACHE_TAG, { expire: 0 })
 }
 
 /**

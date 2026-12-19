@@ -63,7 +63,7 @@ async function migrateBrandSlugs() {
 
   for (const brand of brands.docs) {
     try {
-      let baseSlug = slugify(brand.name)
+      const baseSlug = slugify(brand.name)
       let slug = baseSlug
       let counter = 1
 

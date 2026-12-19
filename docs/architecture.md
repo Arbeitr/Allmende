@@ -425,7 +425,7 @@ flowchart LR
   AR --> Browser
 ```
 
-**Middleware** (`src/middleware.ts`):
+**Middleware** (`src/proxy.ts`):
 - Rewrites the URL to include `?brand={slug}` if the user has a brand cookie set — without redirecting (skipped on `/brand`, which shows the full listing).
 - `?clearBrand` deletes the brand cookie and redirects.
 - While the `__Host-yunohost_2fa_setup` cookie is present, only `/settings/two-factor`, `/api/auth` and `/api/better-auth` are reachable.

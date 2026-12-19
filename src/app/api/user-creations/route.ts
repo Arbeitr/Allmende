@@ -99,7 +99,6 @@ async function handlePOST(request: Request) {
     const { totalDocs } = await payload.count({
       collection: 'user-creations',
       where: { createdBy: { equals: user.id } },
-      depth: 0,
     })
     if (totalDocs >= MAX_CREATIONS_PER_USER) {
       return NextResponse.json(

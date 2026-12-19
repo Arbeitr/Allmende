@@ -440,12 +440,12 @@ interface TemplateGridProps {
 - `src/lib/brand-cookie.ts` - Brand selection persistence (get/set/clear cookie)
 - `src/lib/actions/brands.ts` - Server action: `clearStaleBrandCookie()`
 - `src/lib/access/brand-access.ts` - Brand-scoped access control utilities
-- `src/middleware.ts` - Brand cookie → URL rewriting (no redirect)
+- `src/proxy.ts` - Brand cookie → URL rewriting (no redirect)
 - `src/i18n/config.ts` - Locale configuration (de/en)
 
 ## Middleware
 
-`src/middleware.ts` runs on all frontend routes (excludes `/api/**`, `/admin/**`, `/_next/**`, static files).
+`src/proxy.ts` runs on all frontend routes (excludes `/api/**`, `/admin/**`, `/_next/**`, static files).
 
 **Purpose**: Persistent brand selection via URL parameter injection.
 

@@ -34,7 +34,9 @@ import { TemplateBuilder as TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57 } f
 import { MoodboardColorPicker as MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2 } from '../../../components/admin/MoodboardColorPicker'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
+import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
+/** @type import('payload').ImportMap */
 export const importMap = {
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -71,5 +73,6 @@ export const importMap = {
   "/components/admin/TemplateBuilder#TemplateBuilder": TemplateBuilder_e1e0b1b6c5ab46921f8e9a003ffa0f57,
   "/components/admin/MoodboardColorPicker#MoodboardColorPicker": MoodboardColorPicker_5b5d4c7179e7f7dbaebfdacab6afb0d2,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
-  "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634
+  "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

@@ -4,14 +4,14 @@ import { BRAND_COOKIE_NAME } from '@/lib/brand-cookie'
 import { buildCsp, cspHeaderName, generateNonce, isCspReportOnly } from '@/lib/csp'
 
 /**
- * Middleware to persist brand selection across navigation
+ * Proxy (formerly middleware) to persist brand selection across navigation
  * Uses URL rewriting (not redirect) for seamless UX without flashing
  *
  * Note: Rate limiting for auth routes is implemented directly in API routes
  * using rate-limiter-flexible (Node.js runtime) rather than edge middleware,
  * as edge runtime has limitations with certain Node.js modules.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const nonce = generateNonce()
   const csp = buildCsp({
     nonce,

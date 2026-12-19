@@ -171,7 +171,7 @@ When the monitor runs on another host, point `status/provision-monitors.py` at t
 
 ## Content Security Policy
 
-The app enforces a nonce-based CSP from `src/middleware.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `CSP violation` (`event: csp.violation`) by `/api/csp-report`.
+The app enforces a nonce-based CSP from `src/proxy.ts` (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline`/`unsafe-eval`); Caddy does not set one. To debug a suspected violation, set `CSP_REPORT_ONLY=true`: the policy is then sent as `Content-Security-Policy-Report-Only` and violations are logged as `CSP violation` (`event: csp.violation`) by `/api/csp-report`.
 
 Nonces make pages dynamically rendered. WordPress is unaffected (the policy only applies to platform pages; `connect-src` keeps `WORDPRESS_URL`).
 
