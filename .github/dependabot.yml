@@ -4,11 +4,10 @@ updates:
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Berlin
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     cooldown:
       default-days: 3
     labels: [dependencies]
@@ -26,22 +25,27 @@ updates:
         patterns: ['next', 'react', 'react-dom', '@types/react', '@types/react-dom']
       testing:
         patterns: ['vitest', '@vitest/*', '@playwright/*', 'playwright*', '@testing-library/*']
-      radix-ui:
-        patterns: ['@radix-ui/*']
+      # Security fixes of any package land in a single PR
+      security-updates:
+        applies-to: security-updates
+        patterns: ['*']
       dev-dependencies:
+        applies-to: version-updates
         dependency-type: development
-        update-types: ['minor', 'patch']
+        patterns: ['*']
+      # Catch-all for everything else (radix-ui, zod, tailwind-merge, ...)
       production-dependencies:
+        applies-to: version-updates
         dependency-type: production
-        update-types: ['minor', 'patch']
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Berlin
+    open-pull-requests-limit: 2
     labels: [dependencies, ci]
     commit-message:
       prefix: 'ci(deps)'
@@ -52,10 +56,10 @@ updates:
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Berlin
+    open-pull-requests-limit: 2
     labels: [dependencies, docker]
     commit-message:
       prefix: 'chore(docker)'
@@ -70,10 +74,10 @@ updates:
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Berlin
+    open-pull-requests-limit: 2
     labels: [dependencies, docker]
     commit-message:
       prefix: 'chore(docker)'
