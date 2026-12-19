@@ -8,7 +8,7 @@
 #   git config core.hooksPath .githooks
 
 # Check if any staged files are collection or global configs
-CHANGED=$(git diff --cached --name-only | grep -E '^src/(collections|globals)/' || true)
+CHANGED=$(git diff --cached --name-only | grep -E '^src/(collections|globals)/|^src/payload\.config\.ts$' || true)
 
 if [[ -z "$CHANGED" ]]; then
   exit 0

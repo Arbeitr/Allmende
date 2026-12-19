@@ -15,6 +15,7 @@
 
 set -uo pipefail
 
+
 echo "[migrate:check] Checking schema sync..."
 
 # Snapshot the newest migration file BEFORE running migrate:create so we can
@@ -26,6 +27,10 @@ BEFORE_MIGRATION=$(ls -t src/migrations/*.ts 2>/dev/null | grep -v 'index\.ts' |
 if ! OUTPUT=$(echo "n" | pnpm payload migrate:create 2>&1); then
   echo "$OUTPUT"
   echo ""
+  if [[ "${CI:-}" == "true" ]]; then
+    echo "[migrate:check] ERROR: Could not run migrate:create (database unreachable?) — failing in CI."
+    exit 1
+  fi
   echo "[migrate:check] WARNING: Could not connect to the database — sync check skipped."
   echo "  Start postgres first: docker compose up postgres -d"
   exit 0

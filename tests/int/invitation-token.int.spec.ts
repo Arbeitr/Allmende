@@ -9,6 +9,7 @@ const find = vi.fn()
 vi.mock('pg', () => ({ Pool: class { query = query } }))
 vi.mock('payload', () => ({ getPayload: async () => ({ find, update: vi.fn(), create: vi.fn() }) }))
 vi.mock('@payload-config', () => ({ default: Promise.resolve({}) }))
+vi.mock('@/lib/auth', () => ({ generateAndSyncEmergencyCredentials: vi.fn() }))
 vi.mock('@/lib/rate-limiter', () => ({ checkAuthRateLimits: rateLimit }))
 vi.mock('@/lib/payload-auth-strategy', () => ({
   findOrCreatePayloadUser: async () => ({ id: 1 }),
