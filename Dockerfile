@@ -56,7 +56,7 @@ ENV NEXT_TELEMETRY_DISABLED 1
 RUN --mount=type=cache,target=/app/.next/cache \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=2048" pnpm exec next build; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && corepack prepare pnpm@10 --activate && NODE_OPTIONS="--no-deprecation --max-old-space-size=2048" pnpm exec next build --webpack; \
   else echo "Lockfile not found." && exit 1; \
   fi
 

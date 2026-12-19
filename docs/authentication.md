@@ -516,7 +516,7 @@ cookieStore.delete('__Host-name')
 
 ### Middleware Guard
 
-`src/middleware.ts` redirects all navigation to `/settings/two-factor?setup_required=1` while `__Host-yunohost_2fa_setup` is present. Allowed paths during setup:
+`src/proxy.ts` redirects all navigation to `/settings/two-factor?setup_required=1` while `__Host-yunohost_2fa_setup` is present. Allowed paths during setup:
 
 - `/settings/two-factor`
 - `/api/auth/**`

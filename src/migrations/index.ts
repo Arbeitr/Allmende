@@ -31,6 +31,7 @@ import * as migration_20261212_005200_hub_accent_logo from './20261212_005200_hu
 import * as migration_20261212_020000_invitation_token_hash from './20261212_020000_invitation_token_hash';
 import * as migration_20261213_190000_brands_unlisted_members_only from './20261213_190000_brands_unlisted_members_only';
 import * as migration_20261214_000000_shared_rate_limits from './20261214_000000_shared_rate_limits';
+import * as migration_20261219_162659_reset_password_requested_at from './20261219_162659_reset_password_requested_at';
 
 export const migrations = [
   {
@@ -181,7 +182,7 @@ export const migrations = [
   {
     up: migration_20261212_005200_hub_accent_logo.up,
     down: migration_20261212_005200_hub_accent_logo.down,
-    name: '20261212_005200_hub_accent_logo'
+    name: '20261212_005200_hub_accent_logo',
   },
   {
     up: migration_20261212_020000_invitation_token_hash.up,
@@ -197,5 +198,10 @@ export const migrations = [
     up: migration_20261214_000000_shared_rate_limits.up,
     down: migration_20261214_000000_shared_rate_limits.down,
     name: '20261214_000000_shared_rate_limits',
+  },
+  {
+    up: migration_20261219_162659_reset_password_requested_at.up,
+    down: migration_20261219_162659_reset_password_requested_at.down,
+    name: '20261219_162659_reset_password_requested_at'
   },
 ];

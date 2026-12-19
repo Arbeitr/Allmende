@@ -464,7 +464,7 @@ export async function completeYunohostSetup(): Promise<{ success: boolean; error
 
 ### Middleware Guard
 
-`src/middleware.ts` enforces the 2FA setup page when `__Host-yunohost_2fa_setup` cookie is present:
+`src/proxy.ts` enforces the 2FA setup page when `__Host-yunohost_2fa_setup` cookie is present:
 
 ```typescript
 const isSetupPending = request.cookies.has('__Host-yunohost_2fa_setup')
