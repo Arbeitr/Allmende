@@ -1193,8 +1193,7 @@ export interface LogoSet {
         minWidth?: number | null;
         maxWidth?: number | null;
         context?:
-          | ('web-desktop' | 'web-mobile' | 'app-icon' | 'social' | 'print-small' | 'print-large' | 'signage')
-          | null;
+          ('web-desktop' | 'web-mobile' | 'app-icon' | 'social' | 'print-small' | 'print-large' | 'signage') | null;
         id?: string | null;
       }[]
     | null;
@@ -2612,15 +2611,7 @@ export interface Guideline {
    */
   slug: string;
   category:
-    | 'overview'
-    | 'logo'
-    | 'colors'
-    | 'typography'
-    | 'imagery'
-    | 'voice-tone'
-    | 'templates'
-    | 'resources'
-    | 'contact';
+    'overview' | 'logo' | 'colors' | 'typography' | 'imagery' | 'voice-tone' | 'templates' | 'resources' | 'contact';
   /**
    * Who can view this page
    */

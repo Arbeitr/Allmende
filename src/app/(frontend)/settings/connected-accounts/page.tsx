@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 
 type LinkedAccount = {
+  id: string
   providerId: string
   accountId: string
   createdAt?: Date | null
@@ -60,8 +61,8 @@ export default function ConnectedAccountsPage() {
     setIsLinking(true)
     setError('')
     try {
-      await authClient.signIn.oauth2({
-        providerId: 'yunohost',
+      await authClient.signIn.social({
+        provider: 'yunohost',
         callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
       })
     } catch {
@@ -75,7 +76,7 @@ export default function ConnectedAccountsPage() {
     setUnlinkingId('yunohost')
     setError('')
     try {
-      const result = await authClient.unlinkAccount({ providerId: 'yunohost' })
+      const result = await authClient.unlinkAccount({ accountId: yunohostAccount.id })
       if (result.error) {
         setError(result.error.message || t('errors.disconnectFailed'))
         return

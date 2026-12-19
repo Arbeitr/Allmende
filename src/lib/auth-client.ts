@@ -1,7 +1,7 @@
 'use client'
 
 import { createAuthClient } from 'better-auth/react'
-import { adminClient, twoFactorClient, genericOAuthClient } from 'better-auth/client/plugins'
+import { adminClient, twoFactorClient } from 'better-auth/client/plugins'
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
@@ -13,10 +13,6 @@ export const authClient = createAuthClient({
     // Two-factor authentication client plugin
     // Enables: twoFactor.enable, twoFactor.disable, twoFactor.verify, etc.
     twoFactorClient(),
-
-    // Generic OAuth client plugin
-    // Enables: authClient.signIn.oauth2() for OIDC SSO
-    genericOAuthClient(),
   ],
 })
 
