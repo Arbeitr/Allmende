@@ -18,9 +18,8 @@ const nextConfig = {
   // worker-thread script that calls process.exit(0) after 5 s when bundled into the main server,
   // which silently killed the production app.
   serverExternalPackages: ['isomorphic-dompurify', 'jsdom', 'pino', 'prom-client'],
-  // ESLint and TypeScript checks are run in CI, not during Docker build.
+  // TypeScript checks are run in CI, not during Docker build.
   // The build machine has limited RAM; skipping these saves ~400s and prevents OOM.
-  eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
   // Custom loader disables /_next/image: its internal fetch has no cookies, so private-brand media 403'd.
   images: {
@@ -39,6 +38,13 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '50mb',
     },
+  },
+  // better-auth >=1.7 serves the generic OAuth callback at /callback/:id; keep the legacy
+  // /oauth2/callback/:id URL (registered at the OIDC provider) working.
+  async rewrites() {
+    return [
+      { source: '/api/auth/oauth2/callback/:id', destination: '/api/auth/callback/:id' },
+    ]
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

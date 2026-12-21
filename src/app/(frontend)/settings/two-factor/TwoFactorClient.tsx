@@ -101,7 +101,7 @@ export default function TwoFactorClient({
         return
       }
 
-      if (result.data) {
+      if (result.data && 'totpURI' in result.data) {
         setSetupData({
           totpURI: result.data.totpURI,
           backupCodes: result.data.backupCodes,
@@ -141,8 +141,8 @@ export default function TwoFactorClient({
       // If this is an OIDC SSO setup flow, finalize the account and re-authenticate
       if (setupRequired) {
         await completeYunohostSetup()
-        await authClient.signIn.oauth2({
-          providerId: 'yunohost',
+        await authClient.signIn.social({
+          provider: 'yunohost',
           callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
         })
       }

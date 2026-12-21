@@ -72,7 +72,7 @@ export default function AdminUsersPage() {
       })
 
       if (response.data) {
-        setUsers(response.data.users as User[])
+        setUsers(response.data.users as unknown as User[])
       }
     } catch (err) {
       setError(t('fetchError'))

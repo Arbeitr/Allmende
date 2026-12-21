@@ -153,7 +153,7 @@ export const PlatformSettings: GlobalConfig = {
   hooks: {
     afterChange: [
       () => {
-        revalidateTag('platform-settings')
+        revalidateTag('platform-settings', { expire: 0 })
       },
     ],
   },

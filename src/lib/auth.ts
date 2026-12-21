@@ -190,6 +190,8 @@ export const auth = betterAuth({
                 clientId: process.env.YUNOHOST_OIDC_CLIENT_ID!,
                 clientSecret: process.env.YUNOHOST_OIDC_CLIENT_SECRET!,
                 pkce: true,
+                // Keep the callback URL registered at the OIDC provider (see rewrite in next.config.mjs)
+                redirectURI: `${process.env.BETTER_AUTH_URL}/api/auth/oauth2/callback/yunohost`,
                 scopes: ['openid', 'email', 'profile'],
                 // Allow JIT provisioning for new SSO users
                 disableImplicitSignUp: false,

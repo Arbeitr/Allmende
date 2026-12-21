@@ -123,8 +123,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
           }
           // Cookie set successfully, proceed with OIDC
           setIsAutoRedirecting(true)
-          authClient.signIn.oauth2({
-            providerId: 'yunohost',
+          authClient.signIn.social({
+            provider: 'yunohost',
             callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
             errorCallbackURL: '/login?yunohost_error=sso_failed',
           })
@@ -135,8 +135,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
     } else {
       // No invitation, normal OIDC flow
       setIsAutoRedirecting(true)
-      authClient.signIn.oauth2({
-        providerId: 'yunohost',
+      authClient.signIn.social({
+        provider: 'yunohost',
         callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
         errorCallbackURL: '/login?yunohost_error=sso_failed',
       })
@@ -463,8 +463,8 @@ export default function LoginPage({ yunohostSsoEnabled = false }: LoginClientPro
                     variant="outline"
                     className="w-full mt-4"
                     onClick={() =>
-                      authClient.signIn.oauth2({
-                        providerId: 'yunohost',
+                      authClient.signIn.social({
+                        provider: 'yunohost',
                         callbackURL: `${window.location.origin}/api/auth/yunohost/finalize`,
                         errorCallbackURL: '/login?yunohost_error=sso_failed',
                       })

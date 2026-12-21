@@ -391,7 +391,7 @@ Create an OIDC client in Pocket-ID (**OIDC Clients → Create**) with these valu
 | **PKCE** | ✅ ON |
 | **Erfordert erneute Authentifizierung** | ❌ OFF |
 
-> ⚠️ The callback path is `/api/auth/oauth2/callback/yunohost` (not `/api/auth/callback/yunohost`) — `genericOAuth` plugin uses the `/oauth2/` prefix.
+> ⚠️ better-auth >=1.7 serves the callback at `/api/auth/callback/yunohost`; `next.config.mjs` rewrites the legacy `/api/auth/oauth2/callback/yunohost` URL (and `redirectURI` pins it), so the URL registered at the OIDC provider does not change.
 
 After saving, Pocket-ID generates a **Client ID** and **Client Secret**. Add them to `.env`:
 
@@ -516,7 +516,7 @@ cookieStore.delete('__Host-name')
 
 ### Middleware Guard
 
-`src/middleware.ts` redirects all navigation to `/settings/two-factor?setup_required=1` while `__Host-yunohost_2fa_setup` is present. Allowed paths during setup:
+`src/proxy.ts` redirects all navigation to `/settings/two-factor?setup_required=1` while `__Host-yunohost_2fa_setup` is present. Allowed paths during setup:
 
 - `/settings/two-factor`
 - `/api/auth/**`
