@@ -6,7 +6,7 @@ Guidelines and best practices for developing the Brand Platform.
 
 ### Prerequisites
 
-- Node.js 20.9+ (22 recommended, as in the `Dockerfile`) and pnpm 9 or 10
+- Node.js 20.19+ (22 recommended, as in the `Dockerfile`) and pnpm 9 or 10
 - PostgreSQL 16 (as in `docker-compose.yml`)
 - Git
 
@@ -735,7 +735,7 @@ pnpm build
 ## Resources
 
 - [Payload CMS Docs](https://payloadcms.com/docs)
-- [Next.js 15 Docs](https://nextjs.org/docs)
+- [Next.js 16 Docs](https://nextjs.org/docs)
 - [Fabric.js Docs](http://fabricjs.com/docs/)
 - [Radix UI Docs](https://www.radix-ui.com/primitives)
 - [Tailwind CSS Docs](https://tailwindcss.com/docs)

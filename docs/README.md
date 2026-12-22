@@ -25,7 +25,7 @@ graph TB
 
   subgraph VPS ["VPS — Docker Compose"]
     Caddy["Caddy 2\nAuto-TLS + reverse proxy"]
-    App["Next.js 15\nport 3000, loopback only"]
+    App["Next.js 16\nport 3000, loopback only"]
     PG["PostgreSQL 16"]
     SW["Service Worker + IndexedDB\noffline caching"]
     Caddy --> App
@@ -45,19 +45,19 @@ Versions from `package.json`:
 
 | Category | Technologies |
 |----------|--------------|
-| **Framework** | Next.js 15.4 (App Router), React 19.2, TypeScript 5.7 |
-| **CMS** | Payload CMS 3.68 (`@payloadcms/db-postgres`, Lexical, `@payloadcms/plugin-search`) |
-| **Database** | PostgreSQL 16 (`postgres:16-alpine`) |
-| **Auth** | better-auth 1.4 (frontend), Payload auth (admin) |
+| **Framework** | Next.js 16.5 (App Router), React 19.2, TypeScript 5.7 |
+| **CMS** | Payload CMS 3.97 (`@payloadcms/db-postgres`, Lexical, `@payloadcms/plugin-search`) |
+| **Database** | PostgreSQL 16 (`postgres:16.16-alpine`) |
+| **Auth** | better-auth 1.7 (frontend), Payload auth (admin) |
 | **SSO** | OIDC (e.g. Pocket-ID), WordPress (JWT) |
-| **Canvas** | Fabric.js 6.9 |
-| **UI** | Radix UI, Tailwind CSS 4.1, CVA |
+| **Canvas** | Fabric.js 7.4 |
+| **UI** | Radix UI, Tailwind CSS 4.3, CVA |
 | **Icons** | Tabler Icons |
-| **i18n** | next-intl 4.6 (de/en) |
-| **Offline** | Serwist 9.4, IndexedDB (idb 8) |
-| **Runtime** | Node.js (`^18.20.2 \|\| >=20.9.0`), pnpm 9/10 |
+| **i18n** | next-intl 4.17 (de/en) |
+| **Offline** | Serwist 9.6, IndexedDB (idb 8) |
+| **Runtime** | Node.js (`^20.19.0 \|\| >=22.12.0`), pnpm 9/10 |
 | **Deployment** | Docker Compose, Caddy 2, Hetzner VPS |
-| **Testing** | Vitest 3.2 (integration), Playwright 1.56 (E2E) |
+| **Testing** | Vitest 4.1 (integration), Playwright 1.56 (E2E) |
 
 ## Getting Started
 

@@ -4,7 +4,7 @@ Related: `collections.instructions.md`, `frontend-patterns.instructions.md`, `AG
 
 ## Overview
 
-Templates use **Fabric.js 6.9.1** for canvas-based editing. Each template defines:
+Templates use **Fabric.js 7.4** for canvas-based editing. Each template defines:
 - Canvas dimensions and format presets (social, print, web, custom)
 - `canvasData`: Serialized Fabric.js JSON (version 6.0.0)
 - `editableElements`: User-modifiable objects with permissions/constraints
@@ -34,11 +34,11 @@ Templates use **Fabric.js 6.9.1** for canvas-based editing. Each template define
 
 Toggled via `builderMode` state in `BuilderContext`, UI toggle in `StatusBar`.
 
-## Fabric.js 6 Patterns
+## Fabric.js 7 Patterns
 
 ### Object Type Names
 
-Fabric 6 uses PascalCase: `Rect`, `Circle`, `Line`, `IText`, `Group`, `FabricImage`. Both cases registered in `classRegistry`.
+Fabric 7 uses PascalCase: `Rect`, `Circle`, `Line`, `IText`, `Group`, `FabricImage`. Both cases registered in `classRegistry`.
 
 ### Group Detection
 
@@ -55,7 +55,7 @@ if (obj.type === 'Group') { ... }
 ### Group Creation (from ComponentLibraries)
 
 ```typescript
-// ❌ Bug: Group.fromObject() returns width=0, height=0 in Fabric 6
+// ❌ Bug: Group.fromObject() returns width=0, height=0 in Fabric 7
 const group = await Group.fromObject(data)
 
 // ✅ Correct: enlivenObjects + new Group

@@ -5,8 +5,8 @@ Brand management platform for creating on-brand marketing materials.
 ## Stack
 
 - **Payload CMS 3.x** (`@payloadcms/db-postgres`, Lexical rich text, `@payloadcms/plugin-search`) + **PostgreSQL**
-- **Next.js 15** (App Router) + **React 19**
-- **Fabric.js 6** for canvas-based template editing
+- **Next.js 16** (App Router) + **React 19**
+- **Fabric.js 7** for canvas-based template editing
 - **Radix UI** + **Tailwind CSS 4** + **class-variance-authority** for UI
 - **Icons**: `@tabler/icons-react` for all app UI; `lucide-react` appears only in shadcn-generated primitives (`src/components/ui/checkbox.tsx`, `select.tsx`) — use Tabler in new code
 - **next-intl** (de/en), **Serwist** (PWA service worker)
