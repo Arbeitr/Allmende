@@ -135,7 +135,7 @@ The repository is fetched over SSH with a read-only, per-server deploy key (no P
 
 > **Warning:** Setup disables root SSH login and only allows the `deploy` user, which receives the keys from `/root/.ssh/authorized_keys`. Make sure your public key is in that file before running it.
 
-See the [deployment guide](./docs/deployment.md) for prerequisites, first admin setup, environment variables and rollback. The install script and helper files are in [`deploy/`](./deploy); `deploy/cloud-init.yml` is superseded by `setup.sh` and only kept as a fallback reference, while the WordPress and YunoHost/Pocket-ID hosts still have cloud-init files there.
+See the [deployment guide](./docs/deployment.md) for prerequisites, first admin setup, environment variables and rollback. The install script and helper files are in [`deploy/`](./deploy); the WordPress and YunoHost/Pocket-ID hosts have their own cloud-init files there.
 
 ## Development
 
