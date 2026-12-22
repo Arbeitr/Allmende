@@ -1,6 +1,6 @@
 # Template System
 
-The Brand Platform template system uses **Fabric.js 6.9.1** for interactive canvas-based editing with brand enforcement through constraints and permissions.
+The Brand Platform template system uses **Fabric.js 7.4** for interactive canvas-based editing with brand enforcement through constraints and permissions.
 
 ## Overview
 
@@ -122,7 +122,7 @@ Components from the `ComponentLibraries` collection are added as Fabric.js Group
 - **Recursive property editing**: PropertiesPanel searches inside groups to find selected children
 - **Layer hierarchy**: Groups show as expandable folders with chevron toggle in LayersPanel
 
-**Important Fabric.js 6 notes:**
+**Important Fabric.js 7 notes:**
 - `Group.fromObject()` returns groups with width=0, height=0. Use `util.enlivenObjects(childData)` + `new Group(children)` instead.
 - Object type names are PascalCase: `Rect`, `Group`, `IText`.
 - Detect groups via `'_objects' in obj && Array.isArray(obj._objects)` rather than `obj.type === 'Group'`.

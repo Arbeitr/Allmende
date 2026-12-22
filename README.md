@@ -8,7 +8,7 @@ Self-hosted, open-source brand management: guidelines, assets and on-brand templ
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-your_data,_your_server-2ea44f)
 ![GDPR](https://img.shields.io/badge/GDPR-friendly-003399)
-![Next.js 15](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Payload CMS 3](https://img.shields.io/badge/Payload_CMS-3-black?logo=payloadcms)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline_ready-5A0FC8?logo=pwa)
@@ -87,10 +87,10 @@ Allmende is built for the other way around:
 
 | Layer | Technology |
 |---|---|
-| App | [Next.js 15](https://nextjs.org/) (App Router), React 19, TypeScript |
+| App | [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript |
 | CMS & data | [Payload CMS 3](https://payloadcms.com/), PostgreSQL 16 |
 | Auth | [better-auth](https://www.better-auth.com/) (2FA, OIDC), Payload auth |
-| Editor | [Fabric.js 6](http://fabricjs.com/), jsPDF |
+| Editor | [Fabric.js 7](http://fabricjs.com/), jsPDF |
 | UI | Tailwind CSS 4, Radix UI, Tabler Icons |
 | Offline & i18n | Serwist, IndexedDB, next-intl |
 | Testing | Vitest, Playwright |
@@ -98,7 +98,7 @@ Allmende is built for the other way around:
 
 ## Quick Start
 
-Requires Node.js 18.20.2+ / 20.9.0+, pnpm 9 or 10, and PostgreSQL 16.
+Requires Node.js 20.19+ / 22.12+, pnpm 9 or 10, and PostgreSQL 16.
 
 ```bash
 git clone https://github.com/Arbeitr/Brand-Platform.git
