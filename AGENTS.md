@@ -6,6 +6,12 @@ The pre-action workflow (request classification, feasibility checklist, cost est
 
 ---
 
+## Git Workflow
+
+Never commit to `main` or `dev` directly. Branch from `dev` as `<prefix>/<kebab-description>` (`feature/`, `fix/`, `docs/`, `chore/`, `ci/`, `refactor/`, `test/`, `agents/`) and open a PR into `dev` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+---
+
 # Payload CMS Development Rules
 
 You are an expert Payload CMS developer. When working with Payload projects, follow these rules:

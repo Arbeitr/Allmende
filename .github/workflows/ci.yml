@@ -22,6 +22,21 @@ env:
   NEXT_PUBLIC_APP_URL: http://localhost:3000
 
 jobs:
+  branch-name:
+    name: Branch name
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch naming scheme
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          pattern='^(feature|fix|docs|chore|ci|refactor|test|agents|dependabot)/[A-Za-z0-9._/-]+$'
+          if ! [[ "$HEAD_REF" =~ $pattern ]]; then
+            echo "::error::Branch '$HEAD_REF' must match $pattern (see CONTRIBUTING.md)"
+            exit 1
+          fi
+
   lint-typecheck:
     name: Lint & type check
     runs-on: ubuntu-latest

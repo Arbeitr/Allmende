@@ -169,7 +169,7 @@ Contributions made with AI assistance are welcome under the same standards.
 
 ## Contributing
 
-Contributions are welcome. Open an [issue](https://github.com/Arbeitr/Brand-Platform/issues) to discuss bigger changes first, then submit a pull request with passing `pnpm lint` and `pnpm test:int`.
+Contributions are welcome. Open an [issue](https://github.com/Arbeitr/Brand-Platform/issues) to discuss bigger changes first, then submit a pull request into `dev` with passing `pnpm lint` and `pnpm test:int`. Branch naming and the PR workflow are described in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 

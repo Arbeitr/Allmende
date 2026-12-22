@@ -68,6 +68,10 @@ pnpm dev
 
 ## Development Workflow
 
+### 0. Git Workflow
+
+Branch from `dev` as `<prefix>/<kebab-description>` (`feature/`, `fix/`, `docs/`, `chore/`, `ci/`, `refactor/`, `test/`, `agents/`) and open a PR into `dev`. Only the maintainer commits to and merges `main`/`dev`. Details: [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ### 1. Type Safety
 
 Always validate TypeScript after making changes:
