@@ -74,6 +74,10 @@ export default buildConfig({
     ],
   }),
   globals: [PlatformSettings],
+  // Unused by the app. Re-enabling also requires restoring the routes under app/(payload)/api.
+  graphQL: {
+    disable: true,
+  },
   secret: env.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

@@ -508,7 +508,7 @@ const templates = await payload.find({
 ## Related Documentation
 
 - [Template System](./template-system.md) - Template editing
-- [API Reference](./api-reference.md) - REST/GraphQL endpoints
+- [API Reference](./api-reference.md) - REST endpoints (GraphQL is disabled)
 - [Authentication](./authentication.md) - User roles
 
 ## Content Visibility Model
