@@ -7,7 +7,7 @@
  * FLOW:
  * 1. WordPress generates challenge (nonce + timestamp + HMAC)
  * 2. WordPress redirects user to this endpoint with challenge
- * 3. User authenticates on Brand Platform (password + 2FA if enabled)
+ * 3. User authenticates on Brand Platform (2FA is mandatory for creator and above)
  * 4. Brand Platform validates challenge and generates signed response token
  * 5. User redirected back to WordPress with response token
  * 6. WordPress validates response and creates session
@@ -32,6 +32,7 @@ import {
 } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { getWordPressVerificationSecrets, verifyWordPressSignature } from '@/lib/wordpress-secrets'
+import { isMissingWordPressSsoTwoFactor } from '@/lib/access/roles'
 
 import { createLogger } from '@/lib/logger'
 
@@ -100,6 +101,12 @@ async function handleGET(request: Request) {
   })
 
   if (session?.user) {
+    if (isMissingWordPressSsoTwoFactor(session.user)) {
+      return NextResponse.redirect(
+        new URL('/settings/two-factor', process.env.BETTER_AUTH_URL || request.url),
+      )
+    }
+
     // User is authenticated, generate response token and redirect
     return await generateResponseAndRedirect(session.user, callback, nonce)
   }
@@ -168,21 +175,15 @@ async function handlePOST(request: Request) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    // Check 2FA requirement for admin/sub-admin roles
-    const role = (session.user as { role?: string }).role
-    if (role === 'admin' || role === 'sub-admin' || role === 'editor') {
-      const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
-      if (!twoFactorEnabled) {
-        // 2FA required but not enabled - redirect to 2FA setup
-        return NextResponse.json(
-          {
-            error: 'Two-factor authentication required',
-            requiresTwoFactor: true,
-            redirectTo: '/settings/security',
-          },
-          { status: 403 },
-        )
-      }
+    if (isMissingWordPressSsoTwoFactor(session.user)) {
+      return NextResponse.json(
+        {
+          error: 'Two-factor authentication required',
+          requiresTwoFactor: true,
+          redirectTo: '/settings/two-factor',
+        },
+        { status: 403 },
+      )
     }
 
     // Clear any failure records on successful auth

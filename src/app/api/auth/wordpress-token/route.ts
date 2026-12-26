@@ -6,7 +6,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { checkAuthRateLimits, clearAuthFailures, getClientIP } from '@/lib/rate-limiter'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
-import { isCreatorOrAbove } from '@/lib/access/roles'
+import { isMissingWordPressSsoTwoFactor } from '@/lib/access/roles'
 
 import { createLogger, hashIdentifier } from '@/lib/logger'
 
@@ -102,20 +102,16 @@ async function handlePOST(request: NextRequest) {
       return NextResponse.json({ error: 'WordPress SSO not configured' }, { status: 500 })
     }
 
-    // Check 2FA requirement for admin/creator roles
     const role = (session.user as { role?: string }).role || 'viewer'
-    if (isCreatorOrAbove({ role })) {
-      const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled
-      if (!twoFactorEnabled) {
-        return NextResponse.json(
-          {
-            error: 'Two-factor authentication required for WordPress SSO',
-            requiresTwoFactor: true,
-            redirectTo: '/settings/two-factor',
-          },
-          { status: 403 },
-        )
-      }
+    if (isMissingWordPressSsoTwoFactor(session.user)) {
+      return NextResponse.json(
+        {
+          error: 'Two-factor authentication required for WordPress SSO',
+          requiresTwoFactor: true,
+          redirectTo: '/settings/two-factor',
+        },
+        { status: 403 },
+      )
     }
 
     // Check remaining backup codes and regenerate if needed (atomic)

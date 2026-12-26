@@ -142,8 +142,8 @@ export const auth = betterAuth({
         defaultValue: "viewer",
         input: false,  // Prevent role setting during signup
       },
-      twoFactorEnforcedAt: { type: "number", required: false },
-      lastTwoFactorNag: { type: "number", required: false },
+      twoFactorEnforcedAt: { type: "number", required: false }, // declared, unused
+      lastTwoFactorNag: { type: "number", required: false },    // declared, unused
       remainingBackupCodes: { type: "number", required: false },
     },
   },
@@ -540,7 +540,7 @@ POCKET_ID_API_KEY=your-admin-api-key
 
 - **Primary path (used by the WP plugin)**: WordPress links to `/login?redirect=wordpress`. `getSafeRedirect()` (`src/lib/utils/safe-redirect.ts`) allows the `wordpress` sentinel; `LoginClient.tsx` then (after login, or immediately if already signed in) calls `POST /api/auth/wordpress-token` and navigates to the returned `redirectUrl`.
 - **`/api/auth/wordpress-token`**: requires better-auth session + `wordpressSsoEnabled`; creator+ roles must have 2FA. Issues an HS256 JWT (`WORDPRESS_SSO_SECRET`, 60-s expiry, `jti`) and regenerates emergency backup codes when ≤2 remain. `GET` is a dev-only status probe (404 in production).
-- **Challenge-response (`/api/auth/wp-challenge`)**: `GET` validates an HMAC-signed challenge (`nonce`, `timestamp`, `callback`, `signature`); if signed in it redirects back with a signed response, otherwise redirects to `/login?redirect=wordpress-sso&...`. `POST` (rate-limited, session required) re-validates the challenge and returns the response token. Note: `getSafeRedirect()` does not accept `wordpress-sso`, so the login page falls back to `/` for that redirect.
+- **Challenge-response (`/api/auth/wp-challenge`)**: `GET` validates an HMAC-signed challenge (`nonce`, `timestamp`, `callback`, `signature`); if signed in it redirects back with a signed response (creator+ without 2FA go to `/settings/two-factor` instead), otherwise redirects to `/login?redirect=wordpress-sso&...`. `POST` (rate-limited, session required) re-validates the challenge and returns the response token. Note: `getSafeRedirect()` does not accept `wordpress-sso`, so the login page falls back to `/` for that redirect.
 
 ### Emergency Access System
 
@@ -595,7 +595,7 @@ The platform supports TOTP-based 2FA with backup codes:
 - **`skipVerificationOnEnable: false`**: a TOTP code must be verified when enabling 2FA
 - **Frontend setup**: `/settings/two-factor` (also the forced OIDC Branch B enrollment page)
 - **Client API**: `authClient.twoFactor` (enable, disable, verify)
-- **Enforcement**: OIDC users always pass a TOTP gate; `wordpress-token` requires 2FA for admin/sub-admin/creator; `wp-challenge` POST for admin/sub-admin (its check lists a non-existent `editor` role instead of `creator`). `twoFactorEnforcedAt` and `lastTwoFactorNag` are declared as better-auth `additionalFields` but no code in `src/` currently reads or enforces them.
+- **Enforcement**: OIDC users always pass a TOTP gate; `wordpress-token` and `wp-challenge` (GET and POST) require 2FA for admin/sub-admin/creator (`isMissingWordPressSsoTwoFactor` in `src/lib/access/roles.ts`). `twoFactorEnforcedAt` and `lastTwoFactorNag` are declared as better-auth `additionalFields` but no code in `src/` currently reads or enforces them.
 
 ## Key Files
 
