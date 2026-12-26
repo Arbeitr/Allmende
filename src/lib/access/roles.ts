@@ -10,3 +10,8 @@ export const isSubAdminOrAbove = (user: MaybeUser): boolean =>
 
 export const isCreatorOrAbove = (user: MaybeUser): boolean =>
   user?.role === 'admin' || user?.role === 'sub-admin' || user?.role === 'creator'
+
+export const isMissingWordPressSsoTwoFactor = (user: {
+  role?: string | null
+  twoFactorEnabled?: boolean | null
+}): boolean => isCreatorOrAbove(user) && !user.twoFactorEnabled

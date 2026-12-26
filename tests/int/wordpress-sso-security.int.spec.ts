@@ -1,11 +1,88 @@
+// @vitest-environment node
+// jose rejects jsdom's Uint8Array realm
 import * as crypto from 'crypto'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mapBridgeRole } from '@/lib/access/map-bridge-role'
 import { getClientIP } from '@/lib/rate-limiter'
 import { verifyWordPressSignature } from '@/lib/wordpress-secrets'
+import { GET, POST } from '@/app/api/auth/wp-challenge/route'
+
+const getSession = vi.hoisted(() => vi.fn())
+
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
+vi.mock('@/lib/auth', () => ({ auth: { api: { getSession } } }))
+vi.mock('@/lib/platform-settings', () => ({
+  getPlatformSettings: async () => ({}),
+  resolveSettings: () => ({ wordpressSsoEnabled: true }),
+}))
+vi.mock('@/lib/rate-limiter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limiter')>()),
+  checkAuthRateLimits: async () => null,
+  clearAuthFailures: async () => {},
+}))
 
 const sign = (message: string, secret: string) =>
   crypto.createHmac('sha256', secret).update(message).digest('hex')
+
+describe('wp-challenge two-factor requirement', () => {
+  const secret = 'test-secret-test-secret-test-secret'
+  const callback = 'https://wp.example.com/sso'
+  const url = 'https://platform.example.com/api/auth/wp-challenge'
+
+  const challenge = () => {
+    const nonce = 'nonce'
+    const timestamp = String(Date.now())
+    const signature = sign(`${nonce}:${timestamp}:${callback}`, secret)
+    return { nonce, timestamp, callback, signature }
+  }
+
+  const signIn = (role: string) =>
+    getSession.mockResolvedValue({
+      user: { id: 'u1', email: 'a@b.test', role, twoFactorEnabled: false },
+    })
+
+  const post = () =>
+    POST(new Request(url, { method: 'POST', body: JSON.stringify(challenge()) }))
+
+  beforeEach(() => {
+    vi.stubEnv('WORDPRESS_SSO_SECRET', secret)
+    vi.stubEnv('WORDPRESS_URL', 'https://wp.example.com')
+    vi.stubEnv('BETTER_AUTH_URL', 'https://platform.example.com')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('rejects a creator without 2FA on POST', async () => {
+    signIn('creator')
+
+    const res = await post()
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({
+      requiresTwoFactor: true,
+      redirectTo: '/settings/two-factor',
+    })
+  })
+
+  it('issues a response to a viewer without 2FA on POST', async () => {
+    signIn('viewer')
+
+    const res = await post()
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).redirectUrl).toContain('sso_response=')
+  })
+
+  it('sends a creator without 2FA to 2FA setup on GET', async () => {
+    signIn('creator')
+
+    const res = await GET(new Request(`${url}?${new URLSearchParams(challenge())}`))
+
+    expect(res.headers.get('location')).toBe('https://platform.example.com/settings/two-factor')
+  })
+})
 
 describe('verifyWordPressSignature', () => {
   const original = {
