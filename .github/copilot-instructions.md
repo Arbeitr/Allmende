@@ -68,6 +68,8 @@ STATE 4: RESEARCH
 
 ### Hard Rules
 
+**Issue or security advisory:** the repository is public. Never file a vulnerability (auth or access bypass, data exposure, injection, leaked secrets) as a public issue or describe it in a PR, commit, comment, test or doc while unfixed. Create a private draft security advisory instead; if unsure, ask first. Details: [AGENTS.md](../AGENTS.md#public-issue-or-security-advisory).
+
 | DO | DO NOT |
 |----|--------|
 | Clarify ambiguous requirements with questions FIRST | Call `runSubagent` as first action on exploratory questions |

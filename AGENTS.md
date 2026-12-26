@@ -12,6 +12,32 @@ Never commit to `main` or `dev` directly. Branch from `dev` as `<prefix>/<kebab-
 
 ---
 
+## Public Issue or Security Advisory
+
+This repository is public. Decide where a finding belongs **before** filing it; a public post cannot be taken back (see [SECURITY.md](SECURITY.md)).
+
+| Finding | File as |
+|---------|---------|
+| Lets someone read, change or keep data or access they should not: auth, 2FA or access-control bypass, cross-user or cross-brand exposure, injection, XSS, CSRF, SSRF, leaked secrets | **Private draft security advisory** |
+| Bug without security impact, code quality, feature, hardening or ops work with no known way to exploit it | Public issue |
+| Unsure | Treat as private and ask the user |
+
+While a vulnerability is unfixed:
+
+- Do not describe it in public issues, PRs, commit messages, code comments, test names (including `it.todo`) or docs.
+- If fixing a public issue would expose it, note that in the advisory, not in the public issue.
+- Advisories cannot be labelled or linked as sub-issues. Temporary private forks do not run CI, so run the tests locally.
+
+Create a draft (it stays private until published) from a JSON file kept outside the repository; `gh api -f` splits the `package` object and fails:
+
+```bash
+gh api -X POST repos/Arbeitr/Allmende/security-advisories --input advisory.json
+# {"summary": "...", "description": "...", "severity": "low",
+#  "vulnerabilities": [{"package": {"ecosystem": "other", "name": "brand-platform"}}]}
+```
+
+---
+
 # Payload CMS Development Rules
 
 You are an expert Payload CMS developer. When working with Payload projects, follow these rules:
