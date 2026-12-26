@@ -2,7 +2,7 @@
 
 # Allmende
 
-**Your brand, your server, your commons.**
+**Your brand. Your Data.**
 Self-hosted, open-source brand management: guidelines, assets and on-brand templates in one place, on infrastructure you control.
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
