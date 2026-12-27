@@ -43,6 +43,9 @@ next-env.d.ts
 
 /media
 
+# Exports of `pnpm screenshots` for the product video: never commit
+/video-assets/
+
 # Resized media variants (src/lib/media-variants.ts)
 /.cache/
 

@@ -57,7 +57,7 @@ export function LogoGallery({ logos, headingLevel = 2 }: LogoGalleryProps) {
                   openDetail(logo)
                 }
               }}
-              aria-label={`View details for ${logo.name}`}
+              aria-label={t('viewDetails', { name: logo.name })}
             >
               {/* Logo Preview */}
               <div className="relative flex h-48 items-center justify-center bg-muted p-8">
@@ -81,7 +81,7 @@ export function LogoGallery({ logos, headingLevel = 2 }: LogoGalleryProps) {
                   </Heading>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground shrink-0 mt-0.5">
                     <IconInfoCircle className="h-3.5 w-3.5" />
-                    Details
+                    {t('details')}
                   </span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export function LogoGallery({ logos, headingLevel = 2 }: LogoGalleryProps) {
                 {/* Dimensions */}
                 {logo.dimensions?.minimumSize?.width && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Min size: {logo.dimensions.minimumSize.width}
+                    {t('minSize')}: {logo.dimensions.minimumSize.width}
                     {logo.dimensions.minimumSize.unit || 'px'}
                     {logo.dimensions.minimumSize.height &&
                       ` × ${logo.dimensions.minimumSize.height}${logo.dimensions.minimumSize.unit || 'px'}`}

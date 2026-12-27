@@ -29,6 +29,7 @@ import { ExportDialog } from '@/components/template-builder/ExportDialog'
 import { SnapManager } from '@/lib/canvas/snapping'
 import type { SVGLineData } from '@/lib/canvas/snapping'
 import { CanvasHistoryManager } from '@/lib/canvas-history'
+import { CATEGORY_KEYS } from '../../template-labels'
 
 // Extend FabricObject type to include name
 declare module 'fabric' {
@@ -94,7 +95,9 @@ export function TemplateEditor({
   const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null)
   const [saving, setSaving] = useState(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-  const [creationName, setCreationName] = useState(`${template.name} - Copy`)
+  const t = useTranslations('templates.editor')
+  const tTemplates = useTranslations('templates')
+  const [creationName, setCreationName] = useState(() => t('copyName', { name: template.name }))
   const [textContent, setTextContent] = useState('')
   const [selectedFont, setSelectedFont] = useState('')
   const [zoom, setZoom] = useState(100)
@@ -806,15 +809,15 @@ export function TemplateEditor({
 
       if (response.ok) {
         const data = await response.json()
-        toast.success('Creation saved!')
+        toast.success(t('creationSaved'))
         setHasUnsavedChanges(false)
         router.push(`/my-creations/${data.doc.id}/edit`)
       } else {
-        toast.error('Failed to save. Please try again.')
+        toast.error(t('saveFailed'))
       }
     } catch (error) {
       console.error('Failed to save:', error)
-      toast.error('Network error. Please check your connection.')
+      toast.error(t('networkError'))
     } finally {
       setSaving(false)
     }
@@ -856,7 +859,7 @@ export function TemplateEditor({
       <header className="flex items-center justify-between border-b px-4 py-2">
         <h1 className="sr-only">{creationName}</h1>
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+          <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label={t('back')}>
             <IconArrowLeft className="h-5 w-5" />
           </Button>
           <Input
@@ -871,7 +874,7 @@ export function TemplateEditor({
               className="h-8 w-8"
               onClick={undo}
               disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
+              title={t('undo')}
             >
               <IconArrowBackUp className="h-4 w-4" />
             </Button>
@@ -881,7 +884,7 @@ export function TemplateEditor({
               className="h-8 w-8"
               onClick={redo}
               disabled={!canRedo}
-              title="Redo (Ctrl+Shift+Z)"
+              title={t('redo')}
             >
               <IconArrowForwardUp className="h-4 w-4" />
             </Button>
@@ -890,11 +893,11 @@ export function TemplateEditor({
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setExportOpen(true)}>
             <IconDownload className="mr-2 h-4 w-4" />
-            Export
+            {t('export')}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
             <IconDeviceFloppy className="mr-2 h-4 w-4" />
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? t('saving') : t('save')}
           </Button>
         </div>
       </header>
@@ -974,17 +977,17 @@ export function TemplateEditor({
             <div className="space-y-6">
               <div>
                 <h3 className="mb-2 font-semibold">
-                  {editableInfo?.label || selectedObject.name || 'Selected Element'}
+                  {editableInfo?.label || selectedObject.name || t('selectedElement')}
                 </h3>
                 {editableInfo ? (
                   <div className="flex items-center gap-1 text-xs text-green-600">
                     <IconLockOpen className="h-3 w-3" />
-                    Editable
+                    {t('editable')}
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <IconLock className="h-3 w-3" />
-                    Locked
+                    {t('locked')}
                   </div>
                 )}
               </div>
@@ -992,7 +995,7 @@ export function TemplateEditor({
               {/* Text editing */}
               {isTextSelected && editableInfo?.permissions.canEditContent && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Text Content</label>
+                  <label className="text-sm font-medium">{t('textContent')}</label>
                   <textarea
                     value={textContent}
                     onChange={(e) => handleTextChange(e.target.value)}
@@ -1012,7 +1015,7 @@ export function TemplateEditor({
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <IconPalette className="h-4 w-4" />
-                    Color
+                    {t('color')}
                   </label>
                   <div className="grid grid-cols-6 gap-2">
                     {getAllowedColors().flatMap((palette) =>
@@ -1035,7 +1038,7 @@ export function TemplateEditor({
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <IconPhoto className="h-4 w-4" />
-                    Replace Image
+                    {t('replaceImage')}
                   </label>
                   <input
                     type="file"
@@ -1054,7 +1057,7 @@ export function TemplateEditor({
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <IconTypography className="h-4 w-4" />
-                    Font
+                    {t('font')}
                   </label>
                   <select
                     className="w-full cursor-pointer rounded-md border bg-background p-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -1066,7 +1069,7 @@ export function TemplateEditor({
                       }
                     }}
                   >
-                    <option value="">Select a font...</option>
+                    <option value="">{t('selectFont')}</option>
                     {getAllowedFonts().map((spec) => (
                       <option key={spec.id} value={spec.fontFamily || ''}>
                         {spec.name} {spec.fontFamily ? `(${spec.fontFamily})` : ''}
@@ -1078,27 +1081,27 @@ export function TemplateEditor({
             </div>
           ) : (
             <div className="text-center text-muted-foreground">
-              <p className="text-sm">Select an element to edit</p>
-              <p className="mt-2 text-xs">Only highlighted elements can be customized.</p>
+              <p className="text-sm">{t('selectElement')}</p>
+              <p className="mt-2 text-xs">{t('highlightedOnly')}</p>
             </div>
           )}
 
           {/* Template info */}
           <div className="mt-8 border-t pt-4">
-            <h4 className="mb-2 text-sm font-medium">Template Info</h4>
+            <h4 className="mb-2 text-sm font-medium">{t('templateInfo')}</h4>
             <dl className="space-y-1 text-xs">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Size</dt>
+                <dt className="text-muted-foreground">{t('size')}</dt>
                 <dd>
                   {template.format?.width} × {template.format?.height} px
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Category</dt>
-                <dd>{template.category}</dd>
+                <dt className="text-muted-foreground">{t('category')}</dt>
+                <dd>{tTemplates(`categories.${CATEGORY_KEYS[template.category]}`)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Editable elements</dt>
+                <dt className="text-muted-foreground">{t('editableElements')}</dt>
                 <dd>{template.editableElements?.length || 0}</dd>
               </div>
             </dl>
@@ -1120,17 +1123,17 @@ export function TemplateEditor({
           {saving ? (
             <>
               <IconLoader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">Saving...</span>
+              <span className="text-muted-foreground">{t('saving')}</span>
             </>
           ) : hasUnsavedChanges ? (
             <>
               <IconDeviceFloppy className="h-4 w-4 text-amber-500" />
-              <span className="text-amber-500">Unsaved changes</span>
+              <span className="text-amber-500">{t('unsavedChanges')}</span>
             </>
           ) : (
             <>
               <IconCheck className="h-4 w-4 text-green-500" />
-              <span className="text-green-500">Saved</span>
+              <span className="text-green-500">{t('saved')}</span>
             </>
           )}
         </div>

@@ -123,7 +123,43 @@
       "email": "Email",
       "webBanner": "Web Banner",
       "document": "Document",
-      "signage": "Signage"
+      "signage": "Signage",
+      "other": "Other"
+    },
+    "formats": {
+      "a4Portrait": "A4 Portrait",
+      "a4Landscape": "A4 Landscape",
+      "custom": "Custom"
+    },
+    "preview": "Preview",
+    "use": "Use",
+    "editor": {
+      "back": "Back",
+      "copyName": "{name} - Copy",
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Shift+Z)",
+      "export": "Export",
+      "save": "Save",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "unsavedChanges": "Unsaved changes",
+      "selectedElement": "Selected Element",
+      "editable": "Editable",
+      "locked": "Locked",
+      "textContent": "Text Content",
+      "color": "Color",
+      "replaceImage": "Replace Image",
+      "font": "Font",
+      "selectFont": "Select a font...",
+      "selectElement": "Select an element to edit",
+      "highlightedOnly": "Only highlighted elements can be customized.",
+      "templateInfo": "Template Info",
+      "size": "Size",
+      "category": "Category",
+      "editableElements": "Editable elements",
+      "creationSaved": "Creation saved!",
+      "saveFailed": "Failed to save. Please try again.",
+      "networkError": "Network error. Please check your connection."
     }
   },
   "brand": {
@@ -265,6 +301,21 @@
       "hide": "hide",
       "show": "show"
     },
+    "typography": {
+      "fontFamily": "Font Family",
+      "size": "Size",
+      "lineHeight": "Line Height",
+      "letterSpacing": "Letter Spacing",
+      "weights": "Weights",
+      "categories": {
+        "heading": "Heading",
+        "subheading": "Subheading",
+        "body": "Body",
+        "display": "Display",
+        "ui": "UI",
+        "caption": "Caption"
+      }
+    },
     "colorSwatch": {
       "more": "More",
       "less": "Less",
@@ -327,6 +378,9 @@
     "closeModal": "Close"
   },
   "logoDetail": {
+    "details": "Details",
+    "minSize": "Min size",
+    "viewDetails": "View details for {name}",
     "noPreview": "No preview",
     "previewOn": "Preview on:",
     "reset": "Reset",
