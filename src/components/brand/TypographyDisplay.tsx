@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Heading } from '@/components/ui/heading'
 import { BrandFontFaces } from '@/components/brand/BrandFontFaces'
 import type { TypographySpec } from '@/payload-types'
@@ -55,6 +56,8 @@ export function TypographyDisplay({
   specimenText,
   headingLevel = 2,
 }: TypographyDisplayProps) {
+  const t = useTranslations('brand.typography')
+
   return (
     <div>
       <BrandFontFaces specs={specs} />
@@ -76,8 +79,8 @@ export function TypographyDisplay({
               >
                 {spec.fontFamily}
               </Heading>
-              <span className="mt-2 inline-block text-xs capitalize text-muted-foreground">
-                {spec.category}
+              <span className="mt-2 inline-block text-xs text-muted-foreground">
+                {t(`categories.${spec.category}`)}
               </span>
             </div>
             {spec.googleFontUrl && (
@@ -105,13 +108,15 @@ export function TypographyDisplay({
           {/* Spec metadata row — label · value pairs separated by spaces */}
           <div className="mb-0 border-b pb-8 text-sm text-muted-foreground">
             <span>
-              Font Family <span className="font-semibold text-foreground">{spec.fontFamily}</span>
+              {t('fontFamily')}{' '}
+              <span className="font-semibold text-foreground">{spec.fontFamily}</span>
             </span>
             {spec.styles?.fontSize && (
               <>
                 <span className="mx-3 opacity-30">·</span>
                 <span>
-                  Size <span className="font-semibold text-foreground">{spec.styles.fontSize}</span>
+                  {t('size')}{' '}
+                  <span className="font-semibold text-foreground">{spec.styles.fontSize}</span>
                 </span>
               </>
             )}
@@ -119,7 +124,7 @@ export function TypographyDisplay({
               <>
                 <span className="mx-3 opacity-30">·</span>
                 <span>
-                  Line Height{' '}
+                  {t('lineHeight')}{' '}
                   <span className="font-semibold text-foreground">{spec.styles.lineHeight}</span>
                 </span>
               </>
@@ -128,7 +133,7 @@ export function TypographyDisplay({
               <>
                 <span className="mx-3 opacity-30">·</span>
                 <span>
-                  Letter Spacing{' '}
+                  {t('letterSpacing')}{' '}
                   <span className="font-semibold text-foreground">{spec.styles.letterSpacing}</span>
                 </span>
               </>
@@ -137,7 +142,7 @@ export function TypographyDisplay({
               <>
                 <span className="mx-3 opacity-30">·</span>
                 <span>
-                  Weights{' '}
+                  {t('weights')}{' '}
                   <span className="font-semibold text-foreground">
                     {spec.weights.map((w) => w.weight).join(', ')}
                   </span>

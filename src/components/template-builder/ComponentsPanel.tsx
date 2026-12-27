@@ -6,6 +6,7 @@ import { IconSearch, IconPlus, IconLayoutGrid } from '@tabler/icons-react'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useBuilder } from './BuilderContext'
+import { centerOnTemplate } from '@/lib/canvas/placement'
 import type { ComponentLibrary, Media as MediaType } from '@/payload-types'
 
 interface ComponentsPanelProps {
@@ -74,11 +75,9 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
       ;(group as any).componentId = component.id
 
       // Center on canvas
-      const canvasWidth = canvas.getWidth() / canvas.getZoom()
-      const canvasHeight = canvas.getHeight() / canvas.getZoom()
-      group.set({
-        left: canvasWidth / 2 - (group.width || 0) / 2,
-        top: canvasHeight / 2 - (group.height || 0) / 2,
+      centerOnTemplate(group, {
+        width: canvas.getWidth() / canvas.getZoom(),
+        height: canvas.getHeight() / canvas.getZoom(),
       })
 
       canvas.add(group)

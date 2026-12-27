@@ -33,7 +33,7 @@ pnpm generate:pwa-icons     # Generate PWA icons from source SVG
 
 # Database
 pnpm seed                   # Populate with sample data
-pnpm seed:qupils            # Seed secondary test brand data
+pnpm seed:gruenhof          # Add the fictional demo brand "Grünhof"
 pnpm sanitize:svgs         # Sanitize stored SVG uploads (--dry-run)
 pnpm gc:thumbnails          # Garbage collect orphaned thumbnail media
 pnpm gc:media-variants      # Remove orphaned/expired resized-image variants

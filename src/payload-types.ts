@@ -591,7 +591,7 @@ export interface Brand {
       }[]
     | null;
   /**
-   * Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")
+   * Regeln für Schreibweise des Markennamens (z.B. "Grünhof" statt "Gruenhof")
    */
   nameUsage?: {
     root: {
@@ -1047,7 +1047,7 @@ export interface ColorPalette {
   } | null;
   colors: {
     /**
-     * e.g., "Brand Blue", "Hessen-Blau 500"
+     * e.g., "Brand Blue", "Leaf Green 500"
      */
     name: string;
     /**
@@ -4289,7 +4289,7 @@ export interface PlatformSetting {
    */
   featuredBrand?: (number | null) | Brand;
   /**
-   * Display name shown in the header next to the logo (e.g. "QuPiLs"). Leave empty to show "Brand Platform".
+   * Display name shown in the header next to the logo (e.g. "Grünhof"). Leave empty to show "Brand Platform".
    */
   platformName?: string | null;
   /**

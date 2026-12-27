@@ -123,7 +123,43 @@
       "email": "E-Mail",
       "webBanner": "Web-Banner",
       "document": "Dokument",
-      "signage": "Beschilderung"
+      "signage": "Beschilderung",
+      "other": "Sonstiges"
+    },
+    "formats": {
+      "a4Portrait": "A4 Hochformat",
+      "a4Landscape": "A4 Querformat",
+      "custom": "Eigenes Format"
+    },
+    "preview": "Vorschau",
+    "use": "Verwenden",
+    "editor": {
+      "back": "Zurück",
+      "copyName": "{name} – Kopie",
+      "undo": "Rückgängig (Strg+Z)",
+      "redo": "Wiederholen (Strg+Umschalt+Z)",
+      "export": "Exportieren",
+      "save": "Speichern",
+      "saving": "Wird gespeichert...",
+      "saved": "Gespeichert",
+      "unsavedChanges": "Ungespeicherte Änderungen",
+      "selectedElement": "Ausgewähltes Element",
+      "editable": "Bearbeitbar",
+      "locked": "Gesperrt",
+      "textContent": "Textinhalt",
+      "color": "Farbe",
+      "replaceImage": "Bild ersetzen",
+      "font": "Schriftart",
+      "selectFont": "Schriftart wählen...",
+      "selectElement": "Wählen Sie ein Element zum Bearbeiten aus",
+      "highlightedOnly": "Nur freigegebene Elemente können angepasst werden.",
+      "templateInfo": "Vorlageninfo",
+      "size": "Größe",
+      "category": "Kategorie",
+      "editableElements": "Bearbeitbare Elemente",
+      "creationSaved": "Kreation gespeichert!",
+      "saveFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "networkError": "Netzwerkfehler. Bitte prüfen Sie Ihre Verbindung."
     }
   },
   "brand": {
@@ -265,6 +301,21 @@
       "hide": "verbergen",
       "show": "anzeigen"
     },
+    "typography": {
+      "fontFamily": "Schriftfamilie",
+      "size": "Größe",
+      "lineHeight": "Zeilenhöhe",
+      "letterSpacing": "Zeichenabstand",
+      "weights": "Schriftschnitte",
+      "categories": {
+        "heading": "Überschrift",
+        "subheading": "Zwischenüberschrift",
+        "body": "Fließtext",
+        "display": "Display",
+        "ui": "Oberfläche",
+        "caption": "Bildunterschrift"
+      }
+    },
     "colorSwatch": {
       "more": "Mehr",
       "less": "Weniger",
@@ -327,6 +378,9 @@
     "closeModal": "Schließen"
   },
   "logoDetail": {
+    "details": "Details",
+    "minSize": "Mindestgröße",
+    "viewDetails": "Details zu {name} anzeigen",
     "noPreview": "Keine Vorschau",
     "previewOn": "Vorschau auf:",
     "reset": "Zurücksetzen",

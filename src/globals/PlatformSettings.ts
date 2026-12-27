@@ -74,7 +74,7 @@ export const PlatformSettings: GlobalConfig = {
       label: 'Platform Name',
       admin: {
         description:
-          'Display name shown in the header next to the logo (e.g. "QuPiLs"). Leave empty to show "Brand Platform".',
+          'Display name shown in the header next to the logo (e.g. "Grünhof"). Leave empty to show "Brand Platform".',
       },
     },
     {

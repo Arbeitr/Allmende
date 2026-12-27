@@ -30,6 +30,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { useBuilder } from './BuilderContext'
+import { alignOnTemplate, centerOnTemplate, type Alignment } from '@/lib/canvas/placement'
 import {
   Rect,
   Circle,
@@ -80,13 +81,8 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
   // Center in the template, cascading so consecutive additions don't stack exactly
   const placeInCenter = (obj: FabricObject) => {
     if (!canvas) return
-    const { width, height } = getTemplateSize()
     const offset = (canvas.getObjects().length % 5) * Math.round(baseSize() * 0.03)
-    obj.set({
-      left: (width - obj.getScaledWidth()) / 2 + offset,
-      top: (height - obj.getScaledHeight()) / 2 + offset,
-    })
-    obj.setCoords()
+    centerOnTemplate(obj, getTemplateSize(), offset)
   }
 
   const fitWithin = (obj: FabricObject, maxSize: number) => {
@@ -377,49 +373,13 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
   }
 
   // Alignment functions
-  const alignSelected = (alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+  const alignSelected = (alignment: Alignment) => {
     if (!canvas) return
 
     const activeObject = canvas.getActiveObject()
     if (!activeObject) return
 
-    const canvasWidth = (canvas as any)._templateWidth || 800
-    const canvasHeight = (canvas as any)._templateHeight || 600
-
-    switch (alignment) {
-      case 'left':
-        activeObject.set('left', 0)
-        break
-      case 'center':
-        activeObject.set(
-          'left',
-          (canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1)) / 2,
-        )
-        break
-      case 'right':
-        activeObject.set(
-          'left',
-          canvasWidth - (activeObject.width || 0) * (activeObject.scaleX || 1),
-        )
-        break
-      case 'top':
-        activeObject.set('top', 0)
-        break
-      case 'middle':
-        activeObject.set(
-          'top',
-          (canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1)) / 2,
-        )
-        break
-      case 'bottom':
-        activeObject.set(
-          'top',
-          canvasHeight - (activeObject.height || 0) * (activeObject.scaleY || 1),
-        )
-        break
-    }
-
-    activeObject.setCoords()
+    alignOnTemplate(activeObject, getTemplateSize(), alignment)
     canvas.renderAll()
     // Routes through the standard modification path (history + unsaved flag)
     canvas.fire('object:modified', { target: activeObject })

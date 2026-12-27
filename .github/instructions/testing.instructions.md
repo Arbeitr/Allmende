@@ -22,7 +22,7 @@ pnpm lint         # ESLint
 tsc --noEmit      # Type-check without building
 pnpm devsafe      # Clean .next cache and start dev server
 pnpm seed         # Populate database with sample data
-pnpm seed:qupils  # Seed QuPiLs test brand data
+pnpm seed:gruenhof # Add the fictional demo brand "Grünhof"
 pnpm gc:thumbnails # Garbage collect orphaned thumbnail media
 ```
 
@@ -357,4 +357,4 @@ afterAll(async () => {
 - `tests/e2e/frontend.e2e.spec.ts` - E2E test example
 - `scripts/gc-thumbnails.ts` - Orphaned thumbnail garbage collector
 - `scripts/seed.ts` - Database seeder
-- `scripts/seed-qupils.ts` - QuPiLs brand data seeder
+- `scripts/seed-gruenhof.ts` - Demo brand "Grünhof" seeder (content in `scripts/gruenhof/`)

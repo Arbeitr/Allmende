@@ -2,10 +2,12 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { IconEye, IconEdit } from '@tabler/icons-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { Template, Media } from '@/payload-types'
+import { CATEGORY_KEYS, FORMAT_KEYS } from './template-labels'
 
 interface TemplateGridProps {
   templates: Template[]
@@ -22,10 +24,16 @@ export function TemplateGrid({ templates }: TemplateGridProps) {
 }
 
 function TemplateCard({ template }: { template: Template }) {
+  const t = useTranslations('templates')
+  const tCommon = useTranslations('common')
   const thumbnail = template.thumbnail as Media | null
-  const formatLabel = template.format?.preset
-    ? template.format.preset.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : `${template.format?.width}×${template.format?.height}`
+  const preset = template.format?.preset
+  const formatKey = preset ? FORMAT_KEYS[preset] : undefined
+  const formatLabel = formatKey
+    ? t(`formats.${formatKey}`)
+    : preset
+      ? preset.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+      : `${template.format?.width}×${template.format?.height}`
 
   return (
     <Card className="group overflow-hidden transition-all hover:shadow-lg">
@@ -41,7 +49,7 @@ function TemplateCard({ template }: { template: Template }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
-            <span className="text-sm">No preview</span>
+            <span className="text-sm">{tCommon('noPreview')}</span>
           </div>
         )}
 
@@ -50,13 +58,13 @@ function TemplateCard({ template }: { template: Template }) {
           <Button size="sm" variant="secondary" asChild>
             <Link href={`/templates/${template.id}/preview`}>
               <IconEye className="mr-1 h-4 w-4" />
-              Preview
+              {t('preview')}
             </Link>
           </Button>
           <Button size="sm" asChild>
             <Link href={`/templates/${template.id}/edit`}>
               <IconEdit className="mr-1 h-4 w-4" />
-              Use
+              {t('use')}
             </Link>
           </Button>
         </div>
@@ -66,7 +74,7 @@ function TemplateCard({ template }: { template: Template }) {
         <h3 className="font-medium line-clamp-1">{template.name}</h3>
         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded bg-muted px-2 py-0.5">
-            {template.category?.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+            {t(`categories.${CATEGORY_KEYS[template.category]}`)}
           </span>
           <span>{formatLabel}</span>
         </div>
