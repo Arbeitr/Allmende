@@ -74,7 +74,7 @@ sequenceDiagram
   WP->>BP: Signed challenge (HMAC-SHA256) + redirect
   BP->>BP: Validate signature + timestamp (5-min window)
   BP->>BA: Check user session (redirect to login if needed)
-  BP->>BP: Check 2FA requirement (admin / sub-admin / editor roles)
+  BP->>BP: Check 2FA requirement (admin / sub-admin / creator roles)
   BP->>BP: Generate signed response JWT (60-sec expiry)
   BP->>WPcb: Redirect with JWT
   WPcb->>WPcb: Validate JWT
@@ -240,8 +240,8 @@ CREATE TABLE "user" (
   banned BOOLEAN DEFAULT FALSE,
   banReason TEXT,
   banExpires TIMESTAMP,
-  twoFactorEnforcedAt BIGINT,        -- When 2FA must be enabled
-  lastTwoFactorNag BIGINT,           -- Last 2FA nag dismissal
+  twoFactorEnforcedAt BIGINT,        -- Declared, unused
+  lastTwoFactorNag BIGINT,           -- Declared, unused
   remainingBackupCodes INTEGER DEFAULT 10,  -- Synced from WP telemetry
   createdAt TIMESTAMP DEFAULT NOW(),
   updatedAt TIMESTAMP DEFAULT NOW()
@@ -349,7 +349,7 @@ CREATE INDEX "yunohost_pending_sessions_expires_at_idx"
 3. **JWT for SSO**: Single-use tokens with 60-second expiry
 4. **Password Hashing**: scrypt algorithm (Node.js native)
 5. **Role Enforcement**: Server-side checks on all protected routes
-6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/sub-admin on WordPress SSO
+6. **2FA**: TOTP + backup codes via better-auth plugin; mandatory for admin/sub-admin/creator on WordPress SSO
 7. **Emergency Access**: 30-day JWTs + 10 backup codes; auto-regenerated on password change
 8. **Telemetry**: Zero-trust model — WordPress telemetry is advisory only, never modifies auth state
 9. **Audit Logging**: Emergency login events tracked in SsoAuditLog (90-day TTL); OIDC SSO logins tracked with `oidcSub` + `stage` fields

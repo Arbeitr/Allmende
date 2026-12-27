@@ -47,12 +47,12 @@ export const auth = betterAuth({
       twoFactorEnforcedAt: {
         type: "number",
         required: false,
-        input: false,  // When user must enable 2FA by
+        input: false,  // Declared, unused
       },
       lastTwoFactorNag: {
         type: "number",
         required: false,
-        input: false,  // Last 2FA nag dismissal
+        input: false,  // Declared, unused
       },
       remainingBackupCodes: {
         type: "number",
@@ -343,6 +343,7 @@ await twoFactor.verifyBackupCode({ code: 'ABCDEFGHIJ' })
 | Role | 2FA Required |
 |------|-------------|
 | admin | Mandatory for WordPress SSO |
+| sub-admin | Mandatory for WordPress SSO |
 | creator | Mandatory for WordPress SSO |
 | viewer | Optional |
 

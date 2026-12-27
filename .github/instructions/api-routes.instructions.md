@@ -95,8 +95,8 @@ src/app/
 | `/api/auth/payload-bridge` | GET | better-auth session, admin/sub-admin, `wordpressSsoEnabled` | Sync user into Payload, redirect to `/admin` (unauth → `/login?redirect=/admin`) |
 | `/api/auth/wordpress-token` | POST | better-auth session (2FA for creator+), `wordpressSsoEnabled` | Issue 60-s HS256 JWT for WordPress login |
 | `/api/auth/wordpress-token` | GET | None, dev only (404 in prod) | Config status probe |
-| `/api/auth/wp-challenge` | GET | HMAC-signed challenge, `wordpressSsoEnabled` | Validate WP challenge; redirect back or to login |
-| `/api/auth/wp-challenge` | POST | HMAC challenge + better-auth session, rate-limited | Return signed response token |
+| `/api/auth/wp-challenge` | GET | HMAC-signed challenge, `wordpressSsoEnabled` (2FA for creator+ when signed in) | Validate WP challenge; redirect back, to login or to 2FA setup |
+| `/api/auth/wp-challenge` | POST | HMAC challenge + better-auth session (2FA for creator+), rate-limited | Return signed response token |
 | `/api/auth/yunohost/finalize` | GET | Fresh OIDC session (≤60 s), IP rate limit, `yunohostSsoEnabled` | OIDC callback; Branch A (pending session → `/auth/yunohost/2fa`) or B (JIT → `yunohost_setup`) |
 | `/api/auth/yunohost/complete` | POST | `__Host-yunohost_pending` cookie + TOTP, `yunohostSsoEnabled` | Verify TOTP, create session (Branch A) |
 | `/api/brands/list` | GET | admin/sub-admin | List brands for admin dropdowns |
