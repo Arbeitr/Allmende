@@ -16,7 +16,7 @@ Self-hosted, open-source brand management: guidelines, assets and on-brand templ
 
 [Why Allmende](#why-allmende) · [Features](#features) · [Quick Start](#quick-start) · [Deployment](#deployment) · [Documentation](#documentation)
 
-<!-- TODO: hero screenshot or GIF, e.g. docs/images/hero.png -->
+<img src="./docs/images/allmende-brand-hub.webp" width="900" alt="Your whole brand in one place: the brand hub of a community garden with tiles for its logo, color palettes and further guidelines.">
 
 </div>
 
@@ -54,9 +54,13 @@ Allmende is built for the other way around:
 
 ## Screenshots
 
-<!-- TODO: add screenshots, e.g. docs/images/brand-hub.png, template-editor.png, dashboard.png -->
+<img src="./docs/images/allmende-template-editor.webp" width="900" alt="Anyone can create on-brand: the Allmende template editor with a harvest festival invitation. The selected headline can be changed in the sidebar, using only the brand's colors and fonts.">
 
-*Screenshots coming soon.*
+<img src="./docs/images/allmende-logo-library.webp" width="900" alt="The right logo, every time: the logo library showing the primary, stacked, icon and reversed variants with SVG and PNG downloads.">
+
+<img src="./docs/images/allmende-template-gallery.webp" width="900" alt="Start from a template, not a blank page: the template library with on-brand social media posts, posters and signs.">
+
+*Shown with the German interface and a fictional community garden.*
 
 ## Features
 
