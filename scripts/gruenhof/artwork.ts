@@ -201,7 +201,7 @@ const scene = (sky: string, ground: string, body: string) =>
 
 export type IllustrationKey = 'beete' | 'ernte' | 'sonnenblumen' | 'markt'
 
-/** Stand-ins for photos; `scripts/screenshots/photos/<key>.jpg` overrides the drawing. */
+/** Stand-ins for photos; `scripts/gruenhof/photos/<key>.jpg` overrides the drawing. */
 export const ILLUSTRATIONS: Record<IllustrationKey, string> = {
   beete: scene(
     '#DCEBD9',

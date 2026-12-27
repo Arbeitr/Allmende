@@ -1,5 +1,5 @@
 // Renders the demo artwork to a contact sheet, to review drawing changes without running the pipeline:
-//   pnpm exec tsx scripts/screenshots/preview-artwork.ts /tmp/sheet.png
+//   pnpm exec tsx scripts/gruenhof/preview-artwork.ts /tmp/sheet.png
 import sharp from 'sharp'
 import { ICONS, ILLUSTRATIONS, LOGOS } from './artwork'
 

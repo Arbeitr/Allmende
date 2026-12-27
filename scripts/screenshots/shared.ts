@@ -1,3 +1,5 @@
+import type { SeededBrand } from '../gruenhof/brand'
+
 /** Values shared between the pipeline steps. */
 
 export const DEMO_USERS = {
@@ -5,12 +7,7 @@ export const DEMO_USERS = {
   admin: { email: 'jonas.feld@gruenhof.example', name: 'Jonas Feld', role: 'admin' },
 } as const
 
-export interface SeedResult {
-  brandId: number
-  templates: { id: number; name: string }[]
-}
-
-export interface PipelineState extends SeedResult {
+export interface PipelineState extends SeededBrand {
   baseUrl: string
   password: string
   /** Temporary directory holding the staging copy, database and intermediate files */

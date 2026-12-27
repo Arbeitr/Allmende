@@ -3,7 +3,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Browser } from 'playwright'
 import sharp from 'sharp'
-import { BRAND_SLUG, COLORS } from './artwork'
+import { BRAND_SLUG, COLORS } from '../gruenhof/artwork'
 import { openEditor, openPage, selectHeadline, visit } from './browser'
 import type { PipelineState } from './shared'
 

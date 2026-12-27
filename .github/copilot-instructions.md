@@ -183,7 +183,7 @@ pnpm generate:pwa-icons # Generate PWA icons from source SVG
 pnpm migrate:check      # Check schema sync; creates migration if out of sync (requires local postgres)
 pnpm migrate:create     # Manually create a new Payload migration
 pnpm seed               # Populate database with sample data
-pnpm seed:qupils        # Seed QuPiLs test brand data
+pnpm seed:gruenhof      # Add the fictional demo brand "Grünhof"
 pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
 pnpm gc:media-variants  # Remove orphaned/expired resized-image variants (.cache/media-variants)
 pnpm test:email         # Send a test email (scripts/test-email.ts)

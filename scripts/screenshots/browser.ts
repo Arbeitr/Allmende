@@ -1,6 +1,6 @@
 /** Playwright helpers shared by the README shots and the video asset export. */
 import type { Browser, BrowserContext, Locator, Page } from 'playwright'
-import { FONTS } from './artwork'
+import { FONTS } from '../gruenhof/artwork'
 import { DEMO_USERS, type PipelineState } from './shared'
 
 type User = keyof typeof DEMO_USERS

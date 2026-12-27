@@ -29,10 +29,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import sharp from 'sharp'
+import type { SeededBrand } from '../gruenhof/brand'
 import { openPage } from './browser'
 import { captureReadmeShots, captureThumbnails } from './capture'
 import { assertIgnored, exportAssets } from './export-assets'
-import type { PipelineState, SeedResult } from './shared'
+import type { PipelineState } from './shared'
 
 const repoDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 3100)
@@ -59,7 +60,7 @@ async function assertPortFree() {
 
 /** Photos end up in a public repository, so remove EXIF data such as the GPS position. */
 async function stripPhotoMetadata() {
-  const dir = path.join(repoDir, 'scripts/screenshots/photos')
+  const dir = path.join(repoDir, 'scripts/gruenhof/photos')
   for (const name of readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f))) {
     const file = path.join(dir, name)
     const input = readFileSync(file)
@@ -240,7 +241,7 @@ async function main() {
     await waitForServer(server)
 
     const state: PipelineState = {
-      ...(JSON.parse(readFileSync(seedResult, 'utf8')) as SeedResult),
+      ...(JSON.parse(readFileSync(seedResult, 'utf8')) as SeededBrand),
       baseUrl,
       password,
       workDir,

@@ -88,7 +88,7 @@ export const ColorPalettes: CollectionConfig = {
           required: true,
           label: 'Color Name',
           admin: {
-            description: 'e.g., "Brand Blue", "Hessen-Blau 500"',
+            description: 'e.g., "Brand Blue", "Leaf Green 500"',
           },
         },
         {

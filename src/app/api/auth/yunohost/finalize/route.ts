@@ -42,7 +42,7 @@ const log = createLogger('finalize')
  */
 async function handleGET(request: NextRequest) {
   // Use the public app URL for all redirects. BETTER_AUTH_URL must be set to
-  // the public-facing domain (e.g. https://platform.qupils.queerdev.de) in
+  // the public-facing domain (e.g. https://platform.example.org) in
   // production. Falling back to request.url only works when Next.js can
   // reconstruct the public URL from proxy headers.
   const appBase = process.env.BETTER_AUTH_URL || request.url
