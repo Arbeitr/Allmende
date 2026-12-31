@@ -28,6 +28,9 @@ updates:
         patterns: ['vitest', '@vitest/*', '@playwright/*', 'playwright*', '@testing-library/*']
       radix-ui:
         patterns: ['@radix-ui/*']
+      # The `auth` CLI (dev) runs the migrations for `better-auth` (prod), so they move together
+      better-auth:
+        patterns: ['better-auth', '@better-auth/*', 'auth']
       dev-dependencies:
         applies-to: version-updates
         dependency-type: development
