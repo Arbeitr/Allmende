@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import sharp from 'sharp'
+import { Forbidden } from 'payload'
+import { Media } from '@/collections/Media'
 import { validateAndSanitizeUpload, detectMimeType } from '@/lib/upload-validation'
 import { sanitizeSvg } from '@/lib/svg-sanitize'
 
@@ -90,5 +92,50 @@ describe('validateAndSanitizeUpload', () => {
   it('detects svg and unknown content', async () => {
     expect(await detectMimeType(Buffer.from(`<svg ${SVG_NS}/>`))).toBe('image/svg+xml')
     expect(await detectMimeType(Buffer.from('hello'))).toBeNull()
+  })
+
+  it.each([
+    ['a BOM', '\uFEFF'],
+    ['an XML declaration', '<?xml version="1.0"?>\n'],
+    ['comments with dashes', '<!-- a - b -- c -->\n<!---->\n'],
+    ['comments around a DOCTYPE', '<!-- a --><!DOCTYPE svg><!-- b --->'],
+  ])('detects svg after %s', async (_n, preamble) => {
+    expect(await detectMimeType(Buffer.from(`${preamble}<svg ${SVG_NS}/>`))).toBe('image/svg+xml')
+  })
+
+  it('does not let a comment swallow markup up to a later comment', async () => {
+    const html = '<!--a--><html><!--b--><svg >'
+    expect(await detectMimeType(Buffer.from(html))).toBeNull()
+  })
+
+  it('does not backtrack exponentially on repeated comment delimiters', async () => {
+    // Sized so that a regression takes seconds rather than hanging the run
+    const input = Buffer.from(`<!--${'--><!--'.repeat(24)}-->x`)
+    const start = performance.now()
+    expect(await detectMimeType(input)).toBeNull()
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+})
+
+describe('Media upload hook', () => {
+  const upload = (role: string | null, overrideAccess = false) => {
+    const png = file('a.png', 'not a png')
+    const args = { req: { file: png, user: role ? { role } : null, t: (key: string) => key } }
+    const hook = Media.hooks!.beforeOperation![0]
+    return hook({ args, operation: 'create', overrideAccess } as unknown as Parameters<
+      typeof hook
+    >[0])
+  }
+
+  it.each([null, 'viewer', 'yunohost_setup'])(
+    'rejects %s before reading the file',
+    async (role) => {
+      await expect(upload(role)).rejects.toBeInstanceOf(Forbidden)
+    },
+  )
+
+  it('still validates uploads by creators and system operations', async () => {
+    await expect(upload('creator')).rejects.toThrow('not an allowed type')
+    await expect(upload(null, true)).rejects.toThrow('not an allowed type')
   })
 })

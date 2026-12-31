@@ -1,6 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import { Forbidden, type CollectionConfig } from 'payload'
 import { randomUUID } from 'crypto'
 import path from 'path'
+import { isCreatorOrAbove } from '@/lib/access/roles'
 import { checkStorageQuota } from '@/lib/quotas'
 import {
   brandScopedWriteAccess,
@@ -26,8 +27,12 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [
-      async ({ args, operation }) => {
+      async ({ args, operation, overrideAccess }) => {
         if ((operation === 'create' || operation === 'update') && args.req?.file) {
+          // Payload runs this hook before access control, so don't parse files for callers it will reject
+          if (!overrideAccess && !isCreatorOrAbove(args.req.user)) {
+            throw new Forbidden(args.req.t)
+          }
           const ext = path.extname(args.req.file.name)
           // Validate on the original name (extension must match the real content)
           await validateAndSanitizeUpload(args.req.file as UploadFile)
