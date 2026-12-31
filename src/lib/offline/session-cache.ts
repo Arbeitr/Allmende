@@ -18,7 +18,7 @@ interface SessionDB extends DBSchema {
     value: {
       id: string
       encryptedData: ArrayBuffer
-      iv: Uint8Array
+      iv: Uint8Array<ArrayBuffer>
       createdAt: number
       expiresAt: number
     }
@@ -91,7 +91,7 @@ async function getDeviceKey(): Promise<CryptoKey> {
  */
 async function encryptSession(session: CachedSession): Promise<{
   encryptedData: ArrayBuffer
-  iv: Uint8Array
+  iv: Uint8Array<ArrayBuffer>
 }> {
   const key = await getDeviceKey()
   const iv = crypto.getRandomValues(new Uint8Array(12))
@@ -115,7 +115,7 @@ async function encryptSession(session: CachedSession): Promise<{
  */
 async function decryptSession(
   encryptedData: ArrayBuffer,
-  iv: Uint8Array,
+  iv: Uint8Array<ArrayBuffer>,
 ): Promise<CachedSession | null> {
   try {
     const key = await getDeviceKey()
