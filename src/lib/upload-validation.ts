@@ -40,8 +40,10 @@ const DETECTED_ALIASES: Record<string, string> = {
   'application/illustrator': 'application/pdf',
 }
 
+// Keep unambiguous to avoid ReDoS: a comment body cannot run past its first "-->",
+// and the second comment loop only follows a DOCTYPE. `\s` also matches a BOM.
 const SVG_START =
-  /^(?:\uFEFF)?\s*(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i
+  /^\s*(?:<\?xml[^>]*\?>\s*)?(?:<!--(?:[^-]|-[^-]|--+[^->])*--+>\s*)*(?:<!DOCTYPE[^>]*>\s*(?:<!--(?:[^-]|-[^-]|--+[^->])*--+>\s*)*)?<svg[\s>]/i
 
 function reject(message: string): never {
   throw new APIError(message, 400, undefined, true)
