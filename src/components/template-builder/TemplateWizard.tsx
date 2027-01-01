@@ -96,7 +96,7 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
   const [nameTouched, setNameTouched] = useState(false)
   const [tagInput, setTagInput] = useState('')
   const [isCreating, setIsCreating] = useState(false)
-  const [showDraftPrompt, setShowDraftPrompt] = useState(false)
+  const [draftStatus, setDraftStatus] = useState<'checking' | 'prompt' | 'ready'>('checking')
   const [brandAssets, setBrandAssets] = useState<{
     colorPalettes: number
     typographySpecs: number
@@ -105,27 +105,27 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
 
   // Load draft from localStorage on mount
   useEffect(() => {
+    let hasDraft = false
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY)
     if (saved) {
       try {
-        const parsed = JSON.parse(saved)
         // brandId alone isn't user input: it is preselected when only one brand exists
-        if (parsed.name) {
-          setShowDraftPrompt(true)
-        }
+        hasDraft = Boolean(JSON.parse(saved).name)
       } catch {
         // Invalid JSON, ignore
       }
     }
+    setDraftStatus(hasDraft ? 'prompt' : 'ready')
   }, [])
 
-  // Auto-save to localStorage
+  // Auto-save to localStorage, but never over a draft the user has not decided on yet
   useEffect(() => {
+    if (draftStatus !== 'ready') return
     const timeoutId = setTimeout(() => {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state))
     }, 500)
     return () => clearTimeout(timeoutId)
-  }, [state])
+  }, [state, draftStatus])
 
   // Fetch brand assets when brand is selected
   useEffect(() => {
@@ -159,12 +159,12 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
         // Invalid JSON
       }
     }
-    setShowDraftPrompt(false)
+    setDraftStatus('ready')
   }
 
   const handleDiscardDraft = () => {
     localStorage.removeItem(LOCAL_STORAGE_KEY)
-    setShowDraftPrompt(false)
+    setDraftStatus('ready')
   }
 
   const handlePresetChange = (preset: PresetKey) => {
@@ -257,7 +257,7 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
   }, [state.width, state.height])
 
   // Draft prompt dialog
-  if (showDraftPrompt) {
+  if (draftStatus === 'prompt') {
     return (
       <div className="rounded-lg border bg-card p-6">
         <h2 className="mb-2 text-lg font-semibold">{t('continueDraft')}</h2>
