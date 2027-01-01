@@ -7,6 +7,9 @@ assignees: ''
 
 ---
 
+**Platform version**
+Super-admins find it at the bottom of `/dashboard`, server operators in the app's startup log (`docker compose logs app | grep "Server starting"`), e.g. `v2027.1.0`. Write "unknown" if you have neither.
+
 **Describe the bug**
 A clear and concise description of what the bug is.
 

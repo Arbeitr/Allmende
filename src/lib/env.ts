@@ -85,6 +85,7 @@ const envSchema = z.object({
   AUDIT_LOG_RETENTION_DAYS: optionalPositiveInt,
   ACTIVITY_LOG_RETENTION_DAYS: optionalPositiveInt,
   MEDIA_VARIANT_CACHE_MAX_MB: optionalPositiveInt,
+  UPDATE_CHECK_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
 
   // OIDC SSO (optional — feature flag controlled via PlatformSettings)
   YUNOHOST_OIDC_DISCOVERY_URL: z
