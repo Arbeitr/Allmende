@@ -7,11 +7,17 @@ import {
   useState,
   useCallback,
   useRef,
+  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { setBrandCookie, clearBrandCookie, getBrandCookie } from '@/lib/brand-cookie'
+import {
+  setBrandCookie,
+  clearBrandCookie,
+  getBrandCookie,
+  subscribeBrandCookie,
+} from '@/lib/brand-cookie'
 import { clearStaleBrandCookie } from '@/lib/actions/brands'
 
 interface Brand {
@@ -64,13 +70,7 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
   // Get brand from URL param first, then fall back to cookie
   // This handles the case where middleware rewrites don't update client-side searchParams
   const brandParamFromUrl = searchParams.get('brand')
-  const [brandFromCookie, setBrandFromCookie] = useState<string | null>(null)
-
-  // Read cookie on mount (client-side only)
-  useEffect(() => {
-    const cookieValue = getBrandCookie()
-    setBrandFromCookie(cookieValue)
-  }, [])
+  const brandFromCookie = useSyncExternalStore(subscribeBrandCookie, getBrandCookie, () => null)
 
   // The effective brand slug - URL param takes precedence, then cookie
   const brandParam = brandParamFromUrl || brandFromCookie
@@ -96,11 +96,10 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     fetchBrands()
   }, [initialBrands.length])
 
-  // Sync cookie with URL param when it changes (and update local state)
+  // Sync cookie with URL param when it changes
   useEffect(() => {
     if (brandParamFromUrl) {
       setBrandCookie(brandParamFromUrl)
-      setBrandFromCookie(brandParamFromUrl)
     }
   }, [brandParamFromUrl])
 
@@ -117,7 +116,6 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
     const brandExists = brands.some((b) => b.slug === brandParam)
     if (!brandExists) {
       clearBrandCookie()
-      setBrandFromCookie(null)
       clearStaleBrandCookie().catch(() => {
         // Server action failed — client-side clear is sufficient
       })
@@ -130,11 +128,9 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
       if (slug) {
         params.set('brand', slug)
         setBrandCookie(slug)
-        setBrandFromCookie(slug)
       } else {
         params.delete('brand')
         clearBrandCookie()
-        setBrandFromCookie(null)
       }
       startTransition(() => {
         router.push(`${pathname}?${params.toString()}`, { scroll: false })
@@ -145,7 +141,6 @@ export function BrandProvider({ children, initialBrands = [] }: BrandProviderPro
 
   const clearBrand = useCallback(() => {
     clearBrandCookie()
-    setBrandFromCookie(null)
     const params = new URLSearchParams(searchParams.toString())
     params.delete('brand')
     startTransition(() => {

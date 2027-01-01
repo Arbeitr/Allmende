@@ -1,27 +1,28 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 
 const CONSENT_KEY = 'cookie-consent'
 
-export function CookieConsent() {
-  const [show, setShow] = useState(false)
-  const t = useTranslations('cookieNotice')
+// Only this component writes the key, so there is nothing to subscribe to
+const subscribe = () => () => {}
 
-  useEffect(() => {
-    const consent = localStorage.getItem(CONSENT_KEY)
-    if (!consent) {
-      setShow(true)
-    }
-  }, [])
+export function CookieConsent() {
+  const [dismissed, setDismissed] = useState(false)
+  const needsConsent = useSyncExternalStore(
+    subscribe,
+    () => !localStorage.getItem(CONSENT_KEY),
+    () => false,
+  )
+  const t = useTranslations('cookieNotice')
 
   function dismiss() {
     localStorage.setItem(CONSENT_KEY, 'acknowledged')
-    setShow(false)
+    setDismissed(true)
   }
 
-  if (!show) return null
+  if (!needsConsent || dismissed) return null
 
   return (
     <div

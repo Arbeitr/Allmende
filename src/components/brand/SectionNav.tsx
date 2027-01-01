@@ -39,8 +39,7 @@ export function SectionNav({ sections }: SectionNavProps) {
     }
 
     // Set correct active on mount (handles back-navigation / direct anchor links)
-    setActiveId(getActive())
-
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', onScroll)

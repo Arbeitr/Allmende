@@ -22,18 +22,15 @@ export function PageToc({ sections }: PageTocProps) {
   const t = useTranslations('brand.toc')
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(true)
-  const [activeId, setActiveId] = useState<string>(sections[0]?.id ?? '')
+  const [scrolledId, setScrolledId] = useState<string>(sections[0]?.id ?? '')
 
   const isLinkMode = sections.every((s) => s.href)
+  const activeId = isLinkMode
+    ? (sections.find((s) => s.href === pathname)?.id ?? sections[0]?.id)
+    : scrolledId
 
   useEffect(() => {
-    if (isLinkMode) {
-      const active = sections.find((s) => s.href && pathname === s.href)
-      if (active) setActiveId(active.id)
-      return
-    }
-
-    if (sections.length === 0) return
+    if (isLinkMode || sections.length === 0) return
 
     const getActive = (): string => {
       const threshold = window.innerHeight * 0.25
@@ -49,10 +46,10 @@ export function PageToc({ sections }: PageTocProps) {
     let rafId: number
     const onScroll = () => {
       cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(() => setActiveId(getActive()))
+      rafId = requestAnimationFrame(() => setScrolledId(getActive()))
     }
 
-    setActiveId(getActive())
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', onScroll)
