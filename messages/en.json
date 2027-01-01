@@ -664,6 +664,8 @@
     "settingsCardTitle": "Settings & Features",
     "settingsCardDesc": "Enable or disable platform features",
     "platformVersion": "Platform version: {version}",
+    "updateAvailable": "Update available: {version}",
+    "releaseNotes": "Release notes",
     "settings": {
       "title": "Settings & Features",
       "description": "Enable or disable features to customize the platform experience",

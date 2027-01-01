@@ -664,6 +664,8 @@
     "settingsCardTitle": "Einstellungen & Funktionen",
     "settingsCardDesc": "Plattformfunktionen aktivieren oder deaktivieren",
     "platformVersion": "Plattformversion: {version}",
+    "updateAvailable": "Update verfügbar: {version}",
+    "releaseNotes": "Versionshinweise",
     "settings": {
       "title": "Einstellungen & Funktionen",
       "description": "Funktionen aktivieren oder deaktivieren, um die Plattformerfahrung anzupassen",

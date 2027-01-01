@@ -130,6 +130,8 @@ Releases are numbered `vYYYY.M.N` (UTC month; `N` counts releases within the mon
 
 Super-admins see the running version and commit on `/dashboard`; the app also logs both at startup, and GlitchTip uses the version as the release. No public endpoint returns it. A build without the version args shows `dev`; commits after the newest tag show as e.g. `v2027.1.0-2-gabc1234`.
 
+When a newer release exists, super-admins also see an "Update available" notice there with a link to its notes. For this the server asks `api.github.com` at most every six hours and stays silent if that fails. `dev` and branch builds skip the check; `UPDATE_CHECK_ENABLED=false` turns it off. Nothing updates on its own.
+
 `setup.sh` records the deployed release as `IMAGE_TAG` in `.env`, so a manual `docker compose up -d` keeps it. Don't run `docker compose build` on a release server: it would replace the release image with a local build.
 
 > **One-time switch:** the first `--update` onto a version with prebuilt images still runs the old script and builds on the server (showing `dev`). Run it a second time.

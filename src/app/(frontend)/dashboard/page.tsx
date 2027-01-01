@@ -1,11 +1,13 @@
 import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { headers } from 'next/headers'
+import { Suspense } from 'react'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isSuperAdmin as hasSuperAdminRole } from '@/lib/access/roles'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
 import { getBuildInfo } from '@/lib/version'
+import { UpdateNotice } from './UpdateNotice'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard | Brand Platform',
@@ -30,6 +32,13 @@ export default async function AdminPage() {
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {/* Streamed, so a slow GitHub never delays the dashboard */}
+      {isSuperAdmin && (
+        <Suspense fallback={null}>
+          <UpdateNotice />
+        </Suspense>
+      )}
+
       {/* Users Card — super-admin only */}
       {isSuperAdmin && (
         <a
