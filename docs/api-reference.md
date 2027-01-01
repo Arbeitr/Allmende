@@ -358,12 +358,13 @@ SSO login entry point. WordPress redirects users here with a signed challenge.
 ?nonce=abc123&timestamp=1703001600000&callback=https://wp.example.com/sso&signature=hex...
 
 // If authenticated: 302 → callback URL with sso_response JWT
+// If admin/sub-admin/creator without 2FA: 302 → /settings/two-factor
 // If not authenticated: 302 → /login with challenge params
 ```
 
 **`POST /api/auth/wp-challenge`**
 
-Generate SSO response token after user authenticates. Requires 2FA for admin/creator.
+Generate SSO response token after user authenticates. Requires 2FA for admin/sub-admin/creator.
 
 ```typescript
 // Request
@@ -496,10 +497,11 @@ Public health check for external services (WordPress) to verify platform availab
 // Response 200
 {
   "status": "ok",
-  "timestamp": 1703001600000,
-  "version": "1.0.0"
+  "timestamp": 1703001600000
 }
 ```
+
+The server version is deliberately not public.
 
 CORS-enabled for `WORDPRESS_URL`. Cache: `no-store, no-cache`. Liveness only: it does not check the database.
 

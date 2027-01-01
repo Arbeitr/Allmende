@@ -24,6 +24,10 @@ coverage/
 playwright-report/
 test-results/
 
+# Screenshot pipeline exports and demo photos
+video-assets/
+scripts/gruenhof/photos/
+
 # Local docs (large, not needed)
 docs/
 issues/

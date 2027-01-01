@@ -1,5 +1,10 @@
 export async function register() {
-  // Errors are reported on demand (see onRequestError); nothing to initialise
+  // Error reporting needs no setup (see onRequestError)
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { logger } = await import('@/lib/logger')
+    const { getBuildInfo } = await import('@/lib/version')
+    logger.info(getBuildInfo(), 'Server starting')
+  }
 }
 
 export async function onRequestError(error: unknown, request: { path: string; method: string }) {

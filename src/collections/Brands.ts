@@ -721,7 +721,7 @@ export const Brands: CollectionConfig = {
               label: 'Namensverwendung',
               admin: {
                 description:
-                  'Regeln für Schreibweise des Markennamens (z.B. "QuPiLs" statt "Qupils")',
+                  'Regeln für Schreibweise des Markennamens (z.B. "Grünhof" statt "Gruenhof")',
               },
             },
             {

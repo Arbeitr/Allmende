@@ -68,6 +68,8 @@ STATE 4: RESEARCH
 
 ### Hard Rules
 
+**Issue or security advisory:** the repository is public. Never file a vulnerability (auth or access bypass, data exposure, injection, leaked secrets) as a public issue or describe it in a PR, commit, comment, test or doc while unfixed. Create a private draft security advisory instead; if unsure, ask first. Details: [AGENTS.md](../AGENTS.md#public-issue-or-security-advisory).
+
 | DO | DO NOT |
 |----|--------|
 | Clarify ambiguous requirements with questions FIRST | Call `runSubagent` as first action on exploratory questions |
@@ -181,7 +183,7 @@ pnpm generate:pwa-icons # Generate PWA icons from source SVG
 pnpm migrate:check      # Check schema sync; creates migration if out of sync (requires local postgres)
 pnpm migrate:create     # Manually create a new Payload migration
 pnpm seed               # Populate database with sample data
-pnpm seed:qupils        # Seed QuPiLs test brand data
+pnpm seed:gruenhof      # Add the fictional demo brand "Grünhof"
 pnpm gc:thumbnails      # Garbage collect orphaned thumbnail media
 pnpm gc:media-variants  # Remove orphaned/expired resized-image variants (.cache/media-variants)
 pnpm test:email         # Send a test email (scripts/test-email.ts)

@@ -60,7 +60,7 @@ Allmende is built for the other way around:
 
 <img src="./docs/images/allmende-template-gallery.webp" width="900" alt="Start from a template, not a blank page: the template library with on-brand social media posts, posters and signs.">
 
-*Shown with the German interface and a fictional community garden.*
+*Shown with the German interface and a fictional community garden. Regenerate with [`pnpm screenshots`](./docs/development.md#screenshots-and-video-assets).*
 
 ## Features
 

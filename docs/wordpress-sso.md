@@ -136,8 +136,9 @@ Brand Platform supports TOTP-based two-factor authentication using the better-au
 
 | Role | 2FA Requirement |
 |------|-----------------|
-| `admin` | **Mandatory** - Enforced after 7-day grace period |
-| `creator` | **Encouraged** - Prompted periodically but not required |
+| `admin` | **Mandatory** for WordPress SSO |
+| `sub-admin` | **Mandatory** for WordPress SSO |
+| `creator` | **Mandatory** for WordPress SSO |
 | `viewer` | Optional |
 
 ### Enabling 2FA

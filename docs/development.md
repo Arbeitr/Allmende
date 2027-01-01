@@ -56,7 +56,8 @@ pnpm dev
 | `pnpm migrate:check` | Check schema sync; creates migration if out of sync |
 | `pnpm migrate:create` | Manually create a new Payload migration |
 | `pnpm seed` | Populate database with sample data |
-| `pnpm seed:qupils` | Seed secondary test brand data |
+| `pnpm seed:gruenhof` | Add the fictional demo brand "Grünhof" to the database |
+| `pnpm screenshots` | Regenerate the README screenshots and video assets |
 | `pnpm sanitize:svgs` | Sanitize existing uploaded SVGs in place (`--dry-run` supported) |
 | `pnpm gc:thumbnails` | Garbage collect orphaned thumbnail media |
 | `pnpm gc:media-variants` | Remove orphaned/expired resized-image variants (`--dry-run` supported) |
@@ -65,6 +66,15 @@ pnpm dev
 | `pnpm test:e2e` | Run Playwright E2E tests |
 | `pnpm lint` | Run ESLint |
 | `pnpm type-check` | TypeScript type checking (`tsc --noEmit`) |
+
+### Screenshots and Video Assets
+
+`pnpm screenshots` rebuilds the README images from a fictional demo brand (`scripts/gruenhof/`, captured by `scripts/screenshots/`). It builds the app from a temporary copy of the checkout with its own PostgreSQL cluster and a minimal environment, so your database, `.env` files, `media/` and `.next/` are not used or changed, and no email or SSO service is contacted.
+
+- **Output:** framed WebP images (under 200 KB) in `docs/images/`, and assets for a product video (swatch, logo, type and UI cutouts, 3840×2160 screens, brand export ZIP, `manifest.json`) in `video-assets/`. That folder is gitignored; do not commit it.
+- **Requirements:** PostgreSQL server binaries (`initdb`, `pg_ctl`; set `PG_BIN` if they are not found), `pnpm exec playwright install chromium`, network access to Google Fonts, and port 3100 (`SCREENSHOTS_PORT` to change it). On a Linux release Playwright does not support yet, prefix both commands with `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`.
+- **Iterating:** `pnpm screenshots --serve` keeps the built app running and prints a `--capture` command that repeats only the captures.
+- **Photos:** see [`scripts/gruenhof/photos/`](../scripts/gruenhof/photos/README.md) to replace the drawn illustrations.
 
 ## Development Workflow
 
