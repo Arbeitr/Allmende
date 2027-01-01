@@ -6,6 +6,11 @@ import { useTransition } from 'react'
 import { locales, localeNames, type Locale } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 
+// Set cookie with 1 year expiry
+function setLocaleCookie(locale: Locale) {
+  document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`
+}
+
 export function LanguageToggle() {
   const locale = useLocale() as Locale
   const router = useRouter()
@@ -14,9 +19,8 @@ export function LanguageToggle() {
   const handleLocaleChange = (newLocale: Locale) => {
     if (newLocale === locale) return
 
-    // Set cookie with 1 year expiry
-    document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`
-    
+    setLocaleCookie(newLocale)
+
     startTransition(() => {
       router.refresh()
     })
