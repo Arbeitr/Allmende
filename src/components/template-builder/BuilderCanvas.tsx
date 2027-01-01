@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
+import { useEffect, useRef, useCallback, useState, useMemo, useLayoutEffect } from 'react'
 import { Canvas, FabricObject, ActiveSelection } from 'fabric'
 import { useBuilder, type ElementConfig } from './BuilderContext'
 import { throttle, getDeviceMemory, debounce } from '@/lib/utils'
@@ -75,9 +75,11 @@ export function BuilderCanvas({ template, colorPalettes, typographySpecs }: Buil
 
   // Canvas event handlers are bound once per template; read live values via refs
   const snapEnabledRef = useRef(snapEnabled)
-  snapEnabledRef.current = snapEnabled
   const refreshObjectsRef = useRef(refreshObjects)
-  refreshObjectsRef.current = refreshObjects
+  useLayoutEffect(() => {
+    snapEnabledRef.current = snapEnabled
+    refreshObjectsRef.current = refreshObjects
+  })
 
   // Batch canvas renders with RAF
   const scheduleRender = useCallback(() => {

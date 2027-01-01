@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   IconLock,
@@ -17,6 +17,8 @@ import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBuilder, type ElementConfig } from './BuilderContext'
+
+const UNCONFIGURED: ElementConfig = { type: 'locked' }
 
 const PERMISSION_OPTIONS = [
   { id: 'move', labelKey: 'move' },
@@ -40,7 +42,9 @@ export function ElementConfigPanel() {
     typographySpecs,
   } = useBuilder()
 
-  const [localConfig, setLocalConfig] = useState<ElementConfig | null>(null)
+  const localConfig = selectedObjectId
+    ? (elementConfigs[selectedObjectId] ?? UNCONFIGURED)
+    : null
 
   // Detect element type from canvas object
   const elementType = useMemo(() => {
@@ -53,27 +57,10 @@ export function ElementConfigPanel() {
     return 'shape'
   }, [canvas, selectedObjectId])
 
-  // Load config when selection changes
-  useEffect(() => {
-    if (!selectedObjectId) {
-      setLocalConfig(null)
-      return
-    }
-
-    const existing = elementConfigs[selectedObjectId]
-    if (existing) {
-      setLocalConfig(existing)
-    } else {
-      setLocalConfig({ type: 'locked' })
-    }
-  }, [selectedObjectId, elementConfigs])
-
   const updateConfig = (updates: Partial<ElementConfig>) => {
     if (!selectedObjectId || !localConfig) return
 
-    const newConfig = { ...localConfig, ...updates }
-    setLocalConfig(newConfig)
-    setElementConfig(selectedObjectId, newConfig)
+    setElementConfig(selectedObjectId, { ...localConfig, ...updates })
     setHasUnsavedChanges(true)
   }
 

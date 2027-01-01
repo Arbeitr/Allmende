@@ -11,7 +11,6 @@ const eslintConfig = [
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/refs': 'warn',
       'react-hooks/immutability': 'warn',
-      'react-hooks/purity': 'warn',
     },
   },
   {

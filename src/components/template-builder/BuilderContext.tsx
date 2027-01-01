@@ -7,6 +7,7 @@ import {
   useCallback,
   useRef,
   useEffect,
+  useLayoutEffect,
   type ReactNode,
   type Dispatch,
   type SetStateAction,
@@ -127,6 +128,57 @@ interface BuilderContextValue {
 
 const BuilderContext = createContext<BuilderContextValue | null>(null)
 
+function elementConfigsFromTemplate(template: Template): Record<string, ElementConfig> {
+  const configs: Record<string, ElementConfig> = {}
+
+  // Load editable elements
+  if (template.editableElements) {
+    for (const elem of template.editableElements) {
+      const permissions: string[] = []
+      if (elem.permissions?.canMove) permissions.push('move')
+      if (elem.permissions?.canResize) permissions.push('resize')
+      if (elem.permissions?.canRotate) permissions.push('rotate')
+      if (elem.permissions?.canEditContent) permissions.push('editText')
+      if (elem.permissions?.canChangeColor) permissions.push('changeColor')
+      if (elem.permissions?.canChangeFont) permissions.push('changeFont')
+
+      configs[elem.elementId] = {
+        type: 'editable',
+        permissions,
+        constraints: {
+          maxCharacters: elem.constraints?.maxCharacters ?? undefined,
+          minFontSize: elem.constraints?.minFontSize ?? undefined,
+          maxFontSize: elem.constraints?.maxFontSize ?? undefined,
+          allowedColors:
+            elem.constraints?.allowedColors?.map((c: unknown) =>
+              typeof c === 'string'
+                ? c
+                : String(typeof c === 'object' && c !== null && 'id' in c ? c.id : c),
+            ) ?? undefined,
+          allowedFonts:
+            elem.constraints?.allowedFonts?.map((f: unknown) =>
+              typeof f === 'string'
+                ? f
+                : String(typeof f === 'object' && f !== null && 'id' in f ? f.id : f),
+            ) ?? undefined,
+        },
+      }
+    }
+  }
+
+  // Load locked elements
+  if (template.lockedElements) {
+    for (const elem of template.lockedElements) {
+      configs[elem.elementId] = {
+        type: 'locked',
+        lockReason: elem.reason ?? undefined,
+      }
+    }
+  }
+
+  return configs
+}
+
 export function useBuilder() {
   const context = useContext(BuilderContext)
   if (!context) {
@@ -151,7 +203,13 @@ export function BuilderProvider({
   const [canvas, setCanvas] = useState<FabricCanvas | null>(null)
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null)
   const [objects, setObjects] = useState<ObjectInfo[]>([])
-  const [elementConfigs, setElementConfigs] = useState<Record<string, ElementConfig>>({})
+  const [elementConfigs, setElementConfigs] = useState(() => elementConfigsFromTemplate(template))
+  // Start over from the saved configs when the template is reloaded
+  const [configsTemplate, setConfigsTemplate] = useState(template)
+  if (configsTemplate !== template) {
+    setConfigsTemplate(template)
+    setElementConfigs(elementConfigsFromTemplate(template))
+  }
   const [backgroundColor, setBackgroundColor] = useState<string | null>('#ffffff')
   const [zoom, setZoom] = useState(100)
   const [displayZoom, setDisplayZoom] = useState(100)
@@ -172,59 +230,9 @@ export function BuilderProvider({
   // Canvas whose initial content has finished loading; events before that are not user edits
   const loadedCanvasRef = useRef<FabricCanvas | null>(null)
   const elementConfigsRef = useRef(elementConfigs)
-  elementConfigsRef.current = elementConfigs
-
-  // Initialize element configs from template
-  useEffect(() => {
-    const configs: Record<string, ElementConfig> = {}
-
-    // Load editable elements
-    if (template.editableElements) {
-      for (const elem of template.editableElements) {
-        const permissions: string[] = []
-        if (elem.permissions?.canMove) permissions.push('move')
-        if (elem.permissions?.canResize) permissions.push('resize')
-        if (elem.permissions?.canRotate) permissions.push('rotate')
-        if (elem.permissions?.canEditContent) permissions.push('editText')
-        if (elem.permissions?.canChangeColor) permissions.push('changeColor')
-        if (elem.permissions?.canChangeFont) permissions.push('changeFont')
-
-        configs[elem.elementId] = {
-          type: 'editable',
-          permissions,
-          constraints: {
-            maxCharacters: elem.constraints?.maxCharacters ?? undefined,
-            minFontSize: elem.constraints?.minFontSize ?? undefined,
-            maxFontSize: elem.constraints?.maxFontSize ?? undefined,
-            allowedColors:
-              elem.constraints?.allowedColors?.map((c: unknown) =>
-                typeof c === 'string'
-                  ? c
-                  : String(typeof c === 'object' && c !== null && 'id' in c ? c.id : c),
-              ) ?? undefined,
-            allowedFonts:
-              elem.constraints?.allowedFonts?.map((f: unknown) =>
-                typeof f === 'string'
-                  ? f
-                  : String(typeof f === 'object' && f !== null && 'id' in f ? f.id : f),
-              ) ?? undefined,
-          },
-        }
-      }
-    }
-
-    // Load locked elements
-    if (template.lockedElements) {
-      for (const elem of template.lockedElements) {
-        configs[elem.elementId] = {
-          type: 'locked',
-          lockReason: elem.reason ?? undefined,
-        }
-      }
-    }
-
-    setElementConfigs(configs)
-  }, [template])
+  useLayoutEffect(() => {
+    elementConfigsRef.current = elementConfigs
+  })
 
   // Auto-save to localStorage
   useEffect(() => {
@@ -375,7 +383,7 @@ export function BuilderProvider({
   const updateBackgroundColor = useCallback(
     (color: string | null) => {
       if (!canvas) return
-      canvas.backgroundColor = color || ''
+      canvas.set('backgroundColor', color || '')
       canvas.renderAll()
       setBackgroundColor(color)
       setHasUnsavedChanges(true)

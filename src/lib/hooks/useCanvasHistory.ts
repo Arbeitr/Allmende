@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState, useEffect } from 'react'
+import { useRef, useCallback, useState, useEffect, useLayoutEffect } from 'react'
 import type React from 'react'
 import type { Canvas as FabricCanvas } from 'fabric'
 import { CanvasHistoryManager } from '../canvas-history'
@@ -41,7 +41,9 @@ export function useCanvasHistory(
   // Synchronous guard — prevents race conditions from rapid undo/redo calls
   const isRestoringRef = useRef(false)
   const elementConfigsRef = useRef(elementConfigs)
-  elementConfigsRef.current = elementConfigs
+  useLayoutEffect(() => {
+    elementConfigsRef.current = elementConfigs
+  })
 
   // Update can undo/redo flags
   const updateFlags = useCallback(() => {
