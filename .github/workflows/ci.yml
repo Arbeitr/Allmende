@@ -167,6 +167,19 @@ jobs:
       - name: Verify zip checksums
         working-directory: wordpress
         run: sha256sum -c ./*.zip.sha256
+      # Every platform release ships the committed zips, so they must not lag behind the source
+      - name: Verify zips match the plugin sources
+        working-directory: wordpress
+        run: |
+          for zip in ./*.zip; do
+            plugin=$(basename "$zip" .zip)
+            out=$(mktemp -d)
+            unzip -q "$zip" -d "$out"
+            if ! diff -r "$out/$plugin" "$plugin"; then
+              echo "::error::$plugin.zip is stale: run its build script in wordpress/ and commit the zip and checksum"
+              exit 1
+            fi
+          done
 
   # Every merge into main that changes more than documentation gets a vYYYY.M.N tag and release.
   # `needs` lists every blocking job (not branch-name, which is skipped on push).
@@ -245,4 +258,4 @@ jobs:
           if [[ -n "$PREVIOUS" ]]; then
             args+=(--generate-notes --notes-start-tag "$PREVIOUS")
           fi
-          gh release create "$VERSION" "${args[@]}"
+          gh release create "$VERSION" "${args[@]}" wordpress/*.zip wordpress/*.zip.sha256

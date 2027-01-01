@@ -77,10 +77,10 @@ What the scripts do (all three are identical apart from names):
 3. `zip -r` the plugin folder, excluding `.DS_Store`, `__MACOSX`, `.git*`, `.env*`, `phpunit*`, `tests/`, `.phpcs*`, `phpstan*`.
 4. Write `<plugin>.zip.sha256` in `sha256sum` format (`<hash>  <file>`).
 
-The ZIPs and their `.sha256` files are committed in `wordpress/`. Verify a ZIP before uploading it:
+The ZIPs and their `.sha256` files are committed in `wordpress/`, and every [platform release](https://github.com/Arbeitr/Allmende/releases/latest) carries them as assets, so download them from the release your server runs. After changing a plugin, rebuild and commit its ZIP and checksum; CI fails while a ZIP differs from its source. Verify a ZIP before uploading it:
 
 ```bash
-cd wordpress
+cd wordpress # or the folder you downloaded the files to
 sha256sum -c brand-platform-sso.zip.sha256
 sha256sum -c brand-platform-dashboard-widget.zip.sha256
 sha256sum -c brand-platform-user-menu.zip.sha256
