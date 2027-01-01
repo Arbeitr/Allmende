@@ -1,4 +1,4 @@
-import { IconArrowUpCircle } from '@tabler/icons-react'
+import { IconCircleArrowUp } from '@tabler/icons-react'
 import { getTranslations } from 'next-intl/server'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { getAvailableUpdate } from '@/lib/update-check'
@@ -11,7 +11,7 @@ export async function UpdateNotice() {
 
   return (
     <Alert className="md:col-span-2 lg:col-span-3">
-      <IconArrowUpCircle />
+      <IconCircleArrowUp />
       <AlertTitle>{t('updateAvailable', { version: update.version })}</AlertTitle>
       <AlertDescription>
         <a
