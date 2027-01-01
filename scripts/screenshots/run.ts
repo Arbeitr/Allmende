@@ -176,7 +176,6 @@ async function main() {
     PAYLOAD_SECRET: randomBytes(32).toString('hex'),
     BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
     BETTER_AUTH_URL: baseUrl,
-    NEXT_PUBLIC_APP_URL: baseUrl,
     DEMO_PASSWORD: password,
     NODE_ENV: 'production' as const,
     NODE_OPTIONS: '--no-deprecation --max-old-space-size=2048',

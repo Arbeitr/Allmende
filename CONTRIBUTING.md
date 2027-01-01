@@ -32,7 +32,7 @@ The CI job `Branch name` (required status check on `main`/`dev`) enforces this p
 
 ## Releases
 
-Merging into `main` releases automatically: once CI passes, the `release` job creates a `vYYYY.M.N` tag and GitHub release ([`scripts/release.sh`](./scripts/release.sh) decides). Documentation-only changes produce none. Don't create `v*` tags by hand; the tags are the only source of truth for version numbers. Add new blocking CI jobs to the `release` job's `needs`.
+Merging into `main` releases automatically: once CI passes, the `release` job pushes both images to GHCR and creates a `vYYYY.M.N` tag and GitHub release ([`scripts/release.sh`](./scripts/release.sh) decides). Documentation-only changes produce none. Don't create `v*` tags by hand; the tags are the only source of truth for version numbers. Add new blocking CI jobs to the `release` job's `needs`.
 
 ## Security
 

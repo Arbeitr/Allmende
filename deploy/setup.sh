@@ -65,7 +65,6 @@ validate_required_vars() {
     PAYLOAD_SECRET
     BETTER_AUTH_SECRET
     BETTER_AUTH_URL
-    NEXT_PUBLIC_APP_URL
     DATABASE_URI
     GITHUB_REPO_URL
   )
@@ -222,6 +221,78 @@ export_build_version() {
   APP_COMMIT="$(git rev-parse HEAD)"
   export APP_VERSION APP_COMMIT
   info "Version: $APP_VERSION (${APP_COMMIT:0:7})"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared: released images — `main` deploys releases, other branches build from source
+# ─────────────────────────────────────────────────────────────────────────────
+
+IMAGE_REPO=ghcr.io/arbeitr/allmende  # as in docker-compose.yml
+
+use_release_images() { [[ "${GIT_BRANCH:-main}" == "main" ]]; }
+
+newest_release() {
+  git -C /srv/brand-platform tag --list 'v*' \
+    | { grep -E '^v[0-9]{4}\.[0-9]{1,2}\.[0-9]+$' || true; } \
+    | sort -V | tail -n1
+}
+
+# Checks out the newest release and continues with that release's copy of this script,
+# so code, compose file and images match. The re-execution is signalled by
+# SETUP_RELEASE, not by an argument: an older script would take that for first-time setup.
+switch_to_newest_release() {
+  if [[ -n "${SETUP_RELEASE:-}" ]]; then
+    export IMAGE_TAG="$SETUP_RELEASE"
+    return 0
+  fi
+
+  local release
+  release="$(newest_release)"
+  [[ -n "$release" ]] || die "No release found — set GIT_BRANCH to build a branch from source"
+
+  # Never move code back behind the database
+  if git -C /srv/brand-platform merge-base --is-ancestor "$release" HEAD \
+    && ! git -C /srv/brand-platform diff --quiet "$release" HEAD -- src/migrations; then
+    die "This server has newer database migrations than $release — wait for the next release"
+  fi
+
+  # Pull before touching the checkout, so a missing image changes nothing
+  info "Pulling images for $release..."
+  docker pull -q "$IMAGE_REPO:$release" && docker pull -q "$IMAGE_REPO-migrator:$release" \
+    || die "Images for $release not available (still building, or packages not public?) — nothing was deployed"
+
+  git -C /srv/brand-platform reset --hard "$release"
+  SETUP_RELEASE="$release" exec bash /srv/brand-platform/deploy/setup.sh "$@"
+}
+
+# Remembered in .env so that a manual `docker compose up -d` keeps the same images
+persist_image_tag() {
+  local env_file=/srv/brand-platform/.env
+  if grep -q '^IMAGE_TAG=' "$env_file"; then
+    sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$IMAGE_TAG/" "$env_file"
+  else
+    printf '\nIMAGE_TAG=%s\n' "$IMAGE_TAG" >> "$env_file"
+  fi
+}
+
+# Keeps the new and the previous images; `docker image prune` never removes tagged ones
+prune_release_images() {
+  local previous="$1" repo tag
+  # Nothing new was deployed, so the older release on disk is still the previous one
+  [[ "$previous" != "$IMAGE_TAG" ]] || return 0
+
+  for repo in "$IMAGE_REPO" "$IMAGE_REPO-migrator"; do
+    for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
+      [[ "$tag" == "$IMAGE_TAG" || "$tag" == "$previous" || "$tag" == "<none>" ]] \
+        || docker image rm "$repo:$tag" >/dev/null || true
+    done
+  done
+
+  # First release after building on this server: drop what those builds left behind
+  if [[ -z "$previous" || "$previous" == "local" ]]; then
+    docker image rm brand-platform-app brand-platform-migrator >/dev/null 2>&1 || true
+    docker builder prune -af
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -389,6 +460,13 @@ run_setup() {
   load_env "$PWD/.env"
   validate_required_vars
 
+  # Already done if this is the re-execution from the release checkout
+  [[ -n "${SETUP_RELEASE:-}" ]] || harden_system
+
+  deploy_app
+}
+
+harden_system() {
   info "Starting Brand Platform first-time setup..."
   echo ""
 
@@ -503,7 +581,9 @@ bantime = 3600
 EOF
   systemctl enable --now fail2ban
   success "fail2ban configured"
+}
 
+deploy_app() {
   # ── Phase B: App deployment ──────────────────────────────────────────────────
 
   info "Phase B: App deployment"
@@ -545,19 +625,28 @@ EOF
 
   ensure_cache_dir
 
-  # Build
-  cd /srv/brand-platform
-  export_build_version
-  info "Building app image (this takes ~4 min)..."
-  docker compose build
-  success "App image built"
+  # Images. Switch before `cd`: the re-execution reads .env from $PWD again.
+  if use_release_images; then
+    git -C /srv/brand-platform fetch --tags --force origin
+    switch_to_newest_release
+  fi
 
-  info "Building migrator image..."
-  docker compose --profile migrate build migrator
-  success "Migrator image built"
+  cd /srv/brand-platform
+  if ! use_release_images; then
+    export IMAGE_TAG=local
+    export_build_version
+    info "Building app image (this takes ~4 min)..."
+    docker compose build
+    success "App image built"
+
+    info "Building migrator image..."
+    docker compose --profile migrate build migrator
+    success "Migrator image built"
+  fi
 
   # Start
   info "Starting services..."
+  persist_image_tag
   docker compose up -d
   success "Services started"
 
@@ -614,10 +703,21 @@ run_update() {
 
   load_env /srv/brand-platform/.env
   validate_required_vars
+  local previous_tag="${IMAGE_TAG:-}"
 
   info "Starting Brand Platform update..."
 
   cd /srv/brand-platform
+
+  # Fetch over SSH (also migrates servers that still use a PAT)
+  ensure_deploy_key
+  require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")"
+  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
+  info "Fetching latest code (branch: ${GIT_BRANCH:-main})..."
+  git fetch --tags --force origin
+  if use_release_images; then
+    switch_to_newest_release --update
+  fi
 
   # Backup database before migrations (start postgres if it is stopped)
   info "Backing up database before update..."
@@ -656,25 +756,23 @@ run_update() {
       | tail -n +"$(( ${BACKUP_KEEP:-5} + 1 ))" | xargs -r rm -f --
   fi
 
-  # Pull latest code over SSH (also migrates servers that still use a PAT)
-  ensure_deploy_key
-  require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")"
-  configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
-  info "Pulling latest code (branch: ${GIT_BRANCH:-main})..."
-  git fetch --tags --force origin
-  git reset --hard "origin/${GIT_BRANCH:-main}"
-  success "Code updated"
-  export_build_version
+  # Releases are already checked out and pulled; other branches are built here
+  if ! use_release_images; then
+    git reset --hard "origin/${GIT_BRANCH}"
+    success "Code updated"
+    export IMAGE_TAG=local
+    export_build_version
 
-  # Rebuild — build BEFORE stopping the running service so a failed build
-  # doesn't leave the site down. Only bring down once the new image is ready.
-  info "Rebuilding app image..."
-  docker compose build
-  success "App image rebuilt"
+    # Rebuild — build BEFORE stopping the running service so a failed build
+    # doesn't leave the site down. Only bring down once the new image is ready.
+    info "Rebuilding app image..."
+    docker compose build
+    success "App image rebuilt"
 
-  info "Rebuilding migrator image..."
-  docker compose --profile migrate build --no-cache migrator
-  success "Migrator image rebuilt"
+    info "Rebuilding migrator image..."
+    docker compose --profile migrate build --no-cache migrator
+    success "Migrator image rebuilt"
+  fi
 
   # Preflight: boot the new image once so a bad .env (the app validates it at
   # startup) aborts the update while the old containers are still running.
@@ -707,6 +805,7 @@ run_update() {
   run_migrations
 
   info "Swapping to new image..."
+  persist_image_tag
   docker compose up -d
   success "Services started"
 
@@ -714,13 +813,16 @@ run_update() {
 
   # Prune old images
   info "Pruning unused Docker images..."
+  if use_release_images; then
+    prune_release_images "$previous_tag"
+  fi
   docker image prune -f
   success "Pruned"
 
   warn_optional_vars
 
   echo ""
-  success "Update complete — https://${DOMAIN}"
+  success "Update complete ($IMAGE_TAG) — https://${DOMAIN}"
   echo ""
 }
 

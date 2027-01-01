@@ -38,13 +38,6 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# NEXT_PUBLIC_APP_URL must be a build arg (not runtime env) because the
-# auth client uses it at compile time for client-side bundles.
-# Passed via docker-compose build.args so it never needs to be in .env
-# at build time (avoiding .env being copied into image layers).
-ARG NEXT_PUBLIC_APP_URL
-ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
-
 # Next.js collects completely anonymous telemetry data about general usage.
 # Disable it to reduce overhead and avoid network calls during build.
 ENV NEXT_TELEMETRY_DISABLED 1
