@@ -30,6 +30,10 @@ The CI job `Branch name` (required status check on `main`/`dev`) enforces this p
 
 `main` and `dev` are protected by the `protect-main-dev` ruleset (definition in [`.github/rulesets/`](./.github/rulesets)): pull request required, code-owner review, passing status checks, no force pushes or deletion.
 
+## Releases
+
+Merging into `main` releases automatically: once CI passes, the `release` job creates a `vYYYY.M.N` tag and GitHub release ([`scripts/release.sh`](./scripts/release.sh) decides). Documentation-only changes produce none. Don't create `v*` tags by hand; the tags are the only source of truth for version numbers. Add new blocking CI jobs to the `release` job's `needs`.
+
 ## Security
 
 Report vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).

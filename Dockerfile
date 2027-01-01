@@ -105,6 +105,13 @@ EXPOSE 3000
 ENV PORT 3000
 ENV HOSTNAME 0.0.0.0
 
+# Set by deploy/setup.sh; declared late so a new version keeps the layers above cached
+ARG APP_VERSION=dev
+ARG APP_COMMIT=
+ENV APP_VERSION=$APP_VERSION APP_COMMIT=$APP_COMMIT
+LABEL org.opencontainers.image.version=$APP_VERSION \
+  org.opencontainers.image.revision=$APP_COMMIT
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1
 

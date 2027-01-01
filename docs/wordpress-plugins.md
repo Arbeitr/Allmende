@@ -207,7 +207,7 @@ Soft delete (`deactivate_user`) sets `_brand_platform_sso_disabled`, demotes the
 
 | Brand Platform route | Used by | Auth |
 |----------------------|---------|------|
-| `GET /api/health` | `is_brand_platform_available()` (SSO plugin), `ping_brand_platform()` (widget) | none; responds `{ status, timestamp, version }`, `Cache-Control: no-store` |
+| `GET /api/health` | `is_brand_platform_available()` (SSO plugin), `ping_brand_platform()` (widget) | none; responds `{ status, timestamp }`, `Cache-Control: no-store` |
 | `POST /api/wordpress-telemetry` | `send_pending_telemetry()` | HMAC headers (below) |
 | `/login?redirect=wordpress` | SSO button | browser session |
 

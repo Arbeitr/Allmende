@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel main: a cancelled run could leave a release half published
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -169,3 +170,40 @@ jobs:
       - name: Verify zip checksums
         working-directory: wordpress
         run: sha256sum -c ./*.zip.sha256
+
+  # Every merge into main that changes more than documentation gets a vYYYY.M.N tag and release.
+  # `needs` lists every blocking job (not branch-name, which is skipped on push).
+  release:
+    name: Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - lint-typecheck
+      - test-int
+      - migrations-and-generated
+      - audit
+      - docker-build
+      - shellcheck
+      - wordpress
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compute version
+        id: version
+        run: scripts/release.sh >> "$GITHUB_OUTPUT"
+      - name: Create tag and GitHub release
+        if: steps.version.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          NOTES: ${{ steps.version.outputs.notes }}
+        run: |
+          args=(--target "$GITHUB_SHA" --title "$VERSION" --notes "$NOTES")
+          if [[ -n "$PREVIOUS" ]]; then
+            args+=(--generate-notes --notes-start-tag "$PREVIOUS")
+          fi
+          gh release create "$VERSION" "${args[@]}"

@@ -663,6 +663,7 @@
     "yunohostSsoDesc": "OIDC-SSO-Einstellungen verwalten",
     "settingsCardTitle": "Einstellungen & Funktionen",
     "settingsCardDesc": "Plattformfunktionen aktivieren oder deaktivieren",
+    "platformVersion": "Plattformversion: {version}",
     "settings": {
       "title": "Einstellungen & Funktionen",
       "description": "Funktionen aktivieren oder deaktivieren, um die Plattformerfahrung anzupassen",

@@ -11,6 +11,9 @@ services:
       dockerfile: Dockerfile
       args:
         - NEXT_PUBLIC_APP_URL
+        # Taken from the shell (deploy/setup.sh); unset means a `dev` build
+        - APP_VERSION
+        - APP_COMMIT
     restart: unless-stopped
     logging: *default-logging
     stop_grace_period: 30s

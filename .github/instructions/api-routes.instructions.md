@@ -335,7 +335,7 @@ This handles all better-auth routes:
 ```typescript
 // src/app/api/health/route.ts
 // GET /api/health — Public, no auth
-// Response: { status: "ok", timestamp, version }
+// Response: { status: "ok", timestamp } — never add the server version here
 // CORS: Allows requests from WORDPRESS_URL
 // Used by WordPress SSO plugin to determine offline fallback
 ```
