@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isSuperAdmin as hasSuperAdminRole } from '@/lib/access/roles'
 import { getPlatformSettings, resolveSettings } from '@/lib/platform-settings'
+import { getBuildInfo } from '@/lib/version'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard | Brand Platform',
@@ -25,6 +26,7 @@ export default async function AdminPage() {
   const payload = await getPayload({ config: await config })
   const { user } = await payload.auth({ headers: await headers() })
   const isSuperAdmin = hasSuperAdminRole(user)
+  const { version, commit } = getBuildInfo()
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -225,6 +227,12 @@ export default async function AdminPage() {
             </div>
           </div>
         </a>
+      )}
+
+      {isSuperAdmin && (
+        <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-3">
+          {t('platformVersion', { version: commit ? `${version} (${commit})` : version })}
+        </p>
       )}
     </div>
   )

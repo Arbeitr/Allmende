@@ -497,10 +497,11 @@ Public health check for external services (WordPress) to verify platform availab
 // Response 200
 {
   "status": "ok",
-  "timestamp": 1703001600000,
-  "version": "1.0.0"
+  "timestamp": 1703001600000
 }
 ```
+
+The server version is deliberately not public.
 
 CORS-enabled for `WORDPRESS_URL`. Cache: `no-store, no-cache`. Liveness only: it does not check the database.
 

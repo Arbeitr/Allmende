@@ -214,6 +214,17 @@ configure_git_ssh() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Shared: version passed into the image build (the image has no .git)
+# ─────────────────────────────────────────────────────────────────────────────
+
+export_build_version() {
+  APP_VERSION="$(git describe --tags --match 'v*' 2>/dev/null || echo dev)"
+  APP_COMMIT="$(git rev-parse HEAD)"
+  export APP_VERSION APP_COMMIT
+  info "Version: $APP_VERSION (${APP_COMMIT:0:7})"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Shared: resized-media cache (bind-mounted to /app/.cache, safe to rm -rf)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -536,6 +547,7 @@ EOF
 
   # Build
   cd /srv/brand-platform
+  export_build_version
   info "Building app image (this takes ~4 min)..."
   docker compose build
   success "App image built"
@@ -609,7 +621,11 @@ run_update() {
 
   # Backup database before migrations (start postgres if it is stopped)
   info "Backing up database before update..."
-  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M).sql.gz"
+  # Names the version that wrote the data; `unknown` if the app is down or unversioned
+  local running_version
+  running_version=$(docker compose exec -T app printenv APP_VERSION 2>/dev/null \
+    | tr -cd 'A-Za-z0-9._-' || true)
+  BACKUP_FILE="/srv/backup-pre-update-$(date +%Y%m%d-%H%M)-${running_version:-unknown}.sql.gz"
   postgres_running() {
     [[ -n "$(docker compose ps --status running -q postgres 2>/dev/null)" ]]
   }
@@ -645,9 +661,10 @@ run_update() {
   require_repo_access "$(ssh_repo_url "$GITHUB_REPO_URL")"
   configure_git_ssh "$(ssh_repo_url "$GITHUB_REPO_URL")"
   info "Pulling latest code (branch: ${GIT_BRANCH:-main})..."
-  git fetch origin
+  git fetch --tags --force origin
   git reset --hard "origin/${GIT_BRANCH:-main}"
   success "Code updated"
+  export_build_version
 
   # Rebuild — build BEFORE stopping the running service so a failed build
   # doesn't leave the site down. Only bring down once the new image is ready.

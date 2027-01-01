@@ -663,6 +663,7 @@
     "yunohostSsoDesc": "Manage OIDC single sign-on settings",
     "settingsCardTitle": "Settings & Features",
     "settingsCardDesc": "Enable or disable platform features",
+    "platformVersion": "Platform version: {version}",
     "settings": {
       "title": "Settings & Features",
       "description": "Enable or disable features to customize the platform experience",

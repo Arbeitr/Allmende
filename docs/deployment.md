@@ -120,6 +120,14 @@ sudo bash /srv/brand-platform/deploy/setup.sh --update
 
 This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, validates `.env` by booting the new image once (aborting before anything is stopped if validation fails), runs migrations against the running database, then recreates the services, waits for health and prunes old images.
 
+### Releases and versions
+
+Releases are numbered `vYYYY.M.N` (UTC month; `N` counts releases within the month, starting at 0). CI creates the tag and [GitHub release](https://github.com/Arbeitr/Allmende/releases) for every merge into `main` that changes more than documentation (`docs/`, issue templates, `*.md`), after all required checks pass. There is nothing to bump by hand. Notes starting with "⚠ Contains database migrations" deserve a look before updating. Servers always move forward, and only the newest release is supported. The WordPress plugins are numbered separately.
+
+Super-admins see the running version and commit on `/dashboard`; the app also logs both at startup, and GlitchTip uses the version as the release. No public endpoint returns it. A build without the version args shows `dev`; commits after the newest tag show as e.g. `v2027.1.0-2-gabc1234`.
+
+> The first `--update` onto a release with version numbers still runs the old script and shows `dev`. Run it a second time.
+
 **Migrating from a PAT:** the first `--update` on an older server generates the deploy key, prints the public key if GitHub doesn't know it yet (add it as a read-only Deploy Key and re-run), switches `origin` to SSH and removes the PAT rule from `/root/.gitconfig`. Afterwards delete `GITHUB_PAT` from `/srv/brand-platform/.env` and revoke the token on GitHub.
 
 **Rotating the key:** delete `/root/.ssh/brand-platform_deploy*`, remove the old Deploy Key on GitHub, and run `--update` again.
@@ -209,7 +217,7 @@ cd /srv/brand-platform
 docker compose exec postgres pg_dump -U payload brand_platform > backup-$(date +%Y%m%d).sql
 ```
 
-Automatic gzip-compressed backups are taken before every update at `/srv/backup-pre-update-<timestamp>.sql.gz`. A failed or empty backup aborts the update; set `SKIP_BACKUP=1` to override. Only the newest `BACKUP_KEEP` (default 5) are kept.
+Automatic gzip-compressed backups are taken before every update at `/srv/backup-pre-update-<timestamp>-<version>.sql.gz`, named after the version that was running (`unknown` if the app was down or unversioned). A failed or empty backup aborts the update; set `SKIP_BACKUP=1` to override. Only the newest `BACKUP_KEEP` (default 5) are kept.
 
 ### Restore backup
 
@@ -305,7 +313,7 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 ### Update rollback
 
-Before every update, `setup.sh` creates a gzip backup at `/srv/backup-pre-update-<timestamp>.sql.gz` (aborts the update if it fails; `SKIP_BACKUP=1` opts out, `BACKUP_KEEP` sets retention, default 5).
+Before every update, `setup.sh` creates a gzip backup at `/srv/backup-pre-update-<timestamp>-<version>.sql.gz` (aborts the update if it fails; `SKIP_BACKUP=1` opts out, `BACKUP_KEEP` sets retention, default 5).
 
 ```bash
 # List available backups
@@ -316,7 +324,7 @@ cd /srv/brand-platform
 docker compose down
 docker compose up -d postgres
 sleep 5
-docker compose exec -T postgres psql -U payload brand_platform < <(gunzip -c /srv/backup-pre-update-<timestamp>.sql.gz)
+docker compose exec -T postgres psql -U payload brand_platform < <(gunzip -c /srv/backup-pre-update-<timestamp>-<version>.sql.gz)
 docker compose up -d
 ```
 

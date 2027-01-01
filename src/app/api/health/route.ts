@@ -18,7 +18,6 @@ export async function GET() {
     {
       status: 'ok',
       timestamp: Date.now(),
-      version: process.env.npm_package_version || '1.0.0',
     },
     {
       status: 200,

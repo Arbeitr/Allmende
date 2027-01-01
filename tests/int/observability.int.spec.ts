@@ -111,6 +111,15 @@ describe('securityEvent', () => {
   })
 })
 
+describe('/api/health', () => {
+  it('does not tell anonymous callers which version runs', async () => {
+    process.env.APP_VERSION = 'v2027.1.0'
+    const { GET } = await import('@/app/api/health/route')
+    expect(Object.keys(await (await GET()).json())).toEqual(['status', 'timestamp'])
+    delete process.env.APP_VERSION
+  })
+})
+
 describe('/api/metrics and /api/health/dependencies', () => {
   it('are 404 without a token configured and 401 with a wrong token', async () => {
     vi.resetModules()
