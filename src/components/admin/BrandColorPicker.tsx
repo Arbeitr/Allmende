@@ -28,26 +28,25 @@ export const BrandColorPicker: TextFieldClientComponent = ({ path }) => {
   const brandId =
     collectionSlug === 'brands' ? docId : resolveRelationId(parentFields?.brand?.value)
 
-  const [palettes, setPalettes] = useState<Palette[]>([])
-  const [loading, setLoading] = useState(false)
+  const requestedBrand = isValidId(brandId) ? String(brandId) : null
+  const [loaded, setLoaded] = useState<{ brand: string; palettes: Palette[] } | null>(null)
+  const palettes = loaded && loaded.brand === requestedBrand ? loaded.palettes : []
+  const loading = requestedBrand !== null && loaded?.brand !== requestedBrand
 
   useEffect(() => {
-    if (!isValidId(brandId)) {
-      setPalettes([])
-      return
-    }
+    if (requestedBrand === null) return
     const controller = new AbortController()
-    setLoading(true)
     fetch(
-      `/api/color-palettes?where[brand][equals]=${encodeURIComponent(String(brandId))}&depth=0&limit=50&sort=name`,
+      `/api/color-palettes?where[brand][equals]=${encodeURIComponent(requestedBrand)}&depth=0&limit=50&sort=name`,
       { credentials: 'include', signal: controller.signal },
     )
       .then((res) => (res.ok ? res.json() : { docs: [] }))
-      .then((data) => setPalettes(data.docs ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false))
+      .then((data) => setLoaded({ brand: requestedBrand, palettes: data.docs ?? [] }))
+      .catch(() => {
+        if (!controller.signal.aborted) setLoaded({ brand: requestedBrand, palettes: [] })
+      })
     return () => controller.abort()
-  }, [brandId])
+  }, [requestedBrand])
 
   if (!isValidId(brandId)) {
     return (

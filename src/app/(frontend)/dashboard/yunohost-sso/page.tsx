@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { IconAlertCircle } from '@tabler/icons-react'
@@ -35,6 +35,14 @@ interface YunohostStatus {
   }>
 }
 
+async function requestStatus(): Promise<YunohostStatus> {
+  const response = await fetch('/api/yunohost-sso/status')
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+  return response.json()
+}
+
 export default function YunohostSsoPage() {
   const [status, setStatus] = useState<YunohostStatus | null>(null)
   const [loading, setLoading] = useState(true)
@@ -42,28 +50,24 @@ export default function YunohostSsoPage() {
   const t = useTranslations('dashboard.yunohostSsoPage')
   const { yunohostSsoEnabled } = usePlatformSettings()
 
-  async function fetchStatus() {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await fetch('/api/yunohost-sso/status')
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-      const data = await response.json()
-      setStatus(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
+  const showStatus = useCallback(
+    () =>
+      requestStatus()
+        .then(setStatus)
+        .catch((err) => setError(err instanceof Error ? err.message : 'Unknown error'))
+        .finally(() => setLoading(false)),
+    [],
+  )
+
+  function fetchStatus() {
+    setLoading(true)
+    setError(null)
+    void showStatus()
   }
 
   useEffect(() => {
-    if (!yunohostSsoEnabled) return
-    fetchStatus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yunohostSsoEnabled])
+    if (yunohostSsoEnabled) void showStatus()
+  }, [yunohostSsoEnabled, showStatus])
 
   if (!yunohostSsoEnabled) {
     return (

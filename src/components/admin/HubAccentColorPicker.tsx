@@ -9,13 +9,13 @@ type PaletteColor = { name: string; hex: string; shade?: string | null }
 export const HubAccentColorPicker: TextFieldClientComponent = ({ path }) => {
   const { value, setValue } = useField<string | null>({ path })
   const { id } = useDocumentInfo()
-  const [colors, setColors] = useState<PaletteColor[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loaded, setLoaded] = useState<{ id: string | number; colors: PaletteColor[] } | null>(null)
+  const loading = !!id && loaded?.id !== id
+  const colors = loaded && loaded.id === id ? loaded.colors : []
 
   useEffect(() => {
     if (!id) return
     let cancelled = false
-    setLoading(true)
     fetch(`/api/color-palettes?where[brand][equals]=${id}&limit=50&depth=0`)
       .then((res) => (res.ok ? res.json() : { docs: [] }))
       .then((data: { docs: { colors?: PaletteColor[] }[] }) => {
@@ -29,10 +29,9 @@ export const HubAccentColorPicker: TextFieldClientComponent = ({ path }) => {
             seen.add(hex)
             return true
           })
-        setColors(all)
+        setLoaded({ id, colors: all })
       })
-      .catch(() => !cancelled && setColors([]))
-      .finally(() => !cancelled && setLoading(false))
+      .catch(() => !cancelled && setLoaded({ id, colors: [] }))
     return () => {
       cancelled = true
     }
