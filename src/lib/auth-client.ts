@@ -3,8 +3,8 @@
 import { createAuthClient } from 'better-auth/react'
 import { adminClient, twoFactorClient } from 'better-auth/client/plugins'
 
+// No baseURL: the client calls the page's own origin, so one build serves any domain
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   plugins: [
     // Admin plugin for user management
     // Enables: admin.createUser, admin.listUsers, admin.setRole, etc.

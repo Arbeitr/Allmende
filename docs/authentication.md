@@ -128,7 +128,6 @@ import { createAuthClient } from "better-auth/react"
 import { adminClient, twoFactorClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   plugins: [
     adminClient(),
     twoFactorClient(),
@@ -537,9 +536,6 @@ cookieStore.delete('__Host-name')
 DATABASE_URI=postgresql://user:pass@localhost:5432/brandplatform
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=generate-with-openssl-rand-hex-32
-
-# Frontend (for client-side)
-NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # WordPress SSO (optional)
 WORDPRESS_URL=http://wordpress.local

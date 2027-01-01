@@ -669,6 +669,8 @@ docker compose --profile migrate run --rm migrator sh -c "node_modules/.bin/bett
 
 **Solution**: The Dockerfile pins pnpm@10 via `corepack prepare pnpm@10 --activate`. Verify both the `deps` and `builder` stages contain that line. Then rebuild:
 
+Only branch builds (`GIT_BRANCH` other than `main`) compile on the server:
+
 ```bash
 ssh deploy@<server-ip>
 cd /srv/brand-platform
@@ -700,7 +702,6 @@ BETTER_AUTH_URL=http://localhost:3000
 # Optional
 WORDPRESS_SSO_SECRET=shared-secret
 WORDPRESS_URL=http://wordpress.local
-NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 ## Quick Links

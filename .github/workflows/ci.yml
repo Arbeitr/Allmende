@@ -20,7 +20,6 @@ env:
   PAYLOAD_SECRET: ci-payload-secret-at-least-32-characters-long
   BETTER_AUTH_SECRET: ci-better-auth-secret-at-least-32-characters
   BETTER_AUTH_URL: http://localhost:3000
-  NEXT_PUBLIC_APP_URL: http://localhost:3000
 
 jobs:
   branch-name:
@@ -143,8 +142,6 @@ jobs:
         with:
           context: .
           push: false
-          build-args: |
-            NEXT_PUBLIC_APP_URL=${{ env.NEXT_PUBLIC_APP_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -187,6 +184,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
+    env:
+      # As in docker-compose.yml and deploy/setup.sh
+      IMAGE: ghcr.io/arbeitr/allmende
     steps:
       - uses: actions/checkout@v7
         with:
@@ -194,6 +195,44 @@ jobs:
       - name: Compute version
         id: version
         run: scripts/release.sh >> "$GITHUB_OUTPUT"
+      # Images are pushed before the tag exists, so every release has them
+      - if: steps.version.outputs.version
+        uses: docker/setup-buildx-action@v4
+      - name: Log in to GHCR
+        if: steps.version.outputs.version
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push app image
+        if: steps.version.outputs.version
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+      - name: Push migrator image
+        if: steps.version.outputs.version
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrator
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}-migrator:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}-migrator:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
       - name: Create tag and GitHub release
         if: steps.version.outputs.version
         env:

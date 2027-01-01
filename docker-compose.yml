@@ -6,11 +6,12 @@ x-logging: &default-logging
 
 services:
   app:
+    # deploy/setup.sh pulls releases (IMAGE_TAG); `docker compose build` builds from source
+    image: ghcr.io/arbeitr/allmende:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        - NEXT_PUBLIC_APP_URL
         # Taken from the shell (deploy/setup.sh); unset means a `dev` build
         - APP_VERSION
         - APP_COMMIT
@@ -65,6 +66,7 @@ services:
     #   - '5432:5432'
 
   migrator:
+    image: ghcr.io/arbeitr/allmende-migrator:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: Dockerfile

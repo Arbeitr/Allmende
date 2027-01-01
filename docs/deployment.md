@@ -20,7 +20,7 @@ flowchart TD
   B --> C["Run setup.sh as root"]
   C --> D["Generate deploy key · add to GitHub"]
   D --> E["Phase A: System hardening\nDocker · swap · deploy user · SSH · UFW · fail2ban"]
-  E --> F["Phase B: App deployment\ngit clone → build → docker compose up"]
+  E --> F["Phase B: App deployment\ngit clone → pull release images → docker compose up"]
   F --> G["Poll /api/health/ready until 200"]
   G --> H["Migrations\nPayload + better-auth"]
   H --> I["Print manual steps\nRemoves .env + setup.sh from root home"]
@@ -58,7 +58,7 @@ Setup takes ~5–8 min. At the clone step it generates a read-only SSH deploy ke
 - Hardens SSH (root login disabled, deploy user only, 8 directives)
 - Configures UFW firewall (22, 80, 443 only)
 - Clones repository
-- Builds app and migrator images
+- Checks out the newest release and pulls its app and migrator images (other `GIT_BRANCH` values are built on the server)
 - Starts all services
 - Waits for health check
 - Runs all Payload + better-auth migrations
@@ -118,15 +118,23 @@ SSH into the server and run:
 sudo bash /srv/brand-platform/deploy/setup.sh --update
 ```
 
-This pulls the latest code (over SSH with the deploy key), rebuilds images with `--no-cache`, takes a database backup, validates `.env` by booting the new image once (aborting before anything is stopped if validation fails), runs migrations against the running database, then recreates the services, waits for health and prunes old images.
+With `GIT_BRANCH=main` (default), this deploys the newest [release](#releases-and-versions): it pulls the release's images, checks out its tag and continues with that version of `setup.sh`, so nothing is compiled on the server. It then takes a database backup, validates `.env` by booting the new image once (aborting before anything is stopped if validation fails), runs migrations against the running database, recreates the services, waits for health and prunes old images, keeping the new and the previous release.
+
+If the release's images can't be pulled (still being built, or packages not public), nothing is deployed.
+
+Any other `GIT_BRANCH` (testing branches, forks) is built from source on the server instead, tagged `local`.
 
 ### Releases and versions
 
-Releases are numbered `vYYYY.M.N` (UTC month; `N` counts releases within the month, starting at 0). CI creates the tag and [GitHub release](https://github.com/Arbeitr/Allmende/releases) for every merge into `main` that changes more than documentation (`docs/`, issue templates, `*.md`), after all required checks pass. There is nothing to bump by hand. Notes starting with "⚠ Contains database migrations" deserve a look before updating. Servers always move forward, and only the newest release is supported. The WordPress plugins are numbered separately.
+Releases are numbered `vYYYY.M.N` (UTC month; `N` counts releases within the month, starting at 0). For every merge into `main` that changes more than documentation (`docs/`, issue templates, `*.md`), and after all required checks pass, CI pushes `ghcr.io/arbeitr/allmende` and `ghcr.io/arbeitr/allmende-migrator` (`linux/amd64`) and then creates the tag and [GitHub release](https://github.com/Arbeitr/Allmende/releases). There is nothing to bump by hand. Notes starting with "⚠ Contains database migrations" deserve a look before updating. Servers always move forward, and only the newest release is supported. The WordPress plugins are numbered separately.
 
 Super-admins see the running version and commit on `/dashboard`; the app also logs both at startup, and GlitchTip uses the version as the release. No public endpoint returns it. A build without the version args shows `dev`; commits after the newest tag show as e.g. `v2027.1.0-2-gabc1234`.
 
-> The first `--update` onto a release with version numbers still runs the old script and shows `dev`. Run it a second time.
+`setup.sh` records the deployed release as `IMAGE_TAG` in `.env`, so a manual `docker compose up -d` keeps it. Don't run `docker compose build` on a release server: it would replace the release image with a local build.
+
+> **One-time switch:** the first `--update` onto a version with prebuilt images still runs the old script and builds on the server (showing `dev`). Run it a second time.
+>
+> **Maintainer, once after the first push:** make both GHCR packages public, otherwise servers can't pull them.
 
 **Migrating from a PAT:** the first `--update` on an older server generates the deploy key, prints the public key if GitHub doesn't know it yet (add it as a read-only Deploy Key and re-run), switches `origin` to SSH and removes the PAT rule from `/root/.gitconfig`. Afterwards delete `GITHUB_PAT` from `/srv/brand-platform/.env` and revoke the token on GitHub.
 
@@ -282,7 +290,7 @@ Once corrected, re-run `bash /root/setup.sh` (first install) or `sudo bash /srv/
 
 ### Docker build failed (pnpm engine error)
 
-If the build fails with a message like `ERR_PNPM_UNSUPPORTED_ENGINE` or corepack downloads pnpm@11:
+Only servers with a `GIT_BRANCH` other than `main` build images. If the build fails with a message like `ERR_PNPM_UNSUPPORTED_ENGINE` or corepack downloads pnpm@11:
 
 ```bash
 # On the server, rebuild with no cache after a codebase fix
@@ -325,8 +333,15 @@ docker compose down
 docker compose up -d postgres
 sleep 5
 docker compose exec -T postgres psql -U payload brand_platform < <(gunzip -c /srv/backup-pre-update-<timestamp>-<version>.sql.gz)
+```
+
+Before starting the app again, switch back to the release that wrote the backup (the `<version>` in its file name):
+
+```bash
+sudo git reset --hard <version>
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<version>/' .env
 docker compose up -d
 ```
 
-After restoring, roll back the code to a matching commit and rebuild before starting the app.
+On a branch build, reset to the matching commit instead and run `docker compose build` before `up -d`.
 
