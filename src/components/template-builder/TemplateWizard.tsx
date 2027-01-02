@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -70,6 +70,19 @@ const INITIAL_STATE: WizardState = {
 
 const LOCAL_STORAGE_KEY = 'template-wizard-draft'
 
+// brandId alone isn't user input: it is preselected when only one brand exists
+function hasNamedDraft(): boolean {
+  const saved = localStorage.getItem(LOCAL_STORAGE_KEY)
+  if (!saved) return false
+  try {
+    return Boolean(JSON.parse(saved).name)
+  } catch {
+    return false
+  }
+}
+
+const subscribeNever = () => () => {}
+
 const CATEGORY_OPTIONS = [
   { value: 'social-media', label: 'Social Media' },
   { value: 'print', label: 'Print' },
@@ -97,26 +110,21 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
   const [tagInput, setTagInput] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const [draftStatus, setDraftStatus] = useState<'checking' | 'prompt' | 'ready'>('checking')
-  const [brandAssets, setBrandAssets] = useState<{
-    colorPalettes: number
-    typographySpecs: number
-    logoSets: number
+  const [loadedAssets, setLoadedAssets] = useState<{
+    brandId: string
+    assets: { colorPalettes: number; typographySpecs: number; logoSets: number }
   } | null>(null)
+  const brandAssets = loadedAssets?.brandId === state.brandId ? loadedAssets.assets : null
 
-  // Load draft from localStorage on mount
-  useEffect(() => {
-    let hasDraft = false
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY)
-    if (saved) {
-      try {
-        // brandId alone isn't user input: it is preselected when only one brand exists
-        hasDraft = Boolean(JSON.parse(saved).name)
-      } catch {
-        // Invalid JSON, ignore
-      }
-    }
-    setDraftStatus(hasDraft ? 'prompt' : 'ready')
-  }, [])
+  // Look for a stored draft once localStorage is readable, i.e. after hydration
+  const isHydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  )
+  if (isHydrated && draftStatus === 'checking') {
+    setDraftStatus(hasNamedDraft() ? 'prompt' : 'ready')
+  }
 
   // Auto-save to localStorage, but never over a draft the user has not decided on yet
   useEffect(() => {
@@ -129,17 +137,15 @@ export function TemplateWizard({ brands }: TemplateWizardProps) {
 
   // Fetch brand assets when brand is selected
   useEffect(() => {
-    if (!state.brandId) {
-      setBrandAssets(null)
-      return
-    }
+    const brandId = state.brandId
+    if (!brandId) return
 
     async function fetchBrandAssets() {
       try {
-        const response = await fetch(`/api/brands/${state.brandId}/assets`)
+        const response = await fetch(`/api/brands/${brandId}/assets`)
         if (response.ok) {
-          const data = await response.json()
-          setBrandAssets(data)
+          const assets = await response.json()
+          setLoadedAssets({ brandId, assets })
         }
       } catch {
         console.error('Failed to fetch brand assets')

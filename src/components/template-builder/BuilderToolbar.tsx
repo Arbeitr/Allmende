@@ -49,6 +49,8 @@ interface BuilderToolbarProps {
   typographySpecs: TypographySpec[]
 }
 
+const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+
 export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: BuilderToolbarProps) {
   const t = useTranslations('templateBuilder.builder.toolbar')
   const {
@@ -63,9 +65,6 @@ export function BuilderToolbar({ logoSets, colorPalettes, typographySpecs }: Bui
     setBuilderMode,
     setShowConstraints,
   } = useBuilder()
-
-  // Generate unique ID
-  const generateId = () => `element-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
   const getTemplateSize = () => ({
     width: ((canvas as any)?._templateWidth as number) || 800,
