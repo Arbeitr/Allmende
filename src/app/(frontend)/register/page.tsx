@@ -33,7 +33,6 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (!token) return
-    setTokenLoading(true)
     fetch(`/api/invitations/validate?token=${encodeURIComponent(token)}`)
       .then((r) => r.json())
       .then((data) => {

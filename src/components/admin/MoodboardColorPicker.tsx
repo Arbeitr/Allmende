@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useField, useFormFields } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
 
@@ -17,10 +17,6 @@ export const MoodboardColorPicker: TextFieldClientComponent = ({ path }) => {
   const { value: colorId, setValue } = useField<string | null>({ path })
   const paletteValue = useFormFields(([fields]) => fields[palettePath]?.value)
 
-  const [colors, setColors] = useState<PaletteColor[]>([])
-  const [loading, setLoading] = useState(false)
-  const [loadedPaletteId, setLoadedPaletteId] = useState<string | number | null>(null)
-
   const resolveId = (val: unknown): string | number | null => {
     if (!val) return null
     if (typeof val === 'object' && val !== null && 'id' in val)
@@ -28,39 +24,45 @@ export const MoodboardColorPicker: TextFieldClientComponent = ({ path }) => {
     if (typeof val === 'string' || typeof val === 'number') return val
     return null
   }
+  const paletteId = resolveId(paletteValue)
 
-  const loadColors = useCallback(async (paletteId: string | number) => {
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/color-palettes/${paletteId}?depth=0`)
-      if (!res.ok) throw new Error('Failed to fetch palette')
-      const data = await res.json()
-      const valid: PaletteColor[] = (data.colors ?? []).filter(
-        (c: PaletteColor) => c.id && c.hex,
-      )
-      setColors(valid)
-      setLoadedPaletteId(paletteId)
-    } catch {
-      setColors([])
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const [loaded, setLoaded] = useState<{ id: string | number; colors: PaletteColor[] } | null>(null)
+  const colors = loaded && loaded.id === paletteId ? loaded.colors : []
+  const loading = !!paletteId && loaded?.id !== paletteId
+  // Palette the current selection belongs to
+  const selectionPaletteRef = useRef<string | number | null>(null)
 
   useEffect(() => {
-    const id = resolveId(paletteValue)
-    if (id && id !== loadedPaletteId) {
-      if (loadedPaletteId !== null) {
-        // palette changed — clear selection
-        setValue(null)
-      }
-      void loadColors(id)
-    } else if (!id) {
-      setColors([])
-      setLoadedPaletteId(null)
+    if (!paletteId) {
+      selectionPaletteRef.current = null
+      return
+    }
+    if (selectionPaletteRef.current !== null && selectionPaletteRef.current !== paletteId) {
+      // palette changed — clear selection
+      setValue(null)
+    }
+    selectionPaletteRef.current = paletteId
+
+    let active = true
+    fetch(`/api/color-palettes/${paletteId}?depth=0`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch palette')
+        return res.json()
+      })
+      .then((data) => {
+        const valid: PaletteColor[] = (data.colors ?? []).filter(
+          (c: PaletteColor) => c.id && c.hex,
+        )
+        if (active) setLoaded({ id: paletteId, colors: valid })
+      })
+      .catch(() => {
+        if (active) setLoaded({ id: paletteId, colors: [] })
+      })
+    return () => {
+      active = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paletteValue])
+  }, [paletteId])
 
   if (!paletteValue) {
     return (

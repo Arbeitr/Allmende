@@ -35,19 +35,19 @@ export const BrandColorBlockLabel: React.FC = () => {
   const paletteValue = useFormFields(([fields]) => fields.palette?.value)
   const colorId = useFormFields(([fields]) => fields.colorId?.value)
   const paletteId = resolveRelationId(paletteValue)
+  const hasSelection =
+    paletteId !== null && typeof colorId === 'string' && ID_PATTERN.test(colorId)
 
-  const [color, setColor] = useState<{ name: string; hex: string } | null | undefined>(undefined)
+  const [loaded, setLoaded] = useState<{ name: string; hex: string } | null | undefined>(undefined)
+  const color = hasSelection ? loaded : null
 
   useEffect(() => {
-    if (paletteId === null || typeof colorId !== 'string' || !ID_PATTERN.test(colorId)) {
-      setColor(null)
-      return
-    }
+    if (paletteId === null || typeof colorId !== 'string' || !ID_PATTERN.test(colorId)) return
     let active = true
     void loadPaletteColors(paletteId).then((colors) => {
       if (!active) return
       const match = colors.find((c) => c.id === colorId)
-      setColor(
+      setLoaded(
         match?.hex && HEX_PATTERN.test(match.hex)
           ? { name: match.name ?? match.hex, hex: match.hex }
           : null,

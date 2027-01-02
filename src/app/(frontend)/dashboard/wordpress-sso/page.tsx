@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { IconAlertCircle } from '@tabler/icons-react'
@@ -64,6 +64,14 @@ interface SsoStatus {
   }>
 }
 
+async function requestStatus(): Promise<SsoStatus> {
+  const response = await fetch('/api/wordpress-sso/status')
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+  return response.json()
+}
+
 export default function WordPressSsoPage() {
   const [status, setStatus] = useState<SsoStatus | null>(null)
   const [loading, setLoading] = useState(true)
@@ -71,28 +79,24 @@ export default function WordPressSsoPage() {
   const t = useTranslations('dashboard.wordpressSsoPage')
   const { wordpressSsoEnabled } = usePlatformSettings()
 
-  async function fetchStatus() {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await fetch('/api/wordpress-sso/status')
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-      const data = await response.json()
-      setStatus(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
+  const showStatus = useCallback(
+    () =>
+      requestStatus()
+        .then(setStatus)
+        .catch((err) => setError(err instanceof Error ? err.message : 'Unknown error'))
+        .finally(() => setLoading(false)),
+    [],
+  )
+
+  function fetchStatus() {
+    setLoading(true)
+    setError(null)
+    void showStatus()
   }
 
   useEffect(() => {
-    if (!wordpressSsoEnabled) return
-    fetchStatus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordpressSsoEnabled])
+    if (wordpressSsoEnabled) void showStatus()
+  }, [wordpressSsoEnabled, showStatus])
 
   if (!wordpressSsoEnabled) {
     return (
