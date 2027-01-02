@@ -265,6 +265,15 @@ switch_to_newest_release() {
   SETUP_RELEASE="$release" exec bash /srv/brand-platform/deploy/setup.sh "$@"
 }
 
+# Same for a branch that is built here: check it out and continue with its copy of this script.
+switch_to_branch() {
+  [[ -z "${SETUP_BRANCH:-}" ]] || return 0
+
+  git -C /srv/brand-platform reset --hard "origin/${GIT_BRANCH}"
+  success "Code updated"
+  SETUP_BRANCH="$GIT_BRANCH" exec bash /srv/brand-platform/deploy/setup.sh "$@"
+}
+
 # Remembered in .env so that a manual `docker compose up -d` keeps the same images
 persist_image_tag() {
   local env_file=/srv/brand-platform/.env
@@ -717,6 +726,8 @@ run_update() {
   git fetch --tags --force origin
   if use_release_images; then
     switch_to_newest_release --update
+  else
+    switch_to_branch --update
   fi
 
   # Backup database before migrations (start postgres if it is stopped)
@@ -756,10 +767,8 @@ run_update() {
       | tail -n +"$(( ${BACKUP_KEEP:-5} + 1 ))" | xargs -r rm -f --
   fi
 
-  # Releases are already checked out and pulled; other branches are built here
+  # Releases are already pulled; other branches are built here
   if ! use_release_images; then
-    git reset --hard "origin/${GIT_BRANCH}"
-    success "Code updated"
     export IMAGE_TAG=local
     export_build_version
 
