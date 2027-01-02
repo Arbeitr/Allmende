@@ -122,7 +122,7 @@ With `GIT_BRANCH=main` (default), this deploys the newest [release](#releases-an
 
 If the release's images can't be pulled (still being built, or packages not public), nothing is deployed.
 
-Any other `GIT_BRANCH` (testing branches, forks) is built from source on the server instead, tagged `local`.
+Any other `GIT_BRANCH` (testing branches, forks) is built from source on the server instead, tagged `local`. The update checks out the branch first and continues with that branch's `setup.sh`.
 
 ### Releases and versions
 
