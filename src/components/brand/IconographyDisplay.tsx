@@ -7,7 +7,7 @@ import { RichText } from '@/components/RichText'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { headingTag, type HeadingTag } from '@/components/ui/heading'
+import { Heading } from '@/components/ui/heading'
 import {
   Dialog,
   DialogContent,
@@ -75,10 +75,8 @@ function IconographySet({
   const t = useTranslations('iconography')
 
   // With several sets the set name is the top heading, so inner headings drop one level
-  const SetHeading = headingTag(headingLevel)
   const sectionLevel = nested ? headingLevel + 1 : headingLevel
-  const SectionHeading = headingTag(sectionLevel)
-  const SubHeading = headingTag(sectionLevel + 1)
+  const subLevel = sectionLevel + 1
   const sectionClass = nested ? 'text-lg font-semibold' : 'text-xl font-semibold'
 
   const specs = guideline.specifications
@@ -127,9 +125,12 @@ function IconographySet({
       {/* Intro: set name, style and description */}
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <SetHeading className={nested ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>
+          <Heading
+            level={headingLevel}
+            className={nested ? 'text-2xl font-semibold' : 'text-xl font-semibold'}
+          >
             {guideline.name}
-          </SetHeading>
+          </Heading>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
             {styleLabels[guideline.style] || guideline.style}
           </span>
@@ -144,7 +145,9 @@ function IconographySet({
       {/* Icons & affiliation symbols in one gallery */}
       {hasExamples && (
         <section>
-          <SectionHeading className={`${sectionClass} mb-4`}>{t('iconsAndSymbols')}</SectionHeading>
+          <Heading level={sectionLevel} className={`${sectionClass} mb-4`}>
+            {t('iconsAndSymbols')}
+          </Heading>
           <IconGallery examples={guideline.examples || []} categoryLabels={categoryLabels} />
         </section>
       )}
@@ -152,11 +155,15 @@ function IconographySet({
       {/* Guidelines: specs, sizes, color, usage, placement */}
       {hasGuidelines && (
         <section>
-          <SectionHeading className={`${sectionClass} mb-6`}>{t('guidelines')}</SectionHeading>
+          <Heading level={sectionLevel} className={`${sectionClass} mb-6`}>
+            {t('guidelines')}
+          </Heading>
           <div className="space-y-8">
             {(hasSpecs || hasSizingScale) && (
               <div className="space-y-4">
-                <SubHeading className="text-base font-medium">{t('specifications')}</SubHeading>
+                <Heading level={subLevel} className="text-base font-medium">
+                  {t('specifications')}
+                </Heading>
                 {hasSpecs && (
                   <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
                     {specs?.gridSize && (
@@ -216,21 +223,21 @@ function IconographySet({
             )}
             {hasColorGuidelines && (
               <ProseBlock
-                heading={SubHeading}
+                headingLevel={subLevel}
                 title={t('colorGuidelines')}
                 content={guideline.colorGuidelines!}
               />
             )}
             {hasUsageGuidelines && (
               <ProseBlock
-                heading={SubHeading}
+                headingLevel={subLevel}
                 title={t('usageRules')}
                 content={guideline.affiliationSymbols!.guidelines!}
               />
             )}
             {hasPlacementRules && (
               <ProseBlock
-                heading={SubHeading}
+                headingLevel={subLevel}
                 title={t('placementRules')}
                 content={guideline.affiliationSymbols!.placementRules!}
               />
@@ -242,13 +249,13 @@ function IconographySet({
       {/* Dos and Don'ts */}
       {(hasDos || hasDonts) && (
         <section>
-          <SectionHeading className={`${sectionClass} mb-6`}>
+          <Heading level={sectionLevel} className={`${sectionClass} mb-6`}>
             {t('dos')} & {t('donts')}
-          </SectionHeading>
+          </Heading>
           <div className="grid gap-8 lg:grid-cols-2">
             {hasDos && (
               <RuleList
-                heading={SubHeading}
+                headingLevel={subLevel}
                 variant="do"
                 label={t('dos')}
                 items={guideline.dos || []}
@@ -256,7 +263,7 @@ function IconographySet({
             )}
             {hasDonts && (
               <RuleList
-                heading={SubHeading}
+                headingLevel={subLevel}
                 variant="dont"
                 label={t('donts')}
                 items={guideline.donts || []}
@@ -269,7 +276,9 @@ function IconographySet({
       {/* Icon library source, kept apart from the brand's own guidelines */}
       {hasLibrary && (
         <section>
-          <SectionHeading className={`${sectionClass} mb-4`}>{t('library')}</SectionHeading>
+          <Heading level={sectionLevel} className={`${sectionClass} mb-4`}>
+            {t('library')}
+          </Heading>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card px-5 py-4">
             <div>
               <div className="font-medium">{guideline.iconLibrary?.name}</div>
@@ -303,17 +312,19 @@ function IconographySet({
 }
 
 function ProseBlock({
-  heading: Heading,
+  headingLevel,
   title,
   content,
 }: {
-  heading: HeadingTag
+  headingLevel: number
   title: string
   content: unknown
 }) {
   return (
     <div>
-      <Heading className="text-base font-medium mb-3">{title}</Heading>
+      <Heading level={headingLevel} className="text-base font-medium mb-3">
+        {title}
+      </Heading>
       <div className="prose prose-neutral dark:prose-invert max-w-none">
         <RichText content={content as Parameters<typeof RichText>[0]['content']} />
       </div>
@@ -322,12 +333,12 @@ function ProseBlock({
 }
 
 function RuleList({
-  heading: Heading,
+  headingLevel,
   variant,
   label,
   items,
 }: {
-  heading: HeadingTag
+  headingLevel: number
   variant: 'do' | 'dont'
   label: string
   items: NonNullable<IconographyGuideline['dos']>
@@ -338,6 +349,7 @@ function RuleList({
   return (
     <div>
       <Heading
+        level={headingLevel}
         className={`mb-3 flex items-center gap-1.5 text-sm font-medium ${
           isDo ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
         }`}

@@ -10,7 +10,7 @@ import {
   IconLayoutGrid,
   IconUsers,
 } from '@tabler/icons-react'
-import { headingTag } from '@/components/ui/heading'
+import { Heading } from '@/components/ui/heading'
 import type { ImageryGuideline, Media } from '@/payload-types'
 
 interface ImageryDisplayProps {
@@ -23,7 +23,6 @@ export function ImageryDisplay({ guidelines, headingLevel = 2 }: ImageryDisplayP
 
   // A brand can have several sets (e.g. a duplicated guideline); show all of them
   const nested = guidelines.length > 1
-  const SetHeading = headingTag(headingLevel)
 
   return (
     <div className="space-y-16">
@@ -33,7 +32,9 @@ export function ImageryDisplay({ guidelines, headingLevel = 2 }: ImageryDisplayP
           className={nested ? 'border-t pt-12 first:border-t-0 first:pt-0' : undefined}
         >
           {nested && (
-            <SetHeading className="text-2xl font-semibold mb-8">{guideline.name}</SetHeading>
+            <Heading level={headingLevel} className="text-2xl font-semibold mb-8">
+              {guideline.name}
+            </Heading>
           )}
           <ImagerySet
             guideline={guideline}
@@ -53,8 +54,7 @@ function ImagerySet({
   headingLevel: number
 }) {
   const t = useTranslations('imagery')
-  const H2 = headingTag(headingLevel)
-  const H3 = headingTag(headingLevel + 1)
+  const subLevel = headingLevel + 1
 
   const hasPhotography = !!(
     guideline.photographyDirection?.style ||
@@ -99,7 +99,9 @@ function ImagerySet({
       {/* Overview */}
       {guideline.overview && (
         <section>
-          <H2 className="text-xl font-semibold mb-4">{t('overview')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-4">
+            {t('overview')}
+          </Heading>
           <div className="rounded-lg border-l-4 border-primary bg-muted/40 px-5 py-4 prose prose-neutral dark:prose-invert max-w-none">
             <RichText content={guideline.overview} />
           </div>
@@ -109,15 +111,20 @@ function ImagerySet({
       {/* Photography Direction */}
       {hasPhotography && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('photography')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('photography')}
+          </Heading>
           <div className="grid gap-4 sm:grid-cols-2">
             {guideline.photographyDirection?.style && (
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconCamera className="h-4 w-4 text-primary shrink-0" />
-                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <Heading
+                    level={subLevel}
+                    className="font-semibold text-sm uppercase tracking-wide text-muted-foreground"
+                  >
                     {t('style')}
-                  </H3>
+                  </Heading>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.style} />
@@ -128,9 +135,12 @@ function ImagerySet({
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconBulb className="h-4 w-4 text-primary shrink-0" />
-                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <Heading
+                    level={subLevel}
+                    className="font-semibold text-sm uppercase tracking-wide text-muted-foreground"
+                  >
                     {t('lighting')}
-                  </H3>
+                  </Heading>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.lighting} />
@@ -141,9 +151,12 @@ function ImagerySet({
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconColorFilter className="h-4 w-4 text-primary shrink-0" />
-                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <Heading
+                    level={subLevel}
+                    className="font-semibold text-sm uppercase tracking-wide text-muted-foreground"
+                  >
                     {t('colorGrading')}
-                  </H3>
+                  </Heading>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.colorGrading} />
@@ -154,9 +167,12 @@ function ImagerySet({
               <div className="rounded-lg border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <IconLayoutGrid className="h-4 w-4 text-primary shrink-0" />
-                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <Heading
+                    level={subLevel}
+                    className="font-semibold text-sm uppercase tracking-wide text-muted-foreground"
+                  >
                     {t('composition')}
-                  </H3>
+                  </Heading>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.composition} />
@@ -167,9 +183,12 @@ function ImagerySet({
               <div className="rounded-lg border bg-card p-5 sm:col-span-2">
                 <div className="flex items-center gap-2 mb-3">
                   <IconUsers className="h-4 w-4 text-primary shrink-0" />
-                  <H3 className="font-semibold text-sm uppercase tracking-wide text-muted-foreground">
+                  <Heading
+                    level={subLevel}
+                    className="font-semibold text-sm uppercase tracking-wide text-muted-foreground"
+                  >
                     {t('subjects')}
-                  </H3>
+                  </Heading>
                 </div>
                 <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.photographyDirection.subjectGuidelines} />
@@ -183,14 +202,18 @@ function ImagerySet({
       {/* Diversity & Inclusion */}
       {hasDiversity && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('diversity')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('diversity')}
+          </Heading>
           <div className="space-y-6">
             {guideline.diversityGuidelines?.principles &&
               guideline.diversityGuidelines.principles.length > 0 && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.diversityGuidelines.principles.map((principle, idx) => (
                     <div key={idx} className="rounded-lg border bg-card p-4">
-                      <H3 className="font-medium">{principle.title}</H3>
+                      <Heading level={subLevel} className="font-medium">
+                        {principle.title}
+                      </Heading>
                       {principle.description && (
                         <p className="mt-2 text-sm text-muted-foreground">
                           {principle.description}
@@ -208,7 +231,9 @@ function ImagerySet({
             {guideline.diversityGuidelines?.avoidList &&
               guideline.diversityGuidelines.avoidList.length > 0 && (
                 <div>
-                  <H3 className="text-lg font-medium mb-3">{t('badExamples')}</H3>
+                  <Heading level={subLevel} className="text-lg font-medium mb-3">
+                    {t('badExamples')}
+                  </Heading>
                   <ul className="space-y-2">
                     {guideline.diversityGuidelines.avoidList.map((item, idx) => (
                       <li
@@ -234,7 +259,9 @@ function ImagerySet({
       {/* Illustration Style */}
       {hasIllustration && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('illustrations')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('illustrations')}
+          </Heading>
           <div className="space-y-6">
             {guideline.illustrationStyle?.style && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -243,9 +270,12 @@ function ImagerySet({
             )}
             {guideline.illustrationStyle?.colorUsage && (
               <div>
-                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <Heading
+                  level={subLevel}
+                  className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3"
+                >
                   {t('colorGrading')}
-                </H3>
+                </Heading>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.illustrationStyle.colorUsage} />
                 </div>
@@ -290,7 +320,9 @@ function ImagerySet({
       {/* Data Visualization */}
       {hasDataViz && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('dataVisualization')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('dataVisualization')}
+          </Heading>
           <div className="space-y-6">
             {guideline.dataVisualization?.chartStyles && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -299,9 +331,12 @@ function ImagerySet({
             )}
             {guideline.dataVisualization?.colorUsage && (
               <div>
-                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <Heading
+                  level={subLevel}
+                  className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3"
+                >
                   {t('colorGrading')}
-                </H3>
+                </Heading>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.dataVisualization.colorUsage} />
                 </div>
@@ -309,7 +344,9 @@ function ImagerySet({
             )}
             {guideline.dataVisualization?.accessibilityNotes && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-                <H3 className="text-lg font-medium mb-3">Accessibility</H3>
+                <Heading level={subLevel} className="text-lg font-medium mb-3">
+                  Accessibility
+                </Heading>
                 <div className="prose prose-neutral dark:prose-invert max-w-none">
                   <RichText content={guideline.dataVisualization.accessibilityNotes} />
                 </div>
@@ -353,7 +390,9 @@ function ImagerySet({
       {/* Patterns & Textures */}
       {hasPatterns && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('patterns')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('patterns')}
+          </Heading>
           <div className="space-y-6">
             {guideline.patternsTextures?.guidelines && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -378,7 +417,9 @@ function ImagerySet({
                           </div>
                         )}
                         <div className="p-3">
-                          <H3 className="font-medium">{pattern.name}</H3>
+                          <Heading level={subLevel} className="font-medium">
+                            {pattern.name}
+                          </Heading>
                           {pattern.usage && (
                             <p className="mt-1 text-sm text-muted-foreground">{pattern.usage}</p>
                           )}
@@ -395,19 +436,22 @@ function ImagerySet({
       {/* Good & Bad Examples */}
       {hasExamples && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
             {t('goodExamples')} & {t('badExamples')}
-          </H2>
+          </Heading>
           <div
             className={`grid gap-8 ${hasGoodExamples && hasBadExamples ? 'lg:grid-cols-2' : ''}`}
           >
             {/* Good Examples */}
             {hasGoodExamples && (
               <div>
-                <H3 className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400">
+                <Heading
+                  level={subLevel}
+                  className="text-lg font-medium mb-4 flex items-center gap-2 text-green-600 dark:text-green-400"
+                >
                   <IconCheck className="h-5 w-5" />
                   {t('goodExamples')}
-                </H3>
+                </Heading>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.goodExamples!.map((example, idx) => {
                     const media = example.image as Media
@@ -441,10 +485,13 @@ function ImagerySet({
             {/* Bad Examples */}
             {hasBadExamples && (
               <div>
-                <H3 className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400">
+                <Heading
+                  level={subLevel}
+                  className="text-lg font-medium mb-4 flex items-center gap-2 text-red-600 dark:text-red-400"
+                >
                   <IconX className="h-5 w-5" />
                   {t('badExamples')}
-                </H3>
+                </Heading>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {guideline.badExamples!.map((example, idx) => {
                     const media = example.image as Media
@@ -481,7 +528,9 @@ function ImagerySet({
       {/* Practical Tips */}
       {hasTips && (
         <section>
-          <H2 className="text-xl font-semibold mb-6">{t('tips')}</H2>
+          <Heading level={headingLevel} className="text-xl font-semibold mb-6">
+            {t('tips')}
+          </Heading>
           <div className="space-y-6">
             {guideline.practicalTips && (
               <div className="prose prose-neutral dark:prose-invert max-w-none">
@@ -490,9 +539,12 @@ function ImagerySet({
             )}
             {guideline.imageSearchKeywords && guideline.imageSearchKeywords.length > 0 && (
               <div>
-                <H3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                <Heading
+                  level={subLevel}
+                  className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3"
+                >
                   {t('searchKeywords')}
-                </H3>
+                </Heading>
                 <div className="flex flex-wrap gap-2">
                   {guideline.imageSearchKeywords.map((kw, idx) => (
                     <span

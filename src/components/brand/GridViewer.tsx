@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { headingTag } from '@/components/ui/heading'
+import { Heading } from '@/components/ui/heading'
 import { GridVisualizer, type GridLayers } from '@/components/brand/GridVisualizer'
 import {
   applyViewportWidth,
@@ -57,7 +57,6 @@ export function GridViewer({ grids, headingLevel }: { grids: Grid[]; headingLeve
 
 function GridPanel({ grid, headingLevel }: { grid: Grid; headingLevel: number }) {
   const t = useTranslations('layouts')
-  const Sub = headingTag(headingLevel)
   const switchId = useId()
 
   const baseSpec = useMemo(() => gridSpecForMedium(grid, grid.medium), [grid])
@@ -238,7 +237,9 @@ function GridPanel({ grid, headingLevel }: { grid: Grid; headingLevel: number })
 
       {hasBreakpoints && (
         <div>
-          <Sub className="text-lg font-medium mb-3">{t('breakpoints')}</Sub>
+          <Heading level={headingLevel} className="text-lg font-medium mb-3">
+            {t('breakpoints')}
+          </Heading>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -281,7 +282,9 @@ function GridPanel({ grid, headingLevel }: { grid: Grid; headingLevel: number })
 
       {geometry.zones.length > 0 && grid.zones && (
         <div>
-          <Sub className="text-lg font-medium mb-3">{t('zones')}</Sub>
+          <Heading level={headingLevel} className="text-lg font-medium mb-3">
+            {t('zones')}
+          </Heading>
           <ul className="space-y-2">
             {grid.zones.map((zone, idx) => (
               <li key={zone.id ?? idx} className="flex items-start gap-3 text-sm">
@@ -309,7 +312,9 @@ function GridPanel({ grid, headingLevel }: { grid: Grid; headingLevel: number })
 
       {grid.notes && (
         <div>
-          <Sub className="text-lg font-medium mb-3">{t('notes')}</Sub>
+          <Heading level={headingLevel} className="text-lg font-medium mb-3">
+            {t('notes')}
+          </Heading>
           <p className="text-sm text-muted-foreground whitespace-pre-line">{grid.notes}</p>
         </div>
       )}
