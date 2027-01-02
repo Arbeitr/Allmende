@@ -32,6 +32,36 @@ function toHexColor(value: unknown, fallback: string): string {
   return `#${new Color(value).toHex()}`.toLowerCase()
 }
 
+function readProperties(obj: FabricObject) {
+  const scaleX = obj.scaleX || 1
+  const scaleY = obj.scaleY || 1
+
+  // For text elements, calculate effective font size (fontSize * scale)
+  const baseFontSize = (obj as any).fontSize || 16
+  const effectiveFontSize = Math.round(baseFontSize * scaleY)
+
+  return {
+    left: Math.round(obj.left || 0),
+    top: Math.round(obj.top || 0),
+    width: Math.round((obj.width || 0) * scaleX),
+    height: Math.round((obj.height || 0) * scaleY),
+    scaleX,
+    scaleY,
+    angle: Math.round(obj.angle || 0),
+    opacity: Math.round((obj.opacity || 1) * 100),
+    fill: toHexColor(obj.fill, '#000000'),
+    stroke: toHexColor(obj.stroke, ''),
+    strokeWidth: obj.strokeWidth || 0,
+    objectType: (obj.type || '').toLowerCase(),
+    // Text specific - show effective font size
+    text: (obj as any).text as string | undefined,
+    fontSize: effectiveFontSize,
+    fontFamily: (obj as any).fontFamily as string | undefined,
+    fontWeight: (obj as any).fontWeight as string | undefined,
+    textAlign: (obj as any).textAlign as string | undefined,
+  }
+}
+
 export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPanelProps) {
   const t = useTranslations('templateBuilder.builder.properties')
   const {
@@ -47,33 +77,12 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   const [previousBackgroundColor, setPreviousBackgroundColor] = useState<string>('#ffffff')
 
   // Update stored color when background changes (but not to null)
-  useEffect(() => {
-    if (backgroundColor !== null) {
-      setPreviousBackgroundColor(backgroundColor)
-    }
-  }, [backgroundColor])
+  if (backgroundColor !== null && backgroundColor !== previousBackgroundColor) {
+    setPreviousBackgroundColor(backgroundColor)
+  }
 
   // Local state for properties
-  const [properties, setProperties] = useState<{
-    left: number
-    top: number
-    width: number
-    height: number
-    scaleX: number
-    scaleY: number
-    angle: number
-    opacity: number
-    fill: string
-    stroke: string
-    strokeWidth: number
-    objectType: string
-    // Text properties
-    text?: string
-    fontSize?: number
-    fontFamily?: string
-    fontWeight?: string
-    textAlign?: string
-  } | null>(null)
+  const [properties, setProperties] = useState<ReturnType<typeof readProperties> | null>(null)
 
   // Get all colors from palettes
   const allColors = colorPalettes.flatMap(
@@ -108,64 +117,30 @@ export function PropertiesPanel({ colorPalettes, typographySpecs }: PropertiesPa
   )
 
   // Update local state when selection changes
+  const selectedObject = selectedObjectId ? findObjectByName(selectedObjectId) : undefined
+  const [propertiesObject, setPropertiesObject] = useState<FabricObject>()
+  if (propertiesObject !== selectedObject) {
+    setPropertiesObject(selectedObject)
+    setProperties(selectedObject ? readProperties(selectedObject) : null)
+  }
+
+  // Listen for object changes
   useEffect(() => {
-    if (!canvas || !selectedObjectId) {
-      setProperties(null)
-      return
-    }
+    if (!selectedObject) return
 
-    const obj = findObjectByName(selectedObjectId)
-    if (!obj) {
-      setProperties(null)
-      return
-    }
-
-    const updateProps = () => {
-      const scaleX = obj.scaleX || 1
-      const scaleY = obj.scaleY || 1
-
-      // For text elements, calculate effective font size (fontSize * scale)
-      const baseFontSize = (obj as any).fontSize || 16
-      const effectiveFontSize = Math.round(baseFontSize * scaleY)
-
-      setProperties({
-        left: Math.round(obj.left || 0),
-        top: Math.round(obj.top || 0),
-        width: Math.round((obj.width || 0) * scaleX),
-        height: Math.round((obj.height || 0) * scaleY),
-        scaleX,
-        scaleY,
-        angle: Math.round(obj.angle || 0),
-        opacity: Math.round((obj.opacity || 1) * 100),
-        fill: toHexColor(obj.fill, '#000000'),
-        stroke: toHexColor(obj.stroke, ''),
-        strokeWidth: obj.strokeWidth || 0,
-        objectType: (obj.type || '').toLowerCase(),
-        // Text specific - show effective font size
-        text: (obj as any).text,
-        fontSize: effectiveFontSize,
-        fontFamily: (obj as any).fontFamily,
-        fontWeight: (obj as any).fontWeight,
-        textAlign: (obj as any).textAlign,
-      })
-    }
-
-    updateProps()
-
-    // Listen for object changes
-    const handleModified = () => updateProps()
-    obj.on('modified', handleModified)
-    obj.on('moving', handleModified)
-    obj.on('scaling', handleModified)
-    obj.on('rotating', handleModified)
+    const handleModified = () => setProperties(readProperties(selectedObject))
+    selectedObject.on('modified', handleModified)
+    selectedObject.on('moving', handleModified)
+    selectedObject.on('scaling', handleModified)
+    selectedObject.on('rotating', handleModified)
 
     return () => {
-      obj.off('modified', handleModified)
-      obj.off('moving', handleModified)
-      obj.off('scaling', handleModified)
-      obj.off('rotating', handleModified)
+      selectedObject.off('modified', handleModified)
+      selectedObject.off('moving', handleModified)
+      selectedObject.off('scaling', handleModified)
+      selectedObject.off('rotating', handleModified)
     }
-  }, [canvas, selectedObjectId, findObjectByName])
+  }, [selectedObject])
 
   const updateProperty = useCallback(
     (key: string, value: number | string) => {

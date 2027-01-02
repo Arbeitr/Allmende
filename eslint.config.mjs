@@ -7,11 +7,9 @@ const eslintConfig = [
   {
     // React Compiler rules added in eslint-config-next 16; existing code is migrated incrementally
     rules: {
-      'react-hooks/static-components': 'warn',
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/refs': 'warn',
       'react-hooks/immutability': 'warn',
-      'react-hooks/purity': 'warn',
     },
   },
   {

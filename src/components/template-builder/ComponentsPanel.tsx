@@ -22,34 +22,38 @@ const CATEGORY_LABELS: Record<string, string> = {
   custom: 'Custom',
 }
 
+const componentObjectName = (componentId: number | string) =>
+  `component-${componentId}-${Date.now()}`
+
 export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
   const t = useTranslations('templateBuilder.builder')
   const { canvas, refreshObjects, setHasUnsavedChanges } = useBuilder()
-  const [components, setComponents] = useState<ComponentLibrary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [loaded, setLoaded] = useState<{
+    brandId: number | string
+    components: ComponentLibrary[]
+  } | null>(null)
+  const components = loaded && loaded.brandId === brandId ? loaded.components : []
+  const isLoading = !!brandId && loaded?.brandId !== brandId
   const [search, setSearch] = useState('')
 
   // Fetch brand components
   useEffect(() => {
-    if (!brandId) {
-      setIsLoading(false)
-      return
-    }
+    if (!brandId) return
 
     const fetchComponents = async () => {
+      let docs: ComponentLibrary[] = []
       try {
         const res = await fetch(
           `/api/component-libraries?where[brand][equals]=${brandId}&limit=100&sort=category`,
         )
         if (res.ok) {
           const data = await res.json()
-          setComponents(data.docs || [])
+          docs = data.docs || []
         }
       } catch (err) {
         console.error('Failed to fetch components:', err)
-      } finally {
-        setIsLoading(false)
       }
+      setLoaded({ brandId, components: docs })
     }
 
     fetchComponents()
@@ -71,7 +75,7 @@ export function ComponentsPanel({ brandId }: ComponentsPanelProps) {
       })
 
       // Set a unique name linking back to the component
-      ;(group as any).name = `component-${component.id}-${Date.now()}`
+      ;(group as any).name = componentObjectName(component.id)
       ;(group as any).componentId = component.id
 
       // Center on canvas

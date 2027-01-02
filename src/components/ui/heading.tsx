@@ -10,6 +10,5 @@ export function headingTag(level: number): HeadingTag {
 type HeadingProps = React.HTMLAttributes<HTMLHeadingElement> & { level: number }
 
 export function Heading({ level, ...props }: HeadingProps) {
-  const Tag = headingTag(level)
-  return <Tag {...props} />
+  return React.createElement(headingTag(level), props)
 }
