@@ -92,12 +92,16 @@ function filterStaticItems(items: StaticItem[], query: string): StaticItem[] {
   )
 }
 
+type Search = { key: string; docs: SearchResult[] }
+
+const NO_SEARCH: Search = { key: '', docs: [] }
+
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [activeTab, setActiveTab] = useState<string>('all')
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  // Results of the last finished request, tagged with what was searched for
+  const [search, setSearch] = useState<Search>(NO_SEARCH)
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
   const router = useRouter()
@@ -105,23 +109,34 @@ export function CommandPalette() {
   const tc = useTranslations('common')
   const { selectedBrandSlug } = useBrand()
   const abortControllerRef = useRef<AbortController | null>(null)
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const staticItems = useStaticItems()
 
-  // Load recent searches when dialog opens
-  useEffect(() => {
+  const searchKey = query.trim() ? JSON.stringify([query, activeTab, selectedBrandSlug]) : ''
+  if (!searchKey && search.key) setSearch(NO_SEARCH)
+  const results = search.docs
+  const isLoading = searchKey !== '' && search.key !== searchKey
+
+  // Start fresh each time the dialog opens
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
     if (open) {
       setRecentSearches(getRecentSearches())
       setQuery('')
-      setResults([])
+      setSearch(NO_SEARCH)
       setActiveTab('all')
       setSelectedIndex(0)
-      // Focus input after dialog animation
-      setTimeout(() => inputRef.current?.focus(), 50)
     }
+  }
+
+  // Focus input after dialog animation
+  useEffect(() => {
+    if (!open) return
+    const timer = setTimeout(() => inputRef.current?.focus(), 50)
+    return () => clearTimeout(timer)
   }, [open])
 
   // Keyboard shortcut ⌘K / Ctrl+K
@@ -136,19 +151,11 @@ export function CommandPalette() {
     return () => document.removeEventListener('keydown', down)
   }, [])
 
-  // Fetch search results (debounced)
   const fetchResults = useCallback(
-    (searchQuery: string, tab: string) => {
+    (searchQuery: string, tab: string, key: string) => {
       // Cancel previous request
       abortControllerRef.current?.abort()
 
-      if (!searchQuery.trim()) {
-        setResults([])
-        setIsLoading(false)
-        return
-      }
-
-      setIsLoading(true)
       const controller = new AbortController()
       abortControllerRef.current = controller
 
@@ -175,14 +182,12 @@ export function CommandPalette() {
           return res.json() as Promise<SearchResponse>
         })
         .then((data) => {
-          setResults(data.docs)
+          setSearch({ key, docs: data.docs })
           setSelectedIndex(0)
-          setIsLoading(false)
         })
         .catch((err) => {
           if (err instanceof Error && err.name === 'AbortError') return
-          setIsLoading(false)
-          setResults([])
+          setSearch({ key, docs: [] })
         })
     },
     [selectedBrandSlug],
@@ -190,30 +195,17 @@ export function CommandPalette() {
 
   // Debounced search on query/tab change
   useEffect(() => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-
-    if (!query.trim()) {
-      setResults([])
-      setIsLoading(false)
+    if (!searchKey) {
+      abortControllerRef.current?.abort()
       return
     }
-
-    setIsLoading(true)
-    debounceTimerRef.current = setTimeout(() => {
-      fetchResults(query, activeTab)
-    }, 250)
-
-    return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-    }
-  }, [query, activeTab, fetchResults])
+    const timer = setTimeout(() => fetchResults(query, activeTab, searchKey), 250)
+    return () => clearTimeout(timer)
+  }, [searchKey, query, activeTab, fetchResults])
 
   // Cleanup on unmount
   useEffect(() => {
-    return () => {
-      abortControllerRef.current?.abort()
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-    }
+    return () => abortControllerRef.current?.abort()
   }, [])
 
   // Count results by category

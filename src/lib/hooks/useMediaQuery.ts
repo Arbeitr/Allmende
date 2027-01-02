@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 /**
  * Hook to detect if viewport matches a media query
@@ -10,36 +10,21 @@ import { useState, useEffect } from 'react'
 export function useMediaQuery(query: string | number): boolean {
   const mediaQuery = typeof query === 'number' ? `(min-width: ${query}px)` : query
 
-  const [matches, setMatches] = useState<boolean>(() => {
-    // Default to true on server to avoid hydration mismatch
-    // The actual value will be set on client mount
-    if (typeof window === 'undefined') {
-      return true
-    }
-    return window.matchMedia(mediaQuery).matches
-  })
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mediaQueryList = window.matchMedia(mediaQuery)
+      mediaQueryList.addEventListener('change', onChange)
+      return () => mediaQueryList.removeEventListener('change', onChange)
+    },
+    [mediaQuery],
+  )
 
-  useEffect(() => {
-    const mediaQueryList = window.matchMedia(mediaQuery)
-
-    // Set initial value
-    setMatches(mediaQueryList.matches)
-
-    // Create event listener
-    const listener = (event: MediaQueryListEvent) => {
-      setMatches(event.matches)
-    }
-
-    // Add listener
-    mediaQueryList.addEventListener('change', listener)
-
-    // Cleanup
-    return () => {
-      mediaQueryList.removeEventListener('change', listener)
-    }
-  }, [mediaQuery])
-
-  return matches
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(mediaQuery).matches,
+    // Default to true on server; the actual value is applied after hydration
+    () => true,
+  )
 }
 
 /**

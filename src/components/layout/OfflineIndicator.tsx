@@ -1,32 +1,27 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import { IconWifiOff, IconWifi } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+
+function subscribeOnlineStatus(onChange: () => void) {
+  window.addEventListener('online', onChange)
+  window.addEventListener('offline', onChange)
+  return () => {
+    window.removeEventListener('online', onChange)
+    window.removeEventListener('offline', onChange)
+  }
+}
 
 /**
  * Hook to track online/offline status
  */
 export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(true)
-
-  useEffect(() => {
-    // Set initial state
-    setIsOnline(navigator.onLine)
-
-    const handleOnline = () => setIsOnline(true)
-    const handleOffline = () => setIsOnline(false)
-
-    window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
-
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [])
-
-  return isOnline
+  return useSyncExternalStore(
+    subscribeOnlineStatus,
+    () => navigator.onLine,
+    () => true,
+  )
 }
 
 interface OfflineIndicatorProps {
@@ -40,22 +35,16 @@ interface OfflineIndicatorProps {
  */
 export function OfflineIndicator({ className, showOnlineStatus = false }: OfflineIndicatorProps) {
   const isOnline = useOnlineStatus()
-  const [showReconnected, setShowReconnected] = useState(false)
   const [wasOffline, setWasOffline] = useState(false)
+  if (!isOnline && !wasOffline) setWasOffline(true)
+  const showReconnected = isOnline && wasOffline
 
+  // Show "reconnected" message briefly
   useEffect(() => {
-    if (!isOnline) {
-      setWasOffline(true)
-    } else if (wasOffline && isOnline) {
-      // Show "reconnected" message briefly
-      setShowReconnected(true)
-      const timer = setTimeout(() => {
-        setShowReconnected(false)
-        setWasOffline(false)
-      }, 3000)
-      return () => clearTimeout(timer)
-    }
-  }, [isOnline, wasOffline])
+    if (!showReconnected) return
+    const timer = setTimeout(() => setWasOffline(false), 3000)
+    return () => clearTimeout(timer)
+  }, [showReconnected])
 
   // Don't show anything if online (unless showOnlineStatus is true or just reconnected)
   if (isOnline && !showReconnected && !showOnlineStatus) {
